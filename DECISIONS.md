@@ -8992,3 +8992,35 @@ contemporaneous.
        and neither is on either person's Needs you. The removed *Dead Man's Shoes* want counts as
        asked again (`wants_asked`), so the nightly rejudge may hide some of its 61 stored listings
        by the year rule; the want is gone, so nothing shows.
+
+402. **A test dates what it sets up by the clock the code reads, or pins that clock (1 Dec, the
+     owner's word: "Yes, fix all three", with any more found fixed in one branch, dates only).**
+     - **The red:** `main`'s CI on `f2c74f6` (1 Dec, 09:10) failed AG6's owner-step test. Its live
+       find was dated 25 Nov and lasts three days, and the step reads the real clock, so it had
+       failed since 28 Nov, 12:00 UTC; no run had started in between. The third red of this kind
+       (3 Oct, #242; 20 Nov, PR 173).
+     - **Four fixed (PR 183, `fa6598f`), tests only, no expected result changed.** The owner step's
+       live find is dated from the clock. The trash purge's "deleted yesterday" copy, dated 8 Sep,
+       would have left the 90-day window on 7 Dec for good; it is dated yesterday. A person's page
+       expects films watched in the last three days to count as this year's, so it failed on 1 and
+       2 January every year; the page's day is pinned. Home's next screening (web) expects "7 Nov",
+       which is written with its year from 1 Jan 2027; the reader's today is pinned.
+     - **Found by running, not by reading.** #242's scan on 3 Oct read every dated test and missed
+       the purge (9 Sep). This time both suites ran with every clock moved together (Python, Node,
+       the database's own `now()`) against a control equal to CI's result: the API on 10 dates,
+       the web in 9 runs on 8, over month and year ends, both clock changes, the leap day, 23:20
+       and 00:20, and an API run across midnight. The only other flags were the harness's own: a
+       date class imported inside a test, and a database role one run left on the test server for
+       the next. Each fixed test still fails when the code it covers is broken on purpose.
+     - **Sixteen more wait for the owner's word (PR 182, not merged).** They are API tests that
+       expect a push at once, and since AG6 a new person's pushes wait out 22:00–07:00 (#383, #399),
+       so **any CI run started between 22:00 and 07:00 UK time is red until PR 182 merges**. The
+       app is right; the tests read the hour. Their fix gives those people quiet hours six hours
+       away, a time rather than a date, so it is outside what was agreed. Nothing had shown: no run
+       has started in those hours since 26 Nov.
+     - **Rejected:** moving the pinned dates forward, which only moves the day (#242); pinning the
+       outbox's clock for the sixteen, whose rows would then sit before or after the real clock
+       according to the hour.
+     - **Not covered:** the end-to-end suite was read for dates, not run on others (nothing found);
+       API tests that start a process of their own kept the real clock. The harness is on the Mac
+       only (`scratchpad/expiring-tests/`, ignored by git).
