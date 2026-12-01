@@ -2,6 +2,17 @@
 
 ## Now
 
+**1 Dec, 09:15 GMT: the valuation job's first beat with a failure count read back clean (AG2,
+#385).** All read-only. (1) `cron-values` beat at 04:11, `budget spent`, `failures` 0,
+`cadenceHours` 408. (2) One job run, 04:00 to 04:11, `budget_spent`, rule `used_quartile`: 748 of
+750 calls, 668 priced, 80 not priced, 0 failed. (It stops at 748 because one search may take several
+attempts, and it will not start one that could pass 750.) (3) The daily check read `job:cron-values`
+as ok at 08:04. (4) 776 stored values are over 30 days old, newest 04:11 on 1 Dec, against 787 on
+28 Nov. The count barely fell because 724 of them are 1 Nov's, which came due during and after the
+run. The run recorded 512 left at 04:11; another 214 of 1 Nov's have come due since, so about 726
+are due by the job's own rule, inside the 2 Dec run's 750 calls. The plain count is higher because
+it takes in stored rows the job does not search (inferred: pairs no longer owned).
+
 **27 Nov, 17:33 GMT: the two questions closed by hand on 25 Nov moved into the closed state, at
 the owner's word ("Yes, move them", #401).** One guarded transaction on exact ids, kinds, answers,
 revision 2 and the 25 Nov `deleted_at`, or roll back; a dry run passed every guard and rolled back
@@ -568,14 +579,14 @@ remain unchanged.
 **Group AG continues (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6: the owner's go on 24 Nov; a
 scheduled task starts it at 08:37 GMT on 25 Nov (#396).** Sitting 1's first 08:00 run read back
-clean on 17 Nov (Now). Still to read back: the valuation job's first beat with a failure count
-(1 Dec). Since read back: the TMDB refresh on its own beat (18 Nov) and the backup's beat
+clean on 17 Nov (Now). The valuation job's first beat with a failure count was
+read back on 1 Dec: 04:11, `failures` 0, `cadenceHours` 408, the 08:04 check ok (Now). Since read back: the TMDB refresh on its own beat (18 Nov) and the backup's beat
 (22 Nov); Zavvi switched itself off on 20 Nov, so its weekly ask will not come.
 
 **Group AH (24 Nov, #396): AH1 shipped 24 Nov (`b9b85d8`, #397), and its follow-up the same
 evening (`8970c66`, #398): either person changes and removes any want.** AH3 (the identify search
 shows the film a copy is already on) shipped 26 Nov (`12c6307`, #400); AH2 (the admin closes a
-question, #401) shipped 27 Nov (`e6275c0`). Group AH is done but for AH2's owner step. The 25 Nov 08:00 check cleared the two
+question, #401) shipped 27 Nov (`e6275c0`). Group AH is done. The 25 Nov 08:00 check cleared the two
 duplicate-copy rows and *Bad Lieutenant*'s.
 
 **Group AF is done (13 Nov, #372–#376).** What is left of it is Craig's phone checks
@@ -1000,6 +1011,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **1 Dec, 09:15 GMT — the 1 Dec valuation run's beat read back clean (AG2, #385).** `failures` 0,
+  `cadenceHours` 408; run `budget_spent` on `used_quartile` (748 calls, 0 failed); the 08:04 check
+  ok; 776 stored values over 30 days old, about 726 of them for the 2 Dec run.
 - **27 Nov, 17:33 GMT — The two 25 Nov questions moved into the closed state, at the owner's word
   (#401).** 2 rows, revision 3, audited as Craig; both read "Closed by Craig · 25 Nov"; Needs you
   is empty for both.
