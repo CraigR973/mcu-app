@@ -18,6 +18,7 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
+from src.clock import utcnow
 from src.ebay.matching import Listing, name_key
 from src.models.deal import Deal
 from src.models.movie import Movie, MovieCredit
@@ -439,7 +440,9 @@ async def test_the_owner_step_rewrites_stored_pushes_and_sets_quiet_hours(
     old = await _deal(db, heat, "700000000001", percent=50, seen=NOW - timedelta(days=30))
     old.title_snapshot, old.image_url, old.listing_condition = "Heat", None, None
     push = await _push(db, craig, old, status="sent")
-    live = await _deal(db, heat, "700000000002", percent=50, seen=NOW)
+    # The step reads the real clock and a find lasts three days, so a live one is dated by it:
+    # dated NOW, it ended on 28 Nov and main's CI went red.
+    live = await _deal(db, heat, "700000000002", percent=50, seen=utcnow())
     live_push = await _push(db, craig, live, status="sent")
     await db.flush()
 

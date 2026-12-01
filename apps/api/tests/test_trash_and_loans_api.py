@@ -20,7 +20,7 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from src.auth import get_current_user
-from src.clock import utc_today
+from src.clock import utc_today, utcnow
 from src.database import get_db
 from src.main import app
 from src.models.admin_action import AdminAction
@@ -480,7 +480,7 @@ async def test_the_purge_is_a_dry_run_unless_asked_otherwise(
     _, old = await _disc(api_session, "Deleted Long Ago")
     old.deleted_at = datetime(2026, 1, 1)
     _, recent = await _disc(api_session, "Deleted Yesterday")
-    recent.deleted_at = datetime(2026, 9, 8)
+    recent.deleted_at = utcnow() - timedelta(days=1)
     await api_session.flush()
 
     preview = (await client.post("/api/v1/trash/purge?table=collection_items")).json()

@@ -9,25 +9,28 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.clock import utc_today
 from src.models.collection_item import CollectionItem
 from src.models.movie import Movie
 from src.models.profile import Profile
 from src.models.wanted import WantedItem
 from src.models.watch_log import WatchLog
+from src.routers import people as people_router
 from tests.test_needs_you_api import _disc, _loan
 from tests.test_needs_you_api import api_session as api_session
 from tests.test_needs_you_api import client_as as client_as
 from tests.test_needs_you_api import people as people
 
-TODAY = utc_today()
+#: The page's today, pinned: on 1 and 2 January the films watched one and two days before
+#: belong to last year, so on the real clock this year's count below was too high.
+TODAY = date(2026, 11, 15)
 #: Every field the page may carry; anything else, such as a PIN or a session, would fail this.
 FIELDS = {
     "profileId",
@@ -84,7 +87,9 @@ async def test_a_person_s_page_reads_their_diary_shelves_wants_and_loans(
     api_session: AsyncSession,
     people: dict[str, Profile],
     client_as: Callable[[str], AsyncClient],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr(people_router, "utcnow", lambda: datetime.combine(TODAY, time(12)))
     db, mark = api_session, people["mark"]
     alien = await _film(db, "AE9 Alien")
     heat = await _film(db, "AE9 Heat")

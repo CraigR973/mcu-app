@@ -176,6 +176,10 @@ describe('Next screening beside Needs you — AC2 (#337)', () => {
     matchTitle: 'The Thing',
   }
 
+  // A date in the reader's own year is written without it, so today is pinned to the screening's.
+  beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T12:00:00Z')) })
+  afterEach(() => { vi.mocked(Date.now).mockRestore() })
+
   it('shows the next screening from the same read, with nothing else to do', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: SCREENING })
     renderRow()
