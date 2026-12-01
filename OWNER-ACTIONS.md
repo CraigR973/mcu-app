@@ -13,6 +13,14 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Sixteen tests that read the hour — 1 Dec (#402)
+
+- [ ] **Say yes or no to PR 182.** Sixteen push tests fail in any CI run started between 22:00 and
+      07:00 UK time, because since AG6 a new person's pushes wait out those hours. The app is right.
+      The fix gives those tests' people quiet hours six hours away: a time rather than a date, so it
+      was outside your yes on 1 Dec. Tests only, no expected result changes. Until then an overnight
+      batch stops at the gate.
+
 ## AG6's live step — 26 Nov (#399)
 
 - [x] ~~**Say yes (or no) to AG6's one live write.**~~ **Done 26 Nov, 15:00 GMT** at your word
