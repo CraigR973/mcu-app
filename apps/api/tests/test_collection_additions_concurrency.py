@@ -26,7 +26,7 @@ from src.services.notifications import (
     get_or_create_preferences,
     queue_notification,
 )
-from tests.conftest import DATABASE_URL
+from tests.conftest import DATABASE_URL, quiet_hours_not_now
 from tests.test_collection_write_api import FakeTmdbClient
 from tests.test_notifications_api import RecordingSender, _subscription_keys
 
@@ -231,6 +231,7 @@ async def test_preference_initialisation_race_and_delivery_claims(committed: tup
                 auth=auth,
             )
         )
+        await quiet_hours_not_now(db, recipient)
         await queue_notification(
             db,
             user_id=recipient,

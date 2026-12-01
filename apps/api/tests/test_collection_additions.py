@@ -20,6 +20,7 @@ from src.models.profile import Profile, UserRole
 from src.services import collection_additions as additions
 from src.services.notifications import get_or_create_preferences
 from src.services.push_transport import set_push_sender
+from tests.conftest import quiet_hours_not_now
 from tests.test_collection_write_api import (
     admin as admin,
 )
@@ -94,7 +95,7 @@ async def test_first_add_exact_wording_replay_and_extra_edition(
             user_id=admin.id, endpoint="https://push.test/ab3", p256dh=p256dh, auth=auth
         )
     )
-    await api_session.flush()
+    await quiet_hours_not_now(api_session, admin.id)
     payload = body(film)
     first = await viewer_client.post("/api/v1/collection", json=payload)
     assert first.status_code == 201, first.text

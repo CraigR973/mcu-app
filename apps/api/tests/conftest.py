@@ -7,7 +7,12 @@ from collections.abc import AsyncIterator
 
 import pytest
 import pytest_asyncio
-from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncConnection,
+    AsyncEngine,
+    AsyncSession,
+    create_async_engine,
+)
 
 from src.config import Settings
 
@@ -45,6 +50,25 @@ async def db_conn(db_engine: AsyncEngine) -> AsyncIterator[AsyncConnection]:
             yield connection
         finally:
             await transaction.rollback()
+
+
+async def quiet_hours_not_now(db: AsyncSession, *user_ids: object) -> None:
+    """Give these people quiet hours some hours away, so a push is not held by the clock.
+
+    Since AG6 (#383) a new person's are 22:00–07:00, and the suite runs at whatever hour CI
+    starts: 16 tests that expect a push at once failed in any run between those hours (#402).
+    """
+    from datetime import timedelta
+
+    from src.clock import utcnow
+    from src.services.notifications import get_or_create_preferences
+
+    later = utcnow().replace(microsecond=0) + timedelta(hours=6)
+    for user_id in user_ids:
+        preference = await get_or_create_preferences(db, user_id)
+        preference.quiet_hours_start = later.time()
+        preference.quiet_hours_end = (later + timedelta(hours=1)).time()
+    await db.flush()
 
 
 @pytest.fixture(autouse=True)

@@ -41,6 +41,7 @@ from src.services.notifications import (
     get_or_create_preferences,
 )
 from src.services.push_transport import set_push_sender
+from tests.conftest import quiet_hours_not_now
 
 
 class RecordingSender:
@@ -87,6 +88,7 @@ async def _person(db: AsyncSession, name: str) -> Profile:
     )
     db.add(profile)
     await db.flush()
+    await quiet_hours_not_now(db, profile.id)
     return profile
 
 

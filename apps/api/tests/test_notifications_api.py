@@ -49,6 +49,7 @@ from src.services.notifications import (
 )
 from src.services.reminders import SALE_LEAD_DAYS, run_reminders
 from src.services.sale_seasons import SALE_EVENT_TYPE, black_friday, seed_year
+from tests.conftest import quiet_hours_not_now
 
 
 class RecordingSender:
@@ -109,6 +110,12 @@ async def _profile(session: AsyncSession, role: UserRole) -> Profile:
 @pytest_asyncio.fixture
 async def admin(api_session: AsyncSession) -> Profile:
     return await _profile(api_session, UserRole.admin)
+
+
+@pytest_asyncio.fixture
+async def awake(api_session: AsyncSession, admin: Profile) -> None:
+    """The admin's quiet hours are not now, whatever hour the suite runs at."""
+    await quiet_hours_not_now(api_session, admin.id)
 
 
 @pytest_asyncio.fixture
@@ -275,6 +282,7 @@ class TestDeviceRegistration:
         assert response.status_code == 404
 
 
+@pytest.mark.usefixtures("awake")
 class TestMultiDeviceDelivery:
     """§6.2's acceptance, as far as a stub can carry it."""
 
@@ -531,6 +539,7 @@ class TestPreferences:
         assert row.status == "suppressed"
         assert row.suppressed_reason == SUPPRESSED_CATEGORY_DISABLED
 
+    @pytest.mark.usefixtures("awake")
     async def test_disabling_deals_leaves_the_other_categories_alone(
         self,
         client: AsyncClient,
@@ -554,6 +563,7 @@ class TestPreferences:
         assert summary.sent == 1
         assert len(sender.sent) == 1
 
+    @pytest.mark.usefixtures("awake")
     async def test_re_enabling_deals_lets_them_through_again(
         self,
         client: AsyncClient,
@@ -810,6 +820,7 @@ class TestSaleSeasons:
         assert response.status_code == 422
 
 
+@pytest.mark.usefixtures("awake")
 class TestOverdueLoans:
     """§12.5's second clause — the debt Batch 15 left for this batch."""
 
@@ -1054,6 +1065,7 @@ class TestVapidKeyEndpoint:
         )
 
 
+@pytest.mark.usefixtures("awake")
 class TestReleaseReminders:
     async def test_an_imminent_release_is_announced(
         self,
@@ -1145,6 +1157,7 @@ class TestReleaseReminders:
         assert cinema_marked is False
 
 
+@pytest.mark.usefixtures("awake")
 class TestPushThatHealsItself:
     """Batch X3 (DS44-02): a refused phone is kept, said, and registered again.
 
