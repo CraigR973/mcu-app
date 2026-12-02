@@ -9021,6 +9021,12 @@ contemporaneous.
      - **Rejected:** moving the pinned dates forward, which only moves the day (#242); pinning the
        outbox's clock for the sixteen, whose rows would then sit before or after the real clock
        according to the hour.
-     - **Not covered:** the end-to-end suite was read for dates, not run on others (nothing found);
-       API tests that start a process of their own kept the real clock. The harness is on the Mac
-       only (`scratchpad/expiring-tests/`, ignored by git).
+     - **Not covered:** the end-to-end suite was read for dates, not run on others (nothing found).
+       API tests that start a process of their own kept the real clock; read, they hold no pinned
+       date. The harness is on the Mac only (`scratchpad/expiring-tests/`, ignored by git).
+     - **The sixteen merged 2 Dec, 00:13 GMT, at the owner's word ("yes merge", 1 Dec):** PR 182
+       (`16595fe`). The whole API suite passes at 22:05, 03:00 and 06:50 in winter and at 22:10 and
+       00:20 in summer time, the harness's own false alarm aside, so the API job may run at any
+       hour again. **The end-to-end job had not run at night since AG6**: its seed clears both
+       people's quiet hours (#399), so nothing is expected. `main`'s runs on this merge and on its
+       record started after midnight, so they are the first proof; read them before the next batch.

@@ -15,11 +15,11 @@ conversation still maps onto this file.*
 
 ## Sixteen tests that read the hour — 1 Dec (#402)
 
-- [ ] **Say yes or no to PR 182.** Sixteen push tests fail in any CI run started between 22:00 and
+- [x] ~~**Say yes or no to PR 182.** Sixteen push tests fail in any CI run started between 22:00 and
       07:00 UK time, because since AG6 a new person's pushes wait out those hours. The app is right.
       The fix gives those tests' people quiet hours six hours away: a time rather than a date, so it
       was outside your yes on 1 Dec. Tests only, no expected result changes. Until then an overnight
-      batch stops at the gate.
+      batch stops at the gate.~~ **Merged 2 Dec, 00:13 GMT, at your word ("yes merge", #402).**
 
 ## AG6's live step — 26 Nov (#399)
 

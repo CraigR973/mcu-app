@@ -2,6 +2,18 @@
 
 ## Now
 
+**2 Dec, 00:13 GMT: the sixteen push tests that read the hour fixed, at the owner's word ("yes
+merge", 1 Dec; PR 182, `16595fe`, #402).** They failed in any CI run started between 22:00 and
+07:00 UK time, because since AG6 a new person's pushes wait out those hours; their people's quiet
+hours are now six hours away from whenever the test runs. Tests only; no expected result changed. The whole
+API suite passes at 22:05, 03:00 and 06:50 in winter and at 22:10 and 00:20 in summer time, the
+harness's own false alarm aside. Local gate: API 3,105 passed, none skipped, on the throwaway
+Postgres; web 1,052, shared 214. CI's seven jobs green on the PR, end-to-end included (the 3
+permitted skips); `main` green on `fa6598f` and `de8e8e9` before the merge. Production API and web
+on `16595fe`, `db: ok`, every readiness field `configured`. **`main`'s CI on this merge and on its
+record started after midnight**: the end-to-end job's first night runs since AG6 (its seed clears
+both people's quiet hours, #399, so nothing is expected). Read them before the next batch starts.
+
 **1 Dec, 15:26 GMT: a pre-existing red fixed on its own branch (PR 183, `fa6598f`, #402): four
 tests whose dates ran out.** `main`'s CI on `f2c74f6` failed AG6's owner-step test: its live find
 was dated 25 Nov and lasts three days, so it had failed since 28 Nov; no run had started in
@@ -10,9 +22,9 @@ between. Three more would have followed: the trash purge on 7 Dec, Home's next s
 They were found by running both suites with every clock moved (#402). Local gate: API 3,105 passed,
 none skipped, on the throwaway Postgres; web 1,052, shared 214. CI's seven jobs green on the PR,
 end-to-end included (the 3 permitted skips). Production API and web on `fa6598f`, `db: ok`, every
-readiness field `configured`. **Sixteen API tests still fail in any run started between 22:00 and
-07:00 UK time** (AG6's quiet hours hold their pushes, as they should): PR 182 fixes them and waits
-for the owner's word (`OWNER-ACTIONS.md`). A red on those sixteen at night is this, not a new fault.
+readiness field `configured`. Sixteen API tests still failed in any run started between 22:00 and
+07:00 UK time (AG6's quiet hours hold their pushes, as they should); PR 182 fixed them on 2 Dec
+(above).
 
 **1 Dec, 09:15 GMT: the valuation job's first beat with a failure count read back clean (AG2,
 #385).** All read-only. (1) `cron-values` beat at 04:11, `budget spent`, `failures` 0,
@@ -588,9 +600,6 @@ remain unchanged.
 
 ## Next
 
-**PR 182 waits for the owner's word (#402).** Until it merges, start no CI run between 22:00 and
-07:00 UK time that has to be green: sixteen push tests read the hour.
-
 **Group AG continues (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6: the owner's go on 24 Nov; a
 scheduled task starts it at 08:37 GMT on 25 Nov (#396).** Sitting 1's first 08:00 run read back
@@ -1026,6 +1035,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **2 Dec, 00:13 GMT — the sixteen push tests that read the hour fixed, at the owner's word
+  (PR 182, `16595fe`, #402).** The API job may run at any hour again. Production on `16595fe`,
+  `db: ok`.
 - **1 Dec, 15:26 GMT — a pre-existing red fixed (PR 183, `fa6598f`, #402): four tests whose dates
   ran out.** Found by running both suites with every clock moved. Sixteen push tests that fail
   between 22:00 and 07:00 wait for the owner's word (PR 182).
