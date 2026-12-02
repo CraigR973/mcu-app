@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, Navigate, Routes, Route, useLocation } from 'react-router-dom'
+import { Link, Navigate, Routes, Route, useLocation } from 'react-router'
 import { ThemeProvider } from '@/context/theme'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/layouts/AppLayout'

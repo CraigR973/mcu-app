@@ -4,7 +4,7 @@ import {
   matchRoutes,
   useLocation,
   useNavigationType,
-} from 'react-router-dom'
+} from 'react-router'
 import * as Sentry from '@sentry/react'
 
 Sentry.init({
@@ -13,7 +13,7 @@ Sentry.init({
   release: import.meta.env.VITE_APP_VERSION,
   sendDefaultPii: true,
   integrations: [
-    Sentry.reactRouterV6BrowserTracingIntegration({
+    Sentry.reactRouterV7BrowserTracingIntegration({
       useEffect: React.useEffect,
       useLocation,
       useNavigationType,

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, Clapperboard, Eye, Info, RefreshCw, Theater } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 
 import { CHIP, CHIP_OFF, CHIP_ON } from '@/components/cinemas/chip-styles'
 import { DayStrip } from '@/components/cinemas/DayStrip'

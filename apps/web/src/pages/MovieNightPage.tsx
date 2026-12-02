@@ -4,7 +4,7 @@ import { withNewNight } from '@/lib/movie-nights'
 import { cn, formatDateTime, londonDate } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Clapperboard, Link2, Loader2, Popcorn, Sofa, Square } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate } from 'react-router'
 
 import { AtTheCinema } from '@/components/cinemas/AtTheCinema'
 import { CinemaTrips } from '@/components/cinemas/CinemaTrips'

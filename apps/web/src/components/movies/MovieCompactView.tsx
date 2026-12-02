@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Copy, MapPin } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { StatePanel } from '@/components/ui/state-panel'
 import { type MovieListItem } from '@/lib/api'

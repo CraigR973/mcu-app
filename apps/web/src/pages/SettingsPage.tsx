@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bell, Bot, Clapperboard, ShoppingBag } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 
 import { DataSources } from '@/components/settings/DataSources'
 import { EbayAccountPanel } from '@/components/settings/EbayAccountPanel'

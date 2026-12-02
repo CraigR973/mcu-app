@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { BellPlus, ExternalLink, Loader2, Search } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { EbayListing, EbaySavedSearch } from '@mcu/shared'
 
 import { Button } from '@/components/ui/button'

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 /**
  * The privacy policy — Batch T8b (`DECISIONS.md` #227, #245).

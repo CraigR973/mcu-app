@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { CircleHelp, Copy, Eye, MapPin, ShieldAlert, Tv } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'

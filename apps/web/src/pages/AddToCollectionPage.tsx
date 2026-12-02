@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { Camera, Check, Loader2, Plus, Search, Type } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router'
 
 import BarcodeLookupPanel from '@/components/collection/BarcodeLookupPanel'
 import CopyForm, { EMPTY_COPY, FORMATS_FIELD_ID } from '@/components/collection/CopyForm'

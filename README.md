@@ -10,7 +10,7 @@ A private physical-film catalogue built with FastAPI, React 18, and Neon Postgre
 | Backend | Python 3.12, FastAPI, async SQLAlchemy, Uvicorn |
 | Database | Neon (PostgreSQL) |
 | State | TanStack Query v5 |
-| Router | React Router v6 |
+| Router | React Router v7 |
 
 ## Monorepo Structure
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Bookmark, Check } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { fetchRecommendations, posterUrl } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'

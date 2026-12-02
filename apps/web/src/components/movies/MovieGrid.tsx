@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { useLocation, useNavigationType } from 'react-router'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { MovieCard } from './MovieCard'
 import { SkeletonCard } from './SkeletonCard'

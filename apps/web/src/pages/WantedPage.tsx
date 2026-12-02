@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bookmark, Check, Loader2, Plus, PoundSterling, Search, Trash2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { ShopPrice, WantedItem } from '@mcu/shared'
 
 /** The body `PUT /wanted/{id}` replaces the row with — every field, always. */

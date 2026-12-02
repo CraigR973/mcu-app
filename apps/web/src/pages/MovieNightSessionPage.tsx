@@ -2,7 +2,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, BookCheck, Check, ChevronDown, Eye, Link2, MapPin, Plus, Popcorn, Send } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router'
 import type {
   MovieNightCandidate,
   MovieNightCandidateList,

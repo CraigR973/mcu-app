@@ -1,5 +1,5 @@
 import { ProfileAvatar } from '@/components/ProfileAvatar'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
 import { COLLECTION_ICONS } from '@/components/collections/icons'

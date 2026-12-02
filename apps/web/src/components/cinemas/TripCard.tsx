@@ -1,6 +1,6 @@
 import type { CinemaTrip } from '@mcu/shared'
 import { AlertTriangle, ChevronRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { Poster } from '@/components/movies/Poster'
 import { flagWords, REPLY_LABELS, tripLine, tripPath, tripTally } from '@/lib/cinema-trips'

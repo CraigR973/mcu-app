@@ -1,4 +1,4 @@
-import { Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router'
 
 /**
  * The "Watchlist" stub is gone; §3.5's list is called **Wanted** and lives at `/wanted`.

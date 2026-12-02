@@ -3,7 +3,7 @@ import { nightForFilm } from '@/lib/movie-nights'
 import { formatDateTime } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2, Popcorn } from 'lucide-react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'

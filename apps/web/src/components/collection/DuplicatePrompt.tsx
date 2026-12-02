@@ -1,5 +1,5 @@
 import { AlertTriangle, ArrowUpCircle, ScanBarcode } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { formatLabel, type DuplicateCheck, type DuplicateReason } from '@/lib/api'
 

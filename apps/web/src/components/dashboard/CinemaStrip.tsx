@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Popcorn } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { StaleCinemasLine } from '@/components/cinemas/StaleCinemasLine'
 import { PosterCard, ShelfRow } from '@/components/dashboard/Shelf'

@@ -1,5 +1,5 @@
 import { RotateCcw, Shuffle } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'

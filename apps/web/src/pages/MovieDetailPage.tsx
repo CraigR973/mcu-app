@@ -15,7 +15,7 @@ import {
   ShieldAlert,
   Star,
 } from 'lucide-react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import CopyEditor, { fieldsFrom } from '@/components/collection/CopyEditor'
 import { addCopyPath } from '@/lib/copy-formats'

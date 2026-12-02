@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, Check, Copy, Eye, EyeOff, Globe, HelpCircle, MapPin, Search, Tv, WifiOff, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import { FormatBadge } from '@/components/movies/FormatBadge'
 import { Poster } from '@/components/movies/Poster'

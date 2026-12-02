@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CinemaTrip, CinemaTripInvitee } from '@mcu/shared'
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, Loader2, Ticket, UserPlus, X } from 'lucide-react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 
 import { PeoplePicker, TripTimes } from '@/components/cinemas/TripPickers'
 import { Poster } from '@/components/movies/Poster'

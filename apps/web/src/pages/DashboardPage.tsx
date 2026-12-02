@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, Pin } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { useAuth } from '@/context/auth'
 import { useInPlaceScroll } from '@/hooks/useInPlaceScroll'

@@ -1,5 +1,5 @@
 import { Disc3 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import type { CalendarEntry } from '@mcu/shared'
 
 import { PosterCard, Shelf, ShelfLink } from '@/components/dashboard/Shelf'

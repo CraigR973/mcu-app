@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import type { PersonPage as Person } from '@mcu/shared'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router'
 
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { Poster } from '@/components/movies/Poster'

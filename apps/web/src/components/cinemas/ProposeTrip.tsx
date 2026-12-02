@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { CinemaFilmDetail } from '@mcu/shared'
 import { Loader2, Send, Ticket, X } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 import { PeoplePicker, TripTimes } from '@/components/cinemas/TripPickers'
 import { Button } from '@/components/ui/button'

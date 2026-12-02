@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Sparkle,
 } from 'lucide-react'
-import { Link, NavLink, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, useSearchParams } from 'react-router'
 import type { CalendarEntry, CalendarSubscription } from '@mcu/shared'
 
 import { Button } from '@/components/ui/button'

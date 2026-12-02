@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Check, MapPin, Settings2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { StatePanel } from '@/components/ui/state-panel'
 import { isIdentifiedSeries, isInDoubt, needsIdentifying, type MovieListItem } from '@/lib/api'

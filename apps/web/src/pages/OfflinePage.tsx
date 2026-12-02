@@ -1,5 +1,5 @@
 import { WifiOff } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { BrandMark } from '@/components/brand/BrandMark'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'

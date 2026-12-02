@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router'
 
 /** §7.5's `g` chords. Not every documented target is reachable without a role check —
  *  `n` (add new item) is admin-only and enforced by the caller, same as the sidebar. */

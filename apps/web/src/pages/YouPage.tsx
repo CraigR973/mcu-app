@@ -3,7 +3,7 @@ import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Activity, ChevronRight, LogOut } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 
 import { COLLECTION_ICONS } from '@/components/collections/icons'
 import { ActivityFeed } from '@/components/ActivityFeed'

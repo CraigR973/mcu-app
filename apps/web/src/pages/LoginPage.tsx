@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Eye, EyeOff, KeyRound, Loader2, UserRound, WifiOff } from 'lucide-react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router'
 
 import { BrandLockup } from '@/components/brand/BrandLockup'
 import { BrandMark } from '@/components/brand/BrandMark'

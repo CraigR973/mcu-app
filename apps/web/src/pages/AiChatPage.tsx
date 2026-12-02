@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ChevronDown, Loader2, MessageSquarePlus, Send, Trash2, X } from 'lucide-react'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import type { AiConversation, AiPendingToolCall } from '@mcu/shared'
 
 import { AssistantHistory } from '@/components/assistant/AssistantHistory'

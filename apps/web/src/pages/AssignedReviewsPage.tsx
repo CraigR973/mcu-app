@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AssignedReview, ReviewAnswer } from '@mcu/shared'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router'
 
 import { NeedsYouList } from '@/components/dashboard/NeedsYouList'
 import { Button } from '@/components/ui/button'
