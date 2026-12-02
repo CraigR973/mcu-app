@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test'
 import { WEB_ORIGIN } from './harness/env.ts'
 
+/** Cases that open no browser. */
+const NO_BROWSER = /(jobs|harness)\.spec\.ts/
+
 // Serial on purpose: one API and one database serve every case, and each case makes its own
 // uniquely named data. No retries: a case that passes on the second try is a flaky case.
 export default defineConfig({
@@ -22,10 +25,11 @@ export default defineConfig({
     timezoneId: 'Europe/London',
   },
   projects: [
-    { name: 'chromium', testIgnore: /jobs\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', testIgnore: /jobs\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testIgnore: /jobs\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
-    // The cron jobs' entry points: no browser, so they run once, not once per browser.
-    { name: 'jobs', testMatch: /jobs\.spec\.ts/ },
+    { name: 'chromium', testIgnore: NO_BROWSER, use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', testIgnore: NO_BROWSER, use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testIgnore: NO_BROWSER, use: { ...devices['Desktop Safari'] } },
+    // The cron jobs' entry points, and the harness's own check of its API's connections (#404):
+    // no browser, so they run once, not once per browser.
+    { name: 'jobs', testMatch: NO_BROWSER },
   ],
 })

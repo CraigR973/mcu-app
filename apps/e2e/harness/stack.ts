@@ -154,6 +154,18 @@ function waitFor(url: string, ready: (body: string, status: number) => boolean, 
   })
 }
 
+/**
+ * How long the API keeps an idle connection open: a day, far longer than any run (about 7
+ * minutes a browser in CI, 30 on the Mac), so the API is never the side that closes one (#404).
+ * uvicorn's own default is five seconds. A browser sends a request again when it meets a
+ * connection the server has just closed; the harness's own clients do not, and both keep idle
+ * connections to use again: Playwright's route.fetch agent with no time limit at all, and Node's
+ * fetch for four seconds counted only while this process is free, so the synchronous Python of a
+ * db fixture call stretches it. With the default, a request sent as uvicorn closed its connection
+ * failed with ECONNRESET, at random (`specs/harness.spec.ts`).
+ */
+const API_IDLE_CONNECTION_SECONDS = 24 * 60 * 60
+
 export class ApiProcess {
   private child: ChildProcess | null = null
   constructor(private readonly db: string) {}
@@ -166,7 +178,7 @@ export class ApiProcess {
     // cwd is RUN_DIR: Settings reads `.env` from the working directory, and there is none.
     this.child = spawn(
       pythonBin(),
-      ['-m', 'uvicorn', 'src.main:app', '--host', '127.0.0.1', '--port', String(API_PORT), '--log-level', 'warning'],
+      ['-m', 'uvicorn', 'src.main:app', '--host', '127.0.0.1', '--port', String(API_PORT), '--timeout-keep-alive', String(API_IDLE_CONNECTION_SECONDS), '--log-level', 'warning'],
       { cwd: RUN_DIR, env: pythonEnv(this.db), stdio: ['ignore', 'pipe', 'pipe'], detached: true },
     )
     children.add(this.child)

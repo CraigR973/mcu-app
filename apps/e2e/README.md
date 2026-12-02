@@ -9,7 +9,7 @@ with **every outside service faked**; plus the five cron jobs run the way Railwa
     │ browser ─► vite preview  http://localhost:4173   the production build, VITE_API_URL=http://127.0.0.1:8000
     │                          (two origins, as Vercel and Railway are; never the dev proxy)
     ▼
- API  http://127.0.0.1:8000    uvicorn, cwd = apps/e2e/.run (no .env there to read)
+ API  http://127.0.0.1:8000    uvicorn, cwd = apps/e2e/.run (no .env there to read); never closes an idle connection (#404)
     │ every outbound call ─►  sitecustomize ─► apps/api/tests/outside_world (the fake world)
     ▼
  a throwaway Postgres          CI: the service container · Mac: pgserver (below)
@@ -37,7 +37,7 @@ export E2E_DATABASE_URL='<that URL>'          # CI: postgresql://postgres:postgr
 export PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH"
 pnpm --filter @mcu/e2e e2e                    # all four projects, one after the other
 pnpm --filter @mcu/e2e e2e chromium           # one browser
-pnpm --filter @mcu/e2e e2e jobs               # the cron jobs only
+pnpm --filter @mcu/e2e e2e jobs               # the cron jobs, and the harness's own check
 pnpm --filter @mcu/e2e exec playwright test --project=chromium specs/scan.spec.ts   # one file
 ```
 
@@ -54,7 +54,7 @@ The seed is rebuilt whenever the migrations, the seed scripts or the fake world 
 | Project | Cases |
 |---|---|
 | `chromium`, `firefox`, `webkit` | login · import (the CLI, then the screens) · search · add via barcode · shop price alert and eBay alert · chat · movie night · offline replay and cross-origin worker · version drift and a missing chunk · box sets, smart collections, photos, eBay accounts · Tell Craig and the Archive's first screen |
-| `jobs` | `daily_scrape`, `run_reminders`, `spec_backfill`, `ebay_watch`, `value_collection`, each as `python -m src.scripts.<job>` |
+| `jobs` | `daily_scrape`, `run_reminders`, `spec_backfill`, `ebay_watch`, `value_collection`, each as `python -m src.scripts.<job>`; and `harness.spec.ts`, which holds the harness's API to keeping an idle connection open (#404) |
 
 ## The fake outside world
 
@@ -104,6 +104,12 @@ unfaked host, or to a path on a faked host nobody wrote, fails the case that cau
   waited into view again before tapping, so a place read first can be one the page has already
   left. Such a case draws its posters (`posters()` in `support/cinema-view.ts`): the fake world
   has none, and in WebKit a poster falling back to the placeholder moves what is around it.
+- **The harness's own requests reuse idle connections** (Node's `fetch` in a case or fixture,
+  `route.fetch`, `page.request`), and unlike a browser they never send a request again when it
+  meets a connection the server has just closed: it fails with `ECONNRESET`. So the harness's API
+  never closes an idle connection during a run (`DECISIONS.md` #404); keep it that way. The web
+  origin (`vite preview`) still closes one after five idle seconds, so a case that sends more than
+  one Node-side request there can meet the same failure.
 
 ## What this suite cannot prove
 

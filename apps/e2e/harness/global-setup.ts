@@ -33,6 +33,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     else if (action === '/api/start') api.start().then(() => done(200, 'started'), (e) => done(500, String(e)))
     else done(404, 'unknown')
   })
+  // A case's own fetch reaches this port too, so it never closes an idle connection either: Node's
+  // own default is five seconds, the race the API had (#404). 0 turns the limit off.
+  control.keepAliveTimeout = 0
   await new Promise<void>((resolve) => control.listen(CONTROL_PORT, '127.0.0.1', resolve))
 
   return async () => {
