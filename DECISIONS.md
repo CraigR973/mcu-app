@@ -9030,3 +9030,48 @@ contemporaneous.
        hour again. **The end-to-end job had not run at night since AG6**: its seed clears both
        people's quiet hours (#399), so nothing is expected. `main`'s runs on this merge and on its
        record started after midnight, so they are the first proof; read them before the next batch.
+
+403. **React Router 6 to 7, for an advisory with no 6.x fix (2 Dec, PR 184, `68271ab`).** Built at
+     the owner's word ("Yes, upgrade it", 2 Dec), after `main` went red on the dependency audit.
+     - **The advisory.** GHSA-x8j4-g9rr-8j87, high, published 1 Dec 18:28 UTC: matching a crafted
+       address with many trailing slashes takes polynomial time in `matchPath` and `matchRoutes`,
+       so a link could freeze the tab that opens it. Nothing on the server. Every 6.x is affected
+       and none is fixed; 7.18.3 and 8.3.1 are. `pnpm audit --prod --audit-level=high` failed
+       every CI run from 2 Dec 00:12 UTC.
+     - **Rejected:** telling the audit to ignore it, which weakens the gate (#371); version 8, a
+       second major step for nothing this app needs.
+     - **What changed.** `react-router-dom` 6.30.3 became `react-router` 7.18.7. Version 7 folds
+       the DOM package into `react-router`, and `react-router-dom` has no version 8, so the 130
+       files that import the router name `react-router`. Sentry's router tracing uses its
+       version 7 integration. The lockfile swaps three packages for three.
+     - **Page changes are kept as they were on 6.** Version 7 makes each one a React transition
+       unless told otherwise: the page being left stays on screen, with no sign of loading, while
+       the next page's code downloads. `AppRouter` sets the documented `useTransitions={false}`,
+       so the page loader shows at once. A test proves both ways, and fails when the setting is
+       removed. The tests' own `MemoryRouter`s keep version 7's default.
+     - **Version 7's other change touches nothing here:** the app has no relative links and no
+       nested routes, so how a relative link resolves inside a `*` route does not matter.
+     - **The entry chunk's budget (#393) is nearly spent.** It grew from 760,639 to 777,525 bytes
+       (231,989 to 238,086 gzipped) against 780,000 / 240,000: 2,475 / 1,914 left. React
+       Router's production build is the same size as the development one Vite picks, so that is
+       the cost of version 7. The next change that adds about 2 kB to the entry chunk fails the
+       build; raising the budget, or moving something out, is the owner's decision then.
+     - **Proved.** Local gate from a clean tree: API 3,105 passed, none skipped, on the throwaway
+       Postgres; web 1,054 and shared 214; web lint (0 errors, the 10 old warnings), typecheck and
+       build. The built app in a browser: `/stats` redirects through `/dashboard` to sign-in, an
+       unknown address shows the 404 page, its Go home button navigates in the page, the router
+       reports 7.18.7, and the console stays empty. The end-to-end suite in Chromium on the Mac,
+       on a fresh build of the branch: 124 of 125, the other lost to a dropped local connection
+       (below) and passed when its file ran again. CI's seven jobs green on PR 184, the
+       dependency audit included; end-to-end 125 in Chromium, 124 in Firefox and 123 in WebKit,
+       skipping only the three on record, and the 9 jobs. Production API and web on `68271ab`,
+       `db: ok`, every readiness field `configured`; the live site reports React Router 7.18.7,
+       redirects `/stats` to sign-in and shows its 404 page, with no console errors.
+     - **`main`'s night runs, read as #402 asked.** On 2 Dec at 00:12, 00:14 and 00:21 UTC the API
+       job passed at night all three times. The end-to-end job passed in two; in the first it lost
+       one Firefox case to a dropped local connection (`route.fetch: read ECONNRESET`, the
+       harness's own request to the API), not the clock. The same case passed in the two later
+       runs. **That is the third sighting of the fault**: #377 saw it on the Mac on 13 Nov, and
+       the Mac's Chromium run above lost `ac7.spec.ts`'s setup call (Node's own `fetch`) to it.
+       Each time it is the test's own request to the API that the harness starts, never the
+       page's; the harness runs uvicorn with its default five-second keep-alive.

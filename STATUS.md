@@ -2,7 +2,19 @@
 
 ## Now
 
-**2 Dec, 00:25 GMT: `main` is red again, on the dependency audit alone, and waits for the owner's
+**2 Dec, 10:32 GMT: `main` green again: React Router 6 to 7, at the owner's word ("Yes, upgrade
+it"; PR 184, `68271ab`, #403).** It clears GHSA-x8j4-g9rr-8j87, which has no 6.x fix.
+`react-router-dom` 6.30.3 became `react-router` 7.18.7 in 130 files' imports; Sentry uses its
+version 7 integration. Page changes are kept as on 6 (`useTransitions={false}`): the page loader
+shows at once while a page's code downloads. **The entry chunk's budget is nearly spent**: 777,525
+bytes (238,086 gzipped) against 780,000 (240,000), so about 2 kB more fails the build (Next). Local
+gate: API 3,105 passed, none skipped, on the throwaway Postgres; web 1,054, shared 214. The built
+app checked in a browser. CI's seven jobs green on the PR, end-to-end in three browsers.
+Production API and web on `68271ab`, `db: ok`, every readiness field `configured`. **`main`'s night
+runs read**: the API job passed at night three times; the end-to-end job passed twice and once lost
+a Firefox case to a dropped local connection, not the clock (#403).
+
+**2 Dec, 00:25 GMT: `main` was red again, on the dependency audit alone, until the owner's
 word.** A high advisory against React Router was published at 18:28 UTC on 1 Dec
 (GHSA-x8j4-g9rr-8j87: polynomial-time matching in `matchPath` and `matchRoutes` on trailing
 slashes). It covers every 6.x; the web is on `react-router-dom` 6.30.3, and the fixed releases are
@@ -10,7 +22,7 @@ slashes). It covers every 6.x; the web is on `react-router-dom` 6.30.3, and the 
 of whoever opens it; nothing on the server. `pnpm audit --prod --audit-level=high` fails every CI
 run until then, so it is the next batch's condition 4. Ignoring the advisory would weaken the gate
 (#371 rejected that). Every other job on `main`'s 00:12 and 00:14 runs passed, the end-to-end job
-still running at 00:25.
+still running at 00:25. Cleared at 10:32 GMT the same day (above).
 
 **2 Dec, 00:13 GMT: the sixteen push tests that read the hour fixed, at the owner's word ("yes
 merge", 1 Dec; PR 182, `16595fe`, #402).** They failed in any CI run started between 22:00 and
@@ -610,6 +622,11 @@ remain unchanged.
 
 ## Next
 
+**The entry chunk has about 2 kB left (#393, #403).** React Router 7 took most of the room: 777,525
+bytes (238,086 gzipped) against a budget of 780,000 (240,000). A batch that grows the entry chunk
+by more than that fails the build, and raising the budget or moving something out is the owner's
+decision, not a fix.
+
 **Group AG continues (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6: the owner's go on 24 Nov; a
 scheduled task starts it at 08:37 GMT on 25 Nov (#396).** Sitting 1's first 08:00 run read back
@@ -1045,6 +1062,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **2 Dec, 10:32 GMT — React Router 6 to 7, at the owner's word (PR 184, `68271ab`, #403).**
+  `main`'s dependency audit green again. Production on `68271ab`, `db: ok`. The entry chunk has
+  about 2 kB left.
 - **2 Dec, 00:25 GMT — `main` red on the dependency audit:** a React Router advisory published
   1 Dec, 18:28 UTC, with no 6.x fix. The upgrade waits for the owner's word.
 - **2 Dec, 00:13 GMT — the sixteen push tests that read the hour fixed, at the owner's word

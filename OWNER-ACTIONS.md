@@ -15,10 +15,11 @@ conversation still maps onto this file.*
 
 ## React Router's advisory — 2 Dec
 
-- [ ] **Say yes or no to upgrading React Router from 6 to 7.** A high advisory published on 1 Dec
+- [x] ~~**Say yes or no to upgrading React Router from 6 to 7.** A high advisory published on 1 Dec
       (GHSA-x8j4-g9rr-8j87) has no 6.x fix, so `main`'s dependency audit is red on every run and
       the next batch cannot start. The real exposure is small: a crafted link could freeze the tab
-      of whoever opens it. The other way, telling the audit to ignore it, weakens the gate.
+      of whoever opens it. The other way, telling the audit to ignore it, weakens the gate.~~
+      **Upgraded 2 Dec, 10:32 GMT, at your word ("Yes, upgrade it", #403).**
 
 ## Sixteen tests that read the hour — 1 Dec (#402)
 
