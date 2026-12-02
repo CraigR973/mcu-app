@@ -2,6 +2,25 @@
 
 ## Now
 
+**2 Dec, 15:39 GMT: the end-to-end suite's random `ECONNRESET` fixed (PR 185, `4055347`, #404).**
+The harness's uvicorn closed a connection after five idle seconds, its default, while the
+harness's own Node clients still held it to use again and, unlike a browser, never send a request
+again after a reset: Playwright's `route.fetch` agent has no idle limit, and Node's `fetch` counts
+its four seconds only while the test process is free, so a db fixture call stretches it.
+Reproduced against the harness's own uvicorn before any change: 5 of 606 requests sent
+5.004–5.012 s after the last, and 93 of 120 sent straight after a db call spanning the
+five-second mark, failed with `read ECONNRESET`. The harness now gives uvicorn a day's keep-alive and its control
+port none, so nothing it starts closes an idle connection during a run: 0 of 606 and 0 of 120
+after. A new no-browser case (`harness.spec.ts`, in `jobs`) failed on the old harness and passes on
+the new. Test harness only. Local gate: API 3,105 passed, none skipped, on a throwaway Postgres;
+web 1,054, shared 214. CI's seven jobs green on the PR, end-to-end in three browsers with only the
+3 permitted skips, and 10 no-browser cases. Production API and web on `4055347`, `db: ok`, every
+readiness field `configured`. **Production could meet the same race behind Railway's edge, which
+runs uvicorn's five-second default too; six deployments' HTTP logs, 25 Nov to 2 Dec, show 9,785
+requests with no 5xx and no upstream error.** Raising production's keep-alive is the owner's
+optional call (`OWNER-ACTIONS.md`). `main`'s runs on the merge and on this record are the next
+batch's condition 4.
+
 **2 Dec, 10:32 GMT: `main` green again: React Router 6 to 7, at the owner's word ("Yes, upgrade
 it"; PR 184, `68271ab`, #403).** It clears GHSA-x8j4-g9rr-8j87, which has no 6.x fix.
 `react-router-dom` 6.30.3 became `react-router` 7.18.7 in 130 files' imports; Sentry uses its
@@ -12,7 +31,8 @@ gate: API 3,105 passed, none skipped, on the throwaway Postgres; web 1,054, shar
 app checked in a browser. CI's seven jobs green on the PR, end-to-end in three browsers.
 Production API and web on `68271ab`, `db: ok`, every readiness field `configured`. **`main`'s night
 runs read**: the API job passed at night three times; the end-to-end job passed twice and once lost
-a Firefox case to a dropped local connection, not the clock (#403).
+a Firefox case to a dropped local connection, not the clock (#403). That fault was fixed at 15:39
+GMT the same day (above, #404).
 
 **2 Dec, 00:25 GMT: `main` was red again, on the dependency audit alone, until the owner's
 word.** A high advisory against React Router was published at 18:28 UTC on 1 Dec
@@ -1062,6 +1082,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **2 Dec, 15:39 GMT — the end-to-end suite's random `ECONNRESET` fixed (PR 185, `4055347`,
+  #404).** The harness's API never closes an idle connection during a run. Production on
+  `4055347`, `db: ok`.
 - **2 Dec, 10:32 GMT — React Router 6 to 7, at the owner's word (PR 184, `68271ab`, #403).**
   `main`'s dependency audit green again. Production on `68271ab`, `db: ok`. The entry chunk has
   about 2 kB left.

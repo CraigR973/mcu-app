@@ -9075,3 +9075,69 @@ contemporaneous.
        the Mac's Chromium run above lost `ac7.spec.ts`'s setup call (Node's own `fetch`) to it.
        Each time it is the test's own request to the API that the harness starts, never the
        page's; the harness runs uvicorn with its default five-second keep-alive.
+
+404. **The end-to-end harness's API never closes an idle connection: the random `ECONNRESET` reds
+     (2 Dec, PR 185, `4055347`).** Asked for by the session that read `main`'s night runs (#403).
+     - **The fault.** Now and then a request a case sent to the harness's own API, never one of
+       the page's, failed with `read ECONNRESET`: the harness's sign-in on the Mac (13 Nov, #377);
+       Firefox's `route.fetch` in `home-layout-ready.spec.ts` on `main` (2 Dec, run 46776813415);
+       `ac7.spec.ts`'s fixture call through Node's own `fetch` on the Mac (2 Dec). #350's
+       reminder fixture met it on 7 Nov and was rewritten around it.
+     - **The cause, reproduced before anything changed.** uvicorn closes a connection after five
+       idle seconds, its default, and the harness set none: measured 5.001–5.004 s. The
+       harness's own clients keep idle connections to use again and, unlike a browser, never send
+       a request again when it meets a connection the server has just closed. Playwright's
+       `route.fetch` agent keeps one with no time limit (Node heeds a server's hint only under a
+       limit of the agent's own, and it has none): one connection served two requests 30 s apart.
+       Node's own `fetch` (undici 6.24.1 in Node 20.20.2) keeps one 4.0–4.1 s on a free event
+       loop, on a clock that stands still while the loop is blocked, and a db fixture call blocks
+       it for as long as its Python runs. So a request goes out on a connection uvicorn has
+       already closed, or closes as it arrives, and the reset comes back. Against the harness's
+       own uvicorn, a free loop, requests sent 4.900–5.100 s after the last: 5 of 606 failed, all
+       between 5.004 and 5.012 s, all `read ECONNRESET`, the CI sighting. With a 1.6–1.8 s db call
+       spanning the five-second mark: 60 of 60 through a keep-alive agent and 33 of 60 through
+       Node's `fetch`, `fetch failed` with cause `read ECONNRESET`, the Mac sightings. Fetch's
+       other 27 most likely went out on new connections: the case idled 4.0 s before the db call,
+       so its own 4.0–4.1 s timer will have closed some first.
+     - **The fix.** The harness starts uvicorn with `--timeout-keep-alive 86400`, a day, longer
+       than any run (about 7 minutes a browser in CI, 30 on the Mac), so the API is never the
+       side that closes an idle connection; a client closes only its own, and never uses again
+       what it closed. The control port's Node server, which a case's `fetch` also reaches, turns
+       its own five-second limit off. After it, the same reproduction: 12 of 12 idle connections
+       still open at 20 s, 0 of 606 failed with the loop free and 0 of 120 with it blocked.
+       Through Playwright's own agent, 24 requests at gaps of 4.970–5.016 s met no failure before
+       the change either: the window is a few milliseconds wide and those requests cross a
+       process boundary; the identically built agent of the free-loop run found it.
+     - **Held by a case.** `specs/harness.spec.ts`, in the no-browser `jobs` project: a 6 s db
+       call between two requests on kept connections, through both clients. On the old harness it
+       failed with `read ECONNRESET`; on the new one it passes.
+     - **Rejected:** retrying, though Playwright offers `maxRetries` for exactly this error (the
+       suite runs with none, #285, and a retry would hide a real reset); `Connection: close` on
+       each harness request (every call site, `route.fetch` in 9 files, and the next case would
+       bring it back); a keep-alive of some seconds "above the clients'", since `route.fetch`'s
+       agent has no limit to be above.
+     - **Not changed:** the web origin. `vite preview` keeps Node's five seconds and Vite offers
+       no setting for it. Only drift's one `page.request.get('/')` goes there from Node, so nothing
+       uses a connection to it again; the README warns a case that would send two.
+     - **Production could meet the same race, and shows no sign of it.** Railway's edge talks
+       HTTP/1.1 to uvicorn (`upstreamProto` in its HTTP logs) and production runs uvicorn's
+       five-second default (`Dockerfile`). If the edge keeps an upstream connection idle past five
+       seconds and sends a request on it as uvicorn closes it, the edge meets the reset; Railway
+       does not document whether it then retries, and if not the browser gets a 502, which a
+       browser does not send again. Railway documents a 60 s idle limit only on the client side.
+       Read-only, six deployments' HTTP logs, 25 Nov to 2 Dec: 9,785 requests, no 5xx and no
+       upstream error. The usual cure is the app's keep-alive above the proxy's (75 s is common);
+       not done here, since it changes production's server, so it is the owner's call
+       (`OWNER-ACTIONS.md`, optional).
+     - **Proved.** Local gate from a clean tree: API 3,105 passed, none skipped, on a throwaway
+       Postgres; web 1,054 and shared 214; web lint (0 errors, the 10 old warnings), typecheck
+       and build; the end-to-end package's typecheck. On the Mac, the `jobs` project 10 of 10,
+       and `home-layout-ready.spec.ts` with `ac7.spec.ts` 9 of 9 in Chromium and in Firefox.
+       CI's seven jobs green on PR 185: end-to-end 125 in Chromium, 124 in Firefox and 123 in
+       WebKit, skipping only the three on record, and the 10 no-browser cases. Production API and
+       web on `4055347` at 15:39 GMT, `db: ok`, every readiness field `configured`.
+     - **On the Mac, the API suite needs a localhost TCP Postgres to skip nothing.**
+       `test_collection_refresh.py`'s 9 cases skip on pgserver's socket address; a second
+       throwaway cluster on 127.0.0.1 ran them. Initialise it with `--encoding=utf8`, as pgserver
+       does: a bare `initdb` in a shell with no locale makes it SQL_ASCII, and 51 cases then fail
+       on JSON's Unicode escapes, a false alarm.

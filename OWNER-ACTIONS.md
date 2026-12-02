@@ -13,6 +13,14 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Production's idle connections — 2 Dec (#404)
+
+- [ ] **Optional, yours to choose: let production's API keep an idle connection 75 s, not 5 s.**
+      The end-to-end suite's random reds came from uvicorn closing a connection after five idle
+      seconds just as the other side used it again (#404). Production runs the same default behind
+      Railway's edge, which could meet the same race and answer a 502; a week of its HTTP logs
+      (9,785 requests, 25 Nov to 2 Dec) shows none. One line in the `Dockerfile`, then a deploy.
+
 ## React Router's advisory — 2 Dec
 
 - [x] ~~**Say yes or no to upgrading React Router from 6 to 7.** A high advisory published on 1 Dec
