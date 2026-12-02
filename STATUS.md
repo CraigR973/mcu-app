@@ -2,6 +2,16 @@
 
 ## Now
 
+**2 Dec, 00:25 GMT: `main` is red again, on the dependency audit alone, and waits for the owner's
+word.** A high advisory against React Router was published at 18:28 UTC on 1 Dec
+(GHSA-x8j4-g9rr-8j87: polynomial-time matching in `matchPath` and `matchRoutes` on trailing
+slashes). It covers every 6.x; the web is on `react-router-dom` 6.30.3, and the fixed releases are
+7.18.3 and 8.3.1, so clearing it is a major upgrade. Exposure: a crafted link could freeze the tab
+of whoever opens it; nothing on the server. `pnpm audit --prod --audit-level=high` fails every CI
+run until then, so it is the next batch's condition 4. Ignoring the advisory would weaken the gate
+(#371 rejected that). Every other job on `main`'s 00:12 and 00:14 runs passed, the end-to-end job
+still running at 00:25.
+
 **2 Dec, 00:13 GMT: the sixteen push tests that read the hour fixed, at the owner's word ("yes
 merge", 1 Dec; PR 182, `16595fe`, #402).** They failed in any CI run started between 22:00 and
 07:00 UK time, because since AG6 a new person's pushes wait out those hours; their people's quiet
@@ -1035,6 +1045,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **2 Dec, 00:25 GMT — `main` red on the dependency audit:** a React Router advisory published
+  1 Dec, 18:28 UTC, with no 6.x fix. The upgrade waits for the owner's word.
 - **2 Dec, 00:13 GMT — the sixteen push tests that read the hour fixed, at the owner's word
   (PR 182, `16595fe`, #402).** The API job may run at any hour again. Production on `16595fe`,
   `db: ok`.

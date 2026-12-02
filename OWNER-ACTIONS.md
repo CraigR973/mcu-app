@@ -13,6 +13,13 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## React Router's advisory — 2 Dec
+
+- [ ] **Say yes or no to upgrading React Router from 6 to 7.** A high advisory published on 1 Dec
+      (GHSA-x8j4-g9rr-8j87) has no 6.x fix, so `main`'s dependency audit is red on every run and
+      the next batch cannot start. The real exposure is small: a crafted link could freeze the tab
+      of whoever opens it. The other way, telling the audit to ignore it, weakens the gate.
+
 ## Sixteen tests that read the hour — 1 Dec (#402)
 
 - [x] ~~**Say yes or no to PR 182.** Sixteen push tests fail in any CI run started between 22:00 and
