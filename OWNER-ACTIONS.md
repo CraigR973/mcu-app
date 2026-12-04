@@ -97,8 +97,9 @@ order. No agent does these.
       proves the encryption opens with a throwaway key, but only this key opens the real copies.*
 - [x] ~~**Switch on secret scanning and push protection**~~ **Done 21 Nov:** both on, read back from
       GitHub on 21 and 22 Nov. They raised one alert at once, for the April token (item 9, under
-      Housekeeping), which was already dead. Still off, and yours to choose: GitHub's detection of
-      generic secrets, such as connection strings and private keys. 1 minute, from the repo folder:
+      Housekeeping), which was already dead; you closed the alert on 4 Dec. Still off, and yours to
+      choose: GitHub's detection of generic secrets, such as connection strings and private keys.
+      1 minute, from the repo folder:
       ```
       gh api -X PATCH repos/{owner}/{repo} -f 'security_and_analysis[secret_scanning_non_provider_patterns][status]=enabled'
       ```
@@ -2135,14 +2136,16 @@ lives only in a Railway variable has no test.
 
 ## Housekeeping — not blocking anything
 
-### 9. Revoke the April PAT at GitHub
+### 9. ~~Revoke the April PAT at GitHub~~ — **done 4 Dec**
 
 **16 Nov (wave 2, #382):** the repo has been public since 10 Nov, so the committed token is public
 too. It is still dead (401), so revoking it is still the whole job, and a history rewrite is still
 not recommended.
 
-- [ ] Revoke it. **21 Nov:** secret scanning raised alert 1 for it. Once it is revoked, or if it is
-      no longer listed at github.com/settings/tokens, close the alert from the repo folder:
+- [x] ~~Revoke it.~~ **Done 4 Dec:** you closed alert 1 as revoked at 21:14 UTC; read back from
+      GitHub at 21:17, with no alert open. GitHub lists the token's validity as unknown; the 401 is
+      the evidence it is dead. **21 Nov:** secret scanning raised alert 1 for it. Once it is revoked,
+      or if it is no longer listed at github.com/settings/tokens, close the alert from the repo folder:
       ```
       gh api -X PATCH repos/{owner}/{repo}/secret-scanning/alerts/1 -f state=resolved -f resolution=revoked
       ```

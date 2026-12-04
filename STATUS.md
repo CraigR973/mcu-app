@@ -2,6 +2,13 @@
 
 ## Now
 
+**4 Dec, 21:20 GMT: one owner step done: secret-scanning alert 1 closed as revoked.** The owner
+closed it at 21:14 UTC; read back from GitHub at 21:17, with no alert open. It was for the April
+token (`OWNER-ACTIONS.md` item 9), dead (401) since before 16 Nov. `main`'s last runs, on 2 Dec,
+are green, and both dependency audits were clean on 4 Dec. The build queue holds only batches
+waiting on data (21) or parked (22c, 33, 34). Still the owner's first job: the backup key in a
+password manager.
+
 **2 Dec, 15:39 GMT: the end-to-end suite's random `ECONNRESET` fixed (PR 185, `4055347`, #404).**
 The harness's uvicorn closed a connection after five idle seconds, its default, while the
 harness's own Node clients still held it to use again and, unlike a browser, never send a request
@@ -1082,6 +1089,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **4 Dec, 21:14 GMT — secret-scanning alert 1 closed as revoked, by the owner** (the April token,
+  `OWNER-ACTIONS.md` item 9). Read back from GitHub; no alert open.
 - **2 Dec, 15:39 GMT — the end-to-end suite's random `ECONNRESET` fixed (PR 185, `4055347`,
   #404).** The harness's API never closes an idle connection during a run. Production on
   `4055347`, `db: ok`.
