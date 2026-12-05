@@ -2,6 +2,16 @@
 
 ## Now
 
+**5 Dec, 12:10 GMT: the backup key is off the Mac, an owner step open since 14 Oct.** Its key line
+is the password of the `mcu-backup.local` entry in Apple Passwords. Copied back out, it matched the
+Mac's key exactly, by a check that prints only match or differ; iCloud Keychain sync is on, read
+from the Mac's settings, and the entry shows on the owner's iPhone. The Mac's key is the private
+half of `.github/backup-age-recipient.txt`. `docs/restore-runbook.md` now rebuilds the key file
+from the entry: tested against throwaway folders, the rebuilt key decrypts data sent to the
+backups' key, a second run leaves the file untouched, and a wrong or empty clipboard says so.
+With alert 1 closed on 4 Dec, the owner's quick jobs left are telling Mark about Wanted and the
+phone checks (`OWNER-ACTIONS.md`).
+
 **4 Dec, 21:20 GMT: one owner step done: secret-scanning alert 1 closed as revoked.** The owner
 closed it at 21:14 UTC; read back from GitHub at 21:17, with no alert open. It was for the April
 token (`OWNER-ACTIONS.md` item 9), dead (401) since before 16 Nov. `main`'s last runs, on 2 Dec,
@@ -1089,6 +1099,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **5 Dec, 12:10 GMT — the backup key is off the Mac:** the `mcu-backup.local` entry in Apple
+  Passwords holds its key line, checked to match; the restore runbook rebuilds the key file from it.
 - **4 Dec, 21:14 GMT — secret-scanning alert 1 closed as revoked, by the owner** (the April token,
   `OWNER-ACTIONS.md` item 9). Read back from GitHub; no alert open.
 - **2 Dec, 15:39 GMT — the end-to-end suite's random `ECONNRESET` fixed (PR 185, `4055347`,

@@ -91,10 +91,11 @@ About 10 minutes, in any order. No agent does these.
 From the wave 2 review (`docs/reviews/BATCH_49-54_ROADMAP.md`, section f). About 20 minutes, in any
 order. No agent does these.
 
-- [ ] **Copy the backup key into your password manager** (open since 14 Oct, under Checkpoint
-      detail). `~/.mcu-secrets/backup-age-key.txt` is the only key that opens the weekly copies,
-      and it exists only on the Mac (DS50-04). 2 minutes. *Since AG9 (20 Nov, #392) the monthly drill
-      proves the encryption opens with a throwaway key, but only this key opens the real copies.*
+- [x] ~~**Copy the backup key into your password manager**~~ **Done 5 Dec** (open since 14 Oct):
+      its key line is the password of the `mcu-backup.local` entry in Apple Passwords. Copied back
+      out, it matched the Mac's key exactly; iCloud Keychain sync is on, and you saw the entry on
+      your iPhone. The Mac's key is the private half of `.github/backup-age-recipient.txt`, and
+      `docs/restore-runbook.md` now rebuilds the key file from the entry if the Mac's is lost.
 - [x] ~~**Switch on secret scanning and push protection**~~ **Done 21 Nov:** both on, read back from
       GitHub on 21 and 22 Nov. They raised one alert at once, for the April token (item 9, under
       Housekeeping), which was already dead; you closed the alert on 4 Dec. Still off, and yours to
@@ -564,9 +565,10 @@ No implementation, provider request, live write or close-out is included in this
   ~~yours by X1's close-out~~ **decided 12 Oct, an accepted risk (#254).** The value basis and
   where the backup goes: **decided 12 Oct, used-copy values (#256) and encrypted GitHub Actions
   artifacts (#257).** ~~X4's credential steps~~ **done 14 Oct by a session at your word
-  (#268); X4 is live and its first run passed its drill.** **Yours now, about 2 minutes: copy
-  `~/.mcu-secrets/backup-age-key.txt` (the backup's private key) into your password manager.**
-  It is the only key that opens the weekly copies, and it exists only on the Mac. To restore,
+  (#268); X4 is live and its first run passed its drill.** ~~**Yours now, about 2 minutes: copy
+  `~/.mcu-secrets/backup-age-key.txt` (the backup's private key) into your password manager.**~~
+  **Done 5 Dec:** its key line is the password of the `mcu-backup.local` entry in Apple
+  Passwords, synced to your iPhone. To restore,
   follow `docs/restore-runbook.md`.
 - **X5's live data steps still need a current proposal and Craig's word (#269).**
   Read back 8 Nov: Mark's username null/no sync; Craig's cron healthy. Of 651 saved

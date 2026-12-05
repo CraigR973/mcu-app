@@ -27,8 +27,25 @@ Anything written after the copy's moment is lost; the manifest says when that wa
 ## Steps
 
 You need: the Mac, `age` (`~/.local/bin/age`), the private key
-(`~/.mcu-secrets/backup-age-key.txt`, and its copy in your password manager), and the Neon
+(`~/.mcu-secrets/backup-age-key.txt`, and its copy in Apple Passwords, below), and the Neon
 console. Each command is one line; never `cd` into `apps/api` (autoenv prints its secrets).
+
+**No key file?** On a new or wiped Mac, rebuild it from Apple Passwords first. Its copy is the
+password of the `mcu-backup.local` entry: the key line alone, since a password field keeps one
+line exactly (the file's two `#` lines were only labels). Copy that password, then, from the repo
+folder:
+
+```bash
+(umask 077; set -C; mkdir -p ~/.mcu-secrets && { pbpaste; echo; } > ~/.mcu-secrets/backup-age-key.txt); pbcopy < /dev/null; [ "$(~/.local/bin/age-keygen -y ~/.mcu-secrets/backup-age-key.txt)" = "$(grep '^age1' .github/backup-age-recipient.txt)" ] && echo "key matches the backups" || echo "key does NOT match the backups"
+```
+
+It never overwrites a key file that exists, and it clears the clipboard. "key matches the backups"
+means the file is the private half of `.github/backup-age-recipient.txt`, which every weekly copy
+is encrypted to. On "does NOT match", delete the file it just made and copy the password again.
+On a new Mac, install `age` and `age-keygen` at `~/.local/bin` first
+(github.com/FiloSottile/age/releases). Tested 5 Dec against throwaway folders: the rebuilt key
+decrypts data sent to the backups' key, a second run leaves the file untouched, and a wrong or
+empty clipboard says "does NOT match".
 
 1. **Pick the copy.** GitHub → Actions → Backup: the newest green run from before the
    mistake. Download its artifact (`db-backup-<date>-<run>`):
