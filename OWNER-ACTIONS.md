@@ -13,6 +13,17 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## The assistant's API key — 7 Dec
+
+- [ ] **Replace the Anthropic API key in Railway.** Anthropic rejected the app's key on 7 Dec at
+      12:31 UTC (`401 authentication_error: invalid x-api-key`), so the assistant answers "isn't
+      working right now; Craig has been told". Its last good call was 18 Oct. No code, SDK or
+      config change since then touches the key, and the repo's history holds no Anthropic key, so
+      the key itself was revoked, deleted or changed. Create a key in the Claude Console (API
+      keys → Create key), set it as `ANTHROPIC_API_KEY` on the `api` service in Railway, and let
+      it redeploy. 5 minutes. Then ask the assistant anything; an agent confirms the call in
+      `ai_usage_log`.
+
 ## Production's idle connections — 2 Dec (#404)
 
 - [ ] **Optional, yours to choose: let production's API keep an idle connection 75 s, not 5 s.**
@@ -139,18 +150,18 @@ apply that answer instead (the first section above).
       films. That night's reviews batch looks its review up again (#378); Batch 21's price
       charts then have their third film.
 
-## Try Group AF on your phone — 13 Nov (#372)
+## ~~Try Group AF on your phone — 13 Nov (#372)~~ — passed on your iPhone 7 Dec
 
 Everything here is live and proved in CI's three browsers; none of it has been seen on a real
 phone, and CI's WebKit is not iOS Safari. Nothing is blocked on it.
 
-- [ ] **Needs you (AF1).** Halloween and The Silence of the Lambs read "Mark to put back …",
+- [x] ~~**Needs you (AF1).**~~ **Passed 7 Dec.** Halloween and The Silence of the Lambs read "Mark to put back …",
       labelled Mark; the app's problems are rows labelled App; there is no Needs attention card.
-- [ ] **Closest to complete (AF2).** Each set on Home is one block naming what is missing; tap
+- [x] ~~**Closest to complete (AF2).**~~ **Passed 7 Dec.** Each set on Home is one block naming what is missing; tap
       one, and Want and Doesn't count sit side by side with room.
-- [ ] **At the cinema (AF3).** It opens on All days from Home and from Movie night's "See what's
+- [x] ~~**At the cinema (AF3).**~~ **Passed 7 Dec.** It opens on All days from Home and from Movie night's "See what's
       on"; a film's page has the day strip; Home's strip starts with the older films.
-- [ ] **Back keeps your place (AF4).** In the Home Screen app: scroll well down the Archive, open
+- [x] ~~**Back keeps your place (AF4).**~~ **Passed 7 Dec.** In the Home Screen app: scroll well down the Archive, open
       a film, tap the back arrow, and land where you were; the same from At the cinema and from a
       set opened on Home. Tell an agent if it lands anywhere else.
 
@@ -816,7 +827,8 @@ unchecked preservation step matters before the next config apply, not before tes
 
 ### 1c. Run Phase 4.1's acceptance — one live eBay query *(new — Batch 28, 2026-09-12)*
 
-- [ ] **Ask the app what a disc is worth and check the number is sensible.**
+- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(7 Dec: blocked
+      until the assistant's API key is replaced, top of this file.)*
 
 Phase 4.1's acceptance in full: *"Querying 'Blade Runner 2049 Blu-ray' returns a reasonable
 UK median price"*. `docs/phase-batches.md` says plainly this is *"not something an
@@ -841,6 +853,8 @@ unobtainable (`DECISIONS.md` #16, #126).
 ### 1d. Run Batch 24's two physical barcode checks *(new — Batch 24, 2026-09-12)*
 
 - [ ] **On a phone, scan a real Blu-ray barcode and confirm all four observations below.**
+      **7 Dec:** you found the Add a disc screen clunky, to fix later; the four observations are
+      not yet confirmed.
 
 This is the part a fixture cannot sign off. Phase 3.3 requires *"a valid EAN in < 2
 seconds"* from a real mobile camera; Phase 3.4 requires a common Blu-ray to return the
@@ -943,7 +957,8 @@ exist; S5 keeps them current from the RSS feed. Neither ships a scraper (`#161`)
 they demonstrably do in a browser at phone width. `DECISIONS.md` #163 — an agent can measure
 the *cause* and not the *behaviour*, and a green gate was not allowed to stand in for either.
 
-- [ ] **Does the phone still zoom?** Three separate gestures, and two of them should have
+- [x] ~~**Does the phone still zoom?**~~ **Passed on your iPhone 7 Dec:** a text box and a
+      double-tap no longer zoom, and pinch still does. Three separate gestures, and two of them should have
       changed:
       1. **Tap a text box** — on the sign-in screen, or any field on Add a disc. It should
          **no longer zoom in**. The cause was form controls at 14px, under iOS Safari's 16px
@@ -955,7 +970,7 @@ the *cause* and not the *behaviour*, and a green gate was not allowed to stand i
          deliberately left alone so small print can still be enlarged; a test guards the
          one-line shortcut that would have suppressed all three at once.
 
-- [ ] **Does a Letterboxd link open the Letterboxd app?** Open any film's page and tap
+- [x] ~~**Does a Letterboxd link open the Letterboxd app?**~~ **Passed on your iPhone 7 Dec.** Open any film's page and tap
       **Letterboxd**. With the app installed, iOS claims `letterboxd.com` links via universal
       links — nothing in this codebase controls that, which is why it needs a device.
 
@@ -1246,7 +1261,8 @@ re-running writes zero for everything already imported.
 **12 Oct (wave 1 review):** a first question still works; any follow-up in the same chat fails
 (every stored answer carries a field the API refuses), until X7.
 
-- [ ] **13 Oct, after X7: ask one question, then a follow-up in the same chat** ("Do we own
+- [ ] *(7 Dec: blocked until the assistant's API key is replaced, top of this file.)*
+      **13 Oct, after X7: ask one question, then a follow-up in the same chat** ("Do we own
       Heat on 4K?", then "Which shelf?"). Both should answer; about 1p. Then try "I watched
       Heat last night, log it, 4 stars": a Yes/No card should appear naming the film and the
       date. Tap No unless you did. If anything fails, the reply now says "Craig has been told"
@@ -1271,6 +1287,8 @@ Your caps are on the same page and start at **50 messages and $2 a day** (owner,
 ### 3. Say something to the assistant *(new — Batch 32, 2026-09-10)*
 
 - [ ] **Tap the microphone in the chat, say a question, and check what appears in the box.**
+      *(7 Dec: tried in the same sitting, but the assistant's API key is rejected, top of this
+      file; whether the words reached the box is not yet confirmed.)*
       That is Phase 9.5's acceptance: *"tapping mic, speaking a query, sends correct
       transcription"*.
 

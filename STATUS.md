@@ -2,6 +2,18 @@
 
 ## Now
 
+**7 Dec, 12:40 GMT: the assistant is down: Anthropic rejects the app's API key.** Found in the
+owner's phone checks. `ai_usage_log` holds one failed call, 7 Dec 12:31 UTC, `401
+authentication_error: invalid x-api-key`; the last that worked was 18 Oct 19:43 (15 ever). No code,
+SDK (`anthropic` 1.4.0, unchanged since) or config change since 18 Oct touches the key, and the
+repo's history holds no Anthropic key, so the key itself was revoked, deleted or changed in
+Railway. Replacing it is the owner's, a credential and a Railway variable (`OWNER-ACTIONS.md`). The
+readiness check's `ai: configured` only means the variable is set, so it stayed green. The same
+sitting passed on a real iPhone: AF1–AF4 (Needs you, Closest to complete, At the cinema, Back keeps
+your place), both zoom fixes with pinch still working, and a Letterboxd link opening the app. The
+owner finds the Add a disc screen clunky, to fix later; the scan's four observations and the mic's
+transcription are not yet confirmed.
+
 **5 Dec, 12:10 GMT: the backup key is off the Mac, an owner step open since 14 Oct.** Its key line
 is the password of the `mcu-backup.local` entry in Apple Passwords. Copied back out, it matched the
 Mac's key exactly, by a check that prints only match or differ; iCloud Keychain sync is on, read
@@ -659,6 +671,12 @@ remain unchanged.
 
 ## Next
 
+**The assistant waits for a new Anthropic API key (7 Dec, `OWNER-ACTIONS.md`).** Once it is in
+Railway, confirm a call with no error in `ai_usage_log`.
+
+**Owner-reported, 7 Dec: the Add a disc screen is clunky.** To fix later, at the owner's word;
+what is clunky is not yet described.
+
 **The entry chunk has about 2 kB left (#393, #403).** React Router 7 took most of the room: 777,525
 bytes (238,086 gzipped) against a budget of 780,000 (240,000). A batch that grows the entry chunk
 by more than that fails the build, and raising the budget or moving something out is the owner's
@@ -1099,6 +1117,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **7 Dec, 12:40 GMT — the assistant is down: Anthropic rejects the app's key** (401, `invalid
+  x-api-key`, last good call 18 Oct). Replacing it is the owner's. Phone checks AF1–AF4, zoom and
+  Letterboxd passed on a real iPhone.
 - **5 Dec, 12:10 GMT — the backup key is off the Mac:** the `mcu-backup.local` entry in Apple
   Passwords holds its key line, checked to match; the restore runbook rebuilds the key file from it.
 - **4 Dec, 21:14 GMT — secret-scanning alert 1 closed as revoked, by the owner** (the April token,
