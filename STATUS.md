@@ -2,6 +2,14 @@
 
 ## Now
 
+**9 Dec, 09:35 GMT: the assistant works again, on a new key.** The owner made a key in the Claude
+Console and set it on the `api` service; Railway redeployed at 09:24 UTC with the code unchanged
+(`48c8649`). The owner's first question, at 09:30 UTC, made two calls to `claude-sonnet-5` (a
+tool call, then the answer), both with no error in `ai_usage_log`, $0.017 in all. No call
+was made between 18 Oct and 7 Dec, so when the old key died is unknown: nothing tests the key
+between calls. Unblocked for the owner's phone: what a disc is worth (`OWNER-ACTIONS.md` 1c), the
+13 Oct follow-up in the same chat (item 2) and the mic's round trip (item 3).
+
 **7 Dec, 12:40 GMT: the assistant is down: Anthropic rejects the app's API key.** Found in the
 owner's phone checks. `ai_usage_log` holds one failed call, 7 Dec 12:31 UTC, `401
 authentication_error: invalid x-api-key`; the last that worked was 18 Oct 19:43 (15 ever). No code,
@@ -671,8 +679,10 @@ remain unchanged.
 
 ## Next
 
-**The assistant waits for a new Anthropic API key (7 Dec, `OWNER-ACTIONS.md`).** Once it is in
-Railway, confirm a call with no error in `ai_usage_log`.
+**Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
+key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
+morning health check could ask Anthropic about the configured model (free, no tokens) and name a
+failure. About an hour, one batch through the gate.
 
 **Owner-reported, 7 Dec: the Add a disc screen is clunky.** To fix later, at the owner's word;
 what is clunky is not yet described.
@@ -1117,6 +1127,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **9 Dec, 09:35 GMT — the assistant works again on a new key:** the owner replaced it in Railway
+  (redeployed 09:24 UTC); the owner's first question made two calls with no error in `ai_usage_log`.
 - **7 Dec, 12:40 GMT — the assistant is down: Anthropic rejects the app's key** (401, `invalid
   x-api-key`, last good call 18 Oct). Replacing it is the owner's. Phone checks AF1–AF4, zoom and
   Letterboxd passed on a real iPhone.

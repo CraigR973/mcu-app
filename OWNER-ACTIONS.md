@@ -13,16 +13,19 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
-## The assistant's API key — 7 Dec
+## ~~The assistant's API key — 7 Dec~~ — replaced 9 Dec
 
-- [ ] **Replace the Anthropic API key in Railway.** Anthropic rejected the app's key on 7 Dec at
+- [x] ~~**Replace the Anthropic API key in Railway.** Anthropic rejected the app's key on 7 Dec at
       12:31 UTC (`401 authentication_error: invalid x-api-key`), so the assistant answers "isn't
       working right now; Craig has been told". Its last good call was 18 Oct. No code, SDK or
       config change since then touches the key, and the repo's history holds no Anthropic key, so
       the key itself was revoked, deleted or changed. Create a key in the Claude Console (API
       keys → Create key), set it as `ANTHROPIC_API_KEY` on the `api` service in Railway, and let
       it redeploy. 5 minutes. Then ask the assistant anything; an agent confirms the call in
-      `ai_usage_log`.
+      `ai_usage_log`.~~ **Done 9 Dec:** Railway redeployed the `api` service with your new key at
+      09:24 UTC, and your question at 09:30 UTC worked: two calls to `claude-sonnet-5` in
+      `ai_usage_log` (a tool call, then the answer), no error on either, $0.017 in all.
+      No call was made between 18 Oct and 7 Dec, so when the old key died is unknown.
 
 ## Production's idle connections — 2 Dec (#404)
 
@@ -827,8 +830,8 @@ unchecked preservation step matters before the next config apply, not before tes
 
 ### 1c. Run Phase 4.1's acceptance — one live eBay query *(new — Batch 28, 2026-09-12)*
 
-- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(7 Dec: blocked
-      until the assistant's API key is replaced, top of this file.)*
+- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(Unblocked 9 Dec:
+      the assistant's new key works, top of this file.)*
 
 Phase 4.1's acceptance in full: *"Querying 'Blade Runner 2049 Blu-ray' returns a reasonable
 UK median price"*. `docs/phase-batches.md` says plainly this is *"not something an
@@ -1261,7 +1264,8 @@ re-running writes zero for everything already imported.
 **12 Oct (wave 1 review):** a first question still works; any follow-up in the same chat fails
 (every stored answer carries a field the API refuses), until X7.
 
-- [ ] *(7 Dec: blocked until the assistant's API key is replaced, top of this file.)*
+- [ ] *(Unblocked 9 Dec: the new key works, top of this file. Your 9 Dec question was a single
+      one, so the follow-up in the same chat is still untried.)*
       **13 Oct, after X7: ask one question, then a follow-up in the same chat** ("Do we own
       Heat on 4K?", then "Which shelf?"). Both should answer; about 1p. Then try "I watched
       Heat last night, log it, 4 stars": a Yes/No card should appear naming the film and the
@@ -1287,8 +1291,8 @@ Your caps are on the same page and start at **50 messages and $2 a day** (owner,
 ### 3. Say something to the assistant *(new — Batch 32, 2026-09-10)*
 
 - [ ] **Tap the microphone in the chat, say a question, and check what appears in the box.**
-      *(7 Dec: tried in the same sitting, but the assistant's API key is rejected, top of this
-      file; whether the words reached the box is not yet confirmed.)*
+      *(7 Dec: tried while the assistant's API key was dead; whether the words reached the box is
+      not yet confirmed. 9 Dec: the key is replaced, so the whole round trip can be tried.)*
       That is Phase 9.5's acceptance: *"tapping mic, speaking a query, sends correct
       transcription"*.
 
