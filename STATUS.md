@@ -2,6 +2,16 @@
 
 ## Now
 
+**9 Dec, 18:45 GMT: three owner phone checks passed; what a disc is worth still waits.** On the
+owner's iPhone at 18:29–18:30 UTC the assistant answered a question and its follow-up in the same
+chat (X7's fix, live), and a log request showed the right card, declined; five calls, no error. The
+mic filled the box ("Do we own heat in 4K"). The barcode scan passed on 7 Dec, confirmed now:
+Spider-Man: Across the Spider-Verse's Blu-ray (5050630604036) and a food packet's EAN-8 (42014706),
+both in the API's log. Two findings. No live price check reached the server between 6 and 9 Dec, so
+**What is it worth?** (`OWNER-ACTIONS.md` 1c) still needs one press; that check never needed the
+assistant, and this morning's note saying the key unblocked it was wrong. And the log card dropped
+the owner's "4 stars": the model left `rating` out of its `log_watch` call.
+
 **9 Dec, 09:35 GMT: the assistant works again, on a new key.** The owner made a key in the Claude
 Console and set it on the `api` service; Railway redeployed at 09:24 UTC with the code unchanged
 (`48c8649`). The owner's first question, at 09:30 UTC, made two calls to `claude-sonnet-5` (a
@@ -679,6 +689,10 @@ remain unchanged.
 
 ## Next
 
+**Found 9 Dec: the assistant left a stated rating out of a log card.** "Log it, 4 stars" made a
+`log_watch` call with no `rating`, so a Yes would have logged the watch unrated. One live data
+point; the suite stubs the model, so only a live call shows it. A fix is at the owner's word.
+
 **Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
 key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
 morning health check could ask Anthropic about the configured model (free, no tokens) and name a
@@ -1127,6 +1141,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **9 Dec, 18:45 GMT — three owner phone checks passed:** the assistant's follow-up and log card,
+  the mic, and the barcode scan (7 Dec, confirmed). What a disc is worth still needs one press of
+  its button; the log card dropped a stated rating.
 - **9 Dec, 09:35 GMT — the assistant works again on a new key:** the owner replaced it in Railway
   (redeployed 09:24 UTC); the owner's first question made two calls with no error in `ai_usage_log`.
 - **7 Dec, 12:40 GMT — the assistant is down: Anthropic rejects the app's key** (401, `invalid

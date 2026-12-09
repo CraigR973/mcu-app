@@ -830,8 +830,11 @@ unchecked preservation step matters before the next config apply, not before tes
 
 ### 1c. Run Phase 4.1's acceptance — one live eBay query *(new — Batch 28, 2026-09-12)*
 
-- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(Unblocked 9 Dec:
-      the assistant's new key works, top of this file.)*
+- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(9 Dec: this
+      never needed the assistant, which has no price lookup; the 5 Dec phone steps were wrong to
+      send it there. You own Blade Runner 2049 only on 4K, so use a Blu-ray you own, such as Heat
+      (stored value £7.38 from 11 listings, 1 Dec). No live check reached the server between 6
+      and 9 Dec, so **What is it worth?** still needs one press.)*
 
 Phase 4.1's acceptance in full: *"Querying 'Blade Runner 2049 Blu-ray' returns a reasonable
 UK median price"*. `docs/phase-batches.md` says plainly this is *"not something an
@@ -855,9 +858,13 @@ unobtainable (`DECISIONS.md` #16, #126).
 
 ### 1d. Run Batch 24's two physical barcode checks *(new — Batch 24, 2026-09-12)*
 
-- [ ] **On a phone, scan a real Blu-ray barcode and confirm all four observations below.**
-      **7 Dec:** you found the Add a disc screen clunky, to fix later; the four observations are
-      not yet confirmed.
+- [x] ~~**On a phone, scan a real Blu-ray barcode and confirm all four observations below.**~~
+      **Passed on your iPhone 7 Dec, confirmed 9 Dec:** Spider-Man: Across the Spider-Verse on
+      Blu-ray (EAN 5050630604036) showed its digits in under two seconds by your eye and proposed
+      the right film, waiting for **This is the disc**; a food packet's EAN-8 (42014706,
+      checksum-valid) found no film, offered **Search by title** and kept the digits. Both lookups
+      are in the API's log, at 12:28 and 12:31 UTC. The Home Screen app, so Safari's engine; the
+      phone's model was not recorded. You found the Add a disc screen clunky, to fix later.
 
 This is the part a fixture cannot sign off. Phase 3.3 requires *"a valid EAN in < 2
 seconds"* from a real mobile camera; Phase 3.4 requires a common Blu-ray to return the
@@ -1264,13 +1271,16 @@ re-running writes zero for everything already imported.
 **12 Oct (wave 1 review):** a first question still works; any follow-up in the same chat fails
 (every stored answer carries a field the API refuses), until X7.
 
-- [ ] *(Unblocked 9 Dec: the new key works, top of this file. Your 9 Dec question was a single
-      one, so the follow-up in the same chat is still untried.)*
-      **13 Oct, after X7: ask one question, then a follow-up in the same chat** ("Do we own
+- [x] ~~**13 Oct, after X7: ask one question, then a follow-up in the same chat** ("Do we own
       Heat on 4K?", then "Which shelf?"). Both should answer; about 1p. Then try "I watched
       Heat last night, log it, 4 stars": a Yes/No card should appear naming the film and the
       date. Tap No unless you did. If anything fails, the reply now says "Craig has been told"
-      and the next morning's check names it.
+      and the next morning's check names it.~~ **Passed on your iPhone 9 Dec, 18:29–18:30 UTC:**
+      the first answer was no, Heat (1995) is on Blu-ray only, Front 4th; the follow-up answered
+      Front 4th shelf; the log request showed a card for Heat (1995) on 8 Dec, which you declined,
+      so nothing was written. Five calls, no error, $0.051 in all. **One miss:** the card carried
+      no rating. The model left your 4 stars out of its call, though `log_watch` takes one, so a
+      Yes would have logged the watch unrated.
 
 - [x] **Open Assistant in the sidebar and ask it anything. Done 2026-09-10** — §9.1 is
       met. Two calls to `claude-sonnet-5` are in `ai_usage_log` with input and output
@@ -1290,11 +1300,10 @@ Your caps are on the same page and start at **50 messages and $2 a day** (owner,
 
 ### 3. Say something to the assistant *(new — Batch 32, 2026-09-10)*
 
-- [ ] **Tap the microphone in the chat, say a question, and check what appears in the box.**
-      *(7 Dec: tried while the assistant's API key was dead; whether the words reached the box is
-      not yet confirmed. 9 Dec: the key is replaced, so the whole round trip can be tried.)*
-      That is Phase 9.5's acceptance: *"tapping mic, speaking a query, sends correct
-      transcription"*.
+- [x] ~~**Tap the microphone in the chat, say a question, and check what appears in the box.**~~
+      **Passed on your iPhone 9 Dec:** the words filled the box unsent, and the sent question read
+      "Do we own heat in 4K". That is Phase 9.5's acceptance: *"tapping mic, speaking a query,
+      sends correct transcription"*.
 
 Dictation deliberately **fills the input rather than sending it** — the engine mishears, and
 reading it back before pressing send is both the safety net and the only way "correct
