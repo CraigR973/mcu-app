@@ -9141,3 +9141,29 @@ contemporaneous.
        throwaway cluster on 127.0.0.1 ran them. Initialise it with `--encoding=utf8`, as pgserver
        does: a bare `initdb` in a shell with no locale makes it SQL_ASCII, and 51 cases then fail
        on JSON's Unicode escapes, a false alarm.
+
+405. **A write tool requires every argument, so a stated rating reaches the card (10 Dec).** Found
+     in the owner's phone checks (9 Dec), fixed at the owner's word.
+     - **The fault.** "i watched heat last night, log it, 4 stars" made a `log_watch` card reading
+       "Record that you watched Heat (1995) on 8 Dec 2026." with no rating, so a Yes would have
+       logged the watch unrated. The model's call carried the title, year, id and date but no
+       `rating`: the argument was optional, and it left it out. The owner tapped No, so nothing
+       was written. One live data point; the suite stubs the model, so nothing could catch it.
+     - **The fix.** `_write_tool` lists every argument of a write tool as required and lets all
+       but the title be null (`anyOf` with a null type, which strict tool use accepts), so the
+       model must decide each one. A null means not said, as a missing argument did:
+       `checked_arguments` already skipped `None`, and a null date is today. Each nullable
+       argument's description says what null means, and the rating's that "4 stars" is 4. Both
+       write tools, not only `log_watch`: the same skip could drop a price or a format from a
+       wanted card. Read tools keep optional arguments, since a filter left out only widens a
+       search and nothing is written.
+     - **Rejected.** Better wording alone: the description already said "out of 5, in half
+       stars", and the model still skipped the argument it was free to skip. Reading the rating
+       out of the person's words on the server: the card would show a number the model never
+       chose, and a misread would reach a write.
+     - **What proves it.** A test pins the write tools' shape (it fails on the old one), another
+       that explicit nulls store nothing and date a watch today, and the monthly canary's card
+       ask now fails unless the card carries the 4 stars. Only the real model shows the fix
+       itself, so the live proof is one ask on the owner's phone (`OWNER-ACTIONS.md`).
+     - **Cost.** A write call now spells out its nulls, a few output tokens. The changed tool
+       definitions miss the prompt cache once.
