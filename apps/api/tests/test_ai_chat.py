@@ -220,6 +220,26 @@ class TestToolFiltering:
             assert tool["strict"] is True
             assert tool["input_schema"]["additionalProperties"] is False
 
+    def test_a_write_tool_requires_every_argument_and_only_the_title_needs_a_value(
+        self,
+    ) -> None:
+        """#405: an optional argument is one the model can skip. On 9 Dec "log it, 4 stars"
+        reached a card with no rating, because `rating` was optional and the model left it
+        out. Each write argument is now required, and all but the title may be null."""
+        writes = [tool for tool in tools_for(UserRole.admin) if is_write_tool(tool["name"])]
+        assert {tool["name"] for tool in writes} == {"add_to_wanted", "log_watch"}
+        for tool in writes:
+            schema = tool["input_schema"]
+            assert schema["required"] == list(schema["properties"]), tool["name"]
+            assert schema["properties"]["title"]["type"] == "string"
+            for name, argument in schema["properties"].items():
+                if name == "title":
+                    continue
+                value, null = argument["anyOf"]
+                assert null == {"type": "null"}, (tool["name"], name)
+                assert "type" in value and "description" not in value, (tool["name"], name)
+                assert argument["description"], (tool["name"], name)
+
 
 class TestStreaming:
     """§9.3 — *"user sends message, streamed response renders progressively"*."""

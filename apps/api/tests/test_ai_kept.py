@@ -280,6 +280,36 @@ async def test_the_card_holds_what_will_be_stored(
     assert (await db.execute(select(WantedItem))).first() is None
 
 
+async def test_a_null_argument_is_one_the_person_did_not_say(
+    db: AsyncSession, craig: Profile
+) -> None:
+    """#405: a write tool's optional arguments arrive as null when nothing was said. A null
+    rating, year or id writes nothing, a null date is today, and a null format or price leaves
+    the wanted item without one."""
+    await _film(db, "Heat", year=1995, formats=["blu_ray"])
+    watch = await prepare_write(
+        "log_watch",
+        {"title": "Heat", "year": None, "movieId": None, "rating": None, "watchedAt": None},
+        user=craig,
+        db=db,
+        today=TODAY,
+    )
+    assert watch.input is not None
+    assert {k: v for k, v in watch.input.items() if k != "resolved"} == {
+        "title": "Heat",
+        "watchedAt": TODAY.isoformat(),
+    }
+    want = await prepare_write(
+        "add_to_wanted",
+        {"title": "Heat", "year": None, "movieId": None, "preferredFormat": None, "maxPrice": None},
+        user=craig,
+        db=db,
+        today=TODAY,
+    )
+    assert want.input is not None
+    assert {k: v for k, v in want.input.items() if k != "resolved"} == {"title": "Heat"}
+
+
 # ---------------------------------------------------------------------------
 # AI51-04 — the prompt's load-bearing lines are asserted
 # ---------------------------------------------------------------------------

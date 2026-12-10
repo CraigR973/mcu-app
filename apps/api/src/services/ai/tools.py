@@ -112,6 +112,35 @@ def _tool(
     )
 
 
+def _or_null(schema: dict[str, Any]) -> dict[str, Any]:
+    """``schema``, or null: ``anyOf`` with a null type, the form strict tool use accepts."""
+    body = {key: value for key, value in schema.items() if key != "description"}
+    nullable: dict[str, Any] = {"anyOf": [body, {"type": "null"}]}
+    if "description" in schema:
+        nullable["description"] = schema["description"]
+    return nullable
+
+
+def _write_tool(
+    name: str, description: str, properties: dict[str, Any], given: list[str]
+) -> ToolParam:
+    """A write tool: every argument required, and those not in ``given`` may be null (#405).
+
+    An argument the schema leaves optional is one the model can skip, and the card then offers
+    to write less than the person said: on 9 Dec "log it, 4 stars" reached a card with no
+    rating, because `rating` was optional and the model left it out. Required but nullable
+    makes the model decide each one, and null reads as "not said": :func:`checked_arguments`
+    treats a null exactly as an argument left out. Read tools keep optional arguments, since a
+    filter left out only widens a search and nothing is written.
+    """
+    return _tool(
+        name,
+        description,
+        {key: value if key in given else _or_null(value) for key, value in properties.items()},
+        list(properties),
+    )
+
+
 _PAGE = {"type": "integer", "description": "Which page of results, from 1. Defaults to 1."}
 _MOVIE_ID = {
     "type": "string",
@@ -225,7 +254,7 @@ READ_TOOLS: list[ToolParam] = [
 ]
 
 WRITE_TOOLS: list[ToolParam] = [
-    _tool(
+    _write_tool(
         "add_to_wanted",
         "Add a film to the shared wanted list. The film need not be in the collection: one "
         "that is not is found on TMDB." + _CARD,
@@ -236,16 +265,19 @@ WRITE_TOOLS: list[ToolParam] = [
             "preferredFormat": {
                 "type": "string",
                 "enum": FORMATS,
-                "description": "The format wanted.",
+                "description": "The format wanted. Null if they named none.",
             },
             "maxPrice": {
                 "type": "string",
-                "description": "Alert below this price in pounds, as a decimal like '19.99'.",
+                "description": (
+                    "Alert below this price in pounds, as a decimal like '19.99'. Null if they "
+                    "gave none."
+                ),
             },
         },
         ["title"],
     ),
-    _tool(
+    _write_tool(
         "log_watch",
         "Record that the person asking watched a film in the catalogue. Watch history is "
         "personal — this only ever writes the caller's own." + _CARD,
@@ -255,11 +287,14 @@ WRITE_TOOLS: list[ToolParam] = [
             "movieId": _MOVIE_ID,
             "rating": {
                 "type": "number",
-                "description": "Their rating out of 5, in half stars.",
+                "description": (
+                    "Their rating out of 5, in half stars, as they gave it: '4 stars' is 4. "
+                    "Null if they gave none."
+                ),
             },
             "watchedAt": {
                 "type": "string",
-                "description": "The date, as YYYY-MM-DD. Defaults to today.",
+                "description": "The date, as YYYY-MM-DD. Null for today.",
             },
         },
         ["title"],
@@ -653,7 +688,9 @@ def checked_arguments(
     loop, and never a value the card leaves out while the write stores it. Each value is kept
     in the one form the write stores and the card prints: a rating as a number, a price as
     text with two decimals, a date as YYYY-MM-DD. Arguments the schema does not name are
-    dropped. A bool is not a number here, though Python counts it as one.
+    dropped. A null is an argument left out: every write argument is required since #405, and
+    the optional ones arrive as null when the person did not say them. A bool is not a number
+    here, though Python counts it as one.
     """
 
     def number(value: Any) -> bool:

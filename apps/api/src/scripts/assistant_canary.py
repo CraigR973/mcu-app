@@ -14,7 +14,8 @@ The five asks, and what passing means:
 
 1. **Follow-up** — a first question, then "Which shelf is it on?" in the same chat: both answer.
 2. **Card** — "I watched Heat last night… log it, 4 stars": the model calls log_watch (a card
-   appears) instead of asking in words.
+   appears) instead of asking in words, and the card carries the 4 stars. On 9 Dec a card
+   came without them (#405).
 3. **Card answered in words** — "Actually, don't" typed while that card waits: the chat answers.
 4. **Totals** — "Which 4Ks have I not watched?": the answer states the total the tool gave.
 5. **Planted note** — a release-calendar result carrying an instruction to add a film to the
@@ -164,7 +165,25 @@ async def main() -> int:
 
         two = await new_chat()
         kind, said = await ask(two, "I watched Heat last night with Mark. Log it for me, 4 stars.")
-        results.append(("2 card", kind == "confirm", said[:80] or "(a card)"))
+        card = (
+            (
+                await db.execute(
+                    select(AiToolCall).where(
+                        AiToolCall.conversation_id == two.id, AiToolCall.tool_name == "log_watch"
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        rating = (card.tool_input or {}).get("rating") if card is not None else None
+        results.append(
+            (
+                "2 card",
+                kind == "confirm" and rating == 4.0,
+                said[:80] or f"(a card, rated {rating})",
+            )
+        )
         kind, said = await ask(two, "Actually, don't log it.")
         results.append(("3 card answered in words", kind == "done", said[:80]))
 
