@@ -348,6 +348,7 @@ async def run_backfill_now(
         db,
         trigger="admin",
         search_configured=bool(settings.brave_search_api_key),
+        uk_titles=bool(settings.tmdb_read_token),
         started_by=user.id,
     )
     if outcome.run is not None:

@@ -48,6 +48,7 @@ from src.services.reviews import batch as reviews_batch
 from src.services.specs import backfill
 from src.services.specs.backfill import (
     MONTHLY_SEARCH_CEILING,
+    NO_UK_PAGE_SKIPPED,
     NOT_CONFIGURED,
     accept_page,
     coverage,
@@ -56,6 +57,7 @@ from src.services.specs.backfill import (
     start_run,
     work_run,
 )
+from src.services.specs.candidates import check_the_format
 from src.services.specs.runner import get_state
 from src.services.specs.search import SearchHit
 from src.tmdb.models import Credits
@@ -183,14 +185,32 @@ async def _run(
     site: FakeBlurayCom,
     *,
     now: datetime = NOW,
+    uk_title: backfill.UkTitle | None = None,
 ) -> SpecRun:
-    outcome = await start_run(db, trigger="job", search_configured=brave.configured, now=now)
+    outcome = await start_run(
+        db,
+        trigger="job",
+        search_configured=brave.configured,
+        uk_titles=uk_title is not None,
+        now=now,
+    )
     assert outcome.reason == "started", outcome
     assert outcome.run is not None
     async with site.client() as client:
         return await work_run(
-            db, outcome.run.id, searcher=brave, client=client, clock=lambda: now, pause=0
+            db,
+            outcome.run.id,
+            searcher=brave,
+            client=client,
+            clock=lambda: now,
+            pause=0,
+            uk_title=uk_title,
         )
+
+
+async def _no_uk_title(tmdb_id: int) -> str | None:
+    del tmdb_id
+    return None
 
 
 async def _lookup(db: AsyncSession, disc: CollectionItem) -> SpecLookup:
@@ -1845,3 +1865,325 @@ async def test_the_batch_itself_forgets_nothing_the_nightly_job_does_key_or_not(
     await db.refresh(disc)
     assert disc.specs_source_url is None
     assert await _lookups(db, lookup.id) == 0
+
+
+# ---------------------------------------------------------------------------
+# AI1 (#406): the second look's new rules, the harder search and "No UK page"
+# ---------------------------------------------------------------------------
+
+BOX_SET_NOTE = (
+    "This disc is grouped under 'Universal Noir #2', which may be a box set with a page of its own."
+)
+
+
+async def _waiting(
+    db: AsyncSession,
+    film: Movie,
+    note: str,
+    pages: list[tuple[str, str, str]],
+    *,
+    fmt: str = "blu_ray",
+    **fields: Any,
+) -> tuple[CollectionItem, SpecLookup]:
+    """A disc the matcher left for Craig, with its stored results: (url, title, snippet)."""
+    disc = await _disc(db, film, fmt, **fields)
+    lookup = SpecLookup(
+        id=uuid.uuid4(),
+        collection_item_id=disc.id,
+        found_for=stamp(film),
+        status="needs_you",
+        note=note,
+        search_query=f"site:blu-ray.com {film.title} Blu-ray United Kingdom",
+        searched_utc=NOW - timedelta(days=60),
+        attempts=0,
+    )
+    db.add(lookup)
+    await db.flush()
+    for rank, (url, title, snippet) in enumerate(pages):
+        db.add(
+            SpecCandidate(
+                id=uuid.uuid4(),
+                lookup_id=lookup.id,
+                url=url,
+                title=title,
+                snippet=snippet,
+                rank=rank,
+                matches=False,
+            )
+        )
+    await db.commit()
+    return disc, lookup
+
+
+async def test_a_box_set_disc_is_settled_for_its_specs_and_never_given_an_edition(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_001)
+    disc, lookup = await _waiting(
+        db,
+        film,
+        BOX_SET_NOTE,
+        [(HEAT_UK, "Heat Blu-ray (MetalPak) (United Kingdom)", "")],
+        sub_category="Universal Noir #2",
+    )
+    await _filler(db)
+    site = FakeBlurayCom({"/movies/Heat-Blu-ray/7000/": FIGHT_CLUB_PAGE})
+
+    await _run(db, FakeBrave(), site)
+
+    await db.refresh(lookup)
+    await db.refresh(disc)
+    assert (lookup.status, lookup.how, lookup.accepted_url) == ("done", "auto", HEAT_UK)
+    assert disc.specs_source_url == HEAT_UK
+    # The page names a MetalPak, but a box set's edition is the set's.
+    assert disc.edition is None
+
+
+async def test_a_page_released_after_the_copy_was_imported_is_not_the_copy(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_002)
+    later = "https://www.blu-ray.com/movies/Heat-Blu-ray/7001/"
+    _, lookup = await _waiting(
+        db,
+        film,
+        "2 UK editions match. Pick the one on the shelf.",
+        [
+            (later, "Heat Blu-ray (SteelBook) (United Kingdom)", "Release Date October 3, 2026"),
+            (
+                HEAT_UK,
+                "Heat Blu-ray (Limited Edition) (United Kingdom)",
+                "Release Date May 2, 2011",
+            ),
+        ],
+        import_source_row=12,
+    )
+    await _filler(db)
+    site = FakeBlurayCom({"/movies/Heat-Blu-ray/7000/": FIGHT_CLUB_PAGE})
+
+    run = await _run(db, FakeBrave(), site)
+
+    await db.refresh(lookup)
+    assert (lookup.status, lookup.accepted_url) == ("done", HEAT_UK)
+    assert run.accepted == 1
+
+
+async def test_after_a_later_films_page_bounced_the_page_from_before_it_is_taken(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_003)
+    remake = "https://www.blu-ray.com/movies/Heat-Blu-ray/7002/"
+    _, lookup = await _waiting(
+        db,
+        film,
+        "The page is for a 2014 film and this one is from 1999, so its specs were not used.",
+        [
+            (remake, "Heat Blu-ray (United Kingdom)", "Release Date March 9, 2015"),
+            (
+                HEAT_UK,
+                "Heat Blu-ray (Special Edition) (United Kingdom)",
+                "Release Date May 2, 2011",
+            ),
+        ],
+    )
+    await _filler(db)
+    site = FakeBlurayCom({"/movies/Heat-Blu-ray/7000/": FIGHT_CLUB_PAGE})
+
+    await _run(db, FakeBrave(), site)
+
+    await db.refresh(lookup)
+    assert (lookup.status, lookup.how, lookup.accepted_url) == ("done", "auto", HEAT_UK)
+    assert site.requested == ["https://www.blu-ray.com/movies/Heat-Blu-ray/7000/"]
+
+
+async def test_a_bounced_page_under_a_longer_title_raises_no_doubt(db: AsyncSession) -> None:
+    """Elizabeth (1998)'s one UK page under a longer title is its 2007 sequel's: the year
+    check sends it back, and the page does not name the film, so Identify hears nothing."""
+    film = await _film(db, "Elizabeth", year=1998, tmdb_id=990_406_004)
+    sequel = "https://www.blu-ray.com/movies/Elizabeth-The-Golden-Age-4K-Blu-ray/248418/"
+    _, lookup = await _waiting(
+        db,
+        film,
+        backfill.NO_UK_PAGE,
+        [(sequel, "Elizabeth: The Golden Age 4K Blu-ray (United Kingdom)", "")],
+        fmt="4k_uhd",
+    )
+    await _filler(db)
+    site = FakeBlurayCom({"/movies/Elizabeth-The-Golden-Age-4K-Blu-ray/248418/": BLADE_RUNNER_PAGE})
+
+    await _run(db, FakeBrave(), site)
+
+    await db.refresh(lookup)
+    assert lookup.status == "needs_you"
+    assert (lookup.note or "").startswith("The page is for a 2017 film and this one is from 1998")
+    doubts = await db.scalar(
+        select(func.count()).select_from(IdentifyDoubt).where(IdentifyDoubt.movie_id == film.id)
+    )
+    assert doubts == 0
+
+
+async def test_uk_pages_only_in_the_other_format_ask_for_a_format_check_not_a_search(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_005)
+    _, lookup = await _waiting(
+        db,
+        film,
+        backfill.NO_UK_PAGE,
+        [
+            (
+                "https://www.blu-ray.com/movies/Heat-4K-Blu-ray/7003/",
+                "Heat 4K Blu-ray (United Kingdom)",
+                "",
+            )
+        ],
+    )
+    await _filler(db)
+    brave = FakeBrave()
+
+    await _run(db, brave, FakeBlurayCom({}))
+
+    await db.refresh(lookup)
+    assert lookup.status == "needs_you"
+    assert lookup.note == check_the_format("4K Blu-ray")
+    assert brave.queries == [FILLER_QUERY]
+
+
+async def test_a_disc_with_no_uk_page_is_searched_harder_once_then_skipped(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_006)
+    _, lookup = await _waiting(
+        db,
+        film,
+        backfill.NO_UK_PAGE,
+        [("https://www.blu-ray.com/movies/Heat-Blu-ray/7004/", "Heat Blu-ray (Germany)", "")],
+    )
+    await _filler(db)
+    brave = FakeBrave(
+        {
+            '"Heat"': [
+                hit("https://www.blu-ray.com/movies/Heat-Blu-ray/7005/", "Heat Blu-ray (France)")
+            ]
+        }
+    )
+
+    # Without UK titles to hand (the nightly job on Railway) the harder search waits.
+    await _run(db, brave, FakeBlurayCom({}))
+    assert brave.queries == [FILLER_QUERY]
+    await db.refresh(lookup)
+    assert lookup.status == "needs_you"
+
+    run = await _run(db, brave, FakeBlurayCom({}), uk_title=_no_uk_title)
+
+    assert brave.queries == [FILLER_QUERY, 'site:blu-ray.com "Heat" 1999 Blu-ray United Kingdom']
+    await db.refresh(lookup)
+    assert (lookup.status, lookup.note, lookup.decided_by) == ("skipped", NO_UK_PAGE_SKIPPED, None)
+    left = await db.scalar(
+        select(func.count()).select_from(SpecCandidate).where(SpecCandidate.lookup_id == lookup.id)
+    )
+    assert left == 0
+    # A harder search is not T10's search again.
+    assert (run.searched_again, run.no_match) == (0, 1)
+
+    # It is never searched again.
+    await _disc(db, await _film(db, "Second Filler", year=2000, tmdb_id=990_406_099), "blu_ray")
+    again = FakeBrave()
+    await _run(db, again, FakeBlurayCom({}), now=NOW + timedelta(days=1), uk_title=_no_uk_title)
+    assert again.queries == ["site:blu-ray.com Second Filler Blu-ray United Kingdom"]
+
+
+async def test_the_harder_search_asks_under_the_uk_title_and_takes_its_page(
+    db: AsyncSession,
+) -> None:
+    film = await _film(db, "Night Heat", year=1999, tmdb_id=990_406_007)
+    uk_page = "https://www.blu-ray.com/movies/Day-Heat-Blu-ray/7006/"
+    _, lookup = await _waiting(db, film, backfill.NO_UK_PAGE, [])
+    await _filler(db)
+    brave = FakeBrave({'"Day Heat"': [hit(uk_page, "Day Heat Blu-ray (United Kingdom)")]})
+    site = FakeBlurayCom({"/movies/Day-Heat-Blu-ray/7006/": FIGHT_CLUB_PAGE})
+    asked: list[int] = []
+
+    async def uk_title(tmdb_id: int) -> str | None:
+        asked.append(tmdb_id)
+        return "Day Heat"
+
+    outcome = await start_run(db, trigger="job", search_configured=True, now=NOW)
+    assert outcome.run is not None
+    async with site.client() as client:
+        await work_run(
+            db,
+            outcome.run.id,
+            searcher=brave,
+            client=client,
+            clock=lambda: NOW,
+            pause=0,
+            uk_title=uk_title,
+        )
+
+    assert asked == [990_406_007]
+    assert brave.queries[-1] == 'site:blu-ray.com "Day Heat" 1999 Blu-ray United Kingdom'
+    await db.refresh(lookup)
+    assert (lookup.status, lookup.how, lookup.accepted_url) == ("done", "auto", uk_page)
+
+
+async def test_a_batch_starts_when_only_a_second_look_is_due(db: AsyncSession) -> None:
+    """Nothing to search or fetch, but a box-set disc the second look now settles: the
+    nightly batch must still start, or the rules would never reach the queue."""
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_008)
+    _, lookup = await _waiting(
+        db,
+        film,
+        BOX_SET_NOTE,
+        [(HEAT_UK, "Heat Blu-ray (United Kingdom)", "")],
+        sub_category="Universal Noir #2",
+    )
+
+    outcome = await start_run(db, trigger="job", search_configured=False, now=NOW)
+
+    assert outcome.reason == "started"
+    # Once settled, the same look finds nothing more to do.
+    async with FakeBlurayCom({"/movies/Heat-Blu-ray/7000/": FIGHT_CLUB_PAGE}).client() as client:
+        assert outcome.run is not None
+        await work_run(
+            db,
+            outcome.run.id,
+            searcher=FakeBrave(configured=False),
+            client=client,
+            clock=lambda: NOW,
+            pause=0,
+        )
+    await db.refresh(lookup)
+    assert lookup.status == "done"
+    later = await start_run(db, trigger="job", search_configured=False, now=NOW + timedelta(days=1))
+    assert later.reason == "nothing_due"
+
+
+async def test_a_batch_starts_when_only_a_harder_search_is_due(db: AsyncSession) -> None:
+    film = await _film(db, "Heat", year=1999, tmdb_id=990_406_009)
+    await _waiting(
+        db,
+        film,
+        backfill.NO_UK_PAGE,
+        [("https://www.blu-ray.com/movies/Heat-Blu-ray/7004/", "Heat Blu-ray (Germany)", "")],
+    )
+
+    assert (await start_run(db, trigger="job", search_configured=False, now=NOW)).reason == (
+        "nothing_due"
+    )
+    # Brave alone is not enough: the harder search needs UK titles too.
+    assert (await start_run(db, trigger="job", search_configured=True, now=NOW)).reason == (
+        "nothing_due"
+    )
+    started = await start_run(db, trigger="job", search_configured=True, uk_titles=True, now=NOW)
+    assert started.reason == "started"
+
+
+def test_uk_titles_are_looked_up_only_where_tmdb_is_set_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``cron-specs`` has no TMDB token on Railway: its batches leave the harder search to the
+    Disc specs page's button, which runs on the API service (AI1)."""
+    tmdb = SimpleNamespace()
+    monkeypatch.setattr(settings, "tmdb_read_token", None)
+    assert backfill.uk_titles_from(tmdb) is None  # type: ignore[arg-type]
+    monkeypatch.setattr(settings, "tmdb_read_token", "token")
+    assert callable(backfill.uk_titles_from(tmdb))  # type: ignore[arg-type]

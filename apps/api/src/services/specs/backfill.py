@@ -6,7 +6,9 @@
    are searched for, one search each. The matcher (``candidates.py``) either accepts one
    page or leaves the disc for Craig with the candidates and a reason. A disc left for
    Craig whose film has been identified since its search is searched once more, first,
-   under the film's own title (Batch T10).
+   under the film's own title (Batch T10). A disc the first search found no UK page for is
+   searched once more, harder: its title in quotes with its year, under its UK title where
+   TMDB's differs; still with none, it is skipped as having no UK page (Batch AI1, #406).
 2. **Fetch, from Blu-ray.com.** Up to :data:`FETCHES_PER_RUN` accepted pages are fetched by
    the existing runner's rules: exact release URLs only, five seconds apart, and a 403 or
    429 halts the whole integration until an owner decision. A page the matcher chose must
@@ -34,10 +36,11 @@ a UK edition of the right film and format. Otherwise the disc goes the ordinary 
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
-from collections.abc import Callable
-from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, replace
+from datetime import date, datetime, time, timedelta
 from typing import Literal, Protocol
 from urllib.parse import urlsplit
 
@@ -49,6 +52,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
 from src.clock import utcnow
+from src.config import settings
 from src.matching.engine import searchable_title
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.identify import IdentifyRun
@@ -68,7 +72,20 @@ from src.services.specs.bluray_com import (
     extract_year,
     is_release_url,
 )
-from src.services.specs.candidates import Candidate, Disc, decide, judge, search_query
+from src.services.specs.candidates import (
+    IMPORT_CUTOFF,
+    NO_UK_PAGE,
+    Candidate,
+    Disc,
+    Verdict,
+    decide,
+    harder_query,
+    judge,
+    older_than_the_other_film,
+    search_query,
+    searched_harder,
+    sharper_reason,
+)
 from src.services.specs.editions import (
     EditionKind,
     SettledEdition,
@@ -84,6 +101,8 @@ from src.services.specs.runner import (
     get_state,
 )
 from src.services.specs.search import BraveError, BraveNotConfigured, SearchHit
+from src.services.title_key import Strictness, same_title
+from src.tmdb import TMDBClient
 
 logger = structlog.get_logger(__name__)
 
@@ -159,6 +178,9 @@ class DiscRow:
     year: int | None
     format_code: str
     grouping: str | None
+    catalogued_on: date | None = None
+    aliases: tuple[str, ...] = ()
+    tmdb_id: int | None = None
 
     @property
     def disc(self) -> Disc:
@@ -167,7 +189,17 @@ class DiscRow:
             year=self.year,
             format_code=self.format_code,
             grouping=self.grouping,
+            catalogued_on=self.catalogued_on,
+            aliases=self.aliases,
         )
+
+
+def catalogued_on(import_source_row: int | None, added_at_utc: datetime | None) -> date | None:
+    """When a copy entered the catalogue, for the matcher's first rule (AI1): an imported copy
+    by the import's last day, any other by the day it was added."""
+    if import_source_row is not None:
+        return IMPORT_CUTOFF
+    return added_at_utc.date() if added_at_utc is not None else None
 
 
 async def discs_to_search(
@@ -185,6 +217,8 @@ async def discs_to_search(
             Movie.year,
             fmt,
             CollectionItem.sub_category,
+            CollectionItem.import_source_row,
+            CollectionItem.added_at_utc,
         )
         .join(Movie, Movie.id == CollectionItem.movie_id)
         .where(*conditions, CollectionItem.specs_source_url.is_(None), ~searched.exists())
@@ -201,10 +235,19 @@ async def discs_to_search(
             year=year,
             format_code=code,
             grouping=grouping,
+            catalogued_on=catalogued_on(source_row, added_at),
+            tmdb_id=tmdb_id,
         )
-        for item_id, movie_id, title, tmdb_id, year, code, grouping in rows
+        for item_id, movie_id, title, tmdb_id, year, code, grouping, source_row, added_at in rows
     ]
 
+
+#: The matcher's note on a box-set disc before AI1, which a second look now settles (#406).
+BOX_SET_NOTE = "This disc is grouped under "
+
+#: A fetched page that was a later film's: "The page is for a 2011 film and this one is from
+#: 1982". Only then can a page released before that film be told apart from it (AI1's R5).
+_LATER_FILM = re.compile(r"The page is for a (\d{4}) film and this one is from (\d{4})")
 
 #: How the fetch words a page that failed its year check. A disc sent back with one stays
 #: with Craig, as the second look leaves it, so searching again cannot accept that page anew.
@@ -240,6 +283,8 @@ async def discs_to_search_again(
             Movie.year,
             fmt,
             CollectionItem.sub_category,
+            CollectionItem.import_source_row,
+            CollectionItem.added_at_utc,
         )
         .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
         .join(Movie, Movie.id == CollectionItem.movie_id)
@@ -255,7 +300,7 @@ async def discs_to_search_again(
         .order_by(Movie.title, CollectionItem.id)
     )
     found: list[tuple[SpecLookup, DiscRow]] = []
-    for lookup, item_id, movie_id, title, year, code, grouping in rows:
+    for lookup, item_id, movie_id, title, year, code, grouping, source_row, added_at in rows:
         if (lookup.note or "").startswith(_YEAR_CHECK_FAILED):
             continue
         row = DiscRow(
@@ -266,6 +311,7 @@ async def discs_to_search_again(
             year=year,
             format_code=code,
             grouping=grouping,
+            catalogued_on=catalogued_on(source_row, added_at),
         )
         if search_query(row.disc.title, row.format_code) == lookup.search_query:
             continue
@@ -402,6 +448,7 @@ async def start_run(
     *,
     trigger: Literal["job", "admin"],
     search_configured: bool,
+    uk_titles: bool = False,
     started_by: uuid.UUID | None = None,
     now: datetime | None = None,
 ) -> StartOutcome:
@@ -413,6 +460,9 @@ async def start_run(
 
     A disc whose page answered another film was forgotten before this, by the nightly job's
     sweep or by the correction or move itself (AG4), so it is searched as never searched.
+
+    ``uk_titles``: whether the batch can ask TMDB for UK titles. The harder search (AI1) waits
+    for one that can, since a disc it finds nothing for is skipped for good.
     """
     now = now or utcnow()
     await abandon_stale_runs(db, now=now)
@@ -421,9 +471,12 @@ async def start_run(
     if await running_run(db) is not None:
         return StartOutcome("running", None)
     to_search = search_configured and (
-        bool(await discs_to_search(db, limit=1)) or bool(await discs_to_search_again(db, limit=1))
+        bool(await discs_to_search(db, limit=1))
+        or bool(await discs_to_search_again(db, limit=1))
+        or (uk_titles and bool(await discs_to_search_harder(db, limit=1)))
     )
-    if not to_search and await accepted_waiting(db) == 0:
+    # AI1: a second look that would settle or re-note a disc is work too, Brave or not.
+    if not to_search and await accepted_waiting(db) == 0 and not await second_look(db):
         return StartOutcome("nothing_due", None)
 
     monthly_left = MONTHLY_SEARCH_CEILING - await searches_this_month(db, now=now)
@@ -625,17 +678,7 @@ async def record_search_again(
     candidates = judge(hits, row.disc)
     verdict = decide(candidates, row.disc)
     found_for = await stamp_of(db, row.movie_id)
-    await db.execute(
-        delete(SpecCandidate).where(
-            SpecCandidate.lookup_id == lookup.id, SpecCandidate.origin == "search"
-        )
-    )
-    kept = (
-        await db.scalars(select(SpecCandidate.url).where(SpecCandidate.lookup_id == lookup.id))
-    ).all()
-    for candidate in candidates:
-        if not any(same_page(candidate.url, url) for url in kept):
-            db.add(_candidate_row(lookup.id, candidate))
+    await _replace_candidates(db, lookup, candidates)
 
     lookup.status = verdict.decision
     lookup.found_for = found_for
@@ -657,13 +700,171 @@ async def record_search_again(
     return lookup
 
 
+async def _replace_candidates(
+    db: AsyncSession, lookup: SpecLookup, candidates: list[Candidate]
+) -> None:
+    """A new search's results in place of the old ones. A page the 10 Sep test used stays
+    offered, and is not offered twice."""
+    await db.execute(
+        delete(SpecCandidate).where(
+            SpecCandidate.lookup_id == lookup.id, SpecCandidate.origin == "search"
+        )
+    )
+    kept = (
+        await db.scalars(select(SpecCandidate.url).where(SpecCandidate.lookup_id == lookup.id))
+    ).all()
+    for candidate in candidates:
+        if not any(same_page(candidate.url, url) for url in kept):
+            db.add(_candidate_row(lookup.id, candidate))
+
+
+#: The note on a disc the harder search found no UK page for either (AI1, #406).
+NO_UK_PAGE_SKIPPED = "No UK page on Blu-ray.com: a second, closer search found none either."
+
+
+async def discs_to_search_harder(
+    db: AsyncSession, *, limit: int, besides: frozenset[uuid.UUID] = frozenset()
+) -> list[tuple[SpecLookup, DiscRow]]:
+    """Queued discs the first search found no UK page for, not yet searched harder — AI1.
+
+    The second look (:func:`redecide_queue`) runs first, so a disc still noted "No UK page"
+    has none under the film's own name or a longer one, in either format. A disc a person
+    has decided on, or one with specs, is left alone.
+    """
+    fmt, conditions = _in_scope()
+    rows = await db.execute(
+        select(
+            SpecLookup,
+            CollectionItem.id,
+            CollectionItem.movie_id,
+            Movie.title,
+            Movie.tmdb_id,
+            Movie.year,
+            fmt,
+            CollectionItem.sub_category,
+            CollectionItem.import_source_row,
+            CollectionItem.added_at_utc,
+        )
+        .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
+        .join(Movie, Movie.id == CollectionItem.movie_id)
+        .where(
+            *conditions,
+            SpecLookup.status == "needs_you",
+            SpecLookup.note.startswith("No UK page"),
+            SpecLookup.decided_by.is_(None),
+            CollectionItem.specs_source_url.is_(None),
+        )
+        .order_by(Movie.title, CollectionItem.id)
+    )
+    found: list[tuple[SpecLookup, DiscRow]] = []
+    for lookup, item_id, movie_id, title, tmdb_id, year, code, grouping, source_row, added in rows:
+        if lookup.id in besides or searched_harder(lookup.search_query):
+            continue
+        row = DiscRow(
+            item_id=item_id,
+            movie_id=movie_id,
+            title=title,
+            identified=tmdb_id is not None,
+            year=year,
+            format_code=code,
+            grouping=grouping,
+            catalogued_on=catalogued_on(source_row, added),
+            tmdb_id=tmdb_id,
+        )
+        found.append((lookup, row))
+        if len(found) >= limit:
+            break
+    return found
+
+
+async def record_search_harder(
+    db: AsyncSession,
+    run: SpecRun,
+    lookup: SpecLookup,
+    row: DiscRow,
+    query: str,
+    hits: list[SearchHit],
+    now: datetime,
+) -> SpecLookup:
+    """Judge a disc's harder search (AI1): settle it as a first search would, or skip it when
+    there is still no UK page. Skipped by the matcher, it has no ``decided_by``."""
+    candidates = judge(hits, row.disc)
+    verdict = decide(candidates, row.disc)
+    found_for = await stamp_of(db, row.movie_id)
+    await _replace_candidates(db, lookup, candidates)
+    lookup.found_for = found_for
+    lookup.search_query = query
+    lookup.searched_utc = now
+    lookup.run_id = run.id
+    lookup.accepted_url = None
+    lookup.how = None
+    # T10's counters say how many discs were searched again under a new title; this is not that.
+    run.searched += 1
+    if verdict.decision == "no_match" or verdict.note == NO_UK_PAGE:
+        lookup.status = "skipped"
+        lookup.note = NO_UK_PAGE_SKIPPED
+        lookup.decided_utc = now
+        await db.flush()
+        await prune_candidates(db, lookup)
+        run.no_match += 1
+        return lookup
+    lookup.status = verdict.decision
+    lookup.note = verdict.note
+    if verdict.decision == "accepted":
+        lookup.accepted_url = verdict.url
+        lookup.how = "auto"
+        lookup.decided_utc = now
+    _count_outcome(run, lookup)
+    return lookup
+
+
+#: The film's UK title, where TMDB's differs, by TMDB id: what the harder search asks for.
+UkTitle = Callable[[int], Awaitable[str | None]]
+
+
+def uk_titles_from(tmdb: TMDBClient) -> UkTitle | None:
+    """The UK-title lookup for a batch, or ``None`` where TMDB is not set up (``cron-specs``
+    has no TMDB token on Railway, so its batches leave the harder search to the button)."""
+    if not settings.tmdb_read_token:
+        return None
+    return lambda tmdb_id: uk_title_from_tmdb(tmdb, tmdb_id)
+
+
+async def uk_title_from_tmdb(tmdb: TMDBClient, tmdb_id: int) -> str | None:
+    """TMDB's GB title for a film, when it has one with no qualifier ("Avengers Assemble")."""
+    movie = await tmdb.get_movie(tmdb_id, append_to_response=["alternative_titles"])
+    titles = movie.alternative_titles.titles if movie.alternative_titles is not None else []
+    return next((t.title for t in titles if t.iso_3166_1 == "GB" and not t.type and t.title), None)
+
+
+async def _harder_row(row: DiscRow, uk_title: UkTitle | None) -> DiscRow:
+    """The disc, knowing its UK title where TMDB has one that differs. A failed lookup only
+    means the search goes under the film's own title."""
+    if uk_title is None or row.tmdb_id is None:
+        return row
+    try:
+        title = await uk_title(row.tmdb_id)
+    except Exception:  # noqa: BLE001 - a missing UK title only narrows one search
+        logger.warning("spec_uk_title_failed", tmdb_id=row.tmdb_id, exc_info=True)
+        return row
+    if not title or same_title(title, row.disc.title, Strictness.TITLE):
+        return row
+    return replace(row, aliases=(title,))
+
+
 async def search_phase(
-    db: AsyncSession, run: SpecRun, searcher: Searcher, *, clock: Callable[[], datetime]
+    db: AsyncSession,
+    run: SpecRun,
+    searcher: Searcher,
+    *,
+    clock: Callable[[], datetime],
+    uk_title: UkTitle | None = None,
 ) -> PhaseEnd:
     """Search for discs until the budget or the list runs out.
 
     Discs whose film was identified since their search go first (Batch T10): there are few,
-    and each is a disc Craig would otherwise have to settle by hand.
+    and each is a disc Craig would otherwise have to settle by hand. Discs never searched
+    come next, then discs whose first search found no UK page, searched harder (AI1).
     """
     if not searcher.configured:
         return PhaseEnd("not_configured", NOT_CONFIGURED)
@@ -674,14 +875,34 @@ async def search_phase(
     fresh = await discs_to_search(
         db, limit=max(reach - len(again), 0), first={movie_id for movie_id, _ in trashed}
     )
-    work: list[tuple[SpecLookup | None, DiscRow]] = [*again, *((None, row) for row in fresh)]
+    # A disc searched again under its new title tonight waits for tomorrow's harder search.
+    # Only with UK titles to hand: a disc this finds nothing for is skipped for good.
+    harder = (
+        await discs_to_search_harder(
+            db,
+            limit=max(reach - len(again) - len(fresh), 0),
+            besides=frozenset(lookup.id for lookup, _ in again),
+        )
+        if uk_title is not None
+        else []
+    )
+    work: list[tuple[Literal["again", "fresh", "harder"], SpecLookup | None, DiscRow]] = [
+        *(("again", lookup, row) for lookup, row in again),
+        *(("fresh", None, row) for row in fresh),
+        *(("harder", lookup, row) for lookup, row in harder),
+    ]
     cut_short = len(work) > run.search_budget
     work = work[: run.search_budget]
     failures_in_a_row = 0
-    for lookup, row in work:
+    for kind, lookup, row in work:
         if searcher.search_calls + searcher.attempts_per_search > run.search_budget:
             return PhaseEnd("budget")
-        query = search_query(row.disc.title, row.format_code)
+        if kind == "harder":
+            row = await _harder_row(row, uk_title)
+            name = row.aliases[0] if row.aliases else row.disc.title
+            query = harder_query(name, row.year, row.format_code)
+        else:
+            query = search_query(row.disc.title, row.format_code)
         try:
             hits = await searcher.search(query)
         except BraveNotConfigured:
@@ -699,6 +920,8 @@ async def search_phase(
             await record_search(
                 db, run, row, query, hits, trashed.get((row.movie_id, row.format_code)), clock()
             )
+        elif kind == "harder":
+            await record_search_harder(db, run, lookup, row, query, hits, clock())
         else:
             await record_search_again(db, run, lookup, row, query, hits, clock())
         run.searches = searcher.search_calls
@@ -707,13 +930,31 @@ async def search_phase(
     return PhaseEnd("budget" if cut_short else "done")
 
 
-async def redecide_queue(db: AsyncSession, run: SpecRun, *, clock: Callable[[], datetime]) -> int:
-    """Look again at discs the matcher left for Craig, with the matcher as it is now.
+@dataclass
+class SecondLook:
+    """What a second look decides for one waiting disc, before anything is written."""
+
+    lookup: SpecLookup
+    movie: Movie
+    verdict: Verdict
+    #: The stored results, and whether each matches as the matcher judges it now.
+    stored: list[SpecCandidate]
+    matches: dict[str, bool]
+
+
+async def second_look(db: AsyncSession) -> list[SecondLook]:
+    """Look again at discs the matcher left for Craig, with the matcher as it is now. Reads only.
 
     No new searches: the stored results are judged again. Only the matcher's own reasons are
-    reconsidered (several UK editions, no UK page matched, and, once identification has given
-    the film one, no year). A disc Craig has acted on, or one whose page failed its year
-    check, stays where it is, so a rejected page is never chosen again by this.
+    reconsidered (several UK editions, no UK page matched, a box set since AI1, and, once
+    identification has given the film one, no year). A disc Craig has acted on stays where it
+    is, as does one searched harder, whose search knew a UK title this look does not. A disc
+    whose page failed its year check for being a later film's takes only the one page released
+    before that film (AI1's R5), so a rejected page is never chosen again by this.
+
+    Returns only the discs it would change: one it settles, or one it gives a sharper reason
+    ("pages under a longer title", "check the format"), which also keeps it out of the
+    harder search.
     """
     fmt, conditions = _in_scope()
     rows = (
@@ -727,15 +968,25 @@ async def redecide_queue(db: AsyncSession, run: SpecRun, *, clock: Callable[[], 
                 CollectionItem.specs_source_url.is_(None),
                 *conditions,
             )
+            .order_by(Movie.title, CollectionItem.id)
         )
     ).all()
-    settled = 0
+    looks: list[SecondLook] = []
     for lookup, item, movie, code in rows:
+        if searched_harder(lookup.search_query):
+            continue
         note = lookup.note or ""
         # Batch T9: a film identified since its disc was searched has a year now, and often
         # a corrected title, so the matcher's "no year" reason is worth another look too.
         undated_then = note.startswith("This film has no year") and movie.year is not None
-        if not (note.startswith("No UK page") or "UK editions match" in note or undated_then):
+        later_film = _LATER_FILM.match(note)
+        if not (
+            note.startswith("No UK page")
+            or "UK editions match" in note
+            or undated_then
+            or note.startswith(BOX_SET_NOTE)
+            or later_film
+        ):
             continue
         stored = list(
             (
@@ -754,20 +1005,50 @@ async def redecide_queue(db: AsyncSession, run: SpecRun, *, clock: Callable[[], 
             year=movie.year,
             format_code=code,
             grouping=item.sub_category,
+            catalogued_on=catalogued_on(item.import_source_row, item.added_at_utc),
         )
         judged = judge([SearchHit(c.url, c.title, c.snippet or "") for c in stored], row.disc)
-        verdicts = {candidate.url: candidate.matches for candidate in judged}
-        for candidate in stored:
-            candidate.matches = verdicts.get(candidate.url, candidate.matches)
-        verdict = decide(judged, row.disc)
-        if verdict.decision == "accepted":
+        matches = {candidate.url: candidate.matches for candidate in judged}
+        verdict: Verdict | None
+        if later_film is not None:
+            older = older_than_the_other_film(judged, row.disc, int(later_film.group(1)))
+            verdict = Verdict("accepted", older[0].url, older[1]) if older else None
+        else:
+            verdict = decide(judged, row.disc)
+        if verdict is None:
+            continue
+        # A new note only for a reason AI1 added, or for a box set, whose reason no longer
+        # holds: any other note already says why, sometimes with more (the 10 Sep test's).
+        renoted = (
+            verdict.decision == "needs_you"
+            and verdict.note != note
+            and (sharper_reason(verdict.note) or note.startswith(BOX_SET_NOTE))
+        )
+        changes = verdict.decision == "accepted" or renoted
+        if changes:
+            looks.append(SecondLook(lookup, movie, verdict, stored, matches))
+    return looks
+
+
+async def redecide_queue(db: AsyncSession, run: SpecRun, *, clock: Callable[[], datetime]) -> int:
+    """Write what :func:`second_look` decides. Returns how many discs it settled."""
+    settled = 0
+    for look in await second_look(db):
+        for candidate in look.stored:
+            candidate.matches = look.matches.get(candidate.url, candidate.matches)
+        lookup = look.lookup
+        if look.verdict.decision == "accepted":
             lookup.status = "accepted"
-            lookup.found_for = stamp(movie)
-            lookup.accepted_url = verdict.url
+            lookup.found_for = stamp(look.movie)
+            lookup.accepted_url = look.verdict.url
             lookup.how = "auto"
             lookup.decided_utc = clock()
-            lookup.note = "Matched on a second look at the same search results."
+            lookup.note = (
+                f"Matched on a second look at the same search results. {look.verdict.note}"
+            )
             settled += 1
+        else:
+            lookup.note = look.verdict.note
     run.accepted += settled
     await db.commit()
     return settled
@@ -1033,6 +1314,7 @@ async def work_run(
     client: httpx.AsyncClient,
     clock: Callable[[], datetime] = utcnow,
     pause: float = MIN_INTERVAL_SECONDS,
+    uk_title: UkTitle | None = None,
 ) -> SpecRun:
     """Search, then fetch, then record how the batch ended."""
     run = await db.get(SpecRun, run_id)
@@ -1040,7 +1322,7 @@ async def work_run(
         raise ValueError(f"spec run {run_id} is not running")
     try:
         await redecide_queue(db, run, clock=clock)
-        searching = await search_phase(db, run, searcher, clock=clock)
+        searching = await search_phase(db, run, searcher, clock=clock, uk_title=uk_title)
         fetching = await fetch_phase(db, run, client, clock=clock, pause=pause)
 
         run.searches = searcher.search_calls
@@ -1088,8 +1370,19 @@ async def continue_run_in_background(run_id: uuid.UUID) -> None:
     from src.services.specs.search import BraveSearch
 
     try:
-        async with AsyncSessionLocal() as db, BraveSearch() as brave, httpx.AsyncClient() as client:
-            await work_run(db, run_id, searcher=brave, client=client)
+        async with (
+            AsyncSessionLocal() as db,
+            BraveSearch() as brave,
+            httpx.AsyncClient() as client,
+            TMDBClient() as tmdb,
+        ):
+            await work_run(
+                db,
+                run_id,
+                searcher=brave,
+                client=client,
+                uk_title=uk_titles_from(tmdb),
+            )
     except Exception:  # noqa: BLE001 - the run records its own failure; nothing is waiting
         logger.warning("spec_run_failed", run_id=str(run_id), exc_info=True)
 

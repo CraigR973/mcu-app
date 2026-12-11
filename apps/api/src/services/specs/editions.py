@@ -138,6 +138,9 @@ async def settled_edition(
     if lookup.how == "pasted":
         return SettledEdition("pasted", edition)
 
+    # AI1 (#406): a box-set disc takes its film's page for the specs; its edition is the set's.
+    if disc.in_box_set:
+        return None
     number = release_number(lookup.accepted_url)
     stored = [c for c in candidates if c.matches]
     judged = judge([SearchHit(c.url, c.title, c.snippet or "") for c in candidates], disc)

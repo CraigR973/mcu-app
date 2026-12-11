@@ -14,6 +14,8 @@ and is confirmed against a real response on the first live search, which needs C
 
 from __future__ import annotations
 
+from dataclasses import replace
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -25,12 +27,18 @@ from src.scripts.spec_backfill import report
 from src.services.specs.backfill import Coverage, StartOutcome, same_page
 from src.services.specs.bluray_com import OutOfBounds, canonical_release_url, extract_year
 from src.services.specs.candidates import (
+    NO_UK_PAGE,
     Disc,
+    check_the_format,
     decide,
+    harder_query,
     judge,
+    older_than_the_other_film,
     parse_release_title,
+    release_date,
     same_film,
     search_query,
+    searched_harder,
 )
 from src.services.specs.search import (
     SEARCH_PATH,
@@ -271,14 +279,18 @@ def test_a_film_with_no_year_is_never_accepted_automatically() -> None:
     assert "no year" in verdict.note
 
 
-def test_a_disc_in_a_box_set_is_never_accepted_automatically() -> None:
+def test_a_disc_in_a_box_set_takes_its_films_page() -> None:
+    """Until AI1 a box-set disc always waited for Craig; the owner chose to settle them by
+    rule, for their specs only (#406). The edition is never filled: test_spec_backfill."""
     boxed = Disc(
         title="Blade Runner 2049",
         year=2017,
         format_code="4k_uhd",
         grouping="The James Bond Collection Box Set",
     )
-    assert decide(judge(BLADE_RUNNER_HITS, boxed), boxed).decision == "needs_you"
+    verdict = decide(judge(BLADE_RUNNER_HITS, boxed), boxed)
+    assert verdict.decision == "accepted"
+    assert verdict.url == "https://www.blu-ray.com/movies/Blade-Runner-2049-4K-Blu-ray/248418/"
 
 
 def test_a_director_grouping_is_not_a_box_set() -> None:
@@ -597,3 +609,166 @@ def test_a_publishers_line_is_the_standard_release() -> None:
 def test_which_brackets_leave_a_release_plain(bracket: str, plain: bool) -> None:
     release = parse_release_title(f"10 Rillington Place Blu-ray ({bracket}) (United Kingdom)")
     assert release.plain is plain
+
+
+# ---------------------------------------------------------------------------
+# AI1 (#406): settling by rule, on made-up titles
+# ---------------------------------------------------------------------------
+
+NIGHT_BD = Disc(title="Night Ferry", year=2001, format_code="blu_ray")
+
+
+def _page(number: int, title: str, released: str | None = None) -> SearchHit:
+    """A made-up release page; ``released`` as Blu-ray.com's description words it."""
+    words = f"Night Ferry Blu-ray ... Release Date {released} ..." if released else ""
+    return SearchHit(f"https://www.blu-ray.com/movies/Night-Ferry-Blu-ray/{number}/", title, words)
+
+
+def test_a_release_date_is_read_from_the_pages_own_description() -> None:
+    assert release_date("Blu-ray ... Release Date May 2, 2011 ... Region B") == date(2011, 5, 2)
+    assert release_date("Release Date Smarch 40, 2011") is None
+    assert release_date("") is None
+
+
+def test_a_page_released_after_the_copy_was_catalogued_drops_out() -> None:
+    """Two UK special editions; the SteelBook came out after the copy was imported."""
+    disc = replace(NIGHT_BD, catalogued_on=date(2026, 9, 20))
+    hits = [
+        _page(1, "Night Ferry Blu-ray (SteelBook) (United Kingdom)", "October 3, 2026"),
+        _page(2, "Night Ferry Blu-ray (Limited Edition) (United Kingdom)", "May 2, 2011"),
+    ]
+    verdict = decide(judge(hits, disc), disc)
+    assert (verdict.decision, verdict.url) == ("accepted", hits[1].url)
+    # Without the date it is a choice.
+    assert decide(judge(hits, NIGHT_BD), NIGHT_BD).decision == "needs_you"
+
+
+def test_editions_out_within_a_month_are_one_disc_and_the_plain_one_is_taken() -> None:
+    hits = [
+        _page(1, "Night Ferry Blu-ray (SteelBook) (United Kingdom)", "May 2, 2011"),
+        _page(2, "Night Ferry Blu-ray (United Kingdom)", "May 2, 2011"),
+        _page(3, "Night Ferry Blu-ray (United Kingdom)", "May 30, 2011"),
+    ]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert verdict.url == hits[1].url
+    assert "within a month" in verdict.note
+
+
+def test_editions_years_apart_with_no_plain_one_wait_for_craig() -> None:
+    hits = [
+        _page(1, "Night Ferry Blu-ray (SteelBook) (United Kingdom)", "May 2, 2011"),
+        _page(2, "Night Ferry Blu-ray (Limited Edition) (United Kingdom)", "June 1, 2015"),
+    ]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert verdict.decision == "needs_you"
+    assert "2 UK editions match" in verdict.note
+
+
+def test_one_labels_pressings_are_one_release_and_the_standard_one_is_taken() -> None:
+    hits = [
+        _page(
+            1, "Night Ferry Blu-ray (Indicator Limited Edition) (United Kingdom)", "June 1, 2019"
+        ),
+        _page(
+            2,
+            "Night Ferry Blu-ray (Indicator Standard Edition Reissue) (United Kingdom)",
+            "May 4, 2020",
+        ),
+    ]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert verdict.url == hits[1].url
+    assert "one label" in verdict.note
+
+
+def test_two_labels_are_two_releases() -> None:
+    hits = [
+        _page(
+            1, "Night Ferry Blu-ray (Indicator Limited Edition) (United Kingdom)", "June 1, 2019"
+        ),
+        _page(
+            2, "Night Ferry Blu-ray (Arrow Video Limited Edition) (United Kingdom)", "May 4, 2020"
+        ),
+    ]
+    assert decide(judge(hits, NIGHT_BD), NIGHT_BD).decision == "needs_you"
+
+
+def test_the_one_uk_page_under_a_longer_title_is_taken() -> None:
+    hits = [
+        _page(1, "Night Ferry: The Crossing Blu-ray (United Kingdom)"),
+        _page(2, "Night Ferry Blu-ray (Germany)"),
+    ]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert (verdict.decision, verdict.url) == ("accepted", hits[0].url)
+    assert "longer title" in verdict.note
+
+
+def test_several_uk_pages_under_a_longer_title_wait_for_craig() -> None:
+    hits = [
+        _page(1, "Night Ferry: The Crossing Blu-ray (SteelBook) (United Kingdom)", "May 2, 2011"),
+        _page(
+            2,
+            "Night Ferry: The Crossing Blu-ray (Limited Edition) (United Kingdom)",
+            "June 1, 2015",
+        ),
+    ]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert verdict.decision == "needs_you"
+    assert verdict.note.startswith("2 UK pages name this film under a longer title")
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Night Ferry / Day Ferry Blu-ray (United Kingdom)",
+        "Night Ferry: The Collection Blu-ray (United Kingdom)",
+        "Night Ferry: Trilogy Blu-ray (United Kingdom)",
+        "Night Ferry Returns Blu-ray (United Kingdom)",
+    ],
+)
+def test_a_set_a_double_bill_or_a_sequel_is_never_the_film_under_another_name(
+    title: str,
+) -> None:
+    verdict = decide(judge([_page(1, title)], NIGHT_BD), NIGHT_BD)
+    assert (verdict.decision, verdict.note) == ("needs_you", NO_UK_PAGE)
+
+
+def test_uk_pages_only_in_the_other_format_ask_for_the_copys_format_to_be_checked() -> None:
+    hits = [_page(1, "Night Ferry 4K Blu-ray (United Kingdom)")]
+    verdict = decide(judge(hits, NIGHT_BD), NIGHT_BD)
+    assert verdict.decision == "needs_you"
+    assert verdict.note == check_the_format("4K Blu-ray")
+    # A page in the copy's own format anywhere makes it a disc with no UK page instead.
+    hits.append(_page(2, "Night Ferry Blu-ray (Germany)"))
+    assert decide(judge(hits, NIGHT_BD), NIGHT_BD).note == NO_UK_PAGE
+
+
+def test_after_a_later_films_page_bounced_the_one_page_from_before_it_is_taken() -> None:
+    """Night Ferry (2001) took the 2015 remake's page; only one UK page predates 2015."""
+    hits = [
+        _page(1, "Night Ferry Blu-ray (United Kingdom)", "March 9, 2016"),
+        _page(2, "Night Ferry Blu-ray (Special Edition) (United Kingdom)", "May 2, 2011"),
+    ]
+    judged = judge(hits, NIGHT_BD)
+    picked = older_than_the_other_film(judged, NIGHT_BD, 2015)
+    assert picked is not None
+    assert picked[0].url == hits[1].url
+    # An earlier film's page proves nothing about the others, and two older pages are a choice.
+    assert older_than_the_other_film(judged, NIGHT_BD, 1999) is None
+    two = [*hits, _page(3, "Night Ferry Blu-ray (SteelBook) (United Kingdom)", "June 1, 2012")]
+    assert older_than_the_other_film(judge(two, NIGHT_BD), NIGHT_BD, 2015) is None
+
+
+def test_the_harder_search_quotes_the_title_and_adds_the_year() -> None:
+    query = harder_query('The "Night" Ferry', 2001, "4k_uhd")
+    assert query == 'site:blu-ray.com "The Night Ferry" 2001 4K Blu-ray United Kingdom'
+    assert searched_harder(query)
+    assert searched_harder(harder_query("Night Ferry", None, "blu_ray"))
+    assert not searched_harder(search_query("Night Ferry", "blu_ray"))
+    assert not searched_harder(None)
+
+
+def test_a_page_under_the_films_uk_title_matches() -> None:
+    disc = replace(NIGHT_BD, aliases=("Ferry by Night",))
+    hits = [_page(1, "Ferry by Night Blu-ray (United Kingdom)")]
+    assert [c.matches for c in judge(hits, disc)] == [True]
+    assert [c.matches for c in judge(hits, NIGHT_BD)] == [False]

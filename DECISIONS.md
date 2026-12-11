@@ -9228,3 +9228,26 @@ contemporaneous.
        catalogue row has no TMDB id, so that tool skips it; a one-off moved it the way the tool
        does (the film and its TMDB id only). Read back through the read-only role: 9 of 9 on the
        planned film for the right person, 4 of 4 moved.
+     - **AI1 as built (11 Dec).** The rules live in the matcher (`services/specs/candidates.py`),
+       so a new disc's first search gets them too. A read-only dry run of tonight's second look
+       over the live queue (the read-only role, 20:00 GMT) settles **97**, 48 of them box sets:
+       R1/R2 50, R3 31, R4 1, R5 1, N1 14. That is the plan's 99 less two the app rightly keeps
+       for a person: the one film with no year (a pick cannot be year-checked), and Batman
+       (1989) on 4K, which by today's title rule has two plain UK 4K pages, 2019 and 2022 (the
+       second probably *The Batman*; the plan read the matches stored at the first search). 13
+       get a sharper reason instead: 4 "check the format" (all four whose only UK pages are in
+       the other format, not only the three Universal Noir discs), 9 "several UK pages under a
+       longer title". About 140 wait for the harder search. **The harder search needs UK titles
+       from TMDB, and `cron-specs` has no TMDB token on Railway**; adding one is a hosting
+       change, so until the owner does, it runs from the Disc specs page's button, which runs on
+       the API service (`OWNER-ACTIONS.md`). A disc it finds nothing for is skipped for good,
+       so it never runs without them. The 11 discs whose page failed the year check with
+       nothing left stay with the owner: their reason is the year, not a missing page.
+     - **Found while building.** A batch started only when a disc was due a search or a chosen
+       page was waiting, so a second look alone never ran. It now starts for a second look that
+       would change something, or for a harder search it can make. The second look rewrites a
+       reason only for the two new reasons or a box set, so the 10 Sep test's note on Fight
+       Club stays. A harder search is not counted as T10's "searched again".
+     - **The one test expectation the decision changes:**
+       `test_a_disc_in_a_box_set_is_never_accepted_automatically` became
+       `test_a_disc_in_a_box_set_takes_its_films_page`.

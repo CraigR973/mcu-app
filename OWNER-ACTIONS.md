@@ -16,8 +16,13 @@ conversation still maps onto this file.*
 ## Group AI — 11 Dec (#406)
 
 Nothing to do yet. What will reach you, as each batch lands:
-- [ ] **After AI2:** You → Disc specs lists the 171 discs that need a person, shelf by shelf, one
-      tap each. The 99 settled by rule go at the first 02:00 run after AI1.
+- [ ] **After AI1 deploys: one tap, or one Railway variable.** The second search for about 140
+      discs with no UK page needs the films' UK titles from TMDB, and the nightly job has no TMDB
+      token on Railway. Either tap **Run a batch now** on You → Disc specs once (it runs on the API,
+      which has one), or say yes to giving `cron-specs` the API's `TMDB_READ_TOKEN`, as it has
+      the Brave key: a hosting change, so yours. Until then those discs wait as they are.
+- [ ] **After AI2:** You → Disc specs lists the discs that need a person, shelf by shelf, one
+      tap each. 97 settle by rule at the first 02:00 run after AI1 (#406).
 - [ ] **After AI3:** 72 diary questions in your Needs you, one tap each; Mark gets his 10.
 - [ ] **After AI4:** add a disc on your phone, by barcode, and say if it still feels clunky.
 

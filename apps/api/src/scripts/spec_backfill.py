@@ -37,8 +37,16 @@ from src.services import heartbeat
 from src.services.found_for import nightly_sweep
 from src.services.imdb_ratings import refresh_ratings
 from src.services.reviews import batch as reviews
-from src.services.specs.backfill import Coverage, StartOutcome, coverage, start_run, work_run
+from src.services.specs.backfill import (
+    Coverage,
+    StartOutcome,
+    coverage,
+    start_run,
+    uk_titles_from,
+    work_run,
+)
 from src.services.specs.search import BraveSearch
+from src.tmdb import TMDBClient
 
 _NOT_STARTED = {
     "running": "Another batch is running; nothing was done.",
@@ -118,7 +126,12 @@ async def sweep(db: AsyncSession) -> tuple[int, str | None]:
 
 
 async def main() -> int:
-    async with BraveSearch() as brave, httpx.AsyncClient() as client, AsyncSessionLocal() as db:
+    async with (
+        BraveSearch() as brave,
+        httpx.AsyncClient() as client,
+        AsyncSessionLocal() as db,
+        TMDBClient() as tmdb,
+    ):
         sweep_code, sweep_error = await sweep(db)
         imdb_code = 0
         imdb_error = None
@@ -130,9 +143,13 @@ async def main() -> int:
             imdb_code = 1
             imdb_error = f"{type(exc).__name__}: {exc}"[:300]
             print(f"IMDb ratings failed: {imdb_error}", file=sys.stderr)
-        outcome = await start_run(db, trigger="job", search_configured=brave.configured)
+        # AI1: the harder search needs UK titles, so it runs only where TMDB is set up.
+        uk_title = uk_titles_from(tmdb)
+        outcome = await start_run(
+            db, trigger="job", search_configured=brave.configured, uk_titles=uk_title is not None
+        )
         run = (
-            await work_run(db, outcome.run.id, searcher=brave, client=client)
+            await work_run(db, outcome.run.id, searcher=brave, client=client, uk_title=uk_title)
             if outcome.run
             else None
         )
