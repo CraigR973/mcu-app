@@ -2,6 +2,12 @@
 
 ## Now
 
+**11 Dec, 21:40 GMT: AI2 shipped (`01ec399`, PR 188, #406); Disc specs now goes shelf by shelf.**
+Each shelf opens on its own, in the collection's order, and each UK page says what it is (Standard or
+its edition, label, date, format). A shelf's tap takes the standard release for every disc whose other
+UK pages are all SteelBooks and the like. "Skip" is now **No UK page**, and a list below the queue puts
+such a disc back with **Look again**. Next: AI3, the doubtful diary as one-tap questions.
+
 **11 Dec, 20:50 GMT: AI1 shipped (`058ed08`, PR 187, #406); tonight's 02:00 run settles 97 waiting
 discs by rule.** `cron-specs` takes a second look at the 427 discs waiting on Disc specs: 97 settle by
 rule, 48 of them box-set discs (specs only, never an edition), every one among the 99 the owner
@@ -1183,6 +1189,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 21:40 GMT — AI2 shipped (`01ec399`, PR 188, #406):** the queue by shelf, the shelf's tap,
+  No UK page and Look again. CI green (e2e both cases in three browsers); API and web on the merged SHA,
+  ready with db ok. Entry chunk +901 bytes raw, about 1.5 kB left. Main green on AI1's merge and docs.
 - **11 Dec, 20:50 GMT — AI1 shipped (`058ed08`, PR 187, #406):** the matcher's rules R1–R5 and N1,
   box-set discs settled for their specs, a harder search where TMDB is set up, and a batch that
   starts for a second look alone. CI green (e2e 27 min); API and web on the merged SHA, ready with
