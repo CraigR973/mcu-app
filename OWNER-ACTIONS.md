@@ -279,7 +279,9 @@ The documentation handoff is committed locally without another deployment or bat
   Titanic (1953) is the sole visible doubt, against a 1997 disc page. Disc specs has
   419 choices. The three Y5 TV-copy moves are already done and must not be repeated.
   **24 Nov (#396):** Mark kept Titanic as 1953 on 15 Nov, so no doubt is visible; Shetland
-  Series 5 joins the Shetland series if he agrees.
+  Series 5 joins the Shetland series if he agrees. **25 Nov (#400): closed at your word, with
+  Mark's answer: Series 5 stays its own title.** Read 11 Dec: Identify films has no open doubt,
+  and Disc specs has 427 choices.
 - **Price charts:** 46 cron days and three numerical history qualifiers now exist; the
   documented Dead Man's Shoes 1940/2004 association still needs review. No chart build,
   identity correction or history rewrite is authorised by this read-back.
@@ -607,10 +609,12 @@ No implementation, provider request, live write or close-out is included in this
   were applied 17 Oct and their exact copies still occupy the target series. Shetland
   Series 5 remains unmatched beside the existing Shetland TV identity; its duplicate
   handling remains your decision. Do not repeat the completed pass or three moves.
+  **25 Nov (#400): decided, Series 5 stays its own title.**
 - **X9 catalogue judgement:** the old 384-doubt count is historical. Read back 8 Nov:
   one visible doubt remains, Titanic (1953) versus the disc page's 1997 evidence. Inspect
   the actual disc before deciding. Shetland Series 5 is the one unmatched owned title;
-  do not infer that hundreds of old review entries still need taps.
+  do not infer that hundreds of old review entries still need taps. **Both settled since:
+  Titanic stays 1953 (Mark, 15 Nov) and Series 5 its own title (25 Nov, #400).**
 - ~~**At your Mac, once (about 15 minutes):** 27, the cloud setup.~~ **Done 1 Oct:** cloud
   sessions now read the live database and plan Railway changes without the Mac.
 - **Accounts, at a computer:** 22 rotate the Neon password; 9 revoke the dead April GitHub
