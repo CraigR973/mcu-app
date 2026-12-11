@@ -2,6 +2,12 @@
 
 ## Now
 
+**11 Dec, 09:15 GMT: the rating fix proved live (#405).** At 09:11 UTC the owner asked "i watched
+heat last night, log it, 4 stars", the 9 Dec ask word for word: the card's `log_watch` call carried
+`rating` 4.0 and last night's date (10 Dec) for Heat (1995). The owner tapped No, so nothing was
+written. Two calls to `claude-sonnet-5`, no error, $0.015 in all, so Anthropic accepts the new tool
+definitions.
+
 **11 Dec, 09:03 GMT: the assistant must decide every field of a card, so a stated rating reaches
 it (PR 186, `d5f481e`, #405).** On 9 Dec "log it, 4 stars" made a log card with no rating: `rating`
 was optional and the model left it out. Every argument of the two write tools (`log_watch`,
@@ -13,8 +19,8 @@ cases skipping on the throwaway Postgres's socket (CI ran all 3,107); web 1,054,
 seven jobs green on the PR, end-to-end in three browsers with only the 3 permitted skips. Production
 API and web on `d5f481e`, `db: ok`, every readiness field `configured`. **Only a real ask proves it:
 every assistant message sends these definitions, so if Anthropic refused them the assistant would
-stop for both people.** The owner's one ask is at the top of `OWNER-ACTIONS.md`. `main`'s runs on
-the merge and on this record are the next batch's condition 4.
+stop for both people.** The owner's one ask passed at 09:11 UTC (above). `main`'s runs on the merge
+and on this record are the next batch's condition 4.
 
 **9 Dec, 18:45 GMT: three owner phone checks passed; what a disc is worth still waits.** On the
 owner's iPhone at 18:29–18:30 UTC the assistant answered a question and its follow-up in the same
@@ -704,11 +710,6 @@ remain unchanged.
 
 ## Next
 
-**Shipped 11 Dec, one ask to prove it: the assistant keeps a stated rating (#405).** The owner asks
-it to log a watch with "4 stars", and the card should end "rated 4/5" (`OWNER-ACTIONS.md`); an
-agent then reads the stored card's rating in `ai_tool_calls`. Until then the fix is proved only
-against a stubbed model.
-
 **Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
 key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
 morning health check could ask Anthropic about the configured model (free, no tokens) and name a
@@ -1157,6 +1158,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 09:15 GMT — the rating fix proved live (#405):** the owner's "log it, 4 stars" made a
+  card carrying `rating` 4.0 and last night's date; declined, nothing written; two calls, no error.
 - **11 Dec, 09:03 GMT — the assistant keeps a stated rating on its card (PR 186, `d5f481e`,
   #405):** every write-tool argument is required, null when not said. Production on `d5f481e`,
   `db: ok`; the owner's one ask proves it live.

@@ -9173,7 +9173,8 @@ contemporaneous.
        shape test failed on the old `tools.py`. CI's seven jobs green on PR 186: end-to-end 125 in
        Chromium, 124 in Firefox and 123 in WebKit, skipping only the three on record, and the 10
        no-browser cases. Production API and web on `d5f481e` at 09:03 GMT on 11 Dec,
-       `db: ok`, every readiness field `configured`. **Not yet proved: that Anthropic accepts the
-       new tool definitions and the model fills the rating.** Every assistant message sends them,
-       so a refusal would stop the assistant for both people; the owner's one ask shows both
-       (`OWNER-ACTIONS.md`).
+       `db: ok`, every readiness field `configured`. **Live, on the owner's ask at 09:11 UTC:** "i
+       watched heat last night, log it, 4 stars", the 9 Dec ask word for word, made a `log_watch`
+       call carrying `rating` 4.0 and last night's date (10 Dec) for Heat (1995). Two calls to
+       `claude-sonnet-5`, no error, $0.015 in all, so Anthropic accepts the new definitions, which
+       every assistant message sends. The owner tapped No, so nothing was written.
