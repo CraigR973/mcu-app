@@ -217,7 +217,7 @@ The record below is kept as it was.
 From the wave 2 review (`docs/reviews/BATCH_49-54_ROADMAP.md`, MK53-03). Nothing is blocked on it,
 and no agent changes this want or copy.
 
-- [ ] **Which film is the 4K want for, and which film is the Blu-ray on the shelf?** The want sits
+- [x] **Which film is the 4K want for, and which film is the Blu-ray on the shelf?** The want sits
       on *Bad Lieutenant: Port of Call New Orleans* (2009). It was first added as the 1992 film, an
       upgrade on the owned Blu-ray, and the film was corrected to 2009 on 16 Oct. Since 12 Oct the
       nightly shop check has recorded 27 prices of the 1992 film's 4K against it, and one became a

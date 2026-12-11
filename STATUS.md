@@ -730,9 +730,9 @@ bytes (238,086 gzipped) against a budget of 780,000 (240,000). A batch that grow
 by more than that fails the build, and raising the budget or moving something out is the owner's
 decision, not a fix.
 
-**Group AG continues (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
-is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6: the owner's go on 24 Nov; a
-scheduled task starts it at 08:37 GMT on 25 Nov (#396).** Sitting 1's first 08:00 run read back
+**Group AG is done (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
+is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6 shipped 26 Nov
+(`40fb147`, PR 180, #399), the last of the group.** Sitting 1's first 08:00 run read back
 clean on 17 Nov (Now). The valuation job's first beat with a failure count was
 read back on 1 Dec: 04:11, `failures` 0, `cadenceHours` 408, the 08:04 check ok (Now). Since read back: the TMDB refresh on its own beat (18 Nov) and the backup's beat
 (22 Nov); Zavvi switched itself off on 20 Nov, so its weekly ask will not come.
@@ -743,7 +743,7 @@ shows the film a copy is already on) shipped 26 Nov (`12c6307`, #400); AH2 (the 
 question, #401) shipped 27 Nov (`e6275c0`). Group AH is done. The 25 Nov 08:00 check cleared the two
 duplicate-copy rows and *Bad Lieutenant*'s.
 
-**Group AF is done (13 Nov, #372–#376).** What is left of it is Craig's phone checks
+**Group AF is done (13 Nov, #372–#376).** Its phone checks passed on Craig's iPhone on 7 Dec
 (`OWNER-ACTIONS.md`).
 
 **Group AC implementation is deployed through AC6 and the separate calendar repair.**
@@ -757,8 +757,8 @@ judgements, and real-device observations in
 the old queue forecast is superseded. AA10b's scheduled campaign/read-back are complete,
 with the scope caveat in Now. AA10c shipped 22 Nov (#394): the lower quartile stays.
 
-**Build backlog:** Batch 21 waits for real wants: the wants it was to chart are the agents' test
-wants, which go before AG6 deploys (#396). Sale pagination (22c) and email (33–34) stay
+**Build backlog:** Batch 21 waits for real wants: the agents' test wants went on 24 Nov (#396), and
+none has been added since (read 11 Dec). Sale pagination (22c) and email (33–34) stay
 parked/deprioritised. A new build or multi-batch review needs its own scope and go.
 
 **Four acceptance criteria an agent cannot meet.** Say so plainly in each close-out; never let
