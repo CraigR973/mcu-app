@@ -6573,3 +6573,80 @@ found", so the right film looked missing.
   search found neither another film nor the one it is on.
 - Tests: the web, both panels, with and without a doubt. No API change.
 - Full gate and E2E; after deploy, health and readiness on the merged SHA.
+
+## Group AI — the 11 Dec pickups, drafted 11 Dec
+
+**Drafted 11 Dec from a read-only investigation (#406); the owner answered "Yes, all six".** They
+run one at a time, each closing out automatically after a green gate. AI1 and AI3 lead to live
+writes: AI1's at the first 02:00 `cron-specs` run after its merge (its `redecide_queue` step looks
+again at the queue with the matcher as it is), AI3's by a seeding script after a backup run.
+Criteria authored 11 Dec, so `DECISIONS.md` #54 does not apply.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AI1 | Disc specs: settle by rule, search again, "No UK page" | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AI2 | Disc specs: the queue by shelf | 🟢 ~½ day | Sonnet 5.5 `high` | GPT-5.6 Terra High |
+| AI3 | The doubtful diary as one-tap questions | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AI4 | Add a disc, rebuilt from the mock-up | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+
+*Why those settings.* AI1 and AI3 write live data, where a wrong answer looks right. AI4 touches
+the offline queue and the duplicate prompts, which fail quietly. AI2 is screen work over routes
+that already exist.
+
+### AI1 — disc specs: settle by rule, search again, "No UK page" 🟡
+
+- **The matcher applies R1–R5 and N1 (#406)** after dropping a page released after the copy
+  entered the catalogue and a page the year check has already rejected. Each rule has a unit
+  test on made-up titles.
+- **A read-only dry run over today's queue settles exactly the 99** and nothing else; its list
+  goes in the PR.
+- **A rule pick stays `how = auto`,** so the year check after the fetch still runs. A bounced pick
+  whose page is not named for the film raises no Identify doubt (test).
+- **A box-set disc takes the page's specs, never its edition** (test).
+- **No-match discs get one more search with a better query:** the quoted title and year, and the
+  film's UK title from TMDB where it differs. A disc still without a UK page is skipped with the
+  note "No UK page on Blu-ray.com", except the three format-check discs, which get a note saying
+  their format may be wrong.
+- **The extra searches stay inside the nightly budget** (150), so about 160 take two nights.
+- **Live:** the first 02:00 run after the merge applies it. The next morning an agent reads the
+  queue back through the read-only role and reports the counts.
+
+### AI2 — disc specs: the queue by shelf 🟢
+
+- **Discs are listed in shelf order,** with a heading and count per shelf, then by title.
+- **Each offered page shows its edition** (or "Standard"), label, release date and format, with a
+  link.
+- **One tap accepts a page;** "No UK page" skips the disc with that note; the paste box stays.
+- **A shelf's bulk tap** takes the standard release for every disc on it whose only alternative is
+  packaging (SteelBook and the like), after listing them.
+- Tests: API order and shape, the web card, and an end-to-end case accepting one disc.
+
+### AI3 — the doubtful diary as one-tap questions 🟡
+
+- **A migration adds the kinds `diary_entry` and `diary_correction`** with their answer check;
+  downgrade reverses it. No new table, so no role grants.
+- **A seeding script plans** (counts and a hash), then applies after a backup run, at the counts
+  the owner approved: Craig 72, Mark 10, each person only their own. A different count stops it.
+- **A tap writes the watch** with its viewing id, date, rating and rewatch flag, or moves the
+  corrected one. A second tap or an offline replay writes nothing twice; "None of these" writes
+  nothing. Each answer is audited to its person.
+- **Seeding sends no push:** the questions wait in Needs you.
+- Tests: each kind, idempotency, a wrong person, a choice that was not offered, the web card, and
+  an end-to-end case of Mark answering one.
+
+### AI4 — Add a disc, rebuilt from the mock-up 🟡
+
+- **One screen:** at 375 × 812, in light and dark, once a film is picked, the format, section,
+  shelf and Add button all show without scrolling, with "More details" folded.
+- **No jumps:** the shelf row holds its place, so choosing a section moves nothing below it.
+- **Format hint:** the format is pre-ticked when the shop listings agree. The barcode answer carries
+  it as a new optional field, with its zod schema.
+- **After Add:** the page stays. It shows what was added, with "Open film", and the next scan is one
+  tap away with format and place kept. Offline, it says the disc is queued.
+- **Words:** adding by title is the last search result. "CONFIRMATION REQUIRED" and "eBay + TMDB"
+  are gone.
+- **#356 holds:** Add works with no format and says what is missing; the duplicate and upgrade
+  prompts are unchanged; a film's own "Add a copy" keeps barcode capture.
+- **End-to-end:** the 6 files that drive this screen pass in all three browsers. Their expectations
+  change with the owner's approval, and the decision entry names each one.
+- **Entry chunk:** measured before and after, inside the budget (#393).

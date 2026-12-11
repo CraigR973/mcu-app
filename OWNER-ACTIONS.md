@@ -13,6 +13,14 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Group AI — 11 Dec (#406)
+
+Nothing to do yet. What will reach you, as each batch lands:
+- [ ] **After AI2:** You → Disc specs lists the 171 discs that need a person, shelf by shelf, one
+      tap each. The 99 settled by rule go at the first 02:00 run after AI1.
+- [ ] **After AI3:** 72 diary questions in your Needs you, one tap each; Mark gets his 10.
+- [ ] **After AI4:** add a disc on your phone, by barcode, and say if it still feels clunky.
+
 ## ~~Check the assistant keeps your rating — 11 Dec (#405)~~ — passed 11 Dec
 
 - [x] ~~**Ask the assistant to log a watch with a rating.** On 9 Dec its card dropped your "4 stars";
@@ -274,7 +282,8 @@ The documentation handoff is committed locally without another deployment or bat
 - **Watch history:** both weekly syncs run. The backfill and the seven corrections were
   written 12 Nov at Craig's word (#369): Craig 488 and Mark 161 diary entries, 421 films with
   no copies, 7 watches moved; read back clean. Left for a later pass at his word: 87 doubtful
-  entries (Craig 75, Mark 12) and 8 doubtful corrections (1j).
+  entries (Craig 75, Mark 12) and 8 doubtful corrections (1j). **11 Dec (#406):** 13 of
+  them written at your word; the other 82 become Needs you questions with AI3.
 - **Small catalogue choices:** Shetland - Series 5 is the sole unmatched owned title;
   Titanic (1953) is the sole visible doubt, against a 1997 disc page. Disc specs has
   419 choices. The three Y5 TV-copy moves are already done and must not be repeated.
@@ -1162,6 +1171,11 @@ be **exported explicitly**, as the commands above do. `set -a; source …` trunc
 added 421 films with no copies, all filled in from TMDB, and moved the 7 misattributed
 watches. Read back through the read-only role: every approved entry is written once, on the
 planned film; no doubtful entry was written; 0 duplicates.
+
+**11 Dec (#406), at your word:** 9 of the doubtful entries (Craig 6, Mark 3) now matched one
+catalogue film exactly and 4 corrections found their year's film; all 13 were written after
+backup run 48850675624 and read back. The other 82 (Craig 72, Mark 10) become one-tap Needs you
+questions with AI3.
 
 - [ ] **Still Craig's: 87 doubtful diary entries (Craig 75, Mark 12) and 8 doubtful
       corrections.** Decision 4 of the proposal is a later pass. Its list is tiered in the

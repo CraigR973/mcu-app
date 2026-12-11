@@ -2,6 +2,15 @@
 
 ## Now
 
+**11 Dec, 19:40 GMT: Group AI starts; 13 diary entries written at the owner's word (#406).** The
+owner asked for three pickups (disc specs, the doubtful diary, Add a disc), read-only first; he
+answered the plan "Yes, all six". Written: backup run 48850675624 (drill passed), an identical
+re-check, then Craig's 6 and Mark's 3 diary entries that now match one catalogue film exactly, and
+4 corrected watches moved (Salem's Lot (1979) by a one-off, as its row has no TMDB id). Read back
+through the read-only role: 13 of 13 as planned. Next, AI1 to AI4 one at a time
+(`docs/phase-batches.md`, Group AI). AI1's rules apply at the first 02:00 `cron-specs` run after
+its merge; AI3 seeds 82 diary questions (Craig 72, Mark 10) after its merge and a backup run.
+
 **11 Dec, 09:20 GMT: what a disc is worth, proved live (`OWNER-ACTIONS.md` 1c, Phase 4.1's
 acceptance).** At 09:15 UTC the owner pressed **What is it worth?** on Heat (1995)'s Blu-ray: eBay
 answered "Heat Blu-ray" with 200 listings, and the match filter kept 19 in 6 groups, as the nightly
@@ -1165,6 +1174,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 19:34 GMT — 13 doubtful diary items written at the owner's word (#406):** 9 entries
+  (Craig 6, Mark 3) and 4 moved watches, after backup run 48850675624 and an identical re-check;
+  read back 13 of 13. The other 82 become AI3's questions.
 - **11 Dec, 09:20 GMT — what a disc is worth, proved live (`OWNER-ACTIONS.md` 1c):** Heat's
   Blu-ray, 200 listings read and 19 matched, as on 1 Dec; Phase 4.1's acceptance met.
 - **11 Dec, 09:15 GMT — the rating fix proved live (#405):** the owner's "log it, 4 stars" made a

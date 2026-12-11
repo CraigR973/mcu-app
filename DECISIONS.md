@@ -9178,3 +9178,53 @@ contemporaneous.
        call carrying `rating` 4.0 and last night's date (10 Dec) for Heat (1995). Two calls to
        `claude-sonnet-5`, no error, $0.015 in all, so Anthropic accepts the new definitions, which
        every assistant message sends. The owner tapped No, so nothing was written.
+
+406. **The 11 Dec pickups: disc specs settled by rule, the doubtful diary as one-tap questions, and
+     Add a disc rebuilt (11 Dec, Group AI, the owner's "Yes, all six" at 18:44 GMT).** The owner
+     asked for three pickups, investigated read-only first on a throwaway Postgres, then one plan.
+     - **Disc specs (AI1, AI2).** 427 discs waited on You → Disc specs (read 11 Dec): 41 with one
+       candidate marked as matching, 216 with several, 170 with none, about 12 pages each. Before
+       any rule, two kinds of page drop out: one released after the copy entered the catalogue,
+       and one the year check has already rejected. Six rules then settle 99: the only UK page
+       in the copy's format (R1, 30), the one standard release among special editions (R2, 22),
+       pages released within 31 days of each other, taking the plain one (R3, 31), pressings
+       from one label within 3 years (R4, 1), the only page released before a page that failed
+       the year check (R5, 1), and the one UK page under the film's UK or full title (N1, 14).
+       **49 of the 99 are box-set discs, and the owner chose to settle them too: they take the
+       page's specs, never its edition.** A rule pick stays `how = auto`, so the year check after
+       the fetch still runs: 2 of the 14 N1 picks name the wrong film (Elizabeth (1998) its 2007
+       sequel, The X-Files (1998) the 2016 series), both bounce there, and neither raises an
+       Identify doubt. 157 have no UK page: each gets one more search with a better query, and
+       a disc still without one is skipped as "No UK page on Blu-ray.com", except three Universal
+       Noir #1 discs recorded as 4K, which get a "check the format" note instead. That is about
+       160 Brave searches, over two nights at 150 a night. 171 are left for a person, listed by
+       shelf, one tap each (AI2).
+     - **Diary (AI3).** Of the 87 doubtful diary entries and 8 doubtful corrections left on 12 Nov
+       (#369), none had been recorded since. 13 had become plain: 9 entries now match exactly one
+       catalogue film by title and year, and 4 corrections now find the logged year's film in
+       the catalogue. They were written at the owner's word (below). The other 82 (Craig 72,
+       Mark 10) become Needs you questions assigned to their person, of two new kinds,
+       `diary_entry` and `diary_correction`, **whose tap writes or moves the watch. This
+       supersedes AD1's rule (#351) that an assigned answer only records, for these two kinds
+       only:** the answer is the person's own diary, and a second step would only copy it.
+     - **Add a disc (AI4).** The owner found it clunky on 7 Dec and asked an agent to judge it.
+       At 375 × 812, once a film is picked, the form starts below the fold (the header and fixed
+       bars take 262 px); it is 12 controls over 1,100 px with nothing pre-filled; and the Shelf
+       box appears only after a section, moving everything below it. The approved mock-up (the
+       owner's private canvas, 11 Dec) puts format, section and shelf as chips on one screen with
+       "More details" folded, pre-ticks the format when the shop listings agree, stays on the
+       page after Add with format and place kept, and makes "add it by its title" the last search
+       result. #356 holds: Add works with no format, and the duplicate and upgrade prompts are
+       unchanged.
+     - **Rejected.** Searching the 157 without a cap: Brave's monthly credit is about 1,000
+       searches. Recording the diary answers for an agent to write later: two steps for one
+       fact. A new Add a disc form beside the old one: the copy editor shares `CopyForm`, so
+       both keep one form.
+     - **Written 11 Dec, at the owner's word (decision 4).** Backup run 48850675624 passed its
+       drill (18:44–18:47 UTC); the re-check after it was identical (plan hashes `6d22e629`,
+       `1cd0ad0a`, `f75c893b`). A first attempt at 18:49 wrote nothing: the Mac slept, so no
+       connection opened. At 19:33–19:34 UTC, `import_watch_history apply` wrote Craig's 6 and
+       Mark's 3 (0 films added) and `repoint_watches apply` moved 3. Salem's Lot (1979)'s
+       catalogue row has no TMDB id, so that tool skips it; a one-off moved it the way the tool
+       does (the film and its TMDB id only). Read back through the read-only role: 9 of 9 on the
+       planned film for the right person, 4 of 4 moved.
