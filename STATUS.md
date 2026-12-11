@@ -2,6 +2,20 @@
 
 ## Now
 
+**11 Dec, 09:03 GMT: the assistant must decide every field of a card, so a stated rating reaches
+it (PR 186, `d5f481e`, #405).** On 9 Dec "log it, 4 stars" made a log card with no rating: `rating`
+was optional and the model left it out. Every argument of the two write tools (`log_watch`,
+`add_to_wanted`) is now required, and all but the title may be null, which means "not said" and
+stores what a left-out argument stored before. Read tools are unchanged. A new test pins the write
+tools' shape (it failed on the old one), another that nulls store nothing, and the monthly canary
+now fails a card without the 4 stars. Local gate: API 3,098 passed, the 9 `test_collection_refresh`
+cases skipping on the throwaway Postgres's socket (CI ran all 3,107); web 1,054, shared 214. CI's
+seven jobs green on the PR, end-to-end in three browsers with only the 3 permitted skips. Production
+API and web on `d5f481e`, `db: ok`, every readiness field `configured`. **Only a real ask proves it:
+every assistant message sends these definitions, so if Anthropic refused them the assistant would
+stop for both people.** The owner's one ask is at the top of `OWNER-ACTIONS.md`. `main`'s runs on
+the merge and on this record are the next batch's condition 4.
+
 **9 Dec, 18:45 GMT: three owner phone checks passed; what a disc is worth still waits.** On the
 owner's iPhone at 18:29–18:30 UTC the assistant answered a question and its follow-up in the same
 chat (X7's fix, live), and a log request showed the right card, declined; five calls, no error. The
@@ -10,7 +24,8 @@ Spider-Man: Across the Spider-Verse's Blu-ray (5050630604036) and a food packet'
 both in the API's log. Two findings. No live price check reached the server between 6 and 9 Dec, so
 **What is it worth?** (`OWNER-ACTIONS.md` 1c) still needs one press; that check never needed the
 assistant, and this morning's note saying the key unblocked it was wrong. And the log card dropped
-the owner's "4 stars": the model left `rating` out of its `log_watch` call.
+the owner's "4 stars": the model left `rating` out of its `log_watch` call. Fixed 11 Dec (above,
+#405).
 
 **9 Dec, 09:35 GMT: the assistant works again, on a new key.** The owner made a key in the Claude
 Console and set it on the `api` service; Railway redeployed at 09:24 UTC with the code unchanged
@@ -689,9 +704,10 @@ remain unchanged.
 
 ## Next
 
-**Found 9 Dec: the assistant left a stated rating out of a log card.** "Log it, 4 stars" made a
-`log_watch` call with no `rating`, so a Yes would have logged the watch unrated. One live data
-point; the suite stubs the model, so only a live call shows it. A fix is at the owner's word.
+**Shipped 11 Dec, one ask to prove it: the assistant keeps a stated rating (#405).** The owner asks
+it to log a watch with "4 stars", and the card should end "rated 4/5" (`OWNER-ACTIONS.md`); an
+agent then reads the stored card's rating in `ai_tool_calls`. Until then the fix is proved only
+against a stubbed model.
 
 **Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
 key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
@@ -1141,6 +1157,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 09:03 GMT — the assistant keeps a stated rating on its card (PR 186, `d5f481e`,
+  #405):** every write-tool argument is required, null when not said. Production on `d5f481e`,
+  `db: ok`; the owner's one ask proves it live.
 - **9 Dec, 18:45 GMT — three owner phone checks passed:** the assistant's follow-up and log card,
   the mic, and the barcode scan (7 Dec, confirmed). What a disc is worth still needs one press of
   its button; the log card dropped a stated rating.

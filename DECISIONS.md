@@ -9142,8 +9142,8 @@ contemporaneous.
        does: a bare `initdb` in a shell with no locale makes it SQL_ASCII, and 51 cases then fail
        on JSON's Unicode escapes, a false alarm.
 
-405. **A write tool requires every argument, so a stated rating reaches the card (10 Dec).** Found
-     in the owner's phone checks (9 Dec), fixed at the owner's word.
+405. **A write tool requires every argument, so a stated rating reaches the card (11 Dec, PR 186,
+     `d5f481e`).** Found in the owner's phone checks (9 Dec), fixed at the owner's word.
      - **The fault.** "i watched heat last night, log it, 4 stars" made a `log_watch` card reading
        "Record that you watched Heat (1995) on 8 Dec 2026." with no rating, so a Yes would have
        logged the watch unrated. The model's call carried the title, year, id and date but no
@@ -9167,3 +9167,13 @@ contemporaneous.
        itself, so the live proof is one ask on the owner's phone (`OWNER-ACTIONS.md`).
      - **Cost.** A write call now spells out its nulls, a few output tokens. The changed tool
        definitions miss the prompt cache once.
+     - **Proved.** Local gate from a clean tree: API 3,098 passed on a throwaway Postgres, the 9
+       `test_collection_refresh.py` cases skipping on its socket address (CI ran all 3,107); web
+       1,054 and shared 214; web lint (0 errors, the 10 old warnings), typecheck and build. The
+       shape test failed on the old `tools.py`. CI's seven jobs green on PR 186: end-to-end 125 in
+       Chromium, 124 in Firefox and 123 in WebKit, skipping only the three on record, and the 10
+       no-browser cases. Production API and web on `d5f481e` at 09:03 GMT on 11 Dec,
+       `db: ok`, every readiness field `configured`. **Not yet proved: that Anthropic accepts the
+       new tool definitions and the model fills the rating.** Every assistant message sends them,
+       so a refusal would stop the assistant for both people; the owner's one ask shows both
+       (`OWNER-ACTIONS.md`).

@@ -13,6 +13,15 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Check the assistant keeps your rating — 11 Dec (#405)
+
+- [ ] **Ask the assistant to log a watch with a rating.** On 9 Dec its card dropped your "4 stars";
+      the fix went live at 09:03 GMT on 11 Dec. In Assistant, ask "I watched Heat last night, log
+      it, 4 stars". The card should end "rated 4/5". Tap No unless you did watch it. 1 minute,
+      about 1p. If the reply says the assistant isn't working, say so: Anthropic refusing the new
+      tool definitions would stop it for both of you, and the fix is one revert. An agent then
+      reads the stored card's rating in `ai_tool_calls`.
+
 ## ~~The assistant's API key — 7 Dec~~ — replaced 9 Dec
 
 - [x] ~~**Replace the Anthropic API key in Railway.** Anthropic rejected the app's key on 7 Dec at
@@ -1280,7 +1289,8 @@ re-running writes zero for everything already imported.
       Front 4th shelf; the log request showed a card for Heat (1995) on 8 Dec, which you declined,
       so nothing was written. Five calls, no error, $0.051 in all. **One miss:** the card carried
       no rating. The model left your 4 stars out of its call, though `log_watch` takes one, so a
-      Yes would have logged the watch unrated.
+      Yes would have logged the watch unrated. **Fixed 11 Dec (#405):** the model must now decide
+      every field of a card; one ask proves it (top of this file).
 
 - [x] **Open Assistant in the sidebar and ask it anything. Done 2026-09-10** — §9.1 is
       met. Two calls to `claude-sonnet-5` are in `ai_usage_log` with input and output
