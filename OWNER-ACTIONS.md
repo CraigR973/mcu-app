@@ -842,11 +842,16 @@ unchecked preservation step matters before the next config apply, not before tes
 
 ### 1c. Run Phase 4.1's acceptance — one live eBay query *(new — Batch 28, 2026-09-12)*
 
-- [ ] **Ask the app what a disc is worth and check the number is sensible.** *(9 Dec: this
+- [x] ~~**Ask the app what a disc is worth and check the number is sensible.** *(9 Dec: this
       never needed the assistant, which has no price lookup; the 5 Dec phone steps were wrong to
       send it there. You own Blade Runner 2049 only on 4K, so use a Blu-ray you own, such as Heat
       (stored value £7.38 from 11 listings, 1 Dec). No live check reached the server between 6
-      and 9 Dec, so **What is it worth?** still needs one press.)*
+      and 9 Dec, so **What is it worth?** still needs one press.)*~~ **Done 11 Dec, 09:15 UTC:**
+      Heat (1995), your Blu-ray on the 4th shelf. eBay answered "Heat Blu-ray" with 200 listings
+      and the match filter kept 19, in 6 groups, as the nightly run kept 17 of 200 on 1 Dec
+      (stored value £7.38, from 11 used listings, £5.50–£26.49). So the filter still filters, and
+      the price came from a sample in the tens. The figure itself is not logged; you reported the
+      check done. On Heat rather than Blade Runner 2049, which you own only on 4K.
 
 Phase 4.1's acceptance in full: *"Querying 'Blade Runner 2049 Blu-ray' returns a reasonable
 UK median price"*. `docs/phase-batches.md` says plainly this is *"not something an

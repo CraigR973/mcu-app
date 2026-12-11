@@ -2,6 +2,13 @@
 
 ## Now
 
+**11 Dec, 09:20 GMT: what a disc is worth, proved live (`OWNER-ACTIONS.md` 1c, Phase 4.1's
+acceptance).** At 09:15 UTC the owner pressed **What is it worth?** on Heat (1995)'s Blu-ray: eBay
+answered "Heat Blu-ray" with 200 listings, and the match filter kept 19 in 6 groups, as the nightly
+run kept 17 of 200 on 1 Dec (stored value £7.38). The figure shown is not logged; the owner reported
+the check done. Heat stands in for the criterion's *Blade Runner 2049*, which the owner has only on
+4K. §17's eBay row and Batch 28's row say so.
+
 **11 Dec, 09:15 GMT: the rating fix proved live (#405).** At 09:11 UTC the owner asked "i watched
 heat last night, log it, 4 stars", the 9 Dec ask word for word: the card's `log_watch` call carried
 `rating` 4.0 and last night's date (10 Dec) for Heat (1995). The owner tapped No, so nothing was
@@ -29,7 +36,7 @@ mic filled the box ("Do we own heat in 4K"). The barcode scan passed on 7 Dec, c
 Spider-Man: Across the Spider-Verse's Blu-ray (5050630604036) and a food packet's EAN-8 (42014706),
 both in the API's log. Two findings. No live price check reached the server between 6 and 9 Dec, so
 **What is it worth?** (`OWNER-ACTIONS.md` 1c) still needs one press; that check never needed the
-assistant, and this morning's note saying the key unblocked it was wrong. And the log card dropped
+assistant, and this morning's note saying the key unblocked it was wrong. Pressed 11 Dec (above). And the log card dropped
 the owner's "4 stars": the model left `rating` out of its `log_watch` call. Fixed 11 Dec (above,
 #405).
 
@@ -1158,6 +1165,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 09:20 GMT — what a disc is worth, proved live (`OWNER-ACTIONS.md` 1c):** Heat's
+  Blu-ray, 200 listings read and 19 matched, as on 1 Dec; Phase 4.1's acceptance met.
 - **11 Dec, 09:15 GMT — the rating fix proved live (#405):** the owner's "log it, 4 stars" made a
   card carrying `rating` 4.0 and last night's date; declined, nothing written; two calls, no error.
 - **11 Dec, 09:03 GMT — the assistant keeps a stated rating on its card (PR 186, `d5f481e`,
