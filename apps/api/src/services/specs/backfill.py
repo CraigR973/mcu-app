@@ -101,6 +101,7 @@ from src.services.specs.runner import (
     get_state,
 )
 from src.services.specs.search import BraveError, BraveNotConfigured, SearchHit
+from src.services.specs.shelves import Place, standard_pick
 from src.services.title_key import Strictness, same_title
 from src.tmdb import TMDBClient
 
@@ -1441,23 +1442,90 @@ class QueueEntry:
     format_code: str
     candidates: list[SpecCandidate]
 
+    @property
+    def place(self) -> Place:
+        return Place(self.item.section, self.item.shelf)
 
-async def queue(db: AsyncSession, *, limit: int) -> tuple[list[QueueEntry], int]:
-    """Discs waiting for Craig, the ones with candidates first."""
+    @property
+    def standard(self) -> SpecCandidate | None:
+        """The page its shelf's tap would take (AI2), or ``None``."""
+        return standard_pick(
+            self.candidates, catalogued_on(self.item.import_source_row, self.item.added_at_utc)
+        )
+
+
+@dataclass(frozen=True)
+class ShelfCount:
+    place: Place
+    discs: int
+
+
+@dataclass(frozen=True)
+class Queue:
+    """One shelf's waiting discs, and how many wait on every shelf, in the collection's order."""
+
+    entries: list[QueueEntry]
+    total: int
+    shelves: list[ShelfCount]
+    place: Place | None
+
+
+def _waiting_in_scope() -> tuple[ColumnElement[str | None], list[ColumnElement[bool]]]:
     fmt, conditions = _in_scope()
-    waiting = SpecLookup.status.in_(("needs_you", "no_match"))
-    base = (
-        select(SpecLookup, CollectionItem, Movie, fmt)
-        .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
-        .join(Movie, Movie.id == CollectionItem.movie_id)
-        .where(waiting, *conditions, CollectionItem.specs_source_url.is_(None))
+    return fmt, [
+        SpecLookup.status.in_(("needs_you", "no_match")),
+        *conditions,
+        CollectionItem.specs_source_url.is_(None),
+    ]
+
+
+def _at(place: Place) -> list[ColumnElement[bool]]:
+    return [
+        CollectionItem.section.is_(None)
+        if place.section is None
+        else CollectionItem.section == place.section,
+        CollectionItem.shelf.is_(None)
+        if place.shelf is None
+        else CollectionItem.shelf == place.shelf,
+    ]
+
+
+async def queue(db: AsyncSession, *, limit: int, place: Place | None = None) -> Queue:
+    """Discs waiting for Craig, one shelf at a time (AI2): ``place``, or the first shelf in
+    the collection's order. Within a shelf, by title."""
+    fmt, conditions = _waiting_in_scope()
+    counted = (
+        await db.execute(
+            select(CollectionItem.section, CollectionItem.shelf, func.count(SpecLookup.id))
+            .select_from(SpecLookup)
+            .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
+            .join(Movie, Movie.id == CollectionItem.movie_id)
+            .where(*conditions)
+            .group_by(CollectionItem.section, CollectionItem.shelf)
+        )
+    ).all()
+    shelves = sorted(
+        (ShelfCount(Place(section, shelf), int(discs)) for section, shelf, discs in counted),
+        key=lambda count: count.place.order,
     )
-    total = await db.scalar(select(func.count()).select_from(base.subquery()))
+    total = sum(count.discs for count in shelves)
+    if place is None:
+        place = shelves[0].place if shelves else None
+    if place is None:
+        return Queue([], total, shelves, None)
     rows = (
         await db.execute(
-            base.order_by(
-                case((SpecLookup.status == "needs_you", 0), else_=1), Movie.title, SpecLookup.id
-            ).limit(limit)
+            select(SpecLookup, CollectionItem, Movie, fmt)
+            .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
+            .join(Movie, Movie.id == CollectionItem.movie_id)
+            .where(*conditions, *_at(place))
+            .order_by(
+                case((SpecLookup.status == "needs_you", 0), else_=1),
+                func.lower(Movie.title),
+                Movie.year,
+                SpecLookup.id,
+            )
+            .limit(limit)
         )
     ).all()
     ids = [row[0].id for row in rows]
@@ -1474,7 +1542,7 @@ async def queue(db: AsyncSession, *, limit: int) -> tuple[list[QueueEntry], int]
         QueueEntry(lookup, item, movie, code, by_lookup[lookup.id])
         for lookup, item, movie, code in rows
     ]
-    return entries, int(total or 0)
+    return Queue(entries, total, shelves, place)
 
 
 class QueueError(ValueError):
@@ -1530,7 +1598,126 @@ async def skip_disc(
     lookup.found_for = found_for
     lookup.decided_by = by
     lookup.decided_utc = now or utcnow()
-    lookup.note = "Skipped by hand."
+    lookup.note = NO_UK_PAGE_BY_HAND
     await prune_candidates(db, lookup)
+    await db.commit()
+    return lookup
+
+
+#: A person's "No UK page" (AI2): the disc is skipped, and the list of skipped discs can
+#: put it back.
+NO_UK_PAGE_BY_HAND = "No UK page on Blu-ray.com: marked by hand."
+#: A skipped disc put back in the queue (AI2). No rule or search touches it again: only a
+#: person's pick, pasted link or "No UK page" settles it.
+LOOKED_AT_AGAIN = "Back for another look. Paste its Blu-ray.com link, or mark it No UK page again."
+#: What a shelf's tap writes on each disc it settles (AI2).
+TAKEN_WITH_ITS_SHELF = (
+    "Chosen by hand with its shelf: the one release that is not a SteelBook or other "
+    "packaging. The next batch fetches it."
+)
+
+
+async def accept_standard(
+    db: AsyncSession,
+    picks: list[tuple[uuid.UUID, str]],
+    *,
+    by: uuid.UUID,
+    now: datetime | None = None,
+) -> tuple[list[uuid.UUID], list[tuple[uuid.UUID, str]]]:
+    """A shelf's tap (AI2): each disc listed takes the page it was shown with, if that page
+    is still the disc's standard release and the disc still waits. One commit for the lot.
+
+    Returns the discs settled, and the rest with the reason each was left.
+    """
+    when = now or utcnow()
+    settled: list[uuid.UUID] = []
+    left: list[tuple[uuid.UUID, str]] = []
+    for lookup_id, url in picks:
+        lookup = await db.get(SpecLookup, lookup_id)
+        if lookup is None or lookup.status not in ("needs_you", "no_match"):
+            left.append((lookup_id, "It is no longer waiting for a decision."))
+            continue
+        item = await db.get(CollectionItem, lookup.collection_item_id)
+        pages = list(
+            await db.scalars(select(SpecCandidate).where(SpecCandidate.lookup_id == lookup.id))
+        )
+        standard = (
+            standard_pick(pages, catalogued_on(item.import_source_row, item.added_at_utc))
+            if item is not None and item.specs_source_url is None
+            else None
+        )
+        if standard is None or standard.url != canonical_release_url(url):
+            left.append((lookup_id, "That page is no longer its one standard release."))
+            continue
+        found_for = await stamp_of_copy(db, lookup.collection_item_id)
+        lookup.status = "accepted"
+        lookup.found_for = found_for
+        lookup.accepted_url = standard.url
+        lookup.how = "confirmed"
+        lookup.decided_by = by
+        lookup.decided_utc = when
+        lookup.attempts = 0
+        lookup.last_error = None
+        lookup.note = TAKEN_WITH_ITS_SHELF
+        settled.append(lookup_id)
+    await db.commit()
+    return settled, left
+
+
+@dataclass(frozen=True)
+class SkippedEntry:
+    lookup: SpecLookup
+    item: CollectionItem
+    movie: Movie
+    format_code: str
+
+    @property
+    def place(self) -> Place:
+        return Place(self.item.section, self.item.shelf)
+
+
+async def skipped_discs(db: AsyncSession, *, limit: int) -> tuple[list[SkippedEntry], int]:
+    """Discs marked as having no UK page, by a person or by the harder search (AI1), shelf
+    by shelf, so one can be put back (AI2)."""
+    fmt, conditions = _in_scope()
+    rows = (
+        await db.execute(
+            select(SpecLookup, CollectionItem, Movie, fmt)
+            .join(CollectionItem, CollectionItem.id == SpecLookup.collection_item_id)
+            .join(Movie, Movie.id == CollectionItem.movie_id)
+            .where(
+                SpecLookup.status == "skipped",
+                *conditions,
+                CollectionItem.specs_source_url.is_(None),
+            )
+        )
+    ).all()
+    entries = sorted(
+        (SkippedEntry(lookup, item, movie, code) for lookup, item, movie, code in rows),
+        key=lambda entry: (
+            entry.place.order,
+            entry.movie.title.lower(),
+            entry.movie.year or 0,
+            str(entry.lookup.id),
+        ),
+    )
+    return entries[:limit], len(entries)
+
+
+async def reopen_disc(
+    db: AsyncSession, lookup_id: uuid.UUID, *, by: uuid.UUID, now: datetime | None = None
+) -> SpecLookup:
+    """Put a skipped disc back in the queue (AI2), for a person to settle by hand."""
+    lookup = await db.get(SpecLookup, lookup_id)
+    if lookup is None:
+        raise LookupError("No such disc.")
+    if lookup.status != "skipped":
+        raise QueueError("Only a disc marked No UK page can be looked at again.")
+    found_for = await stamp_of_copy(db, lookup.collection_item_id)
+    lookup.status = "needs_you"
+    lookup.found_for = found_for
+    lookup.decided_by = by
+    lookup.decided_utc = now or utcnow()
+    lookup.note = LOOKED_AT_AGAIN
     await db.commit()
     return lookup

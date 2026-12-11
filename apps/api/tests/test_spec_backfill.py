@@ -2187,3 +2187,236 @@ def test_uk_titles_are_looked_up_only_where_tmdb_is_set_up(monkeypatch: pytest.M
     assert backfill.uk_titles_from(tmdb) is None  # type: ignore[arg-type]
     monkeypatch.setattr(settings, "tmdb_read_token", "token")
     assert callable(backfill.uk_titles_from(tmdb))  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------------------
+# AI2 (#406): the queue by shelf, a shelf's tap, "No UK page" and putting a disc back
+# ---------------------------------------------------------------------------
+
+
+async def _on_shelf(
+    db: AsyncSession,
+    title: str,
+    section: str | None,
+    shelf: str | None,
+    pages: list[tuple[str, str, bool]],
+    *,
+    tmdb_id: int,
+) -> SpecLookup:
+    """A Blu-ray disc waiting on a shelf, with its offered pages: (url, title, matches)."""
+    film = await _film(db, title, year=1999, tmdb_id=tmdb_id)
+    _, lookup = await _waiting(
+        db,
+        film,
+        f"{len(pages)} UK editions match. Pick the one on the shelf.",
+        [(url, page, "Release Date May 2, 2011") for url, page, _ in pages],
+        section=section,
+        shelf=shelf,
+        import_source_row=tmdb_id % 1000,
+    )
+    stored = (
+        await db.scalars(select(SpecCandidate).where(SpecCandidate.lookup_id == lookup.id))
+    ).all()
+    for candidate in stored:
+        candidate.matches = next(matches for url, _, matches in pages if url == candidate.url)
+        candidate.country = "United Kingdom"
+        candidate.format_label = "Blu-ray"
+    await db.commit()
+    return lookup
+
+
+def _ai2_page(name: str, number: int) -> str:
+    return f"https://www.blu-ray.com/movies/{name}-Blu-ray/{number}/"
+
+
+async def test_the_queue_comes_shelf_by_shelf_and_says_what_each_page_is(
+    db: AsyncSession,
+) -> None:
+    craig = await _person(db, UserRole.admin)
+    zulu = await _on_shelf(
+        db,
+        "Zulu",
+        "Front",
+        "1st",
+        [
+            (
+                _ai2_page("Zulu", 1),
+                "Zulu Blu-ray (Indicator Series | Limited Edition) (United Kingdom)",
+                True,
+            )
+        ],
+        tmdb_id=990_406_101,
+    )
+    alien = await _on_shelf(
+        db,
+        "Alien",
+        "Front",
+        "1st",
+        [(_ai2_page("Alien", 2), "Alien Blu-ray (United Kingdom)", True)],
+        tmdb_id=990_406_102,
+    )
+    await _on_shelf(
+        db,
+        "Brazil",
+        "Back",
+        "1st",
+        [(_ai2_page("Brazil", 3), "Brazil Blu-ray (United Kingdom)", True)],
+        tmdb_id=990_406_103,
+    )
+    await _on_shelf(
+        db,
+        "Heat",
+        "Front",
+        "2nd",
+        [(_ai2_page("Heat", 4), "Heat Blu-ray (United Kingdom)", True)],
+        tmdb_id=990_406_104,
+    )
+
+    async with _as(db, craig) as client:
+        first = (await client.get("/api/v1/specs/queue")).json()
+        back = (await client.get("/api/v1/specs/queue", params={"place": "Back|1st"})).json()
+
+    assert [(shelf["label"], shelf["discs"]) for shelf in first["shelves"]] == [
+        ("Front, 1st shelf", 2),
+        ("Front, 2nd shelf", 1),
+        ("Back, 1st shelf", 1),
+    ]
+    assert (first["total"], first["place"]) == (4, "Front|1st")
+    assert [item["lookupId"] for item in first["items"]] == [str(alien.id), str(zulu.id)]
+    (page,) = first["items"][1]["candidates"]
+    assert {key: page[key] for key in ("edition", "label", "released", "formatLabel")} == {
+        "edition": "Limited Edition",
+        "label": "Indicator",
+        "released": "2011-05-02",
+        "formatLabel": "Blu-ray",
+    }
+    assert (page["standard"], page["packaging"]) == (False, False)
+    assert first["items"][0]["candidates"][0]["standard"] is True
+    assert first["items"][0]["placeLabel"] == "Front, 1st shelf"
+    assert [item["filmTitle"] for item in back["items"]] == ["Brazil"]
+    assert back["place"] == "Back|1st"
+
+
+async def test_a_shelf_takes_the_standard_release_of_each_disc_it_lists(db: AsyncSession) -> None:
+    craig = await _person(db, UserRole.admin)
+    plain = _ai2_page("Pushover", 11)
+    pushover = await _on_shelf(
+        db,
+        "Pushover",
+        "Front",
+        "3rd",
+        [
+            (
+                _ai2_page("Pushover", 12),
+                "Pushover Blu-ray (Zavvi Exclusive SteelBook) (United Kingdom)",
+                True,
+            ),
+            (plain, "Pushover Blu-ray (United Kingdom)", True),
+            (_ai2_page("Pushover", 13), "Pushover Blu-ray (United States)", False),
+        ],
+        tmdb_id=990_406_111,
+    )
+    two = await _on_shelf(
+        db,
+        "Nightfall",
+        "Front",
+        "3rd",
+        [
+            (_ai2_page("Nightfall", 14), "Nightfall Blu-ray (United Kingdom)", True),
+            (_ai2_page("Nightfall", 15), "Nightfall Blu-ray (Re-issue) (United Kingdom)", True),
+        ],
+        tmdb_id=990_406_112,
+    )
+
+    async with _as(db, craig) as client:
+        shelf = (await client.get("/api/v1/specs/queue", params={"place": "Front|3rd"})).json()
+        standard = {item["filmTitle"]: item["standardUrl"] for item in shelf["items"]}
+        tapped = await client.post(
+            "/api/v1/specs/queue/standard",
+            json={
+                "picks": [
+                    {"lookupId": str(pushover.id), "url": plain},
+                    {"lookupId": str(two.id), "url": _ai2_page("Nightfall", 14)},
+                ]
+            },
+        )
+        again = await client.post(
+            "/api/v1/specs/queue/standard",
+            json={"picks": [{"lookupId": str(pushover.id), "url": plain}]},
+        )
+
+    assert standard == {"Nightfall": None, "Pushover": plain}
+    assert tapped.status_code == 200, tapped.text
+    assert tapped.json()["accepted"] == [str(pushover.id)]
+    assert [left["lookupId"] for left in tapped.json()["left"]] == [str(two.id)]
+    assert again.json()["left"][0]["reason"] == "It is no longer waiting for a decision."
+    await db.refresh(pushover)
+    await db.refresh(two)
+    assert (pushover.status, pushover.accepted_url, pushover.how, pushover.decided_by) == (
+        "accepted",
+        plain,
+        "confirmed",
+        craig.id,
+    )
+    assert pushover.note == backfill.TAKEN_WITH_ITS_SHELF
+    assert (two.status, two.accepted_url) == ("needs_you", None)
+
+
+async def test_no_uk_page_skips_a_disc_and_it_can_be_put_back(db: AsyncSession) -> None:
+    craig = await _person(db, UserRole.admin)
+    lookup = await _on_shelf(
+        db,
+        "Raw Deal",
+        "Garage",
+        None,
+        [(_ai2_page("Raw-Deal", 21), "Raw Deal Blu-ray (United States)", False)],
+        tmdb_id=990_406_121,
+    )
+
+    async with _as(db, craig) as client:
+        marked = await client.post(f"/api/v1/specs/queue/{lookup.id}/skip")
+        listed = (await client.get("/api/v1/specs/skipped")).json()
+        reopened = await client.post(f"/api/v1/specs/skipped/{lookup.id}/reopen")
+        twice = await client.post(f"/api/v1/specs/skipped/{lookup.id}/reopen")
+        waiting = (await client.get("/api/v1/specs/queue")).json()
+
+    assert marked.json()["status"] == "skipped"
+    (row,) = listed["items"]
+    assert (row["filmTitle"], row["placeLabel"], row["note"]) == (
+        "Raw Deal",
+        "Garage",
+        backfill.NO_UK_PAGE_BY_HAND,
+    )
+    assert reopened.status_code == 200, reopened.text
+    assert reopened.json()["status"] == "needs_you"
+    assert twice.status_code == 409
+    (item,) = waiting["items"]
+    assert (item["lookupId"], item["note"], item["candidates"]) == (
+        str(lookup.id),
+        backfill.LOOKED_AT_AGAIN,
+        [],
+    )
+    # Put back by a person, it is a person's to settle: no rule or search touches it.
+    assert await backfill.second_look(db) == []
+    assert await backfill.discs_to_search_harder(db, limit=10) == []
+    assert await backfill.discs_to_search_again(db, limit=10) == []
+
+
+async def test_mark_cannot_use_the_shelf_tap_or_the_skipped_list(db: AsyncSession) -> None:
+    mark = await _person(db, UserRole.viewer)
+    lookup = await _on_shelf(
+        db,
+        "Crossfire",
+        "Front",
+        "5th",
+        [(_ai2_page("Crossfire", 31), "Crossfire Blu-ray (United Kingdom)", True)],
+        tmdb_id=990_406_131,
+    )
+    async with _as(db, mark) as client:
+        tap = await client.post(
+            "/api/v1/specs/queue/standard",
+            json={"picks": [{"lookupId": str(lookup.id), "url": _ai2_page("Crossfire", 31)}]},
+        )
+        listed = await client.get("/api/v1/specs/skipped")
+        reopened = await client.post(f"/api/v1/specs/skipped/{lookup.id}/reopen")
+    assert (tap.status_code, listed.status_code, reopened.status_code) == (403, 403, 403)

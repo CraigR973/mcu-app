@@ -6628,7 +6628,11 @@ open: the morning read-back of the first 02:00 run.
 - **One tap accepts a page;** "No UK page" skips the disc with that note; the paste box stays.
 - **A shelf's bulk tap** takes the standard release for every disc on it whose only alternative is
   packaging (SteelBook and the like), after listing them.
+- **Added while building (#406): the "No UK page" list,** below the queue, where any disc marked
+  so (by a person or by the second search) can be put back on its shelf with **Look again**. The
+  plan told the owner a skipped disc could be put back, and no route did it.
 - Tests: API order and shape, the web card, and an end-to-end case accepting one disc.
+  As built: end-to-end also covers the shelf's tap, "No UK page" and Look again.
 
 ### AI3 — the doubtful diary as one-tap questions 🟡
 

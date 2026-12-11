@@ -14712,6 +14712,28 @@
       ],
       "title": "Edition"
      },
+     "formatLabel": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Formatlabel"
+     },
+     "label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Label"
+     },
      "matches": {
       "title": "Matches",
       "type": "boolean"
@@ -14723,6 +14745,26 @@
       ],
       "title": "Origin",
       "type": "string"
+     },
+     "packaging": {
+      "title": "Packaging",
+      "type": "boolean"
+     },
+     "released": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released"
+     },
+     "standard": {
+      "title": "Standard",
+      "type": "boolean"
      },
      "title": {
       "title": "Title",
@@ -14737,7 +14779,9 @@
      "url",
      "title",
      "matches",
-     "origin"
+     "origin",
+     "standard",
+     "packaging"
     ],
     "title": "SpecCandidateResponse",
     "type": "object"
@@ -14847,6 +14891,25 @@
     "title": "SpecDecisionResponse",
     "type": "object"
    },
+   "SpecLeftResponse": {
+    "properties": {
+     "lookupId": {
+      "format": "uuid",
+      "title": "Lookupid",
+      "type": "string"
+     },
+     "reason": {
+      "title": "Reason",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lookupId",
+     "reason"
+    ],
+    "title": "SpecLeftResponse",
+    "type": "object"
+   },
    "SpecQueueItemResponse": {
     "properties": {
      "candidates": {
@@ -14901,6 +14964,14 @@
       ],
       "title": "Note"
      },
+     "place": {
+      "title": "Place",
+      "type": "string"
+     },
+     "placeLabel": {
+      "title": "Placelabel",
+      "type": "string"
+     },
      "searchQuery": {
       "anyOf": [
        {
@@ -14911,6 +14982,17 @@
        }
       ],
       "title": "Searchquery"
+     },
+     "standardUrl": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Standardurl"
      },
      "status": {
       "enum": [
@@ -14939,7 +15021,9 @@
      "filmTitle",
      "formatCode",
      "status",
-     "candidates"
+     "candidates",
+     "place",
+     "placeLabel"
     ],
     "title": "SpecQueueItemResponse",
     "type": "object"
@@ -14953,6 +15037,24 @@
       "title": "Items",
       "type": "array"
      },
+     "place": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Place"
+     },
+     "shelves": {
+      "items": {
+       "$ref": "#/components/schemas/SpecShelfResponse"
+      },
+      "title": "Shelves",
+      "type": "array"
+     },
      "total": {
       "minimum": 0.0,
       "title": "Total",
@@ -14961,7 +15063,8 @@
     },
     "required": [
      "items",
-     "total"
+     "total",
+     "shelves"
     ],
     "title": "SpecQueueResponse",
     "type": "object"
@@ -15099,6 +15202,192 @@
      "fetchFailed"
     ],
     "title": "SpecRunResponse",
+    "type": "object"
+   },
+   "SpecShelfResponse": {
+    "properties": {
+     "discs": {
+      "minimum": 1.0,
+      "title": "Discs",
+      "type": "integer"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "place": {
+      "title": "Place",
+      "type": "string"
+     }
+    },
+    "required": [
+     "place",
+     "label",
+     "discs"
+    ],
+    "title": "SpecShelfResponse",
+    "type": "object"
+   },
+   "SpecSkippedItemResponse": {
+    "properties": {
+     "decidedAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decidedat"
+     },
+     "filmTitle": {
+      "title": "Filmtitle",
+      "type": "string"
+     },
+     "formatCode": {
+      "title": "Formatcode",
+      "type": "string"
+     },
+     "lookupId": {
+      "format": "uuid",
+      "title": "Lookupid",
+      "type": "string"
+     },
+     "movieId": {
+      "format": "uuid",
+      "title": "Movieid",
+      "type": "string"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "place": {
+      "title": "Place",
+      "type": "string"
+     },
+     "placeLabel": {
+      "title": "Placelabel",
+      "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "lookupId",
+     "movieId",
+     "filmTitle",
+     "formatCode",
+     "place",
+     "placeLabel"
+    ],
+    "title": "SpecSkippedItemResponse",
+    "type": "object"
+   },
+   "SpecSkippedResponse": {
+    "description": "Discs marked as having no UK page, shelf by shelf (AI2).",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SpecSkippedItemResponse"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "SpecSkippedResponse",
+    "type": "object"
+   },
+   "SpecStandardPick": {
+    "properties": {
+     "lookupId": {
+      "format": "uuid",
+      "title": "Lookupid",
+      "type": "string"
+     },
+     "url": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Url",
+      "type": "string"
+     }
+    },
+    "required": [
+     "lookupId",
+     "url"
+    ],
+    "title": "SpecStandardPick",
+    "type": "object"
+   },
+   "SpecStandardRequest": {
+    "description": "A shelf's tap (AI2): the discs listed, each with the page it was shown with.",
+    "properties": {
+     "picks": {
+      "items": {
+       "$ref": "#/components/schemas/SpecStandardPick"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Picks",
+      "type": "array"
+     }
+    },
+    "required": [
+     "picks"
+    ],
+    "title": "SpecStandardRequest",
+    "type": "object"
+   },
+   "SpecStandardResponse": {
+    "description": "Its own shape, not a decision: some discs may be settled and others left.",
+    "properties": {
+     "accepted": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "title": "Accepted",
+      "type": "array"
+     },
+     "left": {
+      "items": {
+       "$ref": "#/components/schemas/SpecLeftResponse"
+      },
+      "title": "Left",
+      "type": "array"
+     }
+    },
+    "required": [
+     "accepted",
+     "left"
+    ],
+    "title": "SpecStandardResponse",
     "type": "object"
    },
    "SpecsFetchRequest": {
@@ -28055,16 +28344,33 @@
   },
   "/api/v1/specs/queue": {
    "get": {
-    "description": "Discs waiting for Craig to pick a page, paste one, or skip.",
+    "description": "Discs waiting for Craig to pick a page, paste one, or skip: one shelf's, with every\nshelf's count (AI2). ``place`` is a shelf's ``place`` value; without it, the first.",
     "operationId": "read_queue_api_v1_specs_queue_get",
     "parameters": [
+     {
+      "in": "query",
+      "name": "place",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "maxLength": 200,
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Place"
+      }
+     },
      {
       "in": "query",
       "name": "limit",
       "required": false,
       "schema": {
-       "default": 20,
-       "maximum": 50,
+       "default": 100,
+       "maximum": 100,
        "minimum": 1,
        "title": "Limit",
        "type": "integer"
@@ -28099,6 +28405,53 @@
      }
     ],
     "summary": "Read Queue",
+    "tags": [
+     "specs"
+    ]
+   }
+  },
+  "/api/v1/specs/queue/standard": {
+   "post": {
+    "description": "A shelf's tap (AI2): each disc listed takes the standard release it was shown with,\nif that is still its one release that is not packaging. Nothing is fetched now.",
+    "operationId": "take_shelf_standard_api_v1_specs_queue_standard_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SpecStandardRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpecStandardResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Take Shelf Standard",
     "tags": [
      "specs"
     ]
@@ -28165,7 +28518,7 @@
   },
   "/api/v1/specs/queue/{lookup_id}/skip": {
    "post": {
-    "description": "No specs for this disc.",
+    "description": "No UK page for this disc on Blu-ray.com (AI2): it is skipped, and can be put back.",
     "operationId": "skip_queued_disc_api_v1_specs_queue__lookup_id__skip_post",
     "parameters": [
      {
@@ -28207,6 +28560,106 @@
      }
     ],
     "summary": "Skip Queued Disc",
+    "tags": [
+     "specs"
+    ]
+   }
+  },
+  "/api/v1/specs/skipped": {
+   "get": {
+    "description": "Discs marked as having no UK page, shelf by shelf, so one can be put back (AI2).",
+    "operationId": "read_skipped_api_v1_specs_skipped_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "limit",
+      "required": false,
+      "schema": {
+       "default": 200,
+       "maximum": 500,
+       "minimum": 1,
+       "title": "Limit",
+       "type": "integer"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpecSkippedResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Read Skipped",
+    "tags": [
+     "specs"
+    ]
+   }
+  },
+  "/api/v1/specs/skipped/{lookup_id}/reopen": {
+   "post": {
+    "description": "Put a disc marked No UK page back in the queue, for a person to settle (AI2).",
+    "operationId": "reopen_skipped_disc_api_v1_specs_skipped__lookup_id__reopen_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "lookup_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Lookup Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SpecDecisionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Reopen Skipped Disc",
     "tags": [
      "specs"
     ]

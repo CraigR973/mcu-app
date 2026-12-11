@@ -9237,8 +9237,7 @@ contemporaneous.
        found *The Batman* (2022): the title rule since X10 (#280) reads the two names as one, so
        the disc has two plain UK 4K pages, where the plan read the matches stored at the first
        search, in September. Compared disc by disc with the plan's classification, every one of
-       the 97 is among its 99. 13
-       get a sharper reason instead: 4 "check the format" (all four whose only UK pages are in
+       the 97 is among its 99. 13 get a sharper reason instead: 4 "check the format" (all four whose only UK pages are in
        the other format, not only the three Universal Noir discs), 9 "several UK pages under a
        longer title". About 140 wait for the harder search. **The harder search needs UK titles
        from TMDB, and `cron-specs` has no TMDB token on Railway**; adding one is a hosting
@@ -9254,3 +9253,21 @@ contemporaneous.
      - **The one test expectation the decision changes:**
        `test_a_disc_in_a_box_set_is_never_accepted_automatically` became
        `test_a_disc_in_a_box_set_takes_its_films_page`.
+     - **AI2 as built (11 Dec), the choices made for the owner.** A shelf is the copy's section
+       and shelf, as the collection's filters use them, in the collection's order, with unfiled
+       discs last. One shelf is open at a time and loads on its own; the first opens by default.
+       A page's label comes from its edition brackets (Arrow, Criterion, Indicator and the like;
+       "James Bond" is a series, so it is not shown). The shelf's tap takes, for each disc, the
+       one matching UK page that is not packaging (SteelBook, mediabook, lenticular and the like)
+       when every other matching page is, leaving out pages released after the copy was
+       catalogued; the server checks each again at the tap and leaves a disc that has changed,
+       with the reason. It is recorded as the owner's choice (`how` confirmed), not the
+       matcher's. "Skip this disc" became **No UK page**, with that note. Pages that are another
+       film, format or country fold away under one line. **Added beyond the criteria:** the No
+       UK page list with **Look again**, since nothing could put a skipped disc back; a disc put
+       back is the owner's alone, so the second look and both searches leave it.
+     - **What AI2 costs the entry chunk (#393):** 901 bytes raw, 158 gzipped (the files as built,
+       gzip level 9: 777,525 → 778,426 and 238,124 → 238,282). It is the new answers' schemas and
+       four API calls, which sit in the entry chunk like every other call; the page itself is its
+       own chunk. About 1.5 kB raw is left under the budget; AI4's change was planned at about
+       30 bytes.

@@ -87,6 +87,7 @@ import {
   specBackfillSchema,
   specDecisionSchema,
   specQueueSchema,
+  specStandardResultSchema,
   identifyDecisionSchema,
   identifyOverviewSchema,
   identifyQueueSchema,
@@ -1867,9 +1868,11 @@ describe('Batch T7 — the Blu-ray.com backfill', () => {
     expect(() => collectionFacetsSchema.parse({ ...facets, allSections: [''] })).toThrow()
   })
 
-  it('reads a queued disc with its candidates', () => {
+  it('reads a queued disc with its candidates, on its shelf (AI2)', () => {
     const queue = {
       total: 1,
+      shelves: [{ place: 'Front|4th', label: 'Front, 4th shelf', discs: 1 }],
+      place: 'Front|4th',
       items: [
         {
           lookupId: '00000000-0000-4000-8000-000000000011',
@@ -1882,6 +1885,9 @@ describe('Batch T7 — the Blu-ray.com backfill', () => {
           status: 'needs_you',
           note: '3 UK editions match.',
           searchQuery: 'site:blu-ray.com Fight Club Blu-ray United Kingdom',
+          place: 'Front|4th',
+          placeLabel: 'Front, 4th shelf',
+          standardUrl: null,
           candidates: [
             {
               url: 'https://www.blu-ray.com/movies/Fight-Club-Blu-ray/114797/',
@@ -1890,12 +1896,26 @@ describe('Batch T7 — the Blu-ray.com backfill', () => {
               edition: 'MetalPak',
               matches: true,
               origin: 'search',
+              standard: false,
+              label: null,
+              released: '2011-05-02',
+              formatLabel: 'Blu-ray',
+              packaging: true,
             },
           ],
         },
       ],
     }
     expect(specQueueSchema.parse(queue)).toEqual(queue)
+    expect(() => specQueueSchema.parse({ ...queue, shelves: [{ place: '|', label: 'Unfiled', discs: 0 }] })).toThrow()
+  })
+
+  it('reads a shelf tap that settled one disc and left another (AI2)', () => {
+    const result = {
+      accepted: ['00000000-0000-4000-8000-000000000011'],
+      left: [{ lookupId: '00000000-0000-4000-8000-000000000012', reason: 'It is no longer waiting for a decision.' }],
+    }
+    expect(specStandardResultSchema.parse(result)).toEqual(result)
   })
 
   it('reads the coverage with no batch yet', () => {

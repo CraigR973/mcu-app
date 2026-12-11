@@ -324,6 +324,11 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/specs/queue",
         "/api/v1/specs/queue/{lookup_id}/accept",
         "/api/v1/specs/queue/{lookup_id}/skip",
+        # Batch AI2 (#406). Admin-only: a shelf's tap, and the discs marked No UK page, with
+        # the route that puts one back in the queue.
+        "/api/v1/specs/queue/standard",
+        "/api/v1/specs/skipped",
+        "/api/v1/specs/skipped/{lookup_id}/reopen",
         # Batch T9. Admin-only, all nine. The Identify films page: what waits, a search for
         # a corrected title, Craig's five choices, and the recent list with its undo. The
         # live run itself is a command, not a route.

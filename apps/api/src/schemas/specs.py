@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -130,11 +131,23 @@ class SpecCandidateResponse(BaseModel):
     #: The page title the search engine gave, which is what Craig chooses between.
     title: str
     country: str | None = None
+    #: The special edition's own words, without its label's line or formats (AI2). ``None``
+    #: for the standard release.
     edition: str | None = None
     #: Same film, same format, UK edition.
     matches: bool
     #: ``restored`` is the page the 10 Sep test used for this disc.
     origin: Literal["search", "restored"]
+    #: No special edition (AI2).
+    standard: bool
+    #: The label whose line the page names, such as "Indicator" (AI2).
+    label: str | None = None
+    #: The release date in Blu-ray.com's description of the page (AI2).
+    released: date | None = None
+    #: "Blu-ray" or "4K Blu-ray".
+    formatLabel: str | None = None
+    #: A SteelBook or another box for the same disc (AI2).
+    packaging: bool
 
 
 class SpecQueueItemResponse(BaseModel):
@@ -149,10 +162,68 @@ class SpecQueueItemResponse(BaseModel):
     note: str | None = None
     searchQuery: str | None = None
     candidates: list[SpecCandidateResponse]
+    #: Where the copy is kept, as a query value ("Front|1st") and a heading (AI2).
+    place: str
+    placeLabel: str
+    #: The page its shelf's tap would take: its one release that is not packaging (AI2).
+    standardUrl: str | None = None
+
+
+class SpecShelfResponse(BaseModel):
+    place: str
+    label: str
+    discs: int = Field(ge=1)
 
 
 class SpecQueueResponse(BaseModel):
     items: list[SpecQueueItemResponse]
+    #: Discs waiting on every shelf.
+    total: int = Field(ge=0)
+    #: Every shelf with a disc waiting, in the collection's order (AI2).
+    shelves: list[SpecShelfResponse]
+    #: The shelf ``items`` are from: the one asked for, or the first. ``None`` when nothing waits.
+    place: str | None = None
+
+
+class SpecStandardPick(BaseModel):
+    lookupId: uuid.UUID
+    url: str = Field(min_length=1, max_length=500)
+
+
+class SpecStandardRequest(BaseModel):
+    """A shelf's tap (AI2): the discs listed, each with the page it was shown with."""
+
+    picks: list[SpecStandardPick] = Field(min_length=1, max_length=100)
+
+
+class SpecLeftResponse(BaseModel):
+    lookupId: uuid.UUID
+    reason: str
+
+
+class SpecStandardResponse(BaseModel):
+    """Its own shape, not a decision: some discs may be settled and others left."""
+
+    accepted: list[uuid.UUID]
+    left: list[SpecLeftResponse]
+
+
+class SpecSkippedItemResponse(BaseModel):
+    lookupId: uuid.UUID
+    movieId: uuid.UUID
+    filmTitle: str
+    year: int | None = None
+    formatCode: str
+    place: str
+    placeLabel: str
+    note: str | None = None
+    decidedAt: UtcDatetime | None = None
+
+
+class SpecSkippedResponse(BaseModel):
+    """Discs marked as having no UK page, shelf by shelf (AI2)."""
+
+    items: list[SpecSkippedItemResponse]
     total: int = Field(ge=0)
 
 

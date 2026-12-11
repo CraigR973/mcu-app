@@ -29,12 +29,18 @@ from src.schemas.specs import (
     SpecCandidateResponse,
     SpecCoverageResponse,
     SpecDecisionResponse,
+    SpecLeftResponse,
     SpecQueueItemResponse,
     SpecQueueResponse,
     SpecRunResponse,
     SpecsFetchRequest,
+    SpecShelfResponse,
+    SpecSkippedItemResponse,
+    SpecSkippedResponse,
     SpecsRunResponse,
     SpecsStateResponse,
+    SpecStandardRequest,
+    SpecStandardResponse,
 )
 from src.services.specs.backfill import (
     FETCHES_PER_RUN,
@@ -42,16 +48,20 @@ from src.services.specs.backfill import (
     SEARCHES_PER_RUN,
     QueueError,
     accept_page,
+    accept_standard,
     continue_run_in_background,
     coverage,
     forget_page_fields,
     latest_run,
     queue,
+    reopen_disc,
     searches_this_month,
     skip_disc,
+    skipped_discs,
     start_run,
 )
 from src.services.specs.runner import get_state, halt, run_specs_fetch
+from src.services.specs.shelves import Place, page_facts
 
 logger = structlog.get_logger(__name__)
 
@@ -272,12 +282,34 @@ async def read_backfill(_user: AdminUser, db: Database) -> SpecBackfillResponse:
 async def read_queue(
     _user: AdminUser,
     db: Database,
-    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    place: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
 ) -> SpecQueueResponse:
-    """Discs waiting for Craig to pick a page, paste one, or skip."""
-    entries, total = await queue(db, limit=limit)
-    return SpecQueueResponse(
-        items=[
+    """Discs waiting for Craig to pick a page, paste one, or skip: one shelf's, with every
+    shelf's count (AI2). ``place`` is a shelf's ``place`` value; without it, the first."""
+    waiting = await queue(db, limit=limit, place=Place.from_key(place) if place else None)
+    items: list[SpecQueueItemResponse] = []
+    for entry in waiting.entries:
+        standard = entry.standard
+        candidates: list[SpecCandidateResponse] = []
+        for candidate in entry.candidates:
+            facts = page_facts(candidate)
+            candidates.append(
+                SpecCandidateResponse(
+                    url=candidate.url,
+                    title=candidate.title,
+                    country=candidate.country,
+                    edition=facts.edition,
+                    matches=candidate.matches,
+                    origin="restored" if candidate.origin == "restored" else "search",
+                    standard=facts.standard,
+                    label=facts.label,
+                    released=facts.released,
+                    formatLabel=candidate.format_label,
+                    packaging=facts.packaging,
+                )
+            )
+        items.append(
             SpecQueueItemResponse(
                 lookupId=entry.lookup.id,
                 collectionItemId=entry.item.id,
@@ -289,22 +321,77 @@ async def read_queue(
                 status="no_match" if entry.lookup.status == "no_match" else "needs_you",
                 note=entry.lookup.note,
                 searchQuery=entry.lookup.search_query,
-                candidates=[
-                    SpecCandidateResponse(
-                        url=candidate.url,
-                        title=candidate.title,
-                        country=candidate.country,
-                        edition=candidate.edition,
-                        matches=candidate.matches,
-                        origin="restored" if candidate.origin == "restored" else "search",
-                    )
-                    for candidate in entry.candidates
-                ],
+                candidates=candidates,
+                place=entry.place.key,
+                placeLabel=entry.place.label,
+                standardUrl=standard.url if standard is not None else None,
+            )
+        )
+    return SpecQueueResponse(
+        items=items,
+        total=waiting.total,
+        shelves=[
+            SpecShelfResponse(place=shelf.place.key, label=shelf.place.label, discs=shelf.discs)
+            for shelf in waiting.shelves
+        ],
+        place=waiting.place.key if waiting.place is not None else None,
+    )
+
+
+@router.post("/specs/queue/standard", response_model=SpecStandardResponse)
+async def take_shelf_standard(
+    payload: SpecStandardRequest, user: AdminUser, db: Database
+) -> SpecStandardResponse:
+    """A shelf's tap (AI2): each disc listed takes the standard release it was shown with,
+    if that is still its one release that is not packaging. Nothing is fetched now."""
+    settled, left = await accept_standard(
+        db, [(pick.lookupId, pick.url) for pick in payload.picks], by=user.id
+    )
+    return SpecStandardResponse(
+        accepted=settled,
+        left=[SpecLeftResponse(lookupId=lookup_id, reason=reason) for lookup_id, reason in left],
+    )
+
+
+@router.get("/specs/skipped", response_model=SpecSkippedResponse)
+async def read_skipped(
+    _user: AdminUser,
+    db: Database,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+) -> SpecSkippedResponse:
+    """Discs marked as having no UK page, shelf by shelf, so one can be put back (AI2)."""
+    entries, total = await skipped_discs(db, limit=limit)
+    return SpecSkippedResponse(
+        items=[
+            SpecSkippedItemResponse(
+                lookupId=entry.lookup.id,
+                movieId=entry.movie.id,
+                filmTitle=entry.movie.title,
+                year=entry.movie.year,
+                formatCode=entry.format_code,
+                place=entry.place.key,
+                placeLabel=entry.place.label,
+                note=entry.lookup.note,
+                decidedAt=entry.lookup.decided_utc,
             )
             for entry in entries
         ],
         total=total,
     )
+
+
+@router.post("/specs/skipped/{lookup_id}/reopen", response_model=SpecDecisionResponse)
+async def reopen_skipped_disc(
+    lookup_id: uuid.UUID, user: AdminUser, db: Database
+) -> SpecDecisionResponse:
+    """Put a disc marked No UK page back in the queue, for a person to settle (AI2)."""
+    try:
+        lookup = await reopen_disc(db, lookup_id, by=user.id)
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except QueueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    return _decision(lookup)
 
 
 @router.post("/specs/queue/{lookup_id}/accept", response_model=SpecDecisionResponse)
@@ -325,7 +412,7 @@ async def accept_queued_page(
 async def skip_queued_disc(
     lookup_id: uuid.UUID, user: AdminUser, db: Database
 ) -> SpecDecisionResponse:
-    """No specs for this disc."""
+    """No UK page for this disc on Blu-ray.com (AI2): it is skipped, and can be put back."""
     try:
         lookup = await skip_disc(db, lookup_id, by=user.id)
     except LookupError as exc:

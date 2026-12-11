@@ -2243,7 +2243,12 @@ export const specBackfillSchema = z.object({
   fetchesPerRun: z.number().int().nonnegative(),
 })
 
-/** One Blu-ray.com page the search proposed. `matches`: same film, format, UK edition. */
+/**
+ * One Blu-ray.com page the search proposed. `matches`: same film, format, UK edition.
+ * AI2 (#406): `edition` is the special edition's own words (null for the standard release),
+ * with its label, release date (YYYY-MM-DD) and format beside it, and whether it is a
+ * SteelBook or other packaging.
+ */
 export const specCandidateSchema = z.object({
   url: z.string().min(1),
   title: z.string().min(1),
@@ -2251,6 +2256,11 @@ export const specCandidateSchema = z.object({
   edition: z.string().nullable(),
   matches: z.boolean(),
   origin: z.enum(['search', 'restored']),
+  standard: z.boolean(),
+  label: z.string().nullable(),
+  released: z.string().nullable(),
+  formatLabel: z.string().nullable(),
+  packaging: z.boolean(),
 })
 
 export const specQueueItemSchema = z.object({
@@ -2265,10 +2275,48 @@ export const specQueueItemSchema = z.object({
   note: z.string().nullable(),
   searchQuery: z.string().nullable(),
   candidates: z.array(specCandidateSchema),
+  /** Where the copy is kept: a query value ("Front|1st") and its heading (AI2). */
+  place: z.string(),
+  placeLabel: z.string().min(1),
+  /** The page its shelf's tap would take: its one release that is not packaging. */
+  standardUrl: z.string().nullable(),
 })
 
+export const specShelfSchema = z.object({
+  place: z.string(),
+  label: z.string().min(1),
+  discs: z.number().int().positive(),
+})
+
+/** One shelf's waiting discs, and every shelf with a disc waiting, in the collection's order. */
 export const specQueueSchema = z.object({
   items: z.array(specQueueItemSchema),
+  total: z.number().int().nonnegative(),
+  shelves: z.array(specShelfSchema),
+  place: z.string().nullable(),
+})
+
+/** A shelf's tap: the discs it settled, and any it left with the reason. */
+export const specStandardResultSchema = z.object({
+  accepted: z.array(z.string().uuid()),
+  left: z.array(z.object({ lookupId: z.string().uuid(), reason: z.string() })),
+})
+
+/** Discs marked as having no UK page, shelf by shelf, so one can be put back (AI2). */
+export const specSkippedSchema = z.object({
+  items: z.array(
+    z.object({
+      lookupId: z.string().uuid(),
+      movieId: z.string().uuid(),
+      filmTitle: z.string().min(1),
+      year: z.number().int().nullable(),
+      formatCode: z.string().min(1),
+      place: z.string(),
+      placeLabel: z.string().min(1),
+      note: z.string().nullable(),
+      decidedAt: z.string().nullable(),
+    }),
+  ),
   total: z.number().int().nonnegative(),
 })
 
@@ -2451,6 +2499,9 @@ export type SpecBackfill = z.infer<typeof specBackfillSchema>
 export type SpecCandidate = z.infer<typeof specCandidateSchema>
 export type SpecQueueItem = z.infer<typeof specQueueItemSchema>
 export type SpecQueue = z.infer<typeof specQueueSchema>
+export type SpecShelf = z.infer<typeof specShelfSchema>
+export type SpecStandardResult = z.infer<typeof specStandardResultSchema>
+export type SpecSkipped = z.infer<typeof specSkippedSchema>
 export type SpecDecision = z.infer<typeof specDecisionSchema>
 export type SpecBatchStart = z.infer<typeof specBatchStartSchema>
 

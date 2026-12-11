@@ -107,6 +107,8 @@ import {
   specBatchStartSchema,
   specDecisionSchema,
   specQueueSchema,
+  specSkippedSchema,
+  specStandardResultSchema,
   ebayAccountSchema,
   ebayConnectStartSchema,
   ebaySellingSchema,
@@ -149,6 +151,8 @@ import {
   type SpecBatchStart,
   type SpecDecision,
   type SpecQueue,
+  type SpecSkipped,
+  type SpecStandardResult,
   type EbayTarget,
   type EbayTargets,
   type IdentifyDecision,
@@ -287,6 +291,9 @@ export type {
   SpecQueue,
   SpecQueueItem,
   SpecRun,
+  SpecShelf,
+  SpecSkipped,
+  SpecStandardResult,
   EbayTarget,
   EbayTargets,
   EbayWatchRun,
@@ -1406,9 +1413,34 @@ export async function fetchSpecBackfill(): Promise<SpecBackfill> {
   return parseResponse(await authFetch('/specs/backfill'), specBackfillSchema)
 }
 
-/** Discs waiting for Craig to pick a Blu-ray.com page, paste one, or skip. */
-export async function fetchSpecQueue(limit = 20): Promise<SpecQueue> {
-  return parseResponse(await authFetch(`/specs/queue?limit=${String(limit)}`), specQueueSchema)
+/**
+ * Discs waiting for Craig to pick a Blu-ray.com page, paste one, or mark No UK page: one
+ * shelf's (`place`, or the first), with every shelf's count (AI2, #406).
+ */
+export async function fetchSpecQueue(place?: string | null): Promise<SpecQueue> {
+  const query = place == null ? '' : `?place=${encodeURIComponent(place)}`
+  return parseResponse(await authFetch(`/specs/queue${query}`), specQueueSchema)
+}
+
+/** A shelf's tap: each disc listed takes the standard release it was shown with. */
+export async function takeShelfStandard(picks: Array<{ lookupId: string; url: string }>): Promise<SpecStandardResult> {
+  return parseOrThrowApiError(
+    await authFetch('/specs/queue/standard', { method: 'POST', body: JSON.stringify({ picks }) }),
+    specStandardResultSchema,
+  )
+}
+
+/** Discs marked as having no UK page, shelf by shelf. */
+export async function fetchSkippedSpecs(): Promise<SpecSkipped> {
+  return parseResponse(await authFetch('/specs/skipped'), specSkippedSchema)
+}
+
+/** Put a disc marked No UK page back in the queue. */
+export async function reopenSpecDisc(lookupId: string): Promise<SpecDecision> {
+  return parseOrThrowApiError(
+    await authFetch(`/specs/skipped/${lookupId}/reopen`, { method: 'POST' }),
+    specDecisionSchema,
+  )
 }
 
 /** Craig's choice of page. Nothing is fetched now: the next batch does it. */
