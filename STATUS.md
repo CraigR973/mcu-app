@@ -2,6 +2,15 @@
 
 ## Now
 
+**11 Dec, 20:50 GMT: AI1 shipped (`058ed08`, PR 187, #406); tonight's 02:00 run settles 97 waiting
+discs by rule.** `cron-specs` takes a second look at the 427 discs waiting on Disc specs: 97 settle by
+rule, 48 of them box-set discs (specs only, never an edition), every one among the 99 the owner
+approved; the film with no year and Batman (1989) on 4K stay with a person. 13 get a sharper reason.
+**The harder search for about 140 discs with no UK page needs TMDB, and `cron-specs` has no TMDB token
+on Railway:** it runs when the owner taps **Run a batch now** on Disc specs, or once he gives the job
+the token (`OWNER-ACTIONS.md`, Group AI). Next: AI2, the queue by shelf. Tomorrow morning an agent
+reads the 02:00 run back through the read-only role.
+
 **11 Dec, 19:40 GMT: Group AI starts; 13 diary entries written at the owner's word (#406).** The
 owner asked for three pickups (disc specs, the doubtful diary, Add a disc), read-only first; he
 answered the plan "Yes, all six". Written: backup run 48850675624 (drill passed), an identical
@@ -1174,6 +1183,10 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **11 Dec, 20:50 GMT — AI1 shipped (`058ed08`, PR 187, #406):** the matcher's rules R1–R5 and N1,
+  box-set discs settled for their specs, a harder search where TMDB is set up, and a batch that
+  starts for a second look alone. CI green (e2e 27 min); API and web on the merged SHA, ready with
+  db ok. Read-only dry run over the live queue: 97 settle, none outside the plan's 99.
 - **11 Dec, 19:34 GMT — 13 doubtful diary items written at the owner's word (#406):** 9 entries
   (Craig 6, Mark 3) and 4 moved watches, after backup run 48850675624 and an identical re-check;
   read back 13 of 13. The other 82 become AI3's questions.

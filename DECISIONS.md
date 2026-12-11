@@ -9232,9 +9232,12 @@ contemporaneous.
        so a new disc's first search gets them too. A read-only dry run of tonight's second look
        over the live queue (the read-only role, 20:00 GMT) settles **97**, 48 of them box sets:
        R1/R2 50, R3 31, R4 1, R5 1, N1 14. That is the plan's 99 less two the app rightly keeps
-       for a person: the one film with no year (a pick cannot be year-checked), and Batman
-       (1989) on 4K, which by today's title rule has two plain UK 4K pages, 2019 and 2022 (the
-       second probably *The Batman*; the plan read the matches stored at the first search). 13
+       for a person: the one film with no year, *Invasion of the Body Snatchers*, catalogued
+       without one (a pick cannot be year-checked), and Batman (1989) on 4K, whose search also
+       found *The Batman* (2022): the title rule since X10 (#280) reads the two names as one, so
+       the disc has two plain UK 4K pages, where the plan read the matches stored at the first
+       search, in September. Compared disc by disc with the plan's classification, every one of
+       the 97 is among its 99. 13
        get a sharper reason instead: 4 "check the format" (all four whose only UK pages are in
        the other format, not only the three Universal Noir discs), 9 "several UK pages under a
        longer title". About 140 wait for the harder search. **The harder search needs UK titles
