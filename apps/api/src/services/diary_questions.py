@@ -124,21 +124,48 @@ def _how(line: DiaryLine) -> str:
     return f" ({', '.join(parts)})" if parts else ""
 
 
+def choice_fields(film: Film) -> dict[str, Any]:
+    """A film as a card's choice holds it, but for its place."""
+    return {
+        "label": film.label,
+        "movieId": str(film.movie_id) if film.movie_id else None,
+        "tmdbId": film.tmdb_id,
+        "tmdbTvId": film.tmdb_tv_id,
+        "title": film.title,
+        "year": film.year,
+    }
+
+
 def _choices(films: Sequence[Film]) -> list[dict[str, Any]]:
     if not 1 <= len(films) <= len(FILM_CHOICES):
         raise ValueError(f"A diary question offers one to three films, not {len(films)}")
     return [
-        {
-            "value": value,
-            "label": film.label,
-            "movieId": str(film.movie_id) if film.movie_id else None,
-            "tmdbId": film.tmdb_id,
-            "tmdbTvId": film.tmdb_tv_id,
-            "title": film.title,
-            "year": film.year,
-        }
+        {"value": value, **choice_fields(film)}
         for value, film in zip(FILM_CHOICES, films, strict=False)
     ] + [{"value": NONE, "label": NONE_LABEL}]
+
+
+def _same_film(one: dict[str, Any], other: dict[str, Any]) -> bool:
+    if one.get("tmdbTvId") is not None or other.get("tmdbTvId") is not None:
+        return bool(one.get("tmdbTvId") == other.get("tmdbTvId"))
+    if one.get("tmdbId") is not None or other.get("tmdbId") is not None:
+        return bool(one.get("tmdbId") == other.get("tmdbId"))
+    return bool(one.get("movieId") and one.get("movieId") == other.get("movieId"))
+
+
+def offering_first(
+    choices: Sequence[dict[str, Any]], first: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """A card's choices with ``first`` offered first, then the films it offered before, and "None
+    of these" last: three films at most, each named again by its place — AI5 (#407)."""
+    films = [first] + [
+        choice for choice in choices if choice["value"] != NONE and not _same_film(choice, first)
+    ]
+    kept = [
+        {"value": place, **{key: value for key, value in film.items() if key != "value"}}
+        for place, film in zip(FILM_CHOICES, films, strict=False)
+    ]
+    return kept + [{"value": NONE, "label": NONE_LABEL}]
 
 
 @dataclass(frozen=True)

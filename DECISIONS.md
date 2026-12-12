@@ -9351,3 +9351,29 @@ contemporaneous.
        answer's new field in the shared schema; gzipped at level 9 it stays within a few bytes
        of 238,332, moving with the lazy chunks' hashed names. The page and the form are their
        own chunks. About 1.47 kB raw is left.
+
+407. **The plain diary questions settled by rule, Mark's too (12 Dec, AI5, the owner's "Go for
+     1–3").** With the 82 diary questions live (#406), the owner asked: "a lot of these seem quite
+     obvious to solve, why can't you solve them?" They could have been. They were doubtful
+     because TMDB holds several films of their name, often dozens, and the plan of 11 Dec sent
+     every line the 12 Nov review doubted to its person rather than settle any by rule.
+     - **Five rules, tried in order, and a guard** (`src/services/diary_rules.py`, whose notes
+       give each): only match; famous one (ten times the votes of every other, 100 at least);
+       found afresh (the question offered only wrong films, and a search by the whole title
+       finds the one); longer title (TMDB's title runs on, the same year, 1,000 votes and ten
+       times the rest); a year out (films only, when nothing of the diary's year has 20 votes).
+       The guard refuses a pick of the diary's year when a film or series of its title a year
+       either side has ten times its votes; the dry run needed it once, for one of Mark's lines.
+       A leading article counts in a title.
+     - **The dry run (12 Dec, read-only):** Craig 69 settled (50 only match, 12 famous one, 4
+       found afresh, 2 longer title, 1 a year out) and Mark 10 (3, 3, 0, 3, 1). Craig's other 3
+       are film-or-series lines, each asked again with the series first. Six questions had
+       offered only wrong films, so could not have been answered right in one tap.
+     - **Answered as a tap, audited to the owner.** The settling script answers each through the
+       tap's own code and audits it to the owner, with the rule and his word. **It answers
+       Mark's ten too: the one exception to AI3's rule that only a diary's person answers its
+       questions, at the owner's word,** as he approved writing Mark's diary in bulk on 12 Nov
+       (#369). Mark's show under his "Diary questions done".
+     - **Exact counts, or nothing.** The owner's go was for the write only if the live plan
+       found exactly 69 and 10; any other count, a changed question or a refused tap writes
+       nothing.

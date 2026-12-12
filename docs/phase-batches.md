@@ -5517,7 +5517,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AF** | ~~AF1~~ (`057086f`) → ~~AF2~~ (`06eb330`) → ~~AF3~~ (`aeb2dbb`) → ~~AF4~~ (`c2f080e`), one sitting | By batch: Group AF table | By batch: Group AF table | **Drafted 13 Nov from Craig's 13 Nov snags (#372); go given 13 Nov. Done 13 Nov: all four batches shipped, AF4 last (`c2f080e`).** The phone checks are Craig's (`OWNER-ACTIONS.md`). |
 | **AG** | 1: ~~AG1~~ (`1e14283`) → ~~AG2~~ (`efa5f9b`) · 2: ~~AG3~~ (`879860e`) → ~~AG7~~ (`8a4b337`) · 3: ~~AG4~~ (`fec8628`) → ~~AG5~~ (`fd9286f`) · 4: ~~AG6~~ (`40fb147`, PR 180) · 5: ~~AG11~~ (`25c1870`) → ~~AG8~~ (`6b0320b`) → ~~AG9~~ (`cbc43a4`) → ~~AG10~~ (`d33f70f`) | By sitting: Group AG table | By sitting: Group AG table | **Planned 16 Nov from the wave 2 review (#383), written at the owner's go; each sitting starts at the owner's go. Sitting 1 started at the owner's go on 16 Nov, 23:15 GMT; AG1 shipped 17 Nov (`1e14283`, #384); AG2 shipped 17 Nov (`efa5f9b`, #385). Sitting 1 is done. Sitting 2 started at the owner's go on 17 Nov, about 09:05 GMT; AG3 shipped 17 Nov (`879860e`, #386); AG7 shipped 17 Nov (`8a4b337`, #387). Sitting 2 is done. Sitting 3 started at the owner's go on 17 Nov; AG4 shipped 17 Nov (`fec8628`, #388); AG5 shipped 18 Nov (`fd9286f`, #389). Sitting 3 is done. Sitting 5 started at the owner's word on 19 Nov ("Go, with the fix"); AG11 shipped 19 Nov (`25c1870`, #390); AG8 shipped 19 Nov (`6b0320b`, #391); AG9 shipped 20 Nov (`cbc43a4`, #392); AG10 shipped 20 Nov (`d33f70f`, #393) after the owner's word on its entry chunk ("Just cap it"). Sitting 5 is done.** The order is the roadmap's: the two Med-High code fixes first, AG4 before onboarding a third person, AG6 after AA10c's read-back. Run one sitting at a time, `/group-start AG · <sitting>`: the sittings differ in model and effort. |
 | **AH** | ~~AH1~~ (`b9b85d8`, PR 177) → ~~AH1 follow-up~~ (`8970c66`, PR 178) · ~~AH3~~ (`12c6307`, PR 179) · ~~AH2~~ (`e6275c0`, PR 181) | By batch: Group AH table | By batch: Group AH table | **Drafted 24 Nov from Mark's answers (#396). AH1 shipped 24 Nov at the owner's go ("Yes, build it"; `b9b85d8`, #397); its follow-up the same evening at the owner's word ("Mark should also be able to change or remove mine"; `8970c66`, #398). AH2 and AH3 at the owner's yes, 25 Nov (#400).** While AG6 holds the main checkout they are built in a separate worktree, and they merge only after AG6 has, so its unattended close-out is undisturbed. |
-| **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
+| **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → AI5 | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6589,6 +6589,7 @@ Criteria authored 11 Dec, so `DECISIONS.md` #54 does not apply.
 | ~~AI2~~ | ~~Disc specs: the queue by shelf~~ | ~~🟢 ~½ day~~ | ~~Sonnet 5.5 `high`~~ | **shipped** 11 Dec: PR 188, merge `01ec399fbf85326cefe37a047ed3b6a4c0e39a11` |
 | ~~AI3~~ | ~~The doubtful diary as one-tap questions~~ | ~~🟡 ~1 day~~ | ~~Opus 5.5 `high`~~ | **shipped** 12 Dec: PR 190, merge `2d2a9a8389736cd4bce3032201a24ac276c99e47` |
 | ~~AI4~~ | ~~Add a disc, rebuilt from the mock-up~~ | ~~🟡 ~1 day~~ | ~~Opus 5.5 `high`~~ | **shipped** 12 Dec: PR 191, merge `59824aa7e7f6962ee252db209d3cab8c3c0ad994` |
+| AI5 | The plain diary questions settled by rule | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 
 *Why those settings.* AI1 and AI3 write live data, where a wrong answer looks right. AI4 touches
 the offline queue and the duplicate prompts, which fail quietly. AI2 is screen work over routes
@@ -6683,3 +6684,26 @@ new `ai4.spec.ts` is the sixth. A browser check at 375 × 812 in light and dark,
 barcode, by search and by hand on a throwaway database, found three small things, fixed before
 the merge: ticking a format nudged the sections 16 px, a long title cut "by its title" off the
 last result, and the card ran the year into the title. The entry chunk grew 34 bytes raw.
+
+### AI5 — the plain diary questions settled by rule 🟢
+
+Added 12 Dec, after the 82 diary questions went live: the owner asked why the obvious ones were
+not solved, and answered "Go for 1–3" to settling them by rule, Mark's too, at exact counts
+(#407).
+
+- **Five rules, tried in order, and a guard** (`src/services/diary_rules.py`): only match, famous
+  one, found afresh, longer title, a year out. Each, the guard and each case left to a person has
+  a unit test on made-up films; the diaries never enter git (#161).
+- **A read-only plan over the open questions settles exactly Craig 69 and Mark 10, and asks
+  Craig 3 again with the series first,** question by question as the 12 Dec dry run decided.
+- **A settled question is answered as its person's tap answers it,** by the same code: the
+  watch recorded with its viewing id, date, rating and rewatch flag, or the corrected watch
+  moved. A film it did not offer is offered first, then answered. Each is audited to the owner
+  with its rule and his word. No push.
+- **Applying writes nothing unless** the plan's hash is the one given, its counts are the
+  approved ones, and every question is still open and as the plan read it; a tap's own check
+  refusing any one rolls back all (tests; the rollback's has a mutation check).
+- **Live:** after the merge, a backup run with its drill, the plan through the read-only role,
+  the apply, and a read-back through the read-only role.
+
+Criteria authored 12 Dec, so `DECISIONS.md` #54 does not apply.
