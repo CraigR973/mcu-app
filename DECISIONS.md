@@ -9296,3 +9296,52 @@ contemporaneous.
      - **What AI3 costs the entry chunk (#393):** 70 bytes raw, 50 gzipped (gzip level 9:
        778,426 → 778,496 and 238,282 → 238,332), the two kinds and their answers in the shared
        schema. The diary card is in the Needs you page's own chunk. About 1.5 kB raw is left.
+     - **AI4 as built (12 Dec), the choices made for the owner.** The format is ticked when two
+       thirds of the shop listings that name a format name the same one, each listing read by its
+       first format words, so "4K Ultra HD + Blu-ray" is a 4K: a combo pack is its 4K disc. A
+       wrong tick is #356's failure (Contagion's 4K saved as Blu-ray), so a split ticks nothing:
+       the real *Blade Runner* listings in the test fixtures split 112 Blu-ray, 60 4K and 6 DVD. A
+       barcode already on a copy ticks that copy's formats; one matched before with no copy now
+       ticks nothing, because the match keeps the film, not the format. The answer carries the
+       hint as `formats`, plain format codes as every other format field on the wire, also when
+       no film is found. Five sections show, then "More…"; tapping the chosen one again clears
+       it, so a place can be typed. The shelf row is one 44 px line that scrolls sideways, its
+       chips reading "2nd" (read out as "2nd shelf"), and "Any" for no particular shelf. The
+       button names the place ("Add to Front · 2nd shelf") or reads "Add this disc". After Add
+       the page stays; an upgrade still opens the film's page, where the old disc is listed
+       (§4.2). Offline it says "Saved X on this phone". Format and place carry over while the
+       page is open, not to a later visit. "Scan its barcode", on a film the address names, opens
+       the camera at once. A candidate's badge says only "In your collection" or "Matched
+       before"; the listing evidence is unchanged. The bottom tab bar stays.
+     - **Found in AI4's browser check** (12 Dec, 375 × 812, light and dark, a disc added by
+       barcode, by search and by hand on a throwaway database). Ticking a format swapped a
+       one-line hint for a two-line one and nudged the sections 16 px, so the hint keeps two
+       lines' room. A long title cut "by its title" off the last search result, so it wraps to
+       two lines. The candidate card ran the year into the title ("Midnight Ferry2009") for a
+       screen reader; a space now parts them. In that browser pane only, the service worker's
+       requests to an API on another local port failed, so the check ran without it; the
+       end-to-end suite runs the same worker against an API on another origin and passes.
+     - **The end-to-end expectations AI4 changes, approved with the mock-up (decision 5).** Each
+       follows from the mock-up's words. `scan.spec.ts`: the tab, "Or type the digits", "Is this
+       the film on the case?", "This is the disc" and `Add “Midnight Ferry”` become "Type the
+       barcode digits instead", "Barcode digits", "Is this the disc?", "Yes, this is it" and
+       "Add to Garage · Garage top shelf"; Blu-ray is checked ticked from the listings instead of
+       clicked; the section is a chip; the film opens from the "Added" note. `ab3.spec.ts`: no
+       tab, the "Search by title" box, "Add this disc", the film opened from the note.
+       `ae1.spec.ts`: the section chip; "Add as a separate copy" stays on the page, so the film
+       opens from the note before "2 owned copies"; the no-format case's search box and "Add
+       this disc". `offline.spec.ts`: the search box, the section chip and "Add to Garage ·
+       Garage replay shelf", and it now also checks "Saved … on this phone".
+       `film-navigation.spec.ts`: the press on "Add a copy" is shown by "A new copy of this
+       film." instead of the tab that has gone. `screens.spec.ts`'s "Add a disc" is the box
+       set's own dialog, which AI4 leaves alone, so five files changed, not six. The new
+       `ai4.spec.ts` checks one screen at 375 × 812 in light and dark, no jump when a section is
+       chosen, and scan, add, then the next disc with its format and place; its box is a new
+       fake film and barcode (*Quayside Semaphore*), so what its scan leaves cached is no other
+       case's. The unit tests follow the same words; AE1's "the finder stays beneath it" now
+       reads "Scan its barcode" and "Change" on the film's line, and the copy editor's Edition
+       sits under "More details".
+     - **What AI4 costs the entry chunk (#393):** 34 bytes raw (778,496 → 778,530), the barcode
+       answer's new field in the shared schema; gzipped at level 9 it stays within a few bytes
+       of 238,332, moving with the lazy chunks' hashed names. The page and the form are their
+       own chunks. About 1.47 kB raw is left.

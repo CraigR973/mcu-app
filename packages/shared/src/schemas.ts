@@ -2546,6 +2546,9 @@ export const barcodeLookupSchema = z.object({
    *  scan can produce while standing in a shop. */
   alreadyOwned: z.boolean(),
   candidates: z.array(barcodeCandidateSchema),
+  /** AI4 (#406): the format codes the add form ticks, or none: an owned copy's, or the one
+   *  two-thirds of the shop listings name. Defaulted, as #205 explains. */
+  formats: z.array(z.string()).default([]),
 })
 
 export type BarcodeCandidate = z.infer<typeof barcodeCandidateSchema>

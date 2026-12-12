@@ -37,7 +37,8 @@ for (const width of [1280, 375]) test(`a movie-night response during a pointer p
     const layoutAfter = await link.evaluate(element => (element as HTMLElement).offsetTop)
     await page.mouse.up()
     expect(layoutAfter).toBe(layoutBefore)
-    await expect(page.getByRole('tab', { name: 'Search title' })).toBeVisible()
+    // The press went to the link: Add a disc opens on this film (AE1; AI4 took the tabs away).
+    await expect(page.getByText('A new copy of this film.')).toBeVisible()
   } finally {
     db.sql(`UPDATE movie_night_sessions SET status = 'ended', ended_at_utc = timezone('utc', now()) WHERE id IN (${nights.map(night => `'${night.id}'`).join(',')})`)
   }

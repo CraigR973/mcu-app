@@ -106,6 +106,8 @@ describe('CopyEditor — AE1, one box or a separate copy', () => {
 
   it('says other changes are not kept by a separate copy, and Back returns to the form', () => {
     renderEditor()
+    // AI4 (#406): the edition folds under "More details" for a copy with none yet.
+    fireEvent.click(screen.getByRole('button', { name: /More details/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Edition' }), { target: { value: 'SteelBook' } })
     tick('4K UHD')
     fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
@@ -139,6 +141,8 @@ describe('CopyEditor — AE1, one box or a separate copy', () => {
   it('does not ask again about a combo pack that was already one', async () => {
     updateMock.mockResolvedValue({ item: null, queued: false })
     renderEditor({ ...BLU_RAY, formats: ['4k_uhd', 'blu_ray'] })
+    // AI4 (#406): the edition folds under "More details" for a copy with none yet.
+    fireEvent.click(screen.getByRole('button', { name: /More details/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Edition' }), { target: { value: 'SteelBook' } })
     fireEvent.click(screen.getByRole('button', { name: /Save changes/ }))
     expect(screen.queryByRole('alertdialog')).toBeNull()

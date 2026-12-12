@@ -55,6 +55,10 @@ class BarcodeLookupResponse(BaseModel):
     #: scan can produce while standing in a shop.
     alreadyOwned: bool = False
     candidates: list[BarcodeCandidateResponse] = Field(default_factory=list)
+    #: AI4 (#406): the format codes to tick on the add form, or none. An owned copy of the
+    #: same barcode gives its own; otherwise the format two-thirds of the shop listings name.
+    #: Plain strings, as a copy's `formats` are everywhere else on the wire.
+    formats: list[str] = Field(default_factory=list)
 
 
 class BarcodeConfirmRequest(BaseModel):

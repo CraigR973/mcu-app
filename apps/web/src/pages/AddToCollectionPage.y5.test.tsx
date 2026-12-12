@@ -45,14 +45,16 @@ function renderPage() {
 }
 
 function search(words: string) {
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search for a film' }), { target: { value: words } })
+  // AI4 (#406): the title search is on the first screen, beside the scan, with no tabs.
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search by title' }), { target: { value: words } })
   fireEvent.click(screen.getByRole('button', { name: /^Search$/ }))
 }
 
-/** AE1: a new copy starts with no format, so the disc is said to be a Blu-ray first. */
-function addAsBluRay(title: string) {
+/** AE1: a new copy starts with no format, so the disc is said to be a Blu-ray first. AI4: the
+ *  button names the place, and no place is chosen here. */
+function addAsBluRay() {
   fireEvent.click(screen.getByRole('button', { name: 'Blu-ray' }))
-  fireEvent.click(screen.getByRole('button', { name: `Add “${title}”` }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add this disc' }))
 }
 
 beforeEach(() => {
@@ -78,7 +80,6 @@ afterEach(() => {
 describe('AddToCollectionPage — Batch Y5', () => {
   it('lists TMDB’s series apart from the films and adds a disc to one by its series id', async () => {
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Search title' }))
     search('Life')
 
     const series = await screen.findByRole('list', { name: 'TV series found' })
@@ -91,7 +92,7 @@ describe('AddToCollectionPage — Batch Y5', () => {
     await waitFor(() =>
       expect(duplicateMock).toHaveBeenCalledWith({ tmdbTvId: 16946 }, [], { barcode: null, title: 'Life', year: 2009 }),
     )
-    addAsBluRay('Life')
+    addAsBluRay()
     await waitFor(() =>
       expect(duplicateMock).toHaveBeenCalledWith({ tmdbTvId: 16946 }, ['blu_ray'], { barcode: null, title: 'Life', year: 2009 }),
     )
@@ -105,7 +106,6 @@ describe('AddToCollectionPage — Batch Y5', () => {
   it('adds a disc TMDB does not have by its title', async () => {
     searchMock.mockResolvedValue({ query: 'A Day in the Life', results: [], series: [] })
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Search title' }))
     search('A Day in the Life')
 
     expect(await screen.findByText('No films or series matched “A Day in the Life”.')).toBeTruthy()
@@ -117,7 +117,7 @@ describe('AddToCollectionPage — Batch Y5', () => {
         year: null,
       }),
     )
-    addAsBluRay('A Day in the Life')
+    addAsBluRay()
 
     await waitFor(() => expect(addMock).toHaveBeenCalled())
     const body = addMock.mock.calls[0]?.[0] as Record<string, unknown>
@@ -133,7 +133,7 @@ describe('AddToCollectionPage — Batch Y5', () => {
 
     const series = await screen.findByRole('list', { name: 'TV series found' })
     fireEvent.click(within(series).getByRole('button', { name: /2009/ }))
-    addAsBluRay('Life')
+    addAsBluRay()
 
     await waitFor(() => expect(addMock).toHaveBeenCalled())
     expect(confirmMock).not.toHaveBeenCalled()
@@ -148,7 +148,6 @@ describe('AddToCollectionPage — Batch Y5', () => {
       results: [{ tmdbId: 3767, title: 'Gilda', year: 1946, overview: '', posterPath: null, inCollection: false, movieId: null }],
     })
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Search title' }))
     search('Gilda')
 
     expect(await screen.findByRole('list', { name: 'Films found' })).toBeTruthy()
@@ -186,7 +185,6 @@ describe('AddToCollectionPage — Batch X10', () => {
       maybeOwned: { movieId: MOVIE, title: 'Life, The' },
     })
     renderPage()
-    fireEvent.click(screen.getByRole('tab', { name: 'Search title' }))
     search('Life')
 
     const films = await screen.findByRole('list', { name: 'Films found' })
@@ -198,7 +196,7 @@ describe('AddToCollectionPage — Batch X10', () => {
     expect(within(notice).getByRole('link', { name: 'Open it' }).getAttribute('href')).toBe(`/movies/${MOVIE}`)
     // A warning, not the duplicate prompt: the add goes without a confirmation.
     expect(screen.queryByText('Add as a separate copy')).toBeNull()
-    addAsBluRay('Life')
+    addAsBluRay()
     await waitFor(() => expect(addMock).toHaveBeenCalled())
     expect((addMock.mock.calls[0]?.[0] as Record<string, unknown>).confirmDuplicate).toBeUndefined()
   })

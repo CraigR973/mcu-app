@@ -78,17 +78,17 @@ test.describe('offline, against an API on another origin', () => {
     // Worker control precedes React's lazy screen: leaving before its chunks finish
     // aborts their imports and the app's recovery reload cancels the next navigation.
     await expect(page.getByRole('main').getByRole('heading', { name: 'Add a disc', level: 1 })).toBeVisible()
-    // Open the film's own screen once while there is a connection, so the page has its code in
-    // hand when the add sends the person there: WebKit under Playwright cannot fetch a lazy chunk
-    // offline, which is a limit of its offline switch, not the point of this case.
+    // Open the film's own screen while there is a connection: its "Add a copy" opens the form on
+    // that film (AE1), and WebKit under Playwright cannot fetch a lazy chunk offline, which is a
+    // limit of its offline switch, not the point of this case.
     await page.goto(`/movies/${wanted.movieId}`)
     await expect(page.getByRole('heading', { name: 'Paper Lantern', level: 1 })).toBeVisible()
     const banner = page.getByTestId('offline-banner')
 
     /** Choose the film from a TMDB search on the add form. */
     async function findFilm(title: string) {
-      await page.getByRole('tab', { name: 'Search title' }).click()
-      await page.getByRole('textbox', { name: 'Search for a film' }).fill(title)
+      // AI4 (#406): the title search is on the first screen, with no tabs.
+      await page.getByRole('searchbox', { name: 'Search by title' }).fill(title)
       await page.getByRole('button', { name: 'Search', exact: true }).click()
       await page.getByRole('list', { name: 'Films found' }).getByRole('button', { name: new RegExp(title) }).first().click()
     }
@@ -96,7 +96,7 @@ test.describe('offline, against an API on another origin', () => {
     /** Say what the disc is and where it lives. AE1: a new copy has no format until one is chosen. */
     async function describeDisc(location: string) {
       await page.getByRole('button', { name: 'Blu-ray', exact: true }).click()
-      await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Garage' })
+      await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Garage', exact: true }).click()
       await page.getByRole('textbox', { name: 'Location' }).fill(location)
     }
 
@@ -108,7 +108,9 @@ test.describe('offline, against an API on another origin', () => {
      */
     async function addWithItsAnswerLost(title: string, tmdbId: number) {
       await context.setOffline(true)
-      await page.getByRole('button', { name: `Add “${title}”`, exact: true }).click()
+      // AI4: the button names the place, and the page stays, saying the disc waits on this phone.
+      await page.getByRole('button', { name: 'Add to Garage · Garage replay shelf', exact: true }).click()
+      await expect(page.getByRole('status').filter({ hasText: `Saved ${title} on this phone` })).toBeVisible()
       // Chromium and Firefox know the connection is gone and say so; WebKit under Playwright still
       // thinks it is online, so the same banner says a change is waiting. Either is the banner, and
       // the queue's state is what is asserted.

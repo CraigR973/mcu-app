@@ -34,8 +34,10 @@ from src.models.movie import Movie
 from src.models.profile import Profile, UserRole
 from src.routers.movies import get_tmdb_client
 from src.services.barcode import (
+    agreed_format,
     check_digit_valid,
     film_title_from_listing,
+    format_from_listing,
     from_collection,
     normalise,
     rank_titles,
@@ -211,6 +213,48 @@ def test_a_real_payload_resolves_to_the_right_film() -> None:
     assert rank_titles(titles_from_ebay(BLADE_RUNNER))[0] == "blade runner 2049"
 
 
+@pytest.mark.parametrize(
+    ("listing", "expected"),
+    [
+        ("Midnight Ferry [Blu-ray] [2009] [Region Free]", "blu_ray"),
+        ("Midnight Ferry 4K Ultra HD + Blu-ray", "4k_uhd"),
+        ("Dune 4K Ultra HD Blu-ray", "4k_uhd"),
+        ("Dune Ultra HD Blu-ray", "4k_uhd"),
+        ("Midnight Ferry DVD 2009", "dvd"),
+        ("Midnight Ferry 3D Blu-ray", "blu_ray"),
+        # The seller's name after the disc's own words does not make it a DVD.
+        ("Blade Runner 2049 [Blu-ray] [2017] - DVD KZVG The Cheap Fast Free Post", "blu_ray"),
+        # "Ultra" in a title is no 4K disc: the next run of format words decides.
+        ("American Ultra (2015) Blu-ray", "blu_ray"),
+        ("Midnight Ferry VHS tape", None),
+        ("Midnight Ferry", None),
+    ],
+)
+def test_a_listing_names_its_disc_format_by_its_first_format_words(
+    listing: str, expected: str | None
+) -> None:
+    """AI4 (#406): the add form's format tick, read from the same words as the title."""
+    assert format_from_listing(listing) == expected
+
+
+def test_the_format_is_ticked_only_when_two_thirds_of_the_listings_agree() -> None:
+    assert (
+        agreed_format(["Ferry [Blu-ray]", "Ferry Blu-ray 2009", "Ferry DVD", "Ferry"]) == "blu_ray"
+    )
+    assert agreed_format(["Ferry [Blu-ray]", "Ferry DVD"]) is None
+    assert agreed_format(["Ferry", "Ferry 2009"]) is None
+    assert agreed_format([]) is None
+
+
+def test_a_real_barcode_whose_listings_split_ticks_nothing() -> None:
+    """The real Blade Runner 2049 search: 112 Blu-ray listings, 60 4K and 6 DVD.
+
+    eBay's search for a barcode brings other editions of the film with it, so the listings
+    split, and a split ticks nothing: a wrong tick is how a 4K once saved as a Blu-ray (#356).
+    """
+    assert agreed_format(titles_from_ebay(BLADE_RUNNER)) is None
+
+
 def test_an_empty_or_broken_payload_yields_nothing_rather_than_raising() -> None:
     """An eBay outage must still reach the manual-search screen."""
     assert titles_from_ebay({}) == []
@@ -326,7 +370,7 @@ async def test_a_viewer_can_scan_a_barcode_rather_than_getting_a_403(
     async def no_titles(_barcode: str) -> list[str]:
         return []
 
-    monkeypatch.setattr(barcode_router, "_ebay_titles", no_titles)
+    monkeypatch.setattr(barcode_router, "_ebay_listings", no_titles)
     response = await barcode_viewer_client.post(
         "/api/v1/barcode/lookup", json={"barcode": "5051892211475"}
     )
@@ -340,7 +384,7 @@ async def test_an_unknown_code_returns_the_manual_search_result(
     async def no_titles(_barcode: str) -> list[str]:
         return []
 
-    monkeypatch.setattr(barcode_router, "_ebay_titles", no_titles)
+    monkeypatch.setattr(barcode_router, "_ebay_listings", no_titles)
     response = await barcode_client.post(
         "/api/v1/barcode/lookup", json={"barcode": "5051892211475"}
     )
@@ -351,6 +395,7 @@ async def test_an_unknown_code_returns_the_manual_search_result(
         "source": None,
         "alreadyOwned": False,
         "candidates": [],
+        "formats": [],
     }
 
 
@@ -361,7 +406,7 @@ async def test_the_ebay_title_reaches_tmdb_but_still_returns_only_a_candidate(
     async def one_title(_barcode: str) -> list[str]:
         return ["blade runner 2049"]
 
-    monkeypatch.setattr(barcode_router, "_ebay_titles", one_title)
+    monkeypatch.setattr(barcode_router, "_ebay_listings", one_title)
     response = await barcode_client.post(
         "/api/v1/barcode/lookup", json={"barcode": "5051892211475"}
     )
@@ -380,6 +425,29 @@ async def test_the_ebay_title_reaches_tmdb_but_still_returns_only_a_candidate(
         "posterPath": "/blade-runner.jpg",
         "evidence": "eBay listings for this barcode read as 'blade runner 2049'",
     }
+
+
+@pytest.mark.asyncio
+async def test_the_format_the_listings_agree_on_comes_back_with_the_answer(
+    barcode_client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AI4 (#406): the add form ticks it, so the format is one tap fewer and never a guess."""
+
+    async def listings(_barcode: str) -> list[str]:
+        return [
+            "blade runner 2049 [Blu-ray]",
+            "blade runner 2049 Blu-ray 2017",
+            "blade runner 2049 DVD",
+        ]
+
+    monkeypatch.setattr(barcode_router, "_ebay_listings", listings)
+    response = await barcode_client.post(
+        "/api/v1/barcode/lookup", json={"barcode": "5051892211475"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["source"] == "ebay"
+    assert response.json()["formats"] == ["blu_ray"]
 
 
 @pytest.mark.asyncio
@@ -427,6 +495,8 @@ async def test_a_confirmed_local_film_is_canonical_and_the_next_scan_says_owned(
     assert lookup.json()["source"] == "cache"
     assert lookup.json()["alreadyOwned"] is True
     assert lookup.json()["candidates"][0]["movieId"] == str(movie.id)
+    # AI4 (#406): a second box of a product already owned is ticked as the first one is.
+    assert lookup.json()["formats"] == ["blu_ray"]
 
 
 @pytest.mark.asyncio
@@ -440,7 +510,7 @@ async def test_the_endpoint_refuses_a_bad_check_digit_before_the_chain(
         called = True
         return []
 
-    monkeypatch.setattr(barcode_router, "_ebay_titles", should_not_run)
+    monkeypatch.setattr(barcode_router, "_ebay_listings", should_not_run)
     response = await barcode_client.post(
         "/api/v1/barcode/lookup", json={"barcode": "5051892211476"}
     )
@@ -481,4 +551,5 @@ async def test_a_disc_already_owned_names_its_formats_as_the_archive_does(
 
     assert owned is not None
     assert owned.evidence == "already owned on 4K UHD + Blu-ray"
+    assert owned.formats == ("4k_uhd", "blu_ray")
     assert not [code for code in FORMAT_NAMES if code in (owned.evidence or "")]

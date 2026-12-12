@@ -35,6 +35,7 @@ from src.schemas.barcode import (
 )
 from src.services.barcode import (
     BarcodeCandidate,
+    agreed_format,
     check_digit_valid,
     from_cache,
     from_collection,
@@ -129,6 +130,7 @@ async def lookup(
             source="cache",
             alreadyOwned=owned is not None,
             candidates=[_to_response(cached)],
+            formats=list(owned.formats) if owned is not None else [],
         )
 
     owned = await from_collection(db, barcode)
@@ -138,9 +140,12 @@ async def lookup(
             source="collection",
             alreadyOwned=True,
             candidates=[_to_response(owned)],
+            formats=list(owned.formats),
         )
 
-    titles = await _ebay_titles(barcode)
+    listings = await _ebay_listings(barcode)
+    titles = rank_titles(listings)
+    agreed = agreed_format(listings)
     candidates: list[BarcodeCandidate] = []
     for index, name in enumerate(titles[:EBAY_TITLES]):
         candidates.extend(await _tmdb_candidates(tmdb, name, penalty=index))
@@ -156,17 +161,24 @@ async def lookup(
         barcode=barcode,
         ebay_titles=len(titles),
         candidates=len(candidates),
+        agreed_format=agreed,
     )
     return BarcodeLookupResponse(
         barcode=barcode,
         source="ebay" if candidates else None,
         alreadyOwned=False,
         candidates=[_to_response(candidate) for candidate in candidates],
+        # Even with no film found: the person searches by title next, and the box is still
+        # the format the listings say (AI4, #406).
+        formats=[agreed] if agreed is not None else [],
     )
 
 
-async def _ebay_titles(barcode: str) -> list[str]:
-    """Disc listings mentioning this barcode, as distinct film titles, commonest first.
+async def _ebay_listings(barcode: str) -> list[str]:
+    """The titles of disc listings mentioning this barcode, as sellers wrote them.
+
+    The lookup reads two things from them: the film's title (:func:`rank_titles`) and the
+    disc's format (:func:`agreed_format`, AI4).
 
     **An eBay outage is not a lookup failure.** The chain's later legs can still run, and
     the manual-search fallback is always there, so this returns an empty list rather than
@@ -181,7 +193,7 @@ async def _ebay_titles(barcode: str) -> list[str]:
     except EbayError as exc:
         logger.warning("barcode_lookup_ebay_failed", error=str(exc))
         return []
-    return rank_titles(titles_from_ebay(payload))
+    return titles_from_ebay(payload)
 
 
 async def _tmdb_candidates(tmdb: TmdbClient, title: str, *, penalty: int) -> list[BarcodeCandidate]:

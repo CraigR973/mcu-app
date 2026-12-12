@@ -10,6 +10,12 @@ type ScannerStatus = 'idle' | 'starting' | 'scanning' | 'detected'
 interface Props {
   onDetected: (barcode: string) => void
   disabled?: boolean
+  /** AI4: the add page's wording, "Scan the barcode" or "Scan the next disc". */
+  startLabel?: string
+  /** AI4: the add page's one big button, full width, with the digits folded behind a link. */
+  prominent?: boolean
+  /** AE1 (#356): start the camera on arrival, for a film's own "Scan its barcode". */
+  autoStart?: boolean
 }
 
 interface ResettableReader {
@@ -39,7 +45,13 @@ function cameraErrorMessage(error: unknown): string {
  * bundle. The reader is also constrained to retail product codes, so a QR code on the
  * same sleeve cannot accidentally enter the UPC lookup chain.
  */
-export default function BarcodeScanner({ onDetected, disabled = false }: Props) {
+export default function BarcodeScanner({
+  onDetected,
+  disabled = false,
+  startLabel = 'Open camera',
+  prominent = false,
+  autoStart = false,
+}: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const readerRef = useRef<ResettableReader | null>(null)
   const attemptRef = useRef(0)
@@ -47,6 +59,8 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
   const [error, setError] = useState<string | null>(null)
   const [manualCode, setManualCode] = useState('')
   const digits = normaliseProductCode(manualCode)
+  // AI4: on the add page the digits fold behind one link, under the one big button.
+  const [typing, setTyping] = useState(!prominent)
 
   const releaseCamera = useCallback(() => {
     try {
@@ -153,6 +167,14 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
     onDetected(digits)
   }
 
+  // AE1 (#356): once, on arrival, when the person's own tap asked for the camera.
+  const autoStarted = useRef(false)
+  useEffect(() => {
+    if (!autoStart || autoStarted.current) return
+    autoStarted.current = true
+    void startCamera()
+  })
+
   const cameraActive = status === 'starting' || status === 'scanning'
 
   return (
@@ -176,14 +198,19 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
 
       <div className="flex flex-wrap gap-2">
         {cameraActive ? (
-          <Button type="button" variant="outline" onClick={stopCamera}>
+          <Button type="button" variant="outline" className={prominent ? 'h-12 w-full' : undefined} onClick={stopCamera}>
             <Square className="h-4 w-4" />
             Stop camera
           </Button>
         ) : (
-          <Button type="button" onClick={() => void startCamera()} disabled={disabled}>
+          <Button
+            type="button"
+            className={prominent ? 'h-16 w-full rounded-xl text-base [&_svg]:size-5' : undefined}
+            onClick={() => void startCamera()}
+            disabled={disabled}
+          >
             <Camera className="h-4 w-4" />
-            Open camera
+            {startLabel}
           </Button>
         )}
         {status === 'scanning' && (
@@ -205,11 +232,18 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
         </p>
       )}
 
-      <div className="border-t border-border pt-4">
+      {!typing && (
+        <Button type="button" variant="link" className="mx-auto flex" onClick={() => setTyping(true)}>
+          Type the barcode digits instead
+        </Button>
+      )}
+
+      {typing && (
+      <div className={prominent ? undefined : 'border-t border-border pt-4'}>
         <form className="space-y-2" onSubmit={submitManualCode}>
           <label htmlFor="manual-barcode" className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Keyboard className="h-4 w-4" />
-            Or type the digits
+            {prominent ? 'Barcode digits' : 'Or type the digits'}
           </label>
           <div className="flex gap-2">
             <Input
@@ -219,6 +253,8 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
               value={manualCode}
               onChange={(event) => setManualCode(event.target.value)}
               placeholder="EAN-13 or UPC-A"
+              // AI4: the link that opened the box put the person here.
+              autoFocus={prominent}
               aria-describedby="barcode-length-hint"
               disabled={disabled}
             />
@@ -231,6 +267,7 @@ export default function BarcodeScanner({ onDetected, disabled = false }: Props) 
           </p>
         </form>
       </div>
+      )}
     </div>
   )
 }

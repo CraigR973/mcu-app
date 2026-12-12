@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,14 +18,37 @@ function markup(value: CollectionItemFields, facets?: CollectionFacets) {
   )
 }
 
+function renderForm(value: CollectionItemFields, facets?: CollectionFacets, extra: Partial<React.ComponentProps<typeof CopyForm>> = {}) {
+  // Fresh for the whole test, so the form reads the facets given rather than fetching them.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
+  if (facets) client.setQueryData(['facets'], facets)
+  const onChange = vi.fn()
+  render(
+    <QueryClientProvider client={client}>
+      <CopyForm value={value} onChange={onChange} {...extra} />
+    </QueryClientProvider>,
+  )
+  return onChange
+}
+
+function facetsWith(sections: CollectionFacets['sections'], allSections: string[]): CollectionFacets {
+  return { sections, unsectionedItemCount: 0, decades: [], undatedMovieCount: 0, discsWithSpecs: 0, allSections }
+}
+
 describe('CopyForm', () => {
   it('offers §3.2’s editable fields — location, format, notes, condition and price', () => {
-    const html = markup(EMPTY_COPY)
+    // AI4 (#406): format and place show; the rest fold under "More details", which a copy
+    // with any detail opens by itself.
+    const folded = markup(EMPTY_COPY)
+    expect(folded).toContain('Formats')
+    expect(folded).toContain('4K UHD')
+    expect(folded).toContain('Blu-ray')
+    expect(folded).toContain('Where it lives')
+    expect(folded).toContain('More details')
+    expect(folded).toContain('Condition, edition, price, where bought, notes')
+    expect(folded).not.toContain('Price paid')
 
-    expect(html).toContain('Formats')
-    expect(html).toContain('4K UHD')
-    expect(html).toContain('Blu-ray')
-    expect(html).toContain('Section')
+    const html = markup({ ...EMPTY_COPY, notes: 'Signed' })
     expect(html).toContain('Condition')
     // Batch U2: the copy's edition, and the spreadsheet's grouping under its own name. The
     // grouping was labelled "Collector edition" until editions had a field of their own.
@@ -37,12 +60,12 @@ describe('CopyForm', () => {
   })
 
   it('falls back to a free-text location when no section is chosen', () => {
-    // The facets query has not resolved here, so the section picker is empty — the
-    // form must still be usable, because "somewhere the vocabulary does not cover" is
-    // a real answer for two of the 1,857 rows.
+    // The facets query has not resolved here, so there are no section chips — the form
+    // must still be usable, because "somewhere the vocabulary does not cover" is a real
+    // answer for two of the 1,857 rows.
     const html = markup(EMPTY_COPY)
 
-    expect(html).toContain('Somewhere else')
+    expect(html).toContain('Location')
     expect(html).toContain('Front 2nd shelf')
   })
 
@@ -69,88 +92,62 @@ describe('CopyForm', () => {
 
   it('will not offer a purchase date in the future', () => {
     const today = new Date().toISOString().slice(0, 10)
-    expect(markup(EMPTY_COPY)).toContain(`max="${today}"`)
+    expect(markup({ ...EMPTY_COPY, purchaseSource: 'Fopp' })).toContain(`max="${today}"`)
   })
 
   it('offers every section, including one with no disc yet — Batch V4', () => {
     // Craig's house held nothing when it was added; a picker built from the places that
     // hold a disc could never offer it.
-    const html = markup(EMPTY_COPY, {
-      sections: [{ section: 'Front', movieCount: 1, itemCount: 1, shelves: [] }],
-      unsectionedItemCount: 0,
-      decades: [],
-      undatedMovieCount: 0,
-      discsWithSpecs: 0,
-      allSections: ['Front', 'Back', "Craig's house"],
-    })
+    renderForm(
+      EMPTY_COPY,
+      facetsWith([{ section: 'Front', movieCount: 1, itemCount: 1, shelves: [] }], ['Front', 'Back', "Craig's house"]),
+    )
+    const sections = screen.getByRole('group', { name: 'Section' })
 
-    expect(html).toContain('<option value="Craig&#x27;s house">Craig&#x27;s house</option>')
-    expect(html).toContain('<option value="Back">Back</option>')
+    expect(within(sections).getByRole('button', { name: "Craig's house" })).not.toBeNull()
+    expect(within(sections).getByRole('button', { name: 'Back' })).not.toBeNull()
   })
 
   it('offers the places that hold a disc when an older cached answer has no vocabulary', () => {
-    const html = markup(EMPTY_COPY, {
-      sections: [{ section: 'Front', movieCount: 1, itemCount: 1, shelves: [] }],
-      unsectionedItemCount: 0,
-      decades: [],
-      undatedMovieCount: 0,
-      discsWithSpecs: 0,
-      allSections: [],
-    })
+    renderForm(EMPTY_COPY, facetsWith([{ section: 'Front', movieCount: 1, itemCount: 1, shelves: [] }], []))
+    const sections = screen.getByRole('group', { name: 'Section' })
 
-    expect(html).toContain('<option value="Front">Front</option>')
-    expect(html).not.toContain('Craig')
+    expect(within(sections).getByRole('button', { name: 'Front' })).not.toBeNull()
+    expect(sections.textContent).not.toContain('Craig')
   })
 
-  it('shows a disc already in Craig\u2019s house as chosen, with no shelf picker', () => {
-    const html = markup(
+  it('shows a disc already in Craig’s house as chosen, with no shelf picker', () => {
+    renderForm(
       { ...EMPTY_COPY, section: "Craig's house", location: "Craig's house" },
-      {
-        sections: [{ section: "Craig's house", movieCount: 1, itemCount: 1, shelves: [] }],
-        unsectionedItemCount: 0,
-        decades: [],
-        undatedMovieCount: 0,
-        discsWithSpecs: 0,
-        allSections: ['Front', "Craig's house"],
-      },
+      facetsWith([{ section: "Craig's house", movieCount: 1, itemCount: 1, shelves: [] }], ['Front', "Craig's house"]),
     )
 
-    expect(html).toMatch(/<option value="Craig&#x27;s house" selected="">/)
-    expect(html).not.toContain('No particular shelf')
+    expect(screen.getByRole('button', { name: "Craig's house" }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'Any shelf' })).toBeNull()
   })
 
   it('drops the old text when the shelf changes, as it does for a new section', () => {
     // Mark's 12 Angry Men, 13 Oct: the shelf went from 3rd to 4th and "Front 3rd shelf"
     // stayed, so the film page showed both places.
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData(['facets'], {
-      sections: [{ section: 'Front', movieCount: 2, itemCount: 2, shelves: [
-        { shelf: '3rd', movieCount: 1, itemCount: 1 },
-        { shelf: '4th', movieCount: 1, itemCount: 1 },
-      ] }],
-      unsectionedItemCount: 0,
-      decades: [],
-      undatedMovieCount: 0,
-      discsWithSpecs: 0,
-      allSections: ['Front'],
-    })
-    const onChange = vi.fn()
-    render(
-      <QueryClientProvider client={client}>
-        <CopyForm
-          value={{ ...EMPTY_COPY, formats: ['blu_ray'], section: 'Front', shelf: '3rd', location: 'Front 3rd shelf' }}
-          onChange={onChange}
-        />
-      </QueryClientProvider>,
+    const onChange = renderForm(
+      { ...EMPTY_COPY, formats: ['blu_ray'], section: 'Front', shelf: '3rd', location: 'Front 3rd shelf' },
+      facetsWith(
+        [{ section: 'Front', movieCount: 2, itemCount: 2, shelves: [
+          { shelf: '3rd', movieCount: 1, itemCount: 1 },
+          { shelf: '4th', movieCount: 1, itemCount: 1 },
+        ] }],
+        ['Front'],
+      ),
     )
 
-    fireEvent.change(screen.getByDisplayValue('3rd shelf'), { target: { value: '4th' } })
+    expect(screen.getByRole('button', { name: '3rd shelf' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: '4th shelf' }))
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ section: 'Front', shelf: '4th', location: null }))
   })
 
-  const LOUNGE_FACETS: CollectionFacets = {
-    sections: [
+  const LOUNGE_FACETS: CollectionFacets = facetsWith(
+    [
       {
         section: 'Lounge',
         movieCount: 96,
@@ -162,37 +159,26 @@ describe('CopyForm', () => {
         ],
       },
     ],
-    unsectionedItemCount: 0,
-    decades: [],
-    undatedMovieCount: 0,
-    discsWithSpecs: 0,
-    allSections: ['Front', 'Lounge', 'Garage'],
-  }
+    ['Front', 'Lounge', 'Garage'],
+  )
 
   it('offers the Lounge’s two sides as a picker, not a box to type in — Mark, 14 Oct', () => {
-    const html = markup({ ...EMPTY_COPY, section: 'Lounge' }, LOUNGE_FACETS)
+    renderForm({ ...EMPTY_COPY, section: 'Lounge' }, LOUNGE_FACETS)
+    const sides = screen.getByRole('group', { name: 'Side' })
 
-    expect(html).toContain('Side')
-    expect(html).toContain('No particular side')
-    expect(html).toContain('<option value="Left">Left hand side</option>')
-    expect(html).toContain('<option value="Right">Right hand side</option>')
-    expect(html).not.toContain('shelf</option>')
+    expect(within(sides).getByRole('button', { name: 'Left hand side' }).textContent).toBe('Left')
+    expect(within(sides).getByRole('button', { name: 'Right hand side' }).textContent).toBe('Right')
+    expect(within(sides).getByRole('button', { name: 'Any side' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('textbox', { name: 'Location' })).toBeNull()
   })
 
   it('picking a side drops the old text, so the API writes the side’s own', () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    client.setQueryData(['facets'], LOUNGE_FACETS)
-    const onChange = vi.fn()
-    render(
-      <QueryClientProvider client={client}>
-        <CopyForm
-          value={{ ...EMPTY_COPY, formats: ['4k_uhd'], section: 'Lounge', shelf: null, location: 'Lounge' }}
-          onChange={onChange}
-        />
-      </QueryClientProvider>,
+    const onChange = renderForm(
+      { ...EMPTY_COPY, formats: ['4k_uhd'], section: 'Lounge', shelf: null, location: 'Lounge' },
+      LOUNGE_FACETS,
     )
 
-    fireEvent.change(screen.getByDisplayValue('No particular side'), { target: { value: 'Right' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Right hand side' }))
 
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ section: 'Lounge', shelf: 'Right', location: null }))
   })
@@ -201,22 +187,77 @@ describe('CopyForm', () => {
     const html = markup({ ...EMPTY_COPY, section: 'Garage' }, LOUNGE_FACETS)
 
     expect(html).toContain('Anything more, e.g. top row')
-    expect(html).not.toContain('placeholder="Front 2nd shelf"')
+    expect(html).not.toContain('Front 2nd shelf')
   })
 
   it('names shelves as before when an older cached answer has no labels', () => {
-    const html = markup(
+    renderForm(
       { ...EMPTY_COPY, section: 'Front' },
-      {
-        ...LOUNGE_FACETS,
-        sections: [
-          { section: 'Front', movieCount: 1, itemCount: 1, shelves: [{ shelf: '2nd', movieCount: 1, itemCount: 1 }] },
-        ],
-      },
+      facetsWith([{ section: 'Front', movieCount: 1, itemCount: 1, shelves: [{ shelf: '2nd', movieCount: 1, itemCount: 1 }] }], ['Front']),
     )
 
-    expect(html).toContain('<option value="2nd">2nd shelf</option>')
-    expect(html).toContain('No particular shelf')
+    expect(screen.getByRole('button', { name: '2nd shelf' })).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Any shelf' })).not.toBeNull()
+  })
+})
+
+// AI4 (#406): format and place in a few taps, the shelf row holding its place.
+describe('CopyForm places — AI4', () => {
+  const MANY = facetsWith(
+    [
+      { section: 'Front', movieCount: 2, itemCount: 2, shelves: [{ shelf: '1st', movieCount: 1, itemCount: 1 }] },
+      { section: 'Garage', movieCount: 1, itemCount: 1, shelves: [] },
+    ],
+    ['Front', 'Back', 'Lounge', 'Garage', 'Digital', 'Top Big Cabinet', 'Black Box', "Craig's house"],
+  )
+
+  it('keeps the shelf row one 44 px row whichever section is chosen, so nothing below moves', () => {
+    const { container: withShelves } = render(
+      <QueryClientProvider client={(() => { const c = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } }); c.setQueryData(['facets'], MANY); return c })()}>
+        <CopyForm value={{ ...EMPTY_COPY, section: 'Front' }} onChange={() => {}} />
+      </QueryClientProvider>,
+    )
+    const shelfRow = within(withShelves).getByRole('group', { name: 'Shelf' }).parentElement
+    expect(shelfRow?.className).toContain('h-11')
+    cleanup()
+
+    renderForm({ ...EMPTY_COPY, section: 'Garage' }, MANY)
+    expect(screen.getByRole('textbox', { name: 'Location' }).parentElement?.className).toContain('h-11')
+  })
+
+  it('shows five sections and the rest behind More…, and all of them when one further down is chosen', () => {
+    renderForm(EMPTY_COPY, MANY)
+    expect(screen.queryByRole('button', { name: 'Black Box' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'More…' }))
+    expect(screen.getByRole('button', { name: 'Black Box' })).not.toBeNull()
+    cleanup()
+
+    renderForm({ ...EMPTY_COPY, section: 'Black Box' }, MANY)
+    expect(screen.getByRole('button', { name: 'Black Box' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'More…' })).toBeNull()
+  })
+
+  it('tapping the chosen section again leaves the place to be typed', () => {
+    const onChange = renderForm({ ...EMPTY_COPY, section: 'Garage', location: 'top row' }, MANY)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Garage' }))
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ section: null, shelf: null, location: 'top row' }))
+  })
+
+  it('folds the details until asked, and says where the page’s format and place came from', () => {
+    renderForm({ ...EMPTY_COPY, formats: ['blu_ray'] }, MANY, {
+      formatNote: 'Ticked from the shop listings. Tick two only for a combo pack.',
+      placeNote: 'Same place as your last disc.',
+    })
+
+    expect(screen.getByText('Ticked from the shop listings. Tick two only for a combo pack.')).not.toBeNull()
+    expect(screen.getByText('Same place as your last disc.')).not.toBeNull()
+    const more = screen.getByRole('button', { name: /More details/ })
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('textbox', { name: 'Edition' })).toBeNull()
+    fireEvent.click(more)
+    expect(screen.getByRole('textbox', { name: 'Edition' })).not.toBeNull()
   })
 })
 

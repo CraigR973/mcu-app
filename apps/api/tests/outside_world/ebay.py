@@ -27,6 +27,8 @@ _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 #: Barcodes the suite scans, and the film each is printed on.
 BARCODES = {
     "5051429700106": "Midnight Ferry",
+    # AI4 (#406): a box of its own, so the answer its scan leaves behind is no other case's.
+    "5051429700205": "Quayside Semaphore",
 }
 
 

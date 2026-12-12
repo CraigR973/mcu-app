@@ -82,8 +82,10 @@ describe('AddToCollectionPage — AE1, a separate copy', () => {
 
     expect(await screen.findByText('A new copy of this film.')).not.toBeNull()
     expect(screen.getByText('Contagion')).not.toBeNull()
-    // The finder stays beneath it, so the new box can still be scanned or another film chosen.
-    expect(screen.getByRole('tablist', { name: 'How to find the film' })).not.toBeNull()
+    // AI4 (#406): the film folds to one line, from which the new box can still be scanned
+    // (#356) or another film chosen.
+    expect(screen.getByRole('button', { name: 'Scan its barcode' })).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Change' })).not.toBeNull()
     expect(movieMock).toHaveBeenCalledWith(MOVIE)
     expect(screen.getByRole('button', { name: '4K UHD' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Blu-ray' }).getAttribute('aria-pressed')).toBe('false')
@@ -124,7 +126,7 @@ describe('AddToCollectionPage — AE1, a separate copy', () => {
   it('will not add a copy with no format, and says to choose one', async () => {
     duplicateMock.mockResolvedValue({ ...OWNS_BLU_RAY, isDuplicate: false, existingCopies: [] })
     renderAt(`/collection/add?movie=${MOVIE}`)
-    const add = await screen.findByRole('button', { name: 'Add “Contagion”' })
+    const add = await screen.findByRole('button', { name: 'Add this disc' })
     expect(add.hasAttribute('disabled')).toBe(false)
 
     fireEvent.click(add)
@@ -143,15 +145,17 @@ describe('AddToCollectionPage — AE1, a separate copy', () => {
     renderAt(`/collection/add?movie=${MOVIE}&format=4k_uhd`)
     fireEvent.click(await screen.findByRole('button', { name: 'Find it below instead' }))
     expect(screen.queryByRole('button', { name: 'Find it below instead' })).toBeNull()
-    expect(screen.getByRole('tablist', { name: 'How to find the film' })).not.toBeNull()
+    expect(screen.getByRole('searchbox', { name: 'Search by title' })).not.toBeNull()
   })
 
   it('switches to the film a scanned box names, and keeps the barcode for the copy', async () => {
     renderAt(`/collection/add?movie=${MOVIE}&format=4k_uhd`)
     expect(await screen.findByText('A new copy of this film.')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Scan its barcode' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simulate a scan of the same film' }))
-    expect(await screen.findByRole('button', { name: 'Add “Contagion”' })).not.toBeNull()
+    expect(await screen.findByRole('button', { name: 'Add this disc' })).not.toBeNull()
     expect(screen.queryByText('A new copy of this film.')).toBeNull()
+    expect(screen.getByText('barcode saved')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Add as a separate copy/ }))
     await waitFor(() => expect(addMock).toHaveBeenCalledTimes(1))
     const body = addMock.mock.calls[0]?.[0] as Record<string, unknown>

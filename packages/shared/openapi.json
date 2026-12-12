@@ -1033,6 +1033,13 @@
       "title": "Candidates",
       "type": "array"
      },
+     "formats": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Formats",
+      "type": "array"
+     },
      "source": {
       "anyOf": [
        {

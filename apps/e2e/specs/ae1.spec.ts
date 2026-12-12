@@ -51,7 +51,7 @@ test(`AE1 a second disc on a copy asks first; a separate copy leaves the first a
     await expect(page.getByRole('button', { name: '4K UHD', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect((await mark.get<Copy[]>(`/movies/${first.movieId}/copies`)).map((copy) => copy.formats)).toEqual([['blu_ray']])
 
-    await page.getByRole('combobox', { name: 'Section' }).selectOption({ label: 'Garage' })
+    await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Garage', exact: true }).click()
     await page.getByRole('textbox', { name: 'Location' }).fill('AE1 shelf')
     // The prompt keeps its meaning: the 4K is an upgrade on the Blu-ray, or a second box.
     await expect(page.getByText('You already own this on Blu-ray')).toBeVisible()
@@ -63,6 +63,8 @@ test(`AE1 a second disc on a copy asks first; a separate copy leaves the first a
     const second = (await (await added).json()) as Copy
     made.push(second.id)
 
+    // AI4 (#406): the page stays for the next disc; its note opens the film.
+    await page.getByRole('status').filter({ hasText: `Added ${title}` }).getByRole('link', { name: 'Open film' }).click()
     await expect(page.getByRole('main').getByText('2 owned copies')).toBeVisible()
     const formats = (await mark.get<Copy[]>(`/movies/${first.movieId}/copies`)).map((copy) => copy.formats.join('+')).sort()
     expect(formats).toEqual(['4k_uhd', 'blu_ray'])
@@ -76,8 +78,7 @@ test('AE1 a new copy starts with no format, and adding without one says to choos
   const { page } = await signedIn('Craig')
   const title = `AE1 no format ${randomUUID().slice(0, 8)}`
   await page.goto('/collection/add')
-  await page.getByRole('tab', { name: /Search title/ }).click()
-  await page.getByRole('textbox', { name: 'Search for a film' }).fill(title)
+  await page.getByRole('searchbox', { name: 'Search by title' }).fill(title)
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('button', { name: `Add “${title}” by its title` }).click()
 
@@ -87,7 +88,7 @@ test('AE1 a new copy starts with no format, and adding without one says to choos
   page.on('request', (r) => {
     if (r.url().endsWith('/api/v1/collection') && r.method() === 'POST') posted += 1
   })
-  await page.getByRole('button', { name: `Add “${title}”`, exact: true }).click()
+  await page.getByRole('button', { name: 'Add this disc', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Choose a format' })).toHaveText('Choose a format: 4K UHD, Blu-ray, DVD or Digital.')
   expect(posted).toBe(0)
 })

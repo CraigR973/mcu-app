@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import re
 import uuid
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -45,7 +46,7 @@ from src.ebay.matching import (
 from src.models.barcode import BarcodeLookup
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.movie import Movie
-from src.services.format_names import formats_phrase
+from src.services.format_names import FORMAT_NAMES, formats_phrase
 
 _DIGITS = re.compile(r"[^0-9]")
 
@@ -77,6 +78,9 @@ class BarcodeCandidate:
     #: rather than only at the moment somebody noticed — the same reasoning as
     #: ``price_checks.title_snapshot``.
     evidence: str | None = None
+    #: AI4 (#406): the owned copy's formats, set only by the collection leg, so the add form
+    #: can tick them for a second box of the same product.
+    formats: tuple[str, ...] = ()
 
 
 @dataclass
@@ -161,6 +165,7 @@ async def from_collection(db: AsyncSession, barcode: str) -> BarcodeCandidate | 
         poster_path=movie.poster_path,
         # "Blu-ray", not the stored "blu_ray" (Batch Z1, #287).
         evidence=f"already owned on {formats_phrase(item.formats) or 'an unrecorded format'}",
+        formats=tuple(code for code in item.formats if code in FORMAT_NAMES),
     )
 
 
@@ -207,6 +212,57 @@ def film_title_from_listing(title: str) -> str:
             break
         kept.append(word)
     return " ".join(kept).strip()
+
+
+#: AI4 (#406): what one run of format words names, best first. "4K Ultra HD Blu-ray" is the
+#: name of one 4K disc, so a run naming 4K reads as 4K whatever follows it. A 4K and Blu-ray
+#: combo pack reads as its 4K disc too: the form ticks that one and says to tick a second
+#: only for a combo pack.
+_RUN_FORMATS: tuple[tuple[str, frozenset[str]], ...] = (
+    ("4k_uhd", frozenset({"4k", "uhd"})),
+    ("blu_ray", frozenset({"blu", "ray", "bluray", "bd"})),
+    ("dvd", frozenset({"dvd"})),
+)
+
+
+def _run_format(run: set[str]) -> str | None:
+    if {"ultra", "hd"} <= run:
+        return "4k_uhd"
+    for code, names in _RUN_FORMATS:
+        if run & names:
+            return code
+    return None
+
+
+def format_from_listing(title: str) -> str | None:
+    """The disc format a listing title names, or None — AI4 (#406).
+
+    Read from the first run of format words that names one, so "American Ultra (2015)
+    Blu-ray" is a Blu-ray rather than a 4K disc, and the seller's "DVD KZVG" after "Blade
+    Runner 2049 [Blu-ray] [2017]" does not make the disc a DVD.
+    """
+    run: set[str] = set()
+    for word in [*tokens(title), ""]:
+        if word in FORMAT_TOKENS:
+            run.add(word)
+            continue
+        if run and (code := _run_format(run)) is not None:
+            return code
+        run = set()
+    return None
+
+
+def agreed_format(titles: list[str]) -> str | None:
+    """The format the listings agree on, or None: two-thirds of those naming one, at least.
+
+    Agreement is the evidence here, as it is for the title: one seller's "DVD" against five
+    "Blu-ray" listings still reads as a Blu-ray, while an even split ticks nothing.
+    """
+    named = [code for title in titles if (code := format_from_listing(title)) is not None]
+    if not named:
+        return None
+    code, count = Counter(named).most_common(1)[0]
+    return code if count * 3 >= len(named) * 2 else None
 
 
 def rank_titles(titles: list[str]) -> list[str]:
