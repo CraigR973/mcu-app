@@ -2,6 +2,16 @@
 
 ## Now
 
+**12 Dec, 01:30 GMT: AI3 shipped (`2d2a9a8`, PR 190, #406); the doubtful diary is ready to ask, one
+tap per line, once the owner says go.** Two new Needs you question kinds: a diary entry, whose film
+tap records the watch with its Letterboxd viewing id, date, rating and rewatch flag, and a
+correction, whose tap moves the watch. "None of these" records nothing. Each person sees only their
+own. **The 82 questions (Craig 72, Mark 10) are not live yet:** `seed_diary_questions apply` writes
+them after a backup run, at the owner's word, which the plan asked for separately. A read-only plan
+at 00:20 found exactly the approved counts. **Main was red overnight and was fixed first
+(`0246952`, PR 189):** the end-to-end leak check read the fake world's call log mid-append. Next:
+the owner's word on the diary questions, then AI4, Add a disc.
+
 **11 Dec, 21:40 GMT: AI2 shipped (`01ec399`, PR 188, #406); Disc specs now goes shelf by shelf.**
 Each shelf opens on its own, in the collection's order, and each UK page says what it is (Standard or
 its edition, label, date, format). A shelf's tap takes the standard release for every disc whose other
@@ -1189,6 +1199,15 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **12 Dec, 01:30 GMT — AI3 shipped (`2d2a9a8`, PR 190, #406):** the diary kinds (migration 084,
+  live), the tap that writes or moves the watch, own-only reading, the seeding script and the
+  one-tap card. CI green (e2e in three browsers, only the README's WebKit skips); API and web on
+  the merged SHA, ready with db ok. Entry chunk +70 bytes raw. Seeding not yet run: it waits for
+  the owner's word.
+- **12 Dec, 01:25 GMT — main fixed (`0246952`, PR 189):** the re-run of main's CI on `d708f80`
+  passed the earlier apt 403, then failed one Chromium case in the leak check, "Unterminated string
+  in JSON": `support/world.ts` parsed the fake world's log while a line was half-written. Only
+  complete lines count now, with a harness case. API and web on the merged SHA.
 - **11 Dec, 21:40 GMT — AI2 shipped (`01ec399`, PR 188, #406):** the queue by shelf, the shelf's tap,
   No UK page and Look again. CI green (e2e both cases in three browsers); API and web on the merged SHA,
   ready with db ok. Entry chunk +901 bytes raw, about 1.5 kB left. Main green on AI1's merge and docs.

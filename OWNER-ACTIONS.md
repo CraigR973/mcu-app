@@ -23,7 +23,9 @@ Nothing to do yet. What will reach you, as each batch lands:
       the Brave key: a hosting change, so yours. Until then those discs wait as they are.
 - [ ] **After AI2:** You → Disc specs lists the discs that need a person, shelf by shelf, one
       tap each. 97 settle by rule at the first 02:00 run after AI1 (#406).
-- [ ] **After AI3:** 72 diary questions in your Needs you, one tap each; Mark gets his 10.
+- [ ] **AI3 has shipped: say go for the diary questions.** On your word, a backup run, then 72
+      questions in your Needs you and 10 in Mark's, one tap each. A film's tap records the watch or
+      moves it; "None of these" records nothing. Nothing is written until you say.
 - [ ] **After AI4:** add a disc on your phone, by barcode, and say if it still feels clunky.
 
 ## ~~Check the assistant keeps your rating — 11 Dec (#405)~~ — passed 11 Dec
