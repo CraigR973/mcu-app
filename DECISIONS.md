@@ -7588,6 +7588,7 @@ contemporaneous.
      feed request, username enable, historical apply, provider call or notification is
      included. Existing explicit no-commit/push/merge/deploy/live-write boundaries remain
      for this build sitting. All existing checkout edits are preserved.
+     *Superseded in part by #406: a diary question's answer writes or moves the watch (AI3).*
 
 352. **Bounded Add a copy navigation follow-up approved (8 Nov).**
      Craig replied “approve” to the scope and 60–90-minute estimate in
@@ -9271,3 +9272,27 @@ contemporaneous.
        four API calls, which sit in the entry chunk like every other call; the page itself is its
        own chunk. About 1.5 kB raw is left under the budget; AI4's change was planned at about
        30 bytes.
+     - **AI3 as built (12 Dec), the choices made for the owner.** A card offers up to three
+       films, each with its director, then "None of these" and "Not sure yet"; its answers are
+       `film1`–`film3`, `none` and `unsure`. A film or series the catalogue lacks is added from
+       TMDB at the tap, as the diary backfill and the add form make one. An entry's question is
+       keyed to its person and viewing, a correction's to its watch, so seeding twice asks once.
+       **Each person reads only their own diary questions, the admin's inspection included, and
+       none can be reassigned (422):** AE8's sharing between the shelf keepers (#355) stops at
+       the diary. So a diary question is never the admin's move: a correction whose watch moved
+       or was deleted another way reads as settled, as an entry recorded another way does. Seven
+       of Craig's lines are TV series TMDB has no film of; each offers its series, made at the
+       tap. On Needs you a diary card is one tap with no Save step; answered ones fold into
+       "Diary questions done" the next time the page opens.
+     - **Found while building AI3.** The four corrections' watches carry no TMDB id of their
+       own (1,682 of 2,318 live watches differ from their film's, read 12 Dec), so a correction
+       compares only the film its watch is on. Comparing the TMDB id too would have read all four
+       as changed at once and refused their taps.
+     - **AI3's seeding plan (read-only role, 12 Dec 00:20 GMT):** Craig 72 (69 entries, 3
+       corrections), Mark 10 (9 entries, 1 correction), the approved counts. Not asked, 13: the 9
+       entries written on 11 Dec, and the 4 corrections moved then. The review's films cover
+       every entry, the seven TV lines by their series. Applying writes only those counts, after
+       a backup run, at the owner's word; it sends no push.
+     - **What AI3 costs the entry chunk (#393):** 70 bytes raw, 50 gzipped (gzip level 9:
+       778,426 → 778,496 and 238,282 → 238,332), the two kinds and their answers in the shared
+       schema. The diary card is in the Needs you page's own chunk. About 1.5 kB raw is left.
