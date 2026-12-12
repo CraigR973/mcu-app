@@ -9377,3 +9377,10 @@ contemporaneous.
      - **Exact counts, or nothing.** The owner's go was for the write only if the live plan
        found exactly 69 and 10; any other count, a changed question or a refused tap writes
        nothing.
+     - **Applied 12 Dec, 12:30 GMT** (`579cea3`, PR 192). Backup run 48973685593 went first; its
+       drill restored revision 084, 70 tables and 174,348 rows, every table matching. A fresh
+       read-only plan on the merged code found the approved counts and the dry run's 82
+       decisions, hash `f257840d…`. The apply wrote it in one transaction, 12:29:46 to 12:30:50:
+       79 settled (only match 53, famous one 15, found afresh 4, longer title 5, a year out 2)
+       and 3 asked again, no push. Read back through the read-only role as planned (`STATUS.md`,
+       12 Dec, 12:31).

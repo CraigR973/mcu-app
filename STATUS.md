@@ -2,6 +2,18 @@
 
 ## Now
 
+**12 Dec, 12:31 GMT: AI5 shipped (`579cea3`, PR 192, #407), and 79 of the 82 diary questions
+are settled by rule, at the owner's word ("Go for 1–3").** The owner asked why the obvious ones
+weren't solved. Five rules now settle a line whose film is plain from its title, its year and
+TMDB's vote counts: only match 53, famous one 15, found afresh 4, longer title 5, a year out 2.
+Each was answered as its person's tap answers it (75 watches recorded with their viewing ids, 4
+corrected watches moved) and audited to the owner with its rule. **Mark's 10 were settled too,
+the one exception to AI3's rule that only a diary's person answers (#407).** Backup run
+48973685593 went first (drill: 084, 70 tables, 174,348 rows, every table matching). Craig's last
+3 are film-or-series lines, asked again with the series first. No push was sent. **Still the
+owner's:** those 3, telling Mark his 10 are done, a try of Add a disc on his phone, and the one
+Disc specs tap from AI1.
+
 **12 Dec, 10:59 GMT: the 82 diary questions are live, at the owner's word ("Go", #406).** Backup
 run 48965859614 went first; its drill restored revision 084, 70 tables and 174,184 rows, every
 table matching. A fresh read-only plan found the approved counts, Craig 72 and Mark 10. Its hash
@@ -1214,10 +1226,22 @@ it renders — and report what was observed rather than what passed.
    ran an hour each without reaching a case. Read the step's log: a run of `Ign:` lines 20 s apart,
    or `Temporary failure resolving`, means no test has run. Re-run once the mirror answers; that is
    not fishing for green.
+33. **A watch's `updated_at` never changes after it is written.** `watch_log` has no
+   `set_updated_at` trigger and the model no `onupdate`, so a correction that moves a watch to
+   another film leaves the stamp alone (found 12 Dec, reading AI5 back). Nothing reads it today.
+   To find watches a write moved, join the write's `admin_actions` rows (`changes->'moved'`), not
+   the stamp.
 
 
 ## Log
 
+- **12 Dec, 12:31 GMT — AI5 shipped (`579cea3`, PR 192, #407); 79 diary questions settled by rule,
+  at the owner's word ("Go for 1–3"):** CI green (e2e in three browsers, the three known skips).
+  Backup run 48973685593, drill passed (084, 70 tables, 174,348 rows). Plan, read-only: Craig 69
+  and Mark 10 settled, Craig 3 asked again, none left; hash `f257840d…`. Apply 12:29:46–12:30:50,
+  one transaction, no push. Read back: Craig 66 + 3 and Mark 9 + 1 answered at revision 2; Craig's
+  3 open at revision 2, series first; 75 new watches, all with viewing ids; 4 moved watches on
+  their new films, found through their audit rows (gotcha 33); 82 audit rows, all to the owner.
 - **12 Dec, 10:59 GMT — 82 diary questions live, at the owner's word ("Go", #406):** backup run
   48965859614, drill passed (084, 70 tables, 174,184 rows). Re-plan, read-only: Craig 72, Mark 10;
   hash `6bf8f11f…` (00:20's `06ff57d1…`; one TMDB co-director label differed). Apply: 82 asked,

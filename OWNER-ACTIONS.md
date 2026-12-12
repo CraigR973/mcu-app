@@ -24,9 +24,10 @@ All four batches shipped by 12 Dec. What is yours:
 - [ ] **Disc specs: 333 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
       02:03 run on 12 Dec settled 94 by rule; 3 more it picked failed the year check on their
       page, so they wait for you with the reason.
-- [ ] **Answer your 72 diary questions in Needs you; Mark has 10 of his own.** Live 12 Dec,
-      10:59 GMT, at your word ("Go"), after a backup run. One tap each: a film's tap records the
-      watch or moves it; "None of these" records nothing. No push was sent, so tell Mark.
+- [ ] **Answer your last 3 diary questions in Needs you, and tell Mark his 10 are done.** At
+      your word ("Go for 1–3"), 69 of your 72 and all 10 of Mark's were settled by rule on 12 Dec,
+      12:30 GMT (#407); they sit under "Diary questions done". Your 3 are film-or-series lines,
+      now offering the series first. One tap each. No push was sent.
 - [ ] **AI4 has shipped: add a disc on your phone, by barcode, and say if it still feels
       clunky.** The camera opens from "Scan the barcode"; after Add the page stays for the next
       disc, keeping its format and place.
@@ -293,7 +294,8 @@ The documentation handoff is committed locally without another deployment or bat
   written 12 Nov at Craig's word (#369): Craig 488 and Mark 161 diary entries, 421 films with
   no copies, 7 watches moved; read back clean. Left for a later pass at his word: 87 doubtful
   entries (Craig 75, Mark 12) and 8 doubtful corrections (1j). **11 Dec (#406):** 13 of
-  them written at your word; the other 82 are Needs you questions since 12 Dec (Craig 72, Mark 10).
+  them written at your word; the other 82 became Needs you questions on 12 Dec (Craig 72, Mark 10),
+  and at your word 79 of those were settled by rule that day (#407): 3 of yours are left.
 - **Small catalogue choices:** Shetland - Series 5 is the sole unmatched owned title;
   Titanic (1953) is the sole visible doubt, against a 1997 disc page. Disc specs has
   419 choices. The three Y5 TV-copy moves are already done and must not be repeated.
@@ -1190,6 +1192,11 @@ questions with AI3.
 **12 Dec, 10:59 GMT, at your word ("Go"):** the 82 are live in Needs you, after backup run
 48965859614 (drill passed). Read back: Craig 72 (69 entries, 3 corrections), Mark 10 (9 and 1),
 none answered yet.
+
+**12 Dec, 12:30 GMT, at your word ("Go for 1–3", #407):** 79 settled by rule after backup run
+48973685593 (drill passed): Craig 69 (66 entries, 3 corrections) and Mark 10 (9 and 1), each
+answered as its person's tap answers it and audited to you. Your other 3 are film-or-series
+lines, asked again with the series first.
 
 - [x] ~~**Still Craig's: 87 doubtful diary entries (Craig 75, Mark 12) and 8 doubtful
       corrections.**~~ **Handed over 11–12 Dec (#406):** 13 written, the other 82 asked in each
