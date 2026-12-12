@@ -9293,6 +9293,12 @@ contemporaneous.
        entries written on 11 Dec, and the 4 corrections moved then. The review's films cover
        every entry, the seven TV lines by their series. Applying writes only those counts, after
        a backup run, at the owner's word; it sends no push.
+     - **Applied 12 Dec, 10:59 GMT, at the owner's word ("Go").** Backup run 48965859614 first,
+       drill passed. The fresh plan's hash (`6bf8f11f…`) differed from 00:20's (`06ff57d1…`) in one
+       label: TMDB now gives a different co-director first for a film offered in one of Mark's
+       corrections. The 82 questions, their people and their films were unchanged, so the session
+       applied the fresh plan without asking again; a change to any of those would have stopped
+       it for the owner. Read back: Craig 72, Mark 10, 82 audit rows, no push.
      - **What AI3 costs the entry chunk (#393):** 70 bytes raw, 50 gzipped (gzip level 9:
        778,426 → 778,496 and 238,282 → 238,332), the two kinds and their answers in the shared
        schema. The diary card is in the Needs you page's own chunk. About 1.5 kB raw is left.

@@ -6656,6 +6656,9 @@ plan put it. The read-only plan finds the approved counts. Added beyond the crit
 person reads only their own diary questions, the admin's inspection included, and none can be
 reassigned. It costs the entry chunk 70 bytes raw.
 
+**Live 12 Dec, 10:59 GMT, at the owner's word ("Go"):** 82 asked after backup run 48965859614,
+read back as Craig 72 and Mark 10, none answered.
+
 ### AI4 — Add a disc, rebuilt from the mock-up 🟡
 
 - **One screen:** at 375 × 812, in light and dark, once a film is picked, the format, section,

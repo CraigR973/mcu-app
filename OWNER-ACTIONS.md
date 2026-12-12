@@ -24,9 +24,9 @@ All four batches shipped by 12 Dec. What is yours:
 - [ ] **Disc specs: 333 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
       02:03 run on 12 Dec settled 94 by rule; 3 more it picked failed the year check on their
       page, so they wait for you with the reason.
-- [ ] **AI3 has shipped: say go for the diary questions.** On your word, a backup run, then 72
-      questions in your Needs you and 10 in Mark's, one tap each. A film's tap records the watch or
-      moves it; "None of these" records nothing. Nothing is written until you say.
+- [ ] **Answer your 72 diary questions in Needs you; Mark has 10 of his own.** Live 12 Dec,
+      10:59 GMT, at your word ("Go"), after a backup run. One tap each: a film's tap records the
+      watch or moves it; "None of these" records nothing. No push was sent, so tell Mark.
 - [ ] **AI4 has shipped: add a disc on your phone, by barcode, and say if it still feels
       clunky.** The camera opens from "Scan the barcode"; after Add the page stays for the next
       disc, keeping its format and place.
@@ -293,7 +293,7 @@ The documentation handoff is committed locally without another deployment or bat
   written 12 Nov at Craig's word (#369): Craig 488 and Mark 161 diary entries, 421 films with
   no copies, 7 watches moved; read back clean. Left for a later pass at his word: 87 doubtful
   entries (Craig 75, Mark 12) and 8 doubtful corrections (1j). **11 Dec (#406):** 13 of
-  them written at your word; the other 82 become Needs you questions with AI3.
+  them written at your word; the other 82 are Needs you questions since 12 Dec (Craig 72, Mark 10).
 - **Small catalogue choices:** Shetland - Series 5 is the sole unmatched owned title;
   Titanic (1953) is the sole visible doubt, against a 1997 disc page. Disc specs has
   419 choices. The three Y5 TV-copy moves are already done and must not be repeated.
@@ -1187,8 +1187,13 @@ catalogue film exactly and 4 corrections found their year's film; all 13 were wr
 backup run 48850675624 and read back. The other 82 (Craig 72, Mark 10) become one-tap Needs you
 questions with AI3.
 
-- [ ] **Still Craig's: 87 doubtful diary entries (Craig 75, Mark 12) and 8 doubtful
-      corrections.** Decision 4 of the proposal is a later pass. Its list is tiered in the
+**12 Dec, 10:59 GMT, at your word ("Go"):** the 82 are live in Needs you, after backup run
+48965859614 (drill passed). Read back: Craig 72 (69 entries, 3 corrections), Mark 10 (9 and 1),
+none answered yet.
+
+- [x] ~~**Still Craig's: 87 doubtful diary entries (Craig 75, Mark 12) and 8 doubtful
+      corrections.**~~ **Handed over 11–12 Dec (#406):** 13 written, the other 82 asked in each
+      person's Needs you (Group AI, at the top). The rest of this item is the 12 Nov picture. Decision 4 of the proposal is a later pass. Its list is tiered in the
       private `.letterboxd-export/recovery-2026-11-12/doubtful-review.csv` on the Mac. Of the
       87, 48 are likely (TMDB offered one film from the diary's year; 21 of those need a TMDB
       look first), and 39 are real choices. Mark knows his own best. Nothing is lost by
