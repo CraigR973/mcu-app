@@ -13,15 +13,23 @@ export interface Call {
   [key: string]: unknown
 }
 
+/** The calls in the fake world's log. Another process appends to it a line at a time, and a read
+ *  can land mid-append: the half-written last line is the next read's, so only the lines a newline
+ *  ends count. Read whole, a half line failed main's run on 12 Dec, mid-string, in the leak check. */
+export function completeCalls(text: string): Call[] {
+  return text
+    .slice(0, text.lastIndexOf('\n') + 1)
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Call)
+}
+
 /** The fake outside world, seen from a case: what the app asked it, and what it should say. */
 export const world = {
   log(): Call[] {
     const file = path.join(WORLD_DIR, 'log.jsonl')
     if (!existsSync(file)) return []
-    return readFileSync(file, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => JSON.parse(line) as Call)
+    return completeCalls(readFileSync(file, 'utf8'))
   },
   /** Calls to one host (and, optionally, a path fragment) since `since`. */
   calls(host: string, since = 0, pathPart = ''): Call[] {
