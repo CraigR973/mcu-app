@@ -63,7 +63,7 @@ SERIES: dict[int, tuple[str, str, int]] = {
 
 
 def _words(text: str) -> set[str]:
-    return set(rules.same_title(text).split())
+    return set(rules.words_of(text).split())
 
 
 class FakeTmdb:

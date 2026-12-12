@@ -21,19 +21,20 @@ rules, tried in order; a question none settles stays its person's:
 either side has ten times its votes (and 100 at least). On 12 Dec it stopped one line matching an
 11-vote film of its year, where the famous film of that title, a year later on TMDB, has 6,747.
 
-Titles compare without case, accents or punctuation, and "&" reads as "and"; a leading article
-counts, so "Rooks" is not "The Rooks". The made-up titles here and in the tests stand in for the
+Titles compare by the house rule's words level (``title_key``, #280): case, accents and
+punctuation aside, "&" read as "and" and numbers as digits; a leading article counts, so "Rooks"
+is not "The Rooks". The made-up titles here and in the tests stand in for the
 diaries, which never enter git (#161). Nothing here writes; ``settle_diary_questions`` does.
 """
 
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from src.services.title_key import Strictness, title_key
 from src.tmdb.models import Movie as TmdbMovie
 from src.tmdb.models import SearchResults, TvSearchResults, TvShow
 
@@ -79,11 +80,10 @@ class Lookup(Protocol):
     ) -> TvSearchResults: ...
 
 
-def same_title(text: str | None) -> str:
-    """A title as the rules compare it: no case, accents or punctuation; "&" is "and"."""
-    plain = unicodedata.normalize("NFKD", text or "").encode("ascii", "ignore").decode().lower()
-    plain = re.sub(r"[^a-z0-9 ]+", " ", plain.replace("&", "and"))
-    return re.sub(r"\s+", " ", plain).strip()
+def words_of(text: str | None) -> str:
+    """A title as the rules compare it: the house rule's words level (#280), so case, accents and
+    punctuation aside, "&" read as "and" and numbers as digits, with a leading article kept."""
+    return title_key(text or "", Strictness.WORDS)
 
 
 @dataclass(frozen=True)
@@ -165,8 +165,8 @@ async def offered_pick(look: Lookup, choice: dict[str, Any]) -> Pick | None:
 
 
 def _named(picks: Iterable[Pick], title: str, years: Iterable[int]) -> list[Pick]:
-    wanted, within = same_title(title), set(years)
-    return [pick for pick in picks if same_title(pick.title) == wanted and pick.year in within]
+    wanted, within = words_of(title), set(years)
+    return [pick for pick in picks if words_of(pick.title) == wanted and pick.year in within]
 
 
 def _unique(picks: Iterable[Pick]) -> list[Pick]:
@@ -219,11 +219,11 @@ async def decide(
             return Decision(YEAR_OUT, famous, f"{famous.votes:,} votes against {others}")
 
     if not exact:
-        stem = same_title(title)
+        stem = words_of(title)
         runs_on = _unique(
             pick
             for pick in [*films_any, *series]
-            if pick.year == year and same_title(pick.title).startswith(stem + " ")
+            if pick.year == year and words_of(pick.title).startswith(stem + " ")
         )
         famous = far_ahead(runs_on, MIN_BIG)
         if famous is not None:
@@ -238,7 +238,7 @@ async def series_first(look: Lookup, title: str) -> Pick | None:
     or begins it ("Odd Hours 5: The Finale" begins with "Odd Hours"), so the card can
     offer it first. Letterboxd lists few series, so a series watched is often logged as a film
     of its name."""
-    stem = same_title(title)
+    stem = words_of(title)
     cut = re.split(r"\s+\d|:", title, maxsplit=1)[0].strip()
     found = await _series(look, title)
     if cut and cut != title:
@@ -246,6 +246,6 @@ async def series_first(look: Lookup, title: str) -> Pick | None:
     named = [
         pick
         for pick in _unique(found)
-        if stem == same_title(pick.title) or stem.startswith(same_title(pick.title) + " ")
+        if stem == words_of(pick.title) or stem.startswith(words_of(pick.title) + " ")
     ]
     return max(named, key=lambda pick: pick.votes, default=None)
