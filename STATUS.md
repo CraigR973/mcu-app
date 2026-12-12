@@ -2,6 +2,16 @@
 
 ## Now
 
+**12 Dec, 06:02 GMT: AI4 shipped (`59824aa`, PR 191, #406), so all four Group AI batches are in;
+Add a disc fits one phone screen.** Once a film is picked, by scan or by title, its format,
+section, shelf and the Add button show without scrolling, with the rest folded under "More
+details". A scan ticks the format when two thirds of the shop listings agree. After Add the page
+stays, says what went in with "Open film", and keeps format and place for the next disc.
+**Disc specs: tonight's 02:03 run settled 94 discs by rule**; 3 more it picked failed the year
+check on their page and wait for a person, so 333 are left (427 before). **Still the owner's:**
+his word to put the 82 diary questions live (Craig 72, Mark 10) after a backup run, and a try of
+Add a disc on his phone.
+
 **12 Dec, 01:30 GMT: AI3 shipped (`2d2a9a8`, PR 190, #406); the doubtful diary is ready to ask, one
 tap per line, once the owner says go.** Two new Needs you question kinds: a diary entry, whose film
 tap records the watch with its Letterboxd viewing id, date, rating and rewatch flag, and a
@@ -1199,6 +1209,10 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **12 Dec, 06:02 GMT — AI4 shipped (`59824aa`, PR 191, #406):** Add a disc on one screen, the
+  format from the shop listings, the page staying after Add. CI green (e2e in three browsers);
+  API and web on the merged SHA, ready with db ok. Entry chunk +34 bytes raw. Disc specs' 02:03
+  run: 97 picked by rule, 94 written, 3 sent back by the year check; 333 left for a person.
 - **12 Dec, 01:30 GMT — AI3 shipped (`2d2a9a8`, PR 190, #406):** the diary kinds (migration 084,
   live), the tap that writes or moves the watch, own-only reading, the seeding script and the
   one-tap card. CI green (e2e in three browsers, only the README's WebKit skips); API and web on

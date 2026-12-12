@@ -15,18 +15,21 @@ conversation still maps onto this file.*
 
 ## Group AI — 11 Dec (#406)
 
-Nothing to do yet. What will reach you, as each batch lands:
+All four batches shipped by 12 Dec. What is yours:
 - [ ] **After AI1 deploys: one tap, or one Railway variable.** The second search for about 140
       discs with no UK page needs the films' UK titles from TMDB, and the nightly job has no TMDB
       token on Railway. Either tap **Run a batch now** on You → Disc specs once (it runs on the API,
       which has one), or say yes to giving `cron-specs` the API's `TMDB_READ_TOKEN`, as it has
       the Brave key: a hosting change, so yours. Until then those discs wait as they are.
-- [ ] **After AI2:** You → Disc specs lists the discs that need a person, shelf by shelf, one
-      tap each. 97 settle by rule at the first 02:00 run after AI1 (#406).
+- [ ] **Disc specs: 333 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
+      02:03 run on 12 Dec settled 94 by rule; 3 more it picked failed the year check on their
+      page, so they wait for you with the reason.
 - [ ] **AI3 has shipped: say go for the diary questions.** On your word, a backup run, then 72
       questions in your Needs you and 10 in Mark's, one tap each. A film's tap records the watch or
       moves it; "None of these" records nothing. Nothing is written until you say.
-- [ ] **After AI4:** add a disc on your phone, by barcode, and say if it still feels clunky.
+- [ ] **AI4 has shipped: add a disc on your phone, by barcode, and say if it still feels
+      clunky.** The camera opens from "Scan the barcode"; after Add the page stays for the next
+      disc, keeping its format and place.
 
 ## ~~Check the assistant keeps your rating — 11 Dec (#405)~~ — passed 11 Dec
 
