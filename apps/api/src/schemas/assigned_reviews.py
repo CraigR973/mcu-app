@@ -7,16 +7,22 @@ from pydantic import BaseModel, Field
 
 from src.schemas.wire import UtcDatetime
 
-ReviewKind = Literal["titanic_disc", "wanted_identity", "shetland_series"]
+#: The kinds an admin assigns from the app. AI3's diary questions are written by a script.
+AssignableKind = Literal["titanic_disc", "wanted_identity", "shetland_series"]
+ReviewKind = Literal[
+    "titanic_disc", "wanted_identity", "shetland_series", "diary_entry", "diary_correction"
+]
 #: A year for Titanic's disc and any want's film (AG5: a want's choices are the years its shop
-#: listings name), or one of Shetland's two words, or "unsure". The router checks the answer is
-#: one the row offers.
-ReviewAnswer = Annotated[str, Field(pattern=r"^(use_series|keep_separate|unsure|(19|20)[0-9]{2})$")]
+#: listings name), or one of Shetland's two words, or a diary question's film or "none" (AI3),
+#: or "unsure". The router checks the answer is one the row offers.
+ReviewAnswer = Annotated[
+    str, Field(pattern=r"^(use_series|keep_separate|unsure|none|film[1-3]|(19|20)[0-9]{2})$")
+]
 Revision = Annotated[int, Field(ge=1)]
 
 
 class AssignReview(BaseModel):
-    kind: ReviewKind
+    kind: AssignableKind
     targetId: uuid.UUID
     assignedTo: uuid.UUID
     expectedFingerprint: str = Field(pattern=r"^[a-f0-9]{64}$")

@@ -165,3 +165,58 @@ describe('AH2 (#401): the admin closes a question', () => {
     expect(screen.getByText('For Mark · Closed by Craig · 25 Nov')).not.toBeNull()
   })
 })
+
+describe('AI3 (#406): a doubtful diary line is one tap for its own person', () => {
+  const entry: AssignedReview = {
+    ...review, id: '0b6ccc42-9b9c-4e85-8d81-f476772e9406', kind: 'diary_entry', movieId: null,
+    title: 'Quill (2005) in your diary', question: 'Which film did you log on 3 Mar 2024 (rated 3.5, a rewatch)?',
+    evidence: 'More than one film has this name, so the diary import left this watch out.',
+    choices: [
+      { value: 'film1', label: 'Quill (2005), Ada Lane' }, { value: 'film2', label: 'Quill (2005), Bo Reed' },
+      { value: 'none', label: 'None of these' }, { value: 'unsure', label: 'Not sure yet' },
+    ],
+  }
+  const recorded = { ...entry, revision: 2, answer: 'film1' as const, status: 'resolved' as const, canAnswer: false }
+
+  it('records the watch with one tap on a film, with no Save step and no catalogue link', async () => {
+    api.fetchAssignedReviews.mockResolvedValue([entry])
+    api.answerReview.mockResolvedValue(recorded)
+    show()
+    const card = await screen.findByRole('region', { name: 'Quill (2005) in your diary' })
+    expect(within(card).getByText('For Mark · Needs your answer')).not.toBeNull()
+    const answer = within(card).getByRole('group', { name: 'Your answer' })
+    expect(within(answer).getAllByRole('button').map(button => button.textContent)).toEqual([
+      'Quill (2005), Ada Lane', 'Quill (2005), Bo Reed', 'None of these', 'Not sure yet',
+    ])
+    expect(within(card).queryByRole('link')).toBeNull()
+    expect(within(card).queryByText(/no longer available/)).toBeNull()
+    expect(within(card).queryByRole('button', { name: 'Save observation' })).toBeNull()
+    api.fetchAssignedReviews.mockResolvedValue([recorded])
+    fireEvent.click(within(answer).getByRole('button', { name: 'Quill (2005), Ada Lane' }))
+    await vi.waitFor(() => expect(api.answerReview).toHaveBeenCalledWith(entry.id, 1, 'film1'))
+    expect(api.answerReview).toHaveBeenCalledTimes(1)
+    // It stays in place, saying what the tap did.
+    const done = await screen.findByText('For Mark · Done — the watch is recorded')
+    expect(done).not.toBeNull()
+    expect(screen.getByText('Recorded answer: Quill (2005), Ada Lane')).not.toBeNull()
+    expect(screen.queryByRole('group', { name: 'Your answer' })).toBeNull()
+  })
+
+  it('says what a correction and None of these did, and folds the ones done before the page opened', async () => {
+    const moved = {
+      ...recorded, id: '0b6ccc42-9b9c-4e85-8d81-f476772e9407', kind: 'diary_correction' as const,
+      title: 'Carrie (2013) in your diary', movieId: '8e25a5a4-ffcd-496d-aefc-d3cc9a5d8d67',
+    }
+    const none = { ...recorded, id: '0b6ccc42-9b9c-4e85-8d81-f476772e9408', title: 'Lark (2010) in your diary', answer: 'none' as const }
+    api.fetchAssignedReviews.mockResolvedValue([entry, moved, none])
+    show()
+    await screen.findByRole('region', { name: 'Quill (2005) in your diary' })
+    const fold = screen.getByText('Diary questions done (2)').closest('details')
+    expect(fold).not.toBeNull()
+    const correction = within(fold as HTMLElement).getByRole('region', { name: 'Carrie (2013) in your diary', hidden: true })
+    expect(within(correction).getByText('For Mark · Done — the watch moved')).not.toBeNull()
+    expect(within(correction).getByRole('link', { name: 'Open the film it is recorded on', hidden: true }).getAttribute('href'))
+      .toBe(`/movies/${moved.movieId}`)
+    expect(within(fold as HTMLElement).getByText('For Mark · Done — nothing recorded')).not.toBeNull()
+  })
+})

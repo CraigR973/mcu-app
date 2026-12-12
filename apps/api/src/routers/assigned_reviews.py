@@ -6,7 +6,8 @@ from fastapi import APIRouter, HTTPException
 
 from src.auth import AdminUser, CurrentUser
 from src.clock import utcnow
-from src.routers.movies import Database
+from src.config import settings
+from src.routers.movies import Database, TmdbClient
 from src.routers.needs_you import keeps_the_shelves, shelf_keepers
 from src.schemas.assigned_reviews import (
     AnswerReview,
@@ -18,6 +19,7 @@ from src.schemas.assigned_reviews import (
     WantProposal,
 )
 from src.services import assigned_reviews as reviews
+from src.services import diary_questions as diary
 
 router = APIRouter(prefix="/api/v1/needs-you/reviews", tags=["needs-you"])
 
@@ -62,8 +64,10 @@ async def detail(review_id: uuid.UUID, user: CurrentUser, db: Database) -> Assig
 
 @router.post("/{review_id}/answer", response_model=AssignedReviewResponse)
 async def answer(
-    review_id: uuid.UUID, payload: AnswerReview, user: CurrentUser, db: Database
+    review_id: uuid.UUID, payload: AnswerReview, user: CurrentUser, db: Database, tmdb: TmdbClient
 ) -> AssignedReviewResponse:
+    """Record the assigned person's answer. AI3 (#406): a diary question's film is also written,
+    the watch or its move, in the same commit as the answer and its audit row."""
     row = await reviews.review_for(db, review_id, user, lock=True)
     # Administrator inspection is not permission to answer on another person's behalf.
     if row.assigned_to != user.id:
@@ -78,15 +82,23 @@ async def answer(
         return await reviews.describe(db, row, user)
     if payload.revision != row.revision:
         raise HTTPException(409, "This review changed. Re-open it before answering.")
-    current, resolved = await reviews.context(db, row.kind, row.target_id, lock=True)
-    if resolved or current != row.snapshot:
+    current, resolved = await reviews.row_context(db, row, lock=True)
+    if resolved or diary.settled_by_answer(row) or current != row.snapshot:
         raise reviews._conflict()
+    written: dict[str, object] = {}
+    if row.kind in diary.DIARY_KINDS and payload.answer in diary.FILM_CHOICES:
+        written = await diary.record(
+            db, row, payload.answer, tmdb if settings.tmdb_read_token else None
+        )
     before = row.answer
     row.answer = payload.answer
     row.answered_at_utc = utcnow()
     row.revision += 1
     reviews.audit(
-        db, row, user, {"answer": {"from": before, "to": row.answer}, "revision": row.revision}
+        db,
+        row,
+        user,
+        {"answer": {"from": before, "to": row.answer}, "revision": row.revision, **written},
     )
     await db.commit()
     return await reviews.describe(db, row, user)
@@ -102,6 +114,9 @@ async def reassign(
         row.revision - 1,
     ):
         return await reviews.describe(db, row, user)
+    if row.kind in diary.DIARY_KINDS:
+        # AI3 (#406): a diary line is its own person's, and its tap records their watch.
+        raise HTTPException(422, "A diary question stays with the person whose diary it is.")
     if payload.revision != row.revision:
         raise HTTPException(409, "This review changed. Re-open it before reassigning.")
     await reviews.active_person(db, payload.assignedTo)

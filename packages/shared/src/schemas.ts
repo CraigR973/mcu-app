@@ -2952,13 +2952,20 @@ export const nextTripSchema = z.object({
   /** Everyone else going, the proposer first. */
   withNames: z.array(z.string()),
 })
-// AD1: explicit review observations; answers do not correct catalogue records.
-export const reviewKindSchema = z.enum(['titanic_disc', 'wanted_identity', 'shetland_series'])
+// AD1: explicit review observations; answers do not correct catalogue records. The admin assigns
+// these three.
+export const assignableKindSchema = z.enum(['titanic_disc', 'wanted_identity', 'shetland_series'])
+// AI3 (#406): a doubtful Letterboxd diary line, asked of its own person, whose film tap records the
+// watch (an entry) or moves it (a correction). Seeded from the diary, never assigned by hand.
+export const reviewKindSchema = z.enum([...assignableKindSchema.options, 'diary_entry', 'diary_correction'])
 // AG5: a want question's choices are the years its shop listings name, so any year is an answer
-// in shape; the API keeps it to the row's own choices.
-export const reviewAnswerSchema = z.string().regex(/^(use_series|keep_separate|unsure|(19|20)\d{2})$/)
+// in shape; the API keeps it to the row's own choices. AI3: a diary question's are film1–film3,
+// for the films it offers, and none.
+export const reviewAnswerSchema = z
+  .string()
+  .regex(/^(use_series|keep_separate|unsure|none|film[1-3]|(19|20)\d{2})$/)
 export const reviewAssignmentSchema = z.object({
-  kind: reviewKindSchema,
+  kind: assignableKindSchema,
   targetId: z.string().uuid(),
   assignedTo: z.string().uuid(),
   expectedFingerprint: z.string().regex(/^[a-f0-9]{64}$/),
@@ -3001,6 +3008,7 @@ export type AssignedReview = z.infer<typeof assignedReviewSchema>
 export type ReviewProposal = z.infer<typeof reviewProposalSchema>
 export type WantProposal = z.infer<typeof wantProposalSchema>
 export type ReviewAnswer = z.infer<typeof reviewAnswerSchema>
+export type ReviewKind = z.infer<typeof reviewKindSchema>
 
 export const needsYouSchema = z.object({
   reviews: assignedReviewListSchema.default([]),

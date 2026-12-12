@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   assignedReviewSchema,
+  reviewAssignmentSchema,
   wantProposalSchema,
   identificationDoubtSchema,
   identifyDoubtsSchema,
@@ -2845,5 +2846,49 @@ describe('AG5 — any want can ask which film', () => {
       assigneeName: 'Viewer',
     })
     expect(proposal.choices.map(choice => choice.value)).toEqual(['2009', '1992'])
+  })
+})
+
+describe('AI3 — a doubtful diary line asks its own person which film', () => {
+  const entry = {
+    id: '3c8bb48b-ac07-4157-bf70-b31c0afc9682',
+    kind: 'diary_entry',
+    targetId: '30738655-a32f-4004-815d-f4e753c3235d',
+    assignedTo: '30738655-a32f-4004-815d-f4e753c3235c',
+    assigneeName: 'Mark',
+    movieId: null,
+    title: 'Quill (2005) in your diary',
+    question: 'Which film did you log on 3 Mar 2024 (rated 3.5)?',
+    evidence: 'More than one film has this name.',
+    choices: [
+      { value: 'film1', label: 'Quill (2005), Ada Lane' },
+      { value: 'film2', label: 'Quill (2005), Bo Reed' },
+      { value: 'none', label: 'None of these' },
+      { value: 'unsure', label: 'Not sure yet' },
+    ],
+    revision: 1,
+    answer: null,
+    answeredAt: null,
+    status: 'open',
+    canAnswer: true,
+  }
+
+  it('reads an entry and a correction, with a film or none as the answer', () => {
+    expect(assignedReviewSchema.parse(entry).choices.map(choice => choice.value)).toEqual([
+      'film1', 'film2', 'none', 'unsure',
+    ])
+    const moved = { ...entry, kind: 'diary_correction', answer: 'film3', status: 'resolved' }
+    expect(assignedReviewSchema.parse(moved).answer).toBe('film3')
+  })
+
+  it('refuses a fourth film, and the admin cannot assign a diary question', () => {
+    expect(() => assignedReviewSchema.parse({ ...entry, answer: 'film4' })).toThrow()
+    expect(() => assignedReviewSchema.parse({ ...entry, answer: 'film' })).toThrow()
+    expect(() => reviewAssignmentSchema.parse({
+      kind: 'diary_entry',
+      targetId: entry.targetId,
+      assignedTo: entry.assignedTo,
+      expectedFingerprint: 'a'.repeat(64),
+    })).toThrow()
   })
 })

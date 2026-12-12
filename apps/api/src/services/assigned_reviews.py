@@ -8,6 +8,10 @@ Dead Man's Shoes question keeps the words it was asked with.
 AG11 (#390, amends #351): **a want question clears once the want is the film its answer
 names.** It reads ``resolved`` when its recorded answer is the year of the want's film now
 (:func:`answers_its_film`); the row is kept, so the shared-title hiding still reads it.
+
+AI3 (#406, amends #351 for two kinds): **the doubtful Letterboxd diary**, where a film's tap
+writes the watch or moves it (``services/diary_questions.py``). Their context reads the row, not
+only its target, so :func:`row_context` is what describing and answering ask.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from collections.abc import Collection
 from typing import Any, cast
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,12 +37,14 @@ from src.models.price_check import ANOTHER_YEAR, PriceCheck
 from src.models.profile import Profile, UserRole
 from src.models.wanted import WantedItem
 from src.schemas.assigned_reviews import (
+    AssignableKind,
     AssignedReviewResponse,
     AssignReview,
     ReviewKind,
     ReviewProposal,
     WantProposal,
 )
+from src.services import diary_questions as diary
 from src.services.collection_additions import MARK_PROFILE_ID
 from src.services.identify.waiting import still_to_identify
 from src.services.scraping.another_film import WANT_QUESTION, other_films
@@ -225,6 +231,21 @@ async def context(
     return snapshot, resolved
 
 
+async def row_context(
+    db: AsyncSession, row: AssignedReview, *, lock: bool = False
+) -> tuple[dict[str, Any], bool]:
+    """:func:`context` for a row: a diary question's facts are its own (AI3)."""
+    if row.kind in diary.DIARY_KINDS:
+        return await diary.context(db, row, lock=lock)
+    return await context(db, row.kind, row.target_id, lock=lock)
+
+
+def settled(row: AssignedReview, current: dict[str, Any]) -> bool:
+    """Its answer leaves nothing to do: a want named as its film (AG11), or a diary question
+    answered "None of these" (AI3)."""
+    return answers_its_film(row, current) or diary.settled_by_answer(row)
+
+
 def answers_its_film(row: AssignedReview, current: dict[str, Any]) -> bool:
     """AG11 (#390): a want question whose recorded answer is the year of the want's film now.
 
@@ -245,11 +266,18 @@ async def describe(
 ) -> AssignedReviewResponse:
     title, question, evidence, options = wording_of(row)
     status: Any = "answered" if row.answer not in (None, "unsure") else "open"
-    movie_id: uuid.UUID | None = uuid.UUID(row.snapshot["movieId"])
+    seeded_film = row.snapshot.get("movieId")
+    movie_id: uuid.UUID | None = uuid.UUID(seeded_film) if seeded_film else None
+    if row.kind == diary.ENTRY:
+        movie_id = None  # AI3: a diary line is not yet any film's
     try:
-        current, resolved = await context(db, row.kind, row.target_id)
-        movie_id = uuid.UUID(current["movieId"])
-        if resolved or answers_its_film(row, current):
+        current, resolved = await row_context(db, row)
+        movie_id = (
+            diary.film_on(row, current)
+            if row.kind in diary.DIARY_KINDS
+            else uuid.UUID(current["movieId"])
+        )
+        if resolved or settled(row, current):
             status = "resolved"
         elif current != row.snapshot:
             status = "changed"
@@ -257,7 +285,7 @@ async def describe(
         if exc.status_code != 409:
             raise
         status = "changed"
-        original = await db.get(Movie, movie_id)
+        original = await db.get(Movie, movie_id) if movie_id is not None else None
         if original is None or original.deleted_at is not None:
             movie_id = None
     # AH2 (#401): closed outranks every other reading; reopening shows that reading again.
@@ -323,6 +351,23 @@ async def reopen(db: AsyncSession, row: AssignedReview, admin: Profile) -> None:
     audit(db, row, admin, {"closed": {"from": "closed", "to": None}, "revision": row.revision})
 
 
+def readable_by(
+    reader_id: uuid.UUID, shared_with: Collection[uuid.UUID] = (), *, everyone: bool = False
+) -> ColumnElement[bool]:
+    """Whose reviews a reader reads: their own; with ``shared_with`` (AE8, #355) the other shelf
+    keepers' too; with ``everyone`` (the admin's inspection) anyone's. Never another person's
+    diary question: a diary is its own person's (AI3, #406), and its question is never the
+    admin's move. Craig is asked his 72, Mark his 10, and neither reads the other's."""
+    own = AssignedReview.assigned_to == reader_id
+    not_diary = AssignedReview.kind.not_in(sorted(diary.DIARY_KINDS))
+    if everyone:
+        return or_(own, not_diary)
+    others = set(shared_with) - {reader_id}
+    if not others:
+        return own
+    return or_(own, and_(AssignedReview.assigned_to.in_(others), not_diary))
+
+
 async def list_reviews(
     db: AsyncSession,
     reader: Profile,
@@ -331,12 +376,14 @@ async def list_reviews(
     shared_with: Collection[uuid.UUID] = (),
 ) -> list[AssignedReviewResponse]:
     """The reader's reviews; with ``shared_with`` (AE8, #355: the shelf keepers, for one of
-    them), every one of theirs too, the reader's own first. Only the assignee answers."""
+    them), every one of theirs too but their diary questions, the reader's own first. Only the
+    assignee answers."""
     if all_assignees and reader.role != UserRole.admin:
         raise HTTPException(403, "Only an administrator can inspect other people's reviews")
-    query = select(AssignedReview).where(AssignedReview.deleted_at.is_(None))
-    if not all_assignees:
-        query = query.where(AssignedReview.assigned_to.in_({reader.id, *shared_with}))
+    query = select(AssignedReview).where(
+        AssignedReview.deleted_at.is_(None),
+        readable_by(reader.id, shared_with, everyone=all_assignees),
+    )
     rows = (await db.scalars(query.order_by(AssignedReview.created_at, AssignedReview.id))).all()
     rows = sorted(rows, key=lambda row: row.assigned_to != reader.id)
     return [await describe(db, row, reader) for row in rows]
@@ -356,8 +403,7 @@ async def review_for(
         AssignedReview.id == review_id,
         AssignedReview.deleted_at.is_(None),
     )
-    if reader.role != UserRole.admin:
-        query = query.where(AssignedReview.assigned_to.in_({reader.id, *shared_with}))
+    query = query.where(readable_by(reader.id, shared_with, everyone=reader.role == UserRole.admin))
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
     row = await db.scalar(query)
@@ -511,7 +557,7 @@ async def proposals(db: AsyncSession) -> list[ReviewProposal]:
         validate_subject(kind, current)
         found.append(
             ReviewProposal(
-                kind=cast(ReviewKind, kind),
+                kind=cast(AssignableKind, kind),
                 targetId=ids[0],
                 assignedTo=MARK_PROFILE_ID,
                 expectedFingerprint=fingerprint(current),

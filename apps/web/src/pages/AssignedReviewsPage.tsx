@@ -22,6 +22,20 @@ const STATUS = {
   closed: 'Closed',
 }
 
+/** AI3 (#406): a doubtful Letterboxd diary line, asked of its own person only. */
+const isDiary = (review: AssignedReview) => review.kind === 'diary_entry' || review.kind === 'diary_correction'
+const isDone = (review: AssignedReview) => review.status === 'resolved' || review.status === 'closed'
+
+/** AI3 (#406): what a diary question's tap did. It is never the admin's move: a film records the
+ *  watch or moves it, "None of these" records nothing, and one settled another way is done too. */
+function diaryStatus(review: AssignedReview): string {
+  const entry = review.kind === 'diary_entry'
+  if (review.status !== 'resolved') return 'Needs your answer'
+  if (review.answer === 'none') return entry ? 'Done — nothing recorded' : 'Done — the watch stays where it was'
+  if (review.answer && review.answer !== 'unsure') return entry ? 'Done — the watch is recorded' : 'Done — the watch moved'
+  return entry ? 'Done — the watch was recorded meanwhile' : 'Done — the watch changed meanwhile'
+}
+
 /** AG11 (#390): a want's question resolves once Wanted names the film its answer names, whether
  *  the want was corrected or already was, so its words claim no catalogue work. AH2 (#401): a
  *  closed question says who closed it, and when. */
@@ -32,7 +46,34 @@ function statusLabel(review: AssignedReview): string {
     const when = review.closedAt ? ` · ${formatDayMonth(review.closedAt)}` : ''
     return `Closed${by}${when}`
   }
+  if (isDiary(review)) return diaryStatus(review)
   return STATUS[review.status]
+}
+
+/** AI3 (#406): one tap answers a diary question, with no Save step. A film records the watch, or
+ *  moves it for a correction; "None of these" records nothing; "Not sure yet" leaves it open. */
+function DiaryChoices({ review }: { review: AssignedReview }) {
+  const client = useQueryClient()
+  const tap = useMutation({
+    mutationFn: (answer: ReviewAnswer) => answerReview(review.id, review.revision, answer),
+    onSuccess: async () => {
+      await Promise.all(['assigned-reviews', 'needs-you', 'watch-log', 'movie'].map(key => client.invalidateQueries({ queryKey: [key] })))
+    },
+  })
+  return (
+    <div className="space-y-2">
+      <div role="group" aria-label="Your answer" className="grid gap-2">
+        {review.choices.map(option => (
+          <Button key={option.value} type="button" disabled={tap.isPending} onClick={() => tap.mutate(option.value)}
+            variant={option.value === 'none' ? 'secondary' : option.value === 'unsure' ? 'ghost' : 'outline'}
+            className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left">
+            {tap.isPending && tap.variables === option.value ? 'Saving…' : option.label}
+          </Button>
+        ))}
+      </div>
+      {tap.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(tap.error, 'Could not save your answer.')} Re-open the page if the question changed.</p> : null}
+    </div>
+  )
 }
 
 function ReviewCard({ review, selected }: { review: AssignedReview; selected: boolean }) {
@@ -64,9 +105,12 @@ function ReviewCard({ review, selected }: { review: AssignedReview; selected: bo
       <p className="text-xs text-muted-foreground">For {review.assigneeName} · {statusLabel(review)}</p>
       <p>{review.question}</p>
       <p className="text-sm text-muted-foreground">{review.evidence}</p>
-      {review.movieId ? <Link to={`/movies/${review.movieId}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Inspect the film and copies</Link> : <p className="text-sm">The film is no longer available. Craig needs to check this review.</p>}
+      {isDiary(review)
+        ? (review.kind === 'diary_correction' && review.movieId ? <Link to={`/movies/${review.movieId}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Open the film it is recorded on</Link> : null)
+        : review.movieId ? <Link to={`/movies/${review.movieId}`} className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Inspect the film and copies</Link> : <p className="text-sm">The film is no longer available. Craig needs to check this review.</p>}
       {review.answer ? <p role="status" className="text-sm">Recorded answer: {review.choices.find(option => option.value === review.answer)?.label}</p> : null}
-      {review.canAnswer ? (
+      {review.canAnswer && isDiary(review) ? <DiaryChoices review={review} /> : null}
+      {review.canAnswer && !isDiary(review) ? (
         <form onSubmit={(event) => { event.preventDefault(); save.mutate() }} className="space-y-3">
           <fieldset disabled={save.isPending} className="space-y-1">
             <legend className="text-sm font-semibold">Your observation</legend>
@@ -122,6 +166,16 @@ function EverythingWaiting() {
   )
 }
 
+/** AI3 (#406): the diary questions already done when the page opened, to fold away below. One
+ *  answered here stays in place, saying what its tap did, until the page is opened again. */
+function useDoneOnArrival(reviews: AssignedReview[] | undefined): ReadonlySet<string> {
+  const arrived = useRef<ReadonlySet<string> | null>(null)
+  if (reviews && arrived.current === null) {
+    arrived.current = new Set(reviews.filter(review => isDiary(review) && isDone(review)).map(review => review.id))
+  }
+  return arrived.current ?? new Set()
+}
+
 export default function AssignedReviewsPage() {
   const { profile } = useAuth()
   const [params] = useSearchParams()
@@ -132,6 +186,8 @@ export default function AssignedReviewsPage() {
     enabled: Boolean(profile),
   })
   const state = listState(query, (query.data?.length ?? 0) === 0)
+  const doneOnArrival = useDoneOnArrival(query.data)
+  const folded = query.data?.filter(review => doneOnArrival.has(review.id)) ?? []
   return (
     <div className="page-shell-narrow space-y-5">
       <PageHeader eyebrow={admin ? 'Catalogue review' : 'Your account'} title="Needs you"
@@ -148,7 +204,15 @@ export default function AssignedReviewsPage() {
       {state === 'offline' ? <StatePanel tone="offline" title="Reviews are unavailable offline" description="Reconnect to see the current records and save an observation." /> : null}
       {state === 'error' ? <StatePanel tone="error" title="Could not load reviews" description={queryErrorMessage(query.error, 'Please try again.')} /> : null}
       {state === 'empty' ? <StatePanel tone="empty" title="No assigned reviews" description={admin ? 'Your loans and cinema trips remain on Home and their own pages. Reviews are assigned from Administration.' : 'Your loans and cinema trips remain on Home and their own pages.'} /> : null}
-      {state === 'ready' ? query.data?.map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={params.get('review') === review.id} />) : null}
+      {state === 'ready' ? query.data?.filter(review => !doneOnArrival.has(review.id)).map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={params.get('review') === review.id} />) : null}
+      {state === 'ready' && folded.length > 0 ? (
+        <details className="archive-panel p-4">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Diary questions done ({folded.length})</summary>
+          <div className="mt-3 space-y-3">
+            {folded.map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={false} />)}
+          </div>
+        </details>
+      ) : null}
     </div>
   )
 }
