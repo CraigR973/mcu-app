@@ -6,7 +6,7 @@ from datetime import date, datetime
 from typing import Any
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, Tag
 
 from src.services.cinemas.domain import Showing, Snapshot, SourceError, booking_url, local_start
 from src.services.cinemas.venues import Venue
@@ -95,6 +95,160 @@ def _cinematimes_theater(structured: list[dict[str, Any]], venue: Venue) -> None
         raise SourceError("CinemaTimes venue identity differs from the approved branch")
 
 
+#: A showing on a CinemaTimes page: a link holding its start time and its booking page. Every
+#: page shape so far (1 Nov, 12 Nov, 2 Dec) kept it, while the styling around it changed (#409).
+_SHOWING_LINK = "a[data-time][href]"
+#: A calendar date held in a data attribute: how each shape marks a day's block of showings.
+_DATE_VALUE = re.compile(r"\d{4}-\d{2}-\d{2}")
+#: A CinemaTimes film page, Glasgow's or the UK-wide one: what names a showing's film.
+_FILM_PAGE = re.compile(r"/uk/[^/]+/movies/[^/]+/")
+#: Only Glasgow's film page becomes the film's key; any other film is keyed by its showing.
+_GLASGOW_FILM_PAGE = re.compile(r"/uk/glasgow/movies/[^/]+/")
+#: A CinemaTimes cinema page: a link to another cinema never names a film.
+_CINEMA_PAGE = re.compile(r"/uk/[^/]+/cinemas/[^/]+/")
+
+
+def _dated(element: Tag) -> tuple[str, date] | None:
+    """The data attribute of ``element`` that holds a calendar date, with the date."""
+    found = [
+        (name, value)
+        for name, value in element.attrs.items()
+        if name.startswith("data-") and isinstance(value, str) and _DATE_VALUE.fullmatch(value)
+    ]
+    if not found:
+        return None
+    if len(found) > 1:
+        raise SourceError("CinemaTimes day blocks are ambiguous")
+    name, value = found[0]
+    try:
+        return name, date.fromisoformat(value)
+    except ValueError as exc:
+        raise SourceError("CinemaTimes day block holds no real date") from exc
+
+
+def _cinematimes_days(soup: BeautifulSoup) -> list[tuple[Tag, date]]:
+    """Each day's block of showings, in page order, found by what it holds, not its styling.
+
+    On 2 Dec CinemaTimes renamed its day blocks (``date-section`` with ``data-section-date``
+    became ``sp-fx-list`` with ``data-sp-day``), and every ODEON and the Omniplex went unread
+    until #409. What each shape kept: a day is one element whose data attribute holds the
+    date, around that day's showings. So a showing's day is its nearest ancestor holding a
+    date, and the page is refused unless that is the same attribute for every showing, no two
+    blocks hold one date and no block sits inside another. A page with no showings names its
+    days only when one attribute alone holds dates. An unclear page fails loudly; nothing
+    here guesses.
+    """
+    links = soup.select(_SHOWING_LINK)
+    names: set[str] = set()
+    for link in links:
+        for parent in link.parents:
+            found = _dated(parent)
+            if found is not None:
+                names.add(found[0])
+                break
+    if not links:
+        for element in soup.find_all(True):
+            found = _dated(element)
+            if found is not None:
+                names.add(found[0])
+    if not names:
+        raise SourceError("No dated CinemaTimes programme sections")
+    if len(names) > 1:
+        raise SourceError("CinemaTimes day blocks are ambiguous")
+    (name,) = names
+    days: list[tuple[Tag, date]] = []
+    for element in soup.find_all(True):
+        found = _dated(element)
+        if found is not None and found[0] == name:
+            days.append((element, found[1]))
+    blocks = {id(element) for element, _ in days}
+    if len({day for _, day in days}) != len(days) or any(
+        id(parent) in blocks for element, _ in days for parent in element.parents
+    ):
+        raise SourceError("CinemaTimes day blocks are ambiguous")
+    return days
+
+
+def _film_names(element: Tag, venue: Venue) -> tuple[dict[str, set[str]], set[str]]:
+    """What in ``element`` names a film: the film pages it links to, each with its links'
+    texts, and the texts of its other links, for a film with no page of its own.
+
+    Showing links and links to other cinemas name no film. A link hidden from screen readers
+    (``aria-hidden``, the poster's) still links its film, but its text is no title: since
+    2 Dec a film with no poster shows its initial there.
+    """
+    pages: dict[str, set[str]] = {}
+    others: set[str] = set()
+    own_page = urlsplit(venue.programme_url).path
+    for anchor in element.find_all("a", href=True):
+        if anchor.has_attr("data-time"):
+            continue
+        hidden = str(anchor.get("aria-hidden", "")).lower() == "true"
+        text = "" if hidden else anchor.get_text(" ", strip=True)
+        resource = urlsplit(urljoin(venue.programme_url, str(anchor["href"])))
+        on_site = resource.hostname == "cinematimes.com"
+        if on_site and _FILM_PAGE.fullmatch(resource.path):
+            pages.setdefault(resource.path, set()).add(text)
+        elif text and not (
+            on_site and _CINEMA_PAGE.fullmatch(resource.path) and resource.path != own_page
+        ):
+            others.add(text)
+    return pages, others
+
+
+def _film(element: Tag, venue: Venue) -> tuple[str | None, str] | str:
+    """The film ``element`` names, as its page (``None`` if it has none) and title, or why not.
+
+    A film page's link names the film; only with no film page does the one other link do so,
+    as an older film's title did with an empty link (8 Nov, the Omniplex). Anything else is
+    unclear and named as such.
+    """
+    pages, others = _film_names(element, venue)
+    if len(pages) > 1:
+        return "More than one film beside a showing"
+    titles = {text for texts in pages.values() for text in texts if text} if pages else others
+    if len(titles) > 1:
+        return "Unclear programme title"
+    if not titles:
+        return "Missing programme title"
+    return next(iter(pages), None), next(iter(titles))
+
+
+def _cinematimes_films(day: Tag, venue: Venue) -> list[tuple[Tag, tuple[str | None, str] | str]]:
+    """Each showing link of one day, with its film's page and title, or why it has none.
+
+    A showing's film block is the nearest element around it, inside its day, that names a
+    film: a ``movie-card`` to 1 Dec, an ``article`` since. That block must name one film,
+    and hold no other showing's film block. Otherwise the showing is not read, so it is never
+    given to a neighbouring film.
+    """
+    links = day.select(_SHOWING_LINK)
+    owners: list[Tag | None] = []
+    for link in links:
+        owner = None
+        for parent in link.parents:
+            if parent is day:
+                break
+            if any(_film_names(parent, venue)):
+                owner = parent
+                break
+        owners.append(owner)
+    blocks = {id(owner): owner for owner in owners if owner is not None}
+    films: dict[int, tuple[str | None, str] | str] = {}
+    for key, block in blocks.items():
+        if any(
+            other is not block and any(parent is block for parent in other.parents)
+            for other in blocks.values()
+        ):
+            films[key] = "More than one film beside a showing"
+        else:
+            films[key] = _film(block, venue)
+    return [
+        (link, films[id(owner)] if owner is not None else "Missing programme title")
+        for link, owner in zip(links, owners, strict=True)
+    ]
+
+
 def parse_cinematimes(body: str, venue: Venue) -> Snapshot:
     soup = BeautifulSoup(body, "html.parser")
     structured = _jsonld(soup)
@@ -108,49 +262,49 @@ def parse_cinematimes(body: str, venue: Venue) -> Snapshot:
             except (SourceError, KeyError):
                 continue
     result = Snapshot()
-    for section in soup.select(".date-section[data-section-date]"):
-        day = date.fromisoformat(str(section["data-section-date"]))
+    showings = 0
+    for section, day in _cinematimes_days(soup):
         result.observed_dates.add(day)
-        for card in section.select(".movie-card"):
-            title = card.select_one(".cp-film-title")
-            if title is None:
-                result.errors.append("Missing programme title")
-                continue
-            # This is the provider's film resource, not a key derived from a title.
-            # It remains source-only/unverified until explicit identity evidence exists.
-            resource = urlsplit(urljoin(venue.programme_url, str(title.get("href", ""))))
-            film_key = (
-                resource.path
-                if resource.hostname == "cinematimes.com"
-                and re.fullmatch(r"/uk/glasgow/movies/[^/]+/", resource.path)
-                else None
-            )
-            for link in card.select("a.time-button[data-time][href]"):
-                try:
-                    url = _booking(str(link["href"]), venue.source)
-                    if url is None:
-                        raise SourceError("Unexpected booking destination")
-                    key = cinematimes_key(url, venue)
-                    local = day.isoformat() + "T" + str(link["data-time"])
-                    start = local_start(local, explicit_utc=times.get(key))
-                    fmt = str(link.get("data-format", "standard"))
-                    result.rows.append(
-                        Showing(
-                            key,
-                            film_key or "showing:" + key,
-                            title.get_text(" ", strip=True),
-                            start,
-                            url,
-                            local,
-                            formats=() if fmt == "standard" else (fmt,),
-                        )
+        for link, film in _cinematimes_films(section, venue):
+            showings += 1
+            try:
+                if isinstance(film, str):
+                    raise SourceError(film)
+                page, title = film
+                url = _booking(str(link["href"]), venue.source)
+                if url is None:
+                    raise SourceError("Unexpected booking destination")
+                key = cinematimes_key(url, venue)
+                local = day.isoformat() + "T" + str(link["data-time"])
+                start = local_start(local, explicit_utc=times.get(key))
+                fmt = str(link.get("data-format", "standard"))
+                # Glasgow's film page is the provider's film resource, not a key derived from
+                # a title. It remains source-only/unverified until explicit identity evidence.
+                film_key = (
+                    page
+                    if page is not None and _GLASGOW_FILM_PAGE.fullmatch(page)
+                    else "showing:" + key
+                )
+                result.rows.append(
+                    Showing(
+                        key,
+                        film_key,
+                        title,
+                        start,
+                        url,
+                        local,
+                        formats=() if fmt == "standard" else (fmt,),
                     )
-                except (ValueError, KeyError) as exc:
-                    result.errors.append(str(exc))
-    if not result.observed_dates:
-        raise SourceError("No dated CinemaTimes programme sections")
+                )
+            except (ValueError, KeyError) as exc:
+                result.errors.append(str(exc))
+    # Days read with every showing refused would leave each stored showing on them
+    # unconfirmed (``store``). A page none of whose showings reads is refused instead (#409).
+    if showings and not result.rows:
+        raise SourceError("No CinemaTimes showing could be read")
+    # "updated" to 1 Dec, "read" since 2 Dec.
     label = re.search(
-        r"Times from (?:ODEON|Omniplex), updated [A-Za-z]+ \d{2}:\d{2}",
+        r"Times from (?:ODEON|Omniplex), (?:updated|read) [A-Za-z]+ \d{2}:\d{2}",
         soup.get_text(" ", strip=True),
     )
     result.source_update_label = label.group(0) if label else None

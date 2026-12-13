@@ -1,7 +1,9 @@
-"""One observed CinemaTimes HTML shape for the scheduled E2E flows; never a real GET.
+"""CinemaTimes's HTML shape since 2 Dec (#409) for the scheduled E2E flows; never a real GET.
 
-AC6 reads an ODEON branch through it; AE4 (#355) the Omniplex, whose booking link carries the
-showing's id in its path rather than an ODEON query.
+Each day is a block whose data attribute holds its date, each film an ``article`` linking its
+film page, each showing a time link to the operator's booking page. AC6 reads an ODEON branch
+through it; AE4 (#355) the Omniplex, whose booking link carries the showing's id in its path
+rather than an ODEON query.
 """
 
 import html
@@ -39,17 +41,18 @@ def handle(request: httpx.Request, world: Any) -> httpx.Response:
     title = html.escape(scenario["title"])
     day = html.escape(scenario["day"])
     card = (
-        '<div class="movie-card"><a class="cp-film-title" '
-        f'href="/uk/glasgow/movies/ac6-e2e/">{title}</a>'
-        '<a class="time-button" data-time="20:00" '
-        f'href="{html.escape(booking)}">'
-        "20:00</a></div>"
+        '<article class="sp-cx-f"><div class="sp-cx-ft"><h3>'
+        f'<a href="/uk/glasgow/movies/ac6-e2e/">{title}</a></h3></div>'
+        '<div class="sp-fx-pills"><a class="sp-fx-p time-button" data-time="20:00" '
+        f'data-format="standard" href="{html.escape(booking)}"><b>20:00</b></a></div>'
+        "</article>"
         if venue is chosen
         else ""
     )
     body = (
         '<script type="application/ld+json">'
         '{"@type":"MovieTheater","name":"' + html.escape(venue.name) + '"}</script>'
-        f'<div class="date-section" data-section-date="{day}">{card}</div>'
+        f'<div class="sp-fx-list" data-sp-day="{day}">'
+        f'<div data-view-panel="film">{card}</div></div>'
     )
     return httpx.Response(200, text=body, headers={"content-type": "text/html"})

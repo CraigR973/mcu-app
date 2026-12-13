@@ -5,6 +5,7 @@ import copy
 import hashlib
 import json
 import uuid
+from collections import Counter
 from dataclasses import replace
 from datetime import UTC, date
 from pathlib import Path
@@ -43,8 +44,10 @@ def body(name: str) -> str:
 def test_real_specimen_provenance():
     provenance = json.loads(body("provenance.json"))
     # AE4 (#355): the Omniplex's page, 8 Nov, the thirteenth specimen; #381: Kilmarnock's page
-    # of 16 Nov, the fourteenth, in the shape CinemaTimes has served since 12 Nov.
-    assert len(provenance) == 14
+    # of 16 Nov, the fourteenth, in the shape CinemaTimes has served since 12 Nov; #409:
+    # Braehead's and the Omniplex's pages of 13 Dec, the fifteenth and sixteenth, in the shape
+    # since 2 Dec.
+    assert len(provenance) == 16
     for name, record in provenance.items():
         assert hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() == record["fixtureSha256"]
         assert len(record["sourceSha256"]) == 64
@@ -443,3 +446,337 @@ def test_a_showing_booked_at_another_branch_is_still_refused_on_the_new_page():
     snapshot = parse_cinematimes(wrong, BY_SLUG["odeon-kilmarnock"])
     assert all(row.key != "615-72627" for row in snapshot.rows)
     assert len(snapshot.rows) == 162 and len(snapshot.errors) == 1
+
+
+# --- #409: CinemaTimes's page shape since 2 Dec, read by structure ----------------------------
+#
+# On 2 Dec each day became a ``sp-fx-list`` with ``data-sp-day`` and each film an ``article``;
+# the parser looked for ``date-section`` and refused the four ODEONs and the Omniplex every
+# morning to 13 Dec. It now finds a day by the date its block holds and a film by its link.
+
+BRAEHEAD = BY_SLUG["odeon-braehead"]
+BRAEHEAD_DEC = "cinematimes-braehead-2026-12-13.html"
+OMNIPLEX_DEC = "cinematimes-omniplex-renfrew-2026-12-13.html"
+
+
+def test_a_december_odeon_page_is_read():
+    snapshot = parse_cinematimes(body(BRAEHEAD_DEC), BRAEHEAD)
+    assert len(snapshot.rows) == 407 and snapshot.errors == []
+    assert len({row.key for row in snapshot.rows}) == 407
+    assert len(snapshot.observed_dates) == 10
+    assert (min(snapshot.observed_dates), max(snapshot.observed_dates)) == (
+        date(2026, 12, 13),
+        date(2026, 12, 22),
+    )
+    assert snapshot.complete_dates == set() and snapshot.upstream_utc is None
+    assert snapshot.source_update_label == "Times from ODEON, read Sunday 13:48"
+    assert all(row.key.startswith("615-") for row in snapshot.rows)
+    first = snapshot.rows[0]
+    assert (first.key, first.title, first.film_key, first.source_local) == (
+        "615-101575",
+        "Arnie & Barney",
+        "/uk/glasgow/movies/arnie-and-barney/",
+        "2026-12-13T09:45",
+    )
+    assert first.booking == "https://www.odeon.co.uk/ticketing/seat-picker/?showtimeId=615-101575"
+    assert Counter(f for row in snapshot.rows for f in row.formats) == {"imax": 43, "3d": 16}
+
+
+def test_a_december_omniplex_page_is_read():
+    snapshot = parse_cinematimes(body(OMNIPLEX_DEC), OMNIPLEX)
+    assert len(snapshot.rows) == 364 and snapshot.errors == []
+    assert len(snapshot.observed_dates) == 7
+    assert snapshot.source_update_label == "Times from Omniplex, read Sunday 13:48"
+    assert all(row.key.startswith("omniplex-glasgow-renfrew-street-") for row in snapshot.rows)
+    assert sum(row.formats == ("maxx",) for row in snapshot.rows) == 102
+
+
+def test_a_film_with_no_poster_is_named_by_its_title_not_its_initial():
+    """A film with no poster shows its initial in the poster's link, hidden from screen
+    readers. Read as a second title, it cost one showing a page on 13 Dec."""
+    page = body(BRAEHEAD_DEC)
+    assert 'class="sp-fph-t">R</span>' in page
+    rows = [row for row in parse_cinematimes(page, BRAEHEAD).rows if row.key == "615-94711"]
+    assert [(row.title, row.film_key) for row in rows] == [
+        (
+            "Royal Ballet And Opera 202627 The Nutcracker",
+            "/uk/glasgow/movies/royal-ballet-and-opera-202627-the-nutcracker/",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "other", [v.slug for v in VENUES if v.source == "cinematimes" and v.slug != BRAEHEAD.slug]
+)
+def test_a_december_page_is_refused_as_any_other_branch(other):
+    with pytest.raises(SourceError, match="venue identity"):
+        parse_cinematimes(body(BRAEHEAD_DEC), BY_SLUG[other])
+
+
+def test_a_showing_booked_at_another_branch_is_refused_on_the_december_page():
+    page = body(BRAEHEAD_DEC).replace('showtimeId=615-101575"', 'showtimeId=019-101575"')
+    snapshot = parse_cinematimes(page, BRAEHEAD)
+    assert all(not row.key.endswith("-101575") for row in snapshot.rows)
+    assert len(snapshot.rows) == 406 and snapshot.errors == [
+        "ODEON showing belongs to another venue"
+    ]
+
+
+def test_a_restyled_page_with_the_same_structure_is_read_the_same():
+    """Why #409 reads by structure: rename every class and tag the programme is styled with,
+    and the day's own attribute, and the same showings come out."""
+    page = body(BRAEHEAD_DEC)
+    restyled = page
+    for old, new in (
+        ("sp-fx-list", "zz-day"),
+        ("sp-cx-f", "zz-film"),
+        ("sp-fx-pills", "zz-times"),
+        ("time-button", "zz-time"),
+        ("data-sp-day", "data-zz-date"),
+        ("<article", "<li"),
+        ("</article>", "</li>"),
+        ("<h3>", "<strong>"),
+        ("</h3>", "</strong>"),
+    ):
+        assert old in restyled
+        restyled = restyled.replace(old, new)
+    assert parse_cinematimes(restyled, BRAEHEAD).rows == parse_cinematimes(page, BRAEHEAD).rows
+
+
+#: Each recorded page of the shapes before 2 Dec, read row for row as the parser before #409
+#: read it: a digest of each showing's key, film, title, start, booking, local time and formats,
+#: with the page's days, errors and update line. Change one only for a deliberate change to what
+#: a page yields.
+_READ_BEFORE_409 = {
+    ("cinematimes-kilmarnock.html", "odeon-kilmarnock"): (
+        "f3c2fadd7826862086d81ca8e788a40917e7e2aba651819672bb903b5011e4b5"
+    ),
+    ("cinematimes-quay.html", "odeon-glasgow-quay"): (
+        "957afe32a635181c9a300dc826668694f8c5324749ef0e2bffd3e2cf8ad3c46f"
+    ),
+    ("cinematimes-braehead.html", "odeon-braehead"): (
+        "294bd07369d96380baa7a3a74d4af44bcda1dc34c621ff6197d27924dd811244"
+    ),
+    ("cinematimes-east-kilbride.html", "odeon-east-kilbride"): (
+        "95e5d9ad48e1cd6c60490d51e980816d00251ba387026ab764d9554fd8dc01d5"
+    ),
+    ("cinematimes-braehead-next.html", "odeon-braehead"): (
+        "4508c24a4732b1ac6caa5b19519ca38bbc2763543e6d6fa2ddf9e93deca37d61"
+    ),
+    ("cinematimes-omniplex-renfrew.html", "omniplex-glasgow-renfrew-street"): (
+        "0bdce443c936bbeab24e77dd71f6e11bf881ea31ef4987454eb168fef079b62e"
+    ),
+    ("cinematimes-kilmarnock-2026-11-16.html", "odeon-kilmarnock"): (
+        "532f4693154280c3465c12a0ed6e6b26def027445674b70368bcef8a89b5db6a"
+    ),
+}
+
+
+def _reading(snapshot: Snapshot) -> str:
+    rows = [
+        [
+            r.key,
+            r.film_key,
+            r.title,
+            r.start.isoformat(),
+            r.booking,
+            r.source_local,
+            list(r.formats),
+        ]
+        for r in snapshot.rows
+    ]
+    return hashlib.sha256(
+        json.dumps(
+            {
+                "rows": rows,
+                "days": sorted(d.isoformat() for d in snapshot.observed_dates),
+                "errors": snapshot.errors,
+                "label": snapshot.source_update_label,
+            },
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+
+
+@pytest.mark.parametrize(("file", "slug"), list(_READ_BEFORE_409))
+def test_every_earlier_page_shape_reads_row_for_row_as_before(file, slug):
+    assert _reading(parse_cinematimes(body(file), BY_SLUG[slug])) == _READ_BEFORE_409[(file, slug)]
+
+
+# Small pages in the 2 Dec shape, for what the specimens do not show.
+
+_BOOK = "https://www.odeon.co.uk/ticketing/seat-picker/?showtimeId=615-"
+
+
+def _times(*showings: int) -> str:
+    return (
+        '<div class="sp-fx-pills">'
+        + "".join(
+            f'<a class="sp-fx-p time-button" data-time="20:{n:02d}" data-format="standard" '
+            f'href="{_BOOK}{n}"><b>20:{n:02d}</b></a>'
+            for n in showings
+        )
+        + "</div>"
+    )
+
+
+def _film(href: str, title: str, *showings: int, extra: str = "") -> str:
+    return (
+        f'<article class="sp-cx-f"><a aria-hidden="true" href="{href}"><span>X</span></a>'
+        f'<div class="sp-cx-ft"><h3><a href="{href}">{title}</a></h3>{extra}</div>'
+        f"{_times(*showings)}</article>"
+    )
+
+
+def _day(iso: str, *films: str, attribute: str = "data-sp-day") -> str:
+    return (
+        f'<div class="sp-fx-list" {attribute}="{iso}">'
+        f'<div data-view-panel="film">{"".join(films)}</div></div>'
+    )
+
+
+def _braehead(*parts: str) -> str:
+    return (
+        '<script type="application/ld+json">{"@type": "MovieTheater", "name": "ODEON Braehead"}'
+        "</script>" + "".join(parts)
+    )
+
+
+HEAT = "/uk/glasgow/movies/heat/"
+
+
+def test_a_film_with_no_page_of_its_own_is_named_by_its_one_link():
+    """As the Omniplex's 8 Nov page named an older film with an empty link (AE4)."""
+    snapshot = parse_cinematimes(
+        _braehead(_day("2026-12-14", _film("", "The Man Who Fell to Earth", 1))), BRAEHEAD
+    )
+    assert [(r.key, r.film_key, r.title) for r in snapshot.rows] == [
+        ("615-1", "showing:615-1", "The Man Who Fell to Earth")
+    ]
+
+
+def test_a_uk_wide_film_page_names_the_film_but_keys_it_by_its_showing():
+    """Only Glasgow's film page is a film's key (AB6); the others name it, as before."""
+    page = _braehead(_day("2026-12-14", _film("/uk/united-kingdom/movies/heat/", "Heat", 2)))
+    assert [(r.film_key, r.title) for r in parse_cinematimes(page, BRAEHEAD).rows] == [
+        ("showing:615-2", "Heat")
+    ]
+
+
+def test_a_link_to_another_cinema_never_names_a_film():
+    also = 'Also at <a href="/uk/glasgow/cinemas/cineworld-glasgow-silverburn/">Cineworld</a>'
+    page = _braehead(_day("2026-12-14", _film("", "Heat", 3, extra=also)))
+    assert [r.title for r in parse_cinematimes(page, BRAEHEAD).rows] == ["Heat"]
+
+
+def test_a_showing_whose_block_names_no_film_is_never_given_to_its_neighbour():
+    mystery = f"<article><h3>Mystery</h3>{_times(5)}</article>"
+    snapshot = parse_cinematimes(
+        _braehead(_day("2026-12-14", _film(HEAT, "Heat", 4), mystery)), BRAEHEAD
+    )
+    assert [(r.key, r.title) for r in snapshot.rows] == [("615-4", "Heat")]
+    assert snapshot.errors == ["More than one film beside a showing"]
+
+
+def test_a_film_block_naming_two_films_or_two_titles_is_not_read():
+    two_films = _film(HEAT, "Heat", 6, extra='<a href="/uk/glasgow/movies/ronin/">Ronin</a>')
+    two_titles = _film(HEAT, "Heat", 7, extra=f'<a href="{HEAT}">Heat (1995)</a>')
+    snapshot = parse_cinematimes(
+        _braehead(_day("2026-12-14", two_films, two_titles, _film("", "Ronin", 8))), BRAEHEAD
+    )
+    assert [r.key for r in snapshot.rows] == ["615-8"]
+    assert snapshot.errors == ["More than one film beside a showing", "Unclear programme title"]
+
+
+def test_a_page_none_of_whose_showings_reads_is_refused():
+    """Days read empty would leave each stored showing on them unconfirmed (``store``)."""
+    mystery = f"<article><h3>Mystery</h3>{_times(9)}</article>"
+    with pytest.raises(SourceError, match="No CinemaTimes showing could be read"):
+        parse_cinematimes(_braehead(_day("2026-12-14", mystery)), BRAEHEAD)
+
+
+@pytest.mark.parametrize(
+    ("page", "why"),
+    [
+        (
+            _braehead(_day("2026-12-14", _film(HEAT, "Heat", 10)), _day("2026-12-14")),
+            "one date held twice",
+        ),
+        (
+            _braehead(
+                '<div data-sp-day="2026-12-14">'
+                + _day("2026-12-15", _film(HEAT, "Heat", 11))
+                + "</div>"
+            ),
+            "a day inside a day",
+        ),
+        (
+            _braehead(
+                _day("2026-12-14", _film(HEAT, "Heat", 12)),
+                _day("2026-12-15", _film(HEAT, "Heat", 13), attribute="data-other-day"),
+            ),
+            "two kinds of dated block holding showings",
+        ),
+        (
+            _braehead('<button data-iso="2026-12-14">Today</button>', _day("2026-12-14")),
+            "no showings, and dates held two ways",
+        ),
+        (
+            _braehead(_day("2026-12-14", _film(HEAT, "Heat", 14)).replace("12-14", "12-40")),
+            "no real date",
+        ),
+    ],
+)
+def test_unclear_days_refuse_the_page(page, why):
+    with pytest.raises(SourceError, match="day block"):
+        parse_cinematimes(page, BRAEHEAD)
+
+
+def test_a_date_on_each_film_block_refuses_the_page_rather_than_move_its_showings():
+    """A showing's nearest date would then be its film's, not its day's."""
+    page = body(BRAEHEAD_DEC).replace("<article ", '<article data-release="2026-12-05" ')
+    with pytest.raises(SourceError, match="ambiguous"):
+        parse_cinematimes(page, BRAEHEAD)
+    one_day = _braehead(
+        _day(
+            "2026-12-14",
+            _film(HEAT, "Heat", 15).replace("<article ", '<article data-release="2026-11-01" '),
+            _film("", "Ronin", 16).replace("<article ", '<article data-release="2026-11-02" '),
+        )
+    )
+    with pytest.raises(SourceError):
+        parse_cinematimes(one_day, BRAEHEAD)
+
+
+def test_a_showing_outside_every_day_is_not_read():
+    stray = f'<a class="time-button" data-time="23:59" href="{_BOOK}999999">23:59</a>'
+    snapshot = parse_cinematimes(stray + body(BRAEHEAD_DEC), BRAEHEAD)
+    assert len(snapshot.rows) == 407 and all(r.key != "615-999999" for r in snapshot.rows)
+
+
+def test_a_day_with_no_showings_is_still_a_day_read():
+    """An empty day is observed when nothing else on the page holds a date (the E2E world)."""
+    snapshot = parse_cinematimes(_braehead(_day("2026-12-14")), BRAEHEAD)
+    assert snapshot.rows == [] and snapshot.errors == []
+    assert snapshot.observed_dates == {date(2026, 12, 14)}
+
+
+def test_the_e2e_world_serves_a_page_the_parser_reads(tmp_path):
+    """The fake CinemaTimes page the browser suite runs against is in the 2 Dec shape too."""
+    from tests.outside_world.cinemas import handle
+    from tests.outside_world.core import World
+
+    (tmp_path / "scenario.json").write_text(
+        json.dumps({"cinemas": {"slug": "odeon-braehead", "title": "Heat", "day": "2026-12-14"}})
+    )
+    world = World(tmp_path)
+
+    def page(venue):
+        return handle(httpx.Request("GET", venue.programme_url), world).text
+
+    chosen = parse_cinematimes(page(BRAEHEAD), BRAEHEAD)
+    assert [(r.key, r.title, r.source_local) for r in chosen.rows] == [
+        ("615-60606", "Heat", "2026-12-14T20:00")
+    ]
+    empty = parse_cinematimes(page(OMNIPLEX), OMNIPLEX)
+    assert empty.rows == [] and empty.observed_dates == {date(2026, 12, 14)}

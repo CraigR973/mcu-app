@@ -82,5 +82,17 @@
     "sourceSha256": "59009e5fc26b0aa2acbc17841ad47e46be09deef5c1775e6701e57cf8b75b97e",
     "fixtureSha256": "91b52ae35c1d2b2c26e60f2ef94e3086594cce3b1f904a593dddbf6157b65dd2",
     "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "cinematimes-braehead-2026-12-13.html": {
+    "sourceFile": "cinematimes-2026-12-13/cinematimes-braehead.html",
+    "sourceSha256": "d62dc8e9b55acff6cfa0b22e58a10228bacef9e969df6726ef2438bbdee80b26",
+    "fixtureSha256": "bf917c6b2548df22068f9b2ae27a1eccc27b6c2310a09524b2ed2ea2e999a8e9",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "cinematimes-omniplex-renfrew-2026-12-13.html": {
+    "sourceFile": "cinematimes-2026-12-13/cinematimes-omniplex-renfrew.html",
+    "sourceSha256": "4475d6cb6e3d89ceb6d65d4f90a8032c5871cd891d43abbcb17982c39e5b9ca4",
+    "fixtureSha256": "71a79f9ca24f278816076e50b5ea0628bb1f97baf036c5073ac32d8e0ea2545a",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
   }
 }
