@@ -16,21 +16,22 @@ conversation still maps onto this file.*
 ## Group AI — 11 Dec (#406)
 
 All four batches shipped by 12 Dec. What is yours:
-- [ ] **After AI1 deploys: one tap, or one Railway variable.** The second search for about 140
-      discs with no UK page needs the films' UK titles from TMDB, and the nightly job has no TMDB
-      token on Railway. Either tap **Run a batch now** on You → Disc specs once (it runs on the API,
-      which has one), or say yes to giving `cron-specs` the API's `TMDB_READ_TOKEN`, as it has
-      the Brave key: a hosting change, so yours. Until then those discs wait as they are.
-- [ ] **Disc specs: 333 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
-      02:03 run on 12 Dec settled 94 by rule; 3 more it picked failed the year check on their
-      page, so they wait for you with the reason.
-- [ ] **Answer your last 3 diary questions in Needs you, and tell Mark his 10 are done.** At
-      your word ("Go for 1–3"), 69 of your 72 and all 10 of Mark's were settled by rule on 12 Dec,
-      12:30 GMT (#407); they sit under "Diary questions done". Your 3 are film-or-series lines,
-      now offering the series first. One tap each. No push was sent.
-- [ ] **AI4 has shipped: add a disc on your phone, by barcode, and say if it still feels
-      clunky.** The camera opens from "Scan the barcode"; after Add the page stays for the next
-      disc, keeping its format and place.
+- [x] ~~**After AI1 deploys: one tap, or one Railway variable.**~~ **Done 13 Dec**: you tapped
+      **Run a batch now**, and the second search went through all 140 discs with no UK page: 11
+      found their page, 123 are now "No UK page" (Look again puts one back), and 6 wait for you.
+      The nightly job still has no TMDB token, so a new disc with no UK page waits for the next
+      tap, or for `cron-specs` to be given the API's `TMDB_READ_TOKEN` (a hosting change, yours).
+- [ ] **Disc specs: 199 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
+      02:03 run on 12 Dec settled 94 by rule, and your tap on 13 Dec 134 more (333 before it); 3
+      that the rules picked failed the year check on their page, so they wait for you with the reason.
+- [ ] **Tell Mark his 10 diary questions are done.** At your word ("Go for 1–3"), all 10 of
+      his were settled by rule on 12 Dec, 12:30 GMT (#407); they sit under his "Diary questions
+      done". No push was sent. Your own 72 are all answered: 69 by rule, and your last 3 by you on
+      13 Dec.
+- [x] ~~**AI4 has shipped: add a disc on your phone, by barcode, and say if it still feels
+      clunky.**~~ **Done 13 Dec**: better, but a scanned 4K of a film you own on Blu-ray went in
+      at the "You already own this" prompt's first tap, before you could give its place. Fixed
+      the same day (#408, PR 193): the prompt only asks, and Add saves.
 
 ## ~~Check the assistant keeps your rating — 11 Dec (#405)~~ — passed 11 Dec
 

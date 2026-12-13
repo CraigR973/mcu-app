@@ -2,6 +2,17 @@
 
 ## Now
 
+**13 Dec, 19:58 GMT: the duplicate prompt asks, and Add saves (`c7930e6`, PR 193, #408).** The
+owner tried AI4's Add a disc on his phone and found it better, but a scanned 4K of a film he owns
+on Blu-ray went in at the "You already own this" prompt's first tap, before he could give its
+place (he set it on the copy under a minute later). The prompt's buttons now only answer: "This is an
+upgrade" or "A separate copy", the second pressed until the other is chosen; Add saves the disc
+with its place and the answer. **The owner's AI items, done 13 Dec:** his last 3 diary questions
+answered, and "Run a batch now" ran the harder search for the 140 discs with no UK page: 11 found
+their page, 123 are now "No UK page", 6 wait for him, so 199 disc specs are left (333 before).
+**Still the owner's:** telling Mark his 10 diary questions are done, and the 199 disc specs, shelf
+by shelf. Production API and web on `c7930e6`, `db: ok`.
+
 **13 Dec, 16:40 GMT: the four ODEONs and the Omniplex are read again (PR 194, `2152854`,
 #409).** From 2 Dec every morning refused all five CinemaTimes cinemas (ODEON Braehead, East
 Kilbride, Glasgow Quay and Kilmarnock, and the Omniplex on Renfrew Street) with "No dated
@@ -1251,9 +1262,24 @@ it renders — and report what was observed rather than what passed.
    `pnpm install` there, and run the API's tools from the main checkout's venv with
    `PYTHONPATH=<worktree>/apps/api`; without it, `src` resolves to the main checkout's code.
 
+35. **An end-to-end case that fails between its save and listing the row for clean-up leaves a
+   film behind, and a later case then fails for it.** On 13 Dec AE1 failed just after its POST,
+   so `import-search`'s exact "73 films" read 74 in the same run. When `import-search` fails on
+   its count, look for an earlier failure first. A case lists what it made before asserting.
 
 ## Log
 
+- **13 Dec, 19:58 GMT — the duplicate prompt asks, and Add saves (PR 193, `c7930e6eeae3c1047262a0c29e9c2374e6658332`,
+  #408).** Local, against throwaway Postgres: API 3,203 passed, 9 skipped; web 1,072, shared
+  217; e2e Firefox 130 passed, 1 skipped (dictation); Chromium 130 passed and 1 box-sets flake
+  (its link not shown 10 s after Create; 3 of 3 fresh runs of the spec pass). The first e2e run
+  failed on the new AE1 assertion (the API files a typed location under its section), which
+  also left a film behind for the import case (Gotcha 35); fixed in `ce5d0e3`. Five of the new
+  tests fail with the old save-on-answer put back. CI's seven jobs on the PR green, e2e Chromium 131,
+  Firefox 130 + 1 skipped, WebKit 129 + 2 skipped (the README's three reasons), jobs 11
+  passed; main moved (PR 194, #409) and was merged in, no force-push. **This session was the
+  one that switched the shared checkout mid-way through #409 (Gotcha 34).** OWNER-ACTIONS: the
+  Disc specs tap, the 3 diary answers and the Add a disc try ticked.
 - **13 Dec, 16:40 GMT — the four ODEONs and the Omniplex read again (PR 194,
   `2152854946fe79e19e68e4e2c8d53ea473dd154e`, #409).** Local: the full gate against a throwaway
   Postgres (API 3,203 passed, 9 skipped, the collection-refresh cases that need a disposable
