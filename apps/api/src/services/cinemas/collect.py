@@ -12,6 +12,7 @@ from src.clock import utcnow
 from src.services.cinemas.domain import LONDON, Snapshot, SourceError, days_between
 from src.services.cinemas.fetch import Budget, Refused
 from src.services.cinemas.parsers import (
+    SCIENCE_BOX_OFFICE,
     movie_metadata,
     parse_boxoffice,
     parse_cinematimes,
@@ -122,7 +123,10 @@ async def collect_venue(venue: Venue, start: date, end: date, fetch: Budget) -> 
                 _merge(result, parse_boxoffice(data, metadata, venue))
         elif venue.source == "science":
             body = await fetch.get(venue.programme_url)
-            pending = science_links(body, venue.programme_url)
+            linked = science_links(body, venue.programme_url)
+            # The box office lists every IMAX event on sale, so it is read whatever the IMAX
+            # page links: a change in how the page links must not hide films again (#410).
+            pending = [SCIENCE_BOX_OFFICE, *linked]
             visited: set[str] = set()
             while pending:
                 url = pending.pop(0)
@@ -134,7 +138,8 @@ async def collect_venue(venue: Venue, start: date, end: date, fetch: Budget) -> 
                     _merge(result, parse_science(body, url))
                 else:
                     pending.extend(x for x in science_links(body, url) if x not in visited)
-            if not visited:
+            if not linked:
+                # The box office was still read; the IMAX page itself named no IMAX event.
                 result.errors.append("Science Centre public event discovery unavailable")
             # No proof yet that a box-office page has enumerated the entire future
             # horizon; known events update observations, never complete empty dates.

@@ -94,5 +94,41 @@
     "sourceSha256": "4475d6cb6e3d89ceb6d65d4f90a8032c5871cd891d43abbcb17982c39e5b9ca4",
     "fixtureSha256": "71a79f9ca24f278816076e50b5ea0628bb1f97baf036c5073ac32d8e0ea2545a",
     "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-imax-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-imax.html",
+    "sourceSha256": "1a1b40aae2e016ba5d0ab1de3f7369e8914270be5651c095a3549bbc148f506a",
+    "fixtureSha256": "e946516a8229aea3f1c516a9841ead4b61f09cbe084144ef72dceec0fafecaa0",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-box-office-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-boxoffice.html",
+    "sourceSha256": "ed847d54dffefc5d8d65a34acecdedd73ca075ace1b87ecc09dd735a60f69887",
+    "fixtureSha256": "229ad0506b7cc2feffe8f623f9f0ac5a375184bc6ea596bcaa256aef07c674d0",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-event-2470370-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-event-2470370.html",
+    "sourceSha256": "4d88838d57dc582fdb7d0c69c5bf6d3973e09ac6de591be62327607b5b039209",
+    "fixtureSha256": "5d9d9b4a4af9a8488322c624c71bb5597406079cc3d798f4d37c896ca134925d",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-event-2482702-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-event-2482702.html",
+    "sourceSha256": "640c742f36d9a1be917af6d1aadf3925d9047462efd10040ae2919bde795b15c",
+    "fixtureSha256": "abee2a7f8fa06e1c119b205a8bb6a6872ddcea76f72c94ae96588be43a7aa843",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-event-2409291-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-event-2409291.html",
+    "sourceSha256": "3ba13565a0179f5361a88401943fa2c154a9d3ec58bf6cd087194d26d7922d12",
+    "fixtureSha256": "9ad557e23d30c45bd4ba77cf3bfb123c10140a3a57ef56d2c812ae10487c3875",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
+  },
+  "science-event-2526529-2026-12-13.html": {
+    "sourceFile": "science-2026-12-13/science-centre-event-2526529.html",
+    "sourceSha256": "639e6b433c0accc8909094305e8f514fbb9e2187c487a78c1b5d22f48c328bf5",
+    "fixtureSha256": "37ad3382cd5cd63c28f8c649b30c1846f07af05d9d06c12a4b3fed91ec053504",
+    "redaction": "public programme identifiers/titles/times and required structural fields only; no plots, images, cookies or users"
   }
 }

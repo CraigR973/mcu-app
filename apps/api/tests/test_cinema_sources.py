@@ -9,6 +9,7 @@ from collections import Counter
 from dataclasses import replace
 from datetime import UTC, date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -23,6 +24,7 @@ from src.services.cinemas.domain import (
 )
 from src.services.cinemas.fetch import Budget, Refused
 from src.services.cinemas.parsers import (
+    SCIENCE_BOX_OFFICE,
     cinematimes_key,
     movie_metadata,
     parse_boxoffice,
@@ -46,8 +48,9 @@ def test_real_specimen_provenance():
     # AE4 (#355): the Omniplex's page, 8 Nov, the thirteenth specimen; #381: Kilmarnock's page
     # of 16 Nov, the fourteenth, in the shape CinemaTimes has served since 12 Nov; #409:
     # Braehead's and the Omniplex's pages of 13 Dec, the fifteenth and sixteenth, in the shape
-    # since 2 Dec.
-    assert len(provenance) == 16
+    # since 2 Dec; #410: the IMAX's page, its box office and four of its films, 13 Dec, the
+    # seventeenth to the twenty-second.
+    assert len(provenance) == 22
     for name, record in provenance.items():
         assert hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() == record["fixtureSha256"]
         assert len(record["sourceSha256"]) == 64
@@ -780,3 +783,133 @@ def test_the_e2e_world_serves_a_page_the_parser_reads(tmp_path):
     ]
     empty = parse_cinematimes(page(OMNIPLEX), OMNIPLEX)
     assert empty.rows == [] and empty.observed_dates == {date(2026, 12, 14)}
+
+
+# #410: since December the IMAX page links its Ticket Tailor box office only by Ticket Tailor's
+# short address, which the reader did not follow, so it read only the one film the page linked
+# directly. The pages below are the 13 Dec specimens.
+SCIENCE = BY_SLUG["science-centre-imax"]
+IMAX_DEC = "science-imax-2026-12-13.html"
+BOX_DEC = "science-box-office-2026-12-13.html"
+#: The films the 13 Dec box office lists, with the showings each page holds.
+DUNE = {"2409291": 2, "2482702": 20, "2526529": 2}
+#: The one film the IMAX page linked directly, its last showing past by that evening.
+POLAR = "2470370"
+
+
+def _science_event(event_id: str) -> str:
+    return body(f"science-event-{event_id}-2026-12-13.html")
+
+
+def test_short_ticket_tailor_links_are_read_at_the_address_they_redirect_to():
+    links = science_links(
+        """<a href="https://buytickets.at/gscimax">box office</a>
+        <a href="https://buytickets.at/gscimax/">box office</a>
+        <a href="https://www.tickettailor.com/events/gscimax">box office</a>
+        <a href="https://buytickets.at/gscimax/2482702">a film</a>
+        <a href="https://buytickets.at/gscimax/2482702/">the same film</a>
+        <a href="https://www.tickettailor.com/events/gscimax/2482702/">the same film</a>
+        <a href="http://buytickets.at/gscimax/">not https</a>
+        <a href="https://buytickets.at/otherbox/">another box office</a>
+        <a href="https://buytickets.at/gscimax/2482702/select-date">checkout</a>
+        <a href="https://someone@buytickets.at/gscimax/">credentials</a>
+        <a href="https://buytickets.at:8443/gscimax/">another port</a>
+        <a href="https://evil.example/gscimax/">evil</a>""",
+        SCIENCE.programme_url,
+    )
+    assert links == [SCIENCE_BOX_OFFICE, SCIENCE_BOX_OFFICE + "2482702"]
+
+
+def test_the_december_imax_page_links_its_box_office_by_the_short_address():
+    assert science_links(body(IMAX_DEC), SCIENCE.programme_url) == [
+        SCIENCE_BOX_OFFICE,
+        SCIENCE_BOX_OFFICE + POLAR,
+    ]
+
+
+def test_the_december_box_office_lists_three_imax_films():
+    assert science_links(body(BOX_DEC), SCIENCE_BOX_OFFICE) == [
+        SCIENCE_BOX_OFFICE,
+        *(SCIENCE_BOX_OFFICE + event_id for event_id in sorted(DUNE)),
+    ]
+
+
+@pytest.mark.parametrize(("event_id", "count"), list(DUNE.items()))
+def test_a_december_imax_film_is_read(event_id, count):
+    result = parse_science(_science_event(event_id), SCIENCE_BOX_OFFICE + event_id)
+    assert len(result.rows) == count and not result.errors
+    assert {r.film_key for r in result.rows} == {event_id}
+    assert all(r.formats == ("IMAX",) for r in result.rows)
+    assert all(r.booking == SCIENCE_BOX_OFFICE + event_id for r in result.rows)
+
+
+def test_a_finished_imax_film_reads_no_showings_and_says_so():
+    result = parse_science(_science_event(POLAR), SCIENCE_BOX_OFFICE + POLAR)
+    assert result.rows == [] and not result.observed_dates
+    assert result.errors == ["Event structured dates unavailable; not a complete empty programme"]
+
+
+def _science_world(pages: dict[str, str]):
+    seen: list[str] = []
+
+    async def handler(request):
+        seen.append(str(request.url))
+        page = pages.get(str(request.url))
+        return httpx.Response(200, text=page) if page is not None else httpx.Response(404)
+
+    return seen, handler
+
+
+def _science_pages() -> dict[str, str]:
+    return {
+        SCIENCE.programme_url: body(IMAX_DEC),
+        SCIENCE_BOX_OFFICE: body(BOX_DEC),
+        **{SCIENCE_BOX_OFFICE + x: _science_event(x) for x in [*DUNE, POLAR]},
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_imax_is_read_through_its_box_office():
+    seen, handler = _science_world(_science_pages())
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await collect_venue(
+            SCIENCE, date(2026, 12, 13), date(2026, 12, 26), Budget(client)
+        )
+    assert not result.failed
+    assert Counter(r.film_key for r in result.rows) == DUNE
+    assert result.errors == ["Event structured dates unavailable; not a complete empty programme"]
+    # Each page once, the box office first; the short address itself is never fetched.
+    assert seen[:2] == [SCIENCE.programme_url, SCIENCE_BOX_OFFICE]
+    assert len(seen) == len(set(seen)) == 6
+    assert {urlsplit(url).hostname for url in seen} == {
+        "www.glasgowsciencecentre.org",
+        "www.tickettailor.com",
+    }
+
+
+@pytest.mark.asyncio
+async def test_the_box_office_is_read_when_the_imax_page_links_none():
+    pages = _science_pages()
+    pages[SCIENCE.programme_url] = '<a href="/whats-on/">What\'s on</a>'
+    seen, handler = _science_world(pages)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await collect_venue(
+            SCIENCE, date(2026, 12, 13), date(2026, 12, 26), Budget(client)
+        )
+    assert not result.failed
+    assert Counter(r.film_key for r in result.rows) == DUNE
+    assert result.errors == ["Science Centre public event discovery unavailable"]
+    assert SCIENCE_BOX_OFFICE + POLAR not in seen
+
+
+@pytest.mark.asyncio
+async def test_a_box_office_that_cannot_be_read_fails_the_imax_loudly():
+    pages = _science_pages()
+    del pages[SCIENCE_BOX_OFFICE]
+    seen, handler = _science_world(pages)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await collect_venue(
+            SCIENCE, date(2026, 12, 13), date(2026, 12, 26), Budget(client)
+        )
+    assert result.failed and result.rows == []
+    assert result.errors == ["SourceError: Programme HTTP 404; no retry/redirect"]

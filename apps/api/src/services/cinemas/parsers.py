@@ -527,21 +527,39 @@ def parse_gft(body: str) -> Snapshot:
     return result
 
 
+#: The IMAX's own Ticket Tailor box office, listing every IMAX event on sale (#410).
+SCIENCE_BOX_OFFICE = "https://www.tickettailor.com/events/gscimax/"
+#: A box office or event page at Ticket Tailor's own address, and at its short address,
+#: ``buytickets.at``, which redirects there (each checked on 13 Dec, #410).
+_SCIENCE_PAGES = {
+    "www.tickettailor.com": re.compile(r"/events/gscimax(?:/(\d+))?/?"),
+    "buytickets.at": re.compile(r"/gscimax(?:/(\d+))?/?"),
+}
+
+
 def science_links(body: str, base: str) -> list[str]:
+    """The IMAX box office and event pages ``body`` links to, each at its Ticket Tailor address.
+
+    Since December the IMAX page links its box office only by the short address,
+    ``buytickets.at/gscimax/``, so the reader saw just the one film it linked directly (#410). A
+    short link is read as the address it redirects to and is never fetched itself. The box
+    office and each event have one address however a page spells them, so none is read twice.
+    """
     soup = BeautifulSoup(body, "html.parser")
     result = set()
     for link in soup.select("a[href]"):
         url = urljoin(base, str(link["href"]))
         parsed = urlsplit(url)
+        page = _SCIENCE_PAGES.get(parsed.hostname or "")
         if (
             parsed.scheme == "https"
-            and parsed.hostname == "www.tickettailor.com"
+            and page is not None
             and not parsed.username
             and not parsed.password
             and parsed.port in (None, 443)
-            and re.fullmatch(r"/events/gscimax(?:/\d+)?/?", parsed.path)
+            and (match := page.fullmatch(parsed.path))
         ):
-            result.add("https://www.tickettailor.com" + parsed.path)
+            result.add(SCIENCE_BOX_OFFICE + (match.group(1) or ""))
     return sorted(result)
 
 
