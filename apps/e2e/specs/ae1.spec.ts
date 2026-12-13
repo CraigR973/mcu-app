@@ -72,9 +72,13 @@ test(`AE1 a second disc on a copy asks first; a separate copy leaves the first a
     const added = page.waitForResponse((r) => r.url().endsWith('/api/v1/collection') && r.request().method() === 'POST')
     await page.getByRole('button', { name: 'Add to Garage · AE1 shelf' }).click()
     const second = (await (await added).json()) as Copy
-    expect(saves).toBe(1)
-    expect([second.section, second.location]).toEqual(['Garage', 'AE1 shelf'])
+    // Cleared up before anything is asserted, so a failure here leaves no film behind.
     made.push(second.id)
+    expect(saves).toBe(1)
+    // The place given after answering went with the save (the API files the typed location
+    // under its section).
+    expect(second.section).toBe('Garage')
+    expect(second.location).toContain('AE1 shelf')
 
     // AI4 (#406): the page stays for the next disc; its note opens the film.
     await page.getByRole('status').filter({ hasText: `Added ${title}` }).getByRole('link', { name: 'Open film' }).click()
