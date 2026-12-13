@@ -9387,3 +9387,40 @@ contemporaneous.
      - **A standing rule since 13 Dec:** a plan that would put a batch of questions to Craig or
        Mark first dry-runs rules over them and asks only what no rule settles (`AGENTS.md`,
        "Questions for Craig and Mark"). Until then it lived only in one agent's private memory.
+
+409. **CinemaTimes pages are read by what they hold, not their class names (13 Dec, PR 194).**
+     On 2 Dec CinemaTimes rebuilt its cinema pages: each day became an `sp-fx-list` with
+     `data-sp-day` and each film an `article`, where the parser looked for a `date-section`
+     with `data-section-date` and a `movie-card`. Every morning from 2 to 13 Dec it refused all
+     five CinemaTimes cinemas (the four ODEONs and the Omniplex on Renfrew Street), and the
+     daily check pushed once, at 08:04 on 2 Dec. At the cinema emptied for them as their stored
+     times ran out (the ODEONs' last on 10 Dec, the Omniplex's on 7 Dec). It was the second
+     change to these pages in three weeks: #381 met the first, on 12 Nov.
+     - **What the parser reads now.** A showing is still a link holding its time and its
+       booking page (`a[data-time][href]`), which every shape so far has kept. Its day is its
+       nearest ancestor holding a date in a `data-` attribute. Its film is the nearest block
+       around it, inside that day, that names a film: a link to a CinemaTimes film page or, for
+       a film with no page, its one other link (two films on the Omniplex's 8 Nov page). A link
+       to another cinema names no film. A poster link hidden from screen readers (`aria-hidden`)
+       still links its film, but its text is no title: since 2 Dec a film with no poster shows
+       its initial there.
+     - **It refuses rather than guesses.** The page is refused if its showings' days are held
+       in more than one attribute, two blocks hold one date, a day sits inside a day, or a page
+       with no showings has more than one attribute holding dates. A film block that holds
+       another's, names two films or two titles, or names none leaves its showings unread, so a
+       showing is never given to a neighbouring film. **New:** a page with showings, none of
+       which reads, is refused, since `store` would otherwise mark every stored showing on its
+       days unconfirmed.
+     - **Unchanged:** the theatre identity check, each booking link's branch, the JSON-LD time
+       corroboration, and the film key (Glasgow's film page, else `showing:<id>`, as AB6 set
+       it). The update line's "read", used since 2 Dec, is accepted beside "updated".
+     - **Rejected.** The new class names swapped in: the next restyle breaks it again.
+       CinemaTimes' paid API: a contract and a cost for a two-person app, when the page itself
+       still holds everything the parser needs.
+     - **Proof.** All 7 earlier recorded pages read row for row as before, against a digest
+       taken with the old parser. A restyled copy of the 2 Dec page (classes, tags and the day
+       attribute renamed) reads the same rows. Two 13 Dec specimens (Braehead, the Omniplex)
+       join the provenance list, so its test counts 16, not 14. The e2e world's fake page has
+       the 2 Dec shape. A dry run on the five live pages of 13 Dec read 1,779 showings with no
+       errors. The first production read is the 08:00 run on 14 Dec (`STATUS.md`, 13 Dec).
+     - Numbered 409 because the Add-screen fix of the same day (PR 193) took 408.
