@@ -21,10 +21,12 @@ the blocks the parser looked for. At the cinema emptied for them once their stor
 (the ODEONs' last on 10 Dec, the Omniplex's on 7 Dec). The parser now finds a showing's day and
 film by what the page's parts hold, not their class names, and still refuses a page it cannot
 read plainly. Every earlier recorded page reads row for row as before; a dry run on the five live
-pages of 13 Dec read 1,779 showings with no errors. **Not yet seen in production:** the first
-real read is the 08:00 run on 14 Dec, and the five cinema alerts (failing since 2 Dec, pushed
-once that morning) should clear at the check after it. Production API, web and `cron-reminders`
-on `2152854`, `db: ok`.
+pages of 13 Dec read 1,779 showings with no errors. **Read in production at 19:59 GMT, by hand
+at the owner's word:** the 08:00 job's cinema part alone, inside the live API container, read
+the same 1,779 showings (1,561 still to start, each with a ticket link), and the five cinema
+alerts, failing since 2 Dec, cleared. **New, and not from this fix:** the IMAX read no showings,
+so its alert opened and one push to Craig is queued. Its page lists Dune: Part Three from 15 Dec,
+but no showing dates its reader finds.
 
 **12 Dec, 12:31 GMT: AI5 shipped (`579cea3`, PR 192, #407), and 79 of the 82 diary questions
 are settled by rule, at the owner's word ("Go for 1–3").** The owner asked why the obvious ones
@@ -1266,9 +1268,24 @@ it renders — and report what was observed rather than what passed.
    film behind, and a later case then fails for it.** On 13 Dec AE1 failed just after its POST,
    so `import-search`'s exact "73 films" read 74 in the same run. When `import-search` fails on
    its count, look for an earlier failure first. A case lists what it made before asserting.
+36. **A cinema refresh by hand is the 08:00 job's cinema part alone.** Run `refresh_due`, then
+   `run_cinema_check` and commit, inside the live API container over `railway ssh` (13 Dec). Not
+   `run_reminders`, which also sends the reminders and the digest, and not `refresh_cinemas
+   --write`, which refuses unless every cinema reads. The run is recorded as `cron`, the refresh's
+   own trigger. The digest is decided once per London day, so a run after the morning's leaves it
+   alone. A new alert's push is queued, not sent, until the next delivery.
 
 ## Log
 
+- **13 Dec, 20:10 GMT — the cinema refresh run by hand, at the owner's word ("run a refresh by
+  hand tonight once it's deployed").** The 08:00 job's cinema part alone (the refresh, then the
+  cinema check; no reminders, digest or delivery), inside the live API container over `railway
+  ssh`, with the fix deployed, 19:57:50–19:59:06 GMT: run `healthy`, ten cinemas, 2,552 rows, 45
+  site and 23 metadata requests. The five CinemaTimes cinemas read 1,779 showings, 1,561 still to
+  start, all with a ticket link, and their five alerts cleared. The day's digest was decided at
+  08:00, so the run left it alone. The check opened one new alert: the IMAX read no showings
+  ("Event structured dates unavailable"), and its push waits for Craig's next delivery. Read back
+  through the read-only role (Gotcha 36).
 - **13 Dec, 19:58 GMT — the duplicate prompt asks, and Add saves (PR 193, `c7930e6eeae3c1047262a0c29e9c2374e6658332`,
   #408).** Local, against throwaway Postgres: API 3,203 passed, 9 skipped; web 1,072, shared
   217; e2e Firefox 130 passed, 1 skipped (dictation); Chromium 130 passed and 1 box-sets flake
