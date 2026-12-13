@@ -5,22 +5,30 @@ import { formatLabel, type DuplicateCheck, type DuplicateReason } from '@/lib/ap
 
 interface Props {
   duplicate: DuplicateCheck
-  onConfirm: (reason: DuplicateReason) => void
+  /** The answer so far. A separate copy until another is given, as Add has always assumed. */
+  choice: DuplicateReason
+  onChoose: (reason: DuplicateReason) => void
   onCancel: () => void
   pending?: boolean
 }
 
 /**
- * §3.5's confirmation: "add as a separate copy" or "this is an upgrade".
+ * §3.5's question: "this is an upgrade" or "a separate copy".
+ *
+ * **Answering it does not save (#408).** Until 13 Dec each answer was also the save, so a
+ * scanned 4K of a film owned on Blu-ray went in before its place was chosen: the prompt sits
+ * above the form, and its buttons were the first thing on the screen to tap. Now the answer is
+ * held, the form below takes the place, and Add saves the disc with the answer.
  *
  * `isUpgrade` is decided by the API against the same format ranking the
  * `best_format_owned` trigger enforces, so the wording here cannot disagree with what
  * the film's card will say once the disc is saved.
  */
-export default function DuplicatePrompt({ duplicate, onConfirm, onCancel, pending }: Props) {
+export default function DuplicatePrompt({ duplicate, choice, onChoose, onCancel, pending }: Props) {
   const owned = formatLabel(duplicate.bestFormatOwned)
   const copies = duplicate.existingCopies.length
   const boxed = duplicate.barcodeCopy
+  const upgrading = duplicate.isUpgrade && choice === 'upgrade'
 
   return (
     <section
@@ -80,39 +88,61 @@ export default function DuplicatePrompt({ duplicate, onConfirm, onCancel, pendin
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 pt-1">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Only an upgrade has a question to answer: anything else can only be a second box. */}
         {duplicate.isUpgrade && (
-          <button
-            type="button"
-            disabled={pending}
-            onClick={() => onConfirm('upgrade')}
-            className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            This is an upgrade
-          </button>
+          <div role="group" aria-label="An upgrade, or a separate copy?" className="flex flex-wrap gap-2">
+            <Choice pressed={choice === 'upgrade'} disabled={pending} onClick={() => onChoose('upgrade')}>
+              This is an upgrade
+            </Choice>
+            <Choice pressed={choice !== 'upgrade'} disabled={pending} onClick={() => onChoose('another_copy')}>
+              A separate copy
+            </Choice>
+          </div>
         )}
         <button
           type="button"
           disabled={pending}
-          onClick={() => onConfirm('another_copy')}
-          className={`rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-60 ${
-            duplicate.isUpgrade
-              ? 'bg-secondary text-secondary-foreground'
-              : 'bg-primary text-primary-foreground'
-          }`}
-        >
-          {/* AE1: a second box on the shelf, which is what this button has always made. */}
-          Add as a separate copy
-        </button>
-        <button
-          type="button"
-          disabled={pending}
           onClick={onCancel}
-          className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
+          className="min-h-11 rounded-md px-3 text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-60"
         >
           Cancel
         </button>
       </div>
+
+      <p className="text-xs text-muted-foreground">
+        {upgrading
+          ? 'Say where it lives below, then Add. Its page opens next, to list the older disc for sale.'
+          : 'Say where it lives below, then Add. It goes in as a separate copy.'}
+      </p>
     </section>
+  )
+}
+
+function Choice({
+  pressed,
+  disabled,
+  onClick,
+  children,
+}: {
+  pressed: boolean
+  disabled?: boolean
+  onClick: () => void
+  children: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={onClick}
+      className={`min-h-11 rounded-md border px-3 text-sm font-semibold disabled:opacity-60 ${
+        pressed
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'border-input bg-background text-foreground hover:bg-muted/50'
+      }`}
+    >
+      {children}
+    </button>
   )
 }

@@ -194,8 +194,9 @@ describe('AddToCollectionPage — Batch X10', () => {
     const notice = await screen.findByRole('status')
     expect(notice.textContent).toContain('You may already own this')
     expect(within(notice).getByRole('link', { name: 'Open it' }).getAttribute('href')).toBe(`/movies/${MOVIE}`)
-    // A warning, not the duplicate prompt: the add goes without a confirmation.
-    expect(screen.queryByText('Add as a separate copy')).toBeNull()
+    // A warning, not the duplicate prompt (the page's only alert): the add goes without a
+    // confirmation.
+    expect(screen.queryByRole('alert')).toBeNull()
     addAsBluRay()
     await waitFor(() => expect(addMock).toHaveBeenCalled())
     expect((addMock.mock.calls[0]?.[0] as Record<string, unknown>).confirmDuplicate).toBeUndefined()

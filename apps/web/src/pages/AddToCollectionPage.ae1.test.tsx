@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -43,6 +43,13 @@ vi.mock('@/components/collection/BarcodeLookupPanel', () => ({
 import AddToCollectionPage from './AddToCollectionPage'
 
 const MOVIE = '00000000-0000-4000-8000-0000000000c0'
+
+/** Lets a save that a tap may have started reach the mock, before saying none did. */
+async function settle() {
+  await act(async () => {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0))
+  })
+}
 
 /** Contagion holds a Blu-ray copy; the new box is a 4K. */
 const OWNS_BLU_RAY = {
@@ -92,10 +99,14 @@ describe('AddToCollectionPage — AE1, a separate copy', () => {
     await waitFor(() =>
       expect(duplicateMock).toHaveBeenCalledWith({ movieId: MOVIE }, ['4k_uhd'], { barcode: null, title: 'Contagion', year: 2011 }),
     )
-    // The prompt keeps its meaning: an upgrade, or a second box on the shelf.
+    // The prompt keeps its meaning: an upgrade, or a second box on the shelf. Since #408 the
+    // answer is held and Add saves, so the place can be chosen first.
     expect(await screen.findByText('You already own this on Blu-ray')).not.toBeNull()
     expect(screen.getByRole('button', { name: 'This is an upgrade' })).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Add as a separate copy/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'A separate copy' }))
+    await settle()
+    expect(addMock).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Add this disc' }))
 
     await waitFor(() => expect(addMock).toHaveBeenCalledTimes(1))
     const body = addMock.mock.calls[0]?.[0] as Record<string, unknown>
@@ -156,9 +167,12 @@ describe('AddToCollectionPage — AE1, a separate copy', () => {
     expect(await screen.findByRole('button', { name: 'Add this disc' })).not.toBeNull()
     expect(screen.queryByText('A new copy of this film.')).toBeNull()
     expect(screen.getByText('barcode saved')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Add as a separate copy/ }))
+    // #408: the prompt only asks; Add saves, as a separate copy unless told otherwise.
+    expect(await screen.findByText('You already own this on Blu-ray')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add this disc' }))
     await waitFor(() => expect(addMock).toHaveBeenCalledTimes(1))
     const body = addMock.mock.calls[0]?.[0] as Record<string, unknown>
     expect([body.movieId, body.barcode, body.formats]).toEqual([MOVIE, '5021866000000', ['4k_uhd']])
+    expect(body.confirmDuplicate).toBe('another_copy')
   })
 })

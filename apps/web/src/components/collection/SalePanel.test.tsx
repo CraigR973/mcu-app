@@ -91,7 +91,7 @@ describe('SalePanel', () => {
 describe('UpgradePrompt', () => {
   it('names the superseded disc and offers one tap to list it', () => {
     // §4.2's acceptance is "≤ 3 taps". Tap one is "This is an upgrade" on the duplicate
-    // prompt, which is also the save; tap two is this button.
+    // prompt, tap two is Add (since #408 the answer no longer saves), tap three is this button.
     const html = markup(
       <UpgradePrompt
         movieId="m1"

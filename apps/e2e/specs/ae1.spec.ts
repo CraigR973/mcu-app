@@ -7,6 +7,8 @@ interface Copy {
   id: string
   movieId: string
   formats: string[]
+  section: string | null
+  location: string | null
 }
 
 // AE1 (#355, point 10): Mark ticked 4K UHD on Contagion's Blu-ray copy meaning "I bought the 4K
@@ -51,16 +53,27 @@ test(`AE1 a second disc on a copy asks first; a separate copy leaves the first a
     await expect(page.getByRole('button', { name: '4K UHD', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect((await mark.get<Copy[]>(`/movies/${first.movieId}/copies`)).map((copy) => copy.formats)).toEqual([['blu_ray']])
 
+    // The prompt keeps its meaning: the 4K is an upgrade on the Blu-ray, or a second box. Since
+    // #408 its answer is held and Add saves, so the disc's place can be given after answering.
+    let saves = 0
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/api/v1/collection')) saves += 1
+    })
+    await expect(page.getByText('You already own this on Blu-ray')).toBeVisible()
+    const separate = page.getByRole('button', { name: 'A separate copy', exact: true })
+    await separate.click()
+    await expect(separate).toHaveAttribute('aria-pressed', 'true')
     await page.getByRole('group', { name: 'Section' }).getByRole('button', { name: 'Garage', exact: true }).click()
     await page.getByRole('textbox', { name: 'Location' }).fill('AE1 shelf')
-    // The prompt keeps its meaning: the 4K is an upgrade on the Blu-ray, or a second box.
-    await expect(page.getByText('You already own this on Blu-ray')).toBeVisible()
+    expect(saves).toBe(0)
     await fitsThePhone(page)
     await page.getByText('You already own this on Blu-ray').scrollIntoViewIfNeeded()
     await page.screenshot({ path: testInfo.outputPath(`ae1-separate-copy-${theme}-375.png`) })
     const added = page.waitForResponse((r) => r.url().endsWith('/api/v1/collection') && r.request().method() === 'POST')
-    await page.getByRole('button', { name: /Add as a separate copy/ }).click()
+    await page.getByRole('button', { name: 'Add to Garage · AE1 shelf' }).click()
     const second = (await (await added).json()) as Copy
+    expect(saves).toBe(1)
+    expect([second.section, second.location]).toEqual(['Garage', 'AE1 shelf'])
     made.push(second.id)
 
     // AI4 (#406): the page stays for the next disc; its note opens the film.

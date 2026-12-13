@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 
 import DuplicatePrompt from './DuplicatePrompt'
-import type { DuplicateCheck } from '@/lib/api'
+import type { DuplicateCheck, DuplicateReason } from '@/lib/api'
 
 const owningBluRay: DuplicateCheck = {
   movieId: '3f2504e0-4f89-11d3-9a0c-0305e82c3302',
@@ -23,10 +23,10 @@ const owningBluRay: DuplicateCheck = {
   maybeOwned: null,
 }
 
-function markup(duplicate: DuplicateCheck) {
+function markup(duplicate: DuplicateCheck, choice: DuplicateReason = 'another_copy') {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <DuplicatePrompt duplicate={duplicate} onConfirm={() => {}} onCancel={() => {}} />
+      <DuplicatePrompt duplicate={duplicate} choice={choice} onChoose={() => {}} onCancel={() => {}} />
     </MemoryRouter>,
   )
 }
@@ -38,18 +38,22 @@ describe('DuplicatePrompt', () => {
     const html = markup(owningBluRay)
 
     expect(html).toContain('This is an upgrade')
-    expect(html).toContain('Add as a separate copy')
+    expect(html).toContain('A separate copy')
     expect(html).toContain('You already own this on Blu-ray')
     // §3.5 also asks for the existing formats *and locations*.
     expect(html).toContain('Back 6th')
+    // #408: a separate copy is the answer until another is given, as Add always assumed.
+    expect(html).toMatch(/aria-pressed="true"[^>]*>A separate copy</)
+    expect(html).toMatch(/aria-pressed="false"[^>]*>This is an upgrade</)
   })
 
-  it('offers only "a separate copy" when the format is not an upgrade', () => {
+  it('asks nothing when the format is not an upgrade: Add makes a separate copy (#408)', () => {
     const html = markup({ ...owningBluRay, isUpgrade: false, bestFormatOwned: '4k_uhd' })
 
     expect(html).not.toContain('This is an upgrade')
-    expect(html).toContain('Add as a separate copy')
+    expect(html).not.toContain('aria-pressed')
     expect(html).toContain('already in the collection')
+    expect(html).toContain('Say where it lives below, then Add. It goes in as a separate copy.')
   })
 
   it('counts the copies already on a shelf', () => {

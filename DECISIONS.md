@@ -9387,3 +9387,33 @@ contemporaneous.
      - **A standing rule since 13 Dec:** a plan that would put a batch of questions to Craig or
        Mark first dry-runs rules over them and asks only what no rule settles (`AGENTS.md`,
        "Questions for Craig and Mark"). Until then it lived only in one agent's private memory.
+
+408. **The duplicate prompt asks; Add saves (13 Dec, the owner's report).** Trying AI4's Add a
+     disc on his phone, the owner found it better, but scanned a 4K of a film he owns on
+     Blu-ray: "once i clicked that it just added rather than letting me put in location etc".
+     The prompt that says a film is already owned sits above the form, and since §3.5 each of
+     its answers ("This is an upgrade", "Add as a separate copy") was also the save. So the disc
+     went in with no place, and he gave it one on the copy 40 seconds later.
+     - **Now the prompt only asks, and Add saves the disc with its answer.** On an upgrade it
+       asks "This is an upgrade" or "A separate copy", a pressed pair. "A separate copy" stays
+       pressed until the other is chosen, as Add without an answer always assumed (AE1). Any
+       other duplicate has nothing to ask: the prompt says what is owned and where, and Add
+       makes a separate copy. A line under it says to give the place, then Add. Only an upgrade
+       still opens the film's page after Add, to list the older disc for sale (§4.2).
+     - **An upgrade answer lapses with the upgrade:** if the format changes to one that is not
+       an upgrade, Add sends a separate copy. A save the preflight check missed still meets the
+       server's 409, which brings the same prompt, and the answer goes with the next Add. The
+       answer travels with the save itself, so the film's page never reads a stale one.
+     - **§4.2's tap count is three, not two:** "This is an upgrade", Add, then "List for sale".
+       Its criterion is "≤ 3 taps".
+     - **Rejected.** Two Add buttons at the foot, one per answer: too wide for a 375 px sticky
+       bar, or two rows of it. The prompt below the form: the warning would come after the form
+       was filled in.
+     - **The test expectations this changes, at the owner's report.** AE1's two page tests and
+       AI4's upgrade test tapped the prompt and expected a save; they now answer, then tap Add.
+       The prompt's own test expected "Add as a separate copy" on every duplicate; it now
+       expects the pressed pair on an upgrade and no question otherwise. Y5's check that no
+       prompt shows now looks for the prompt itself, not one button's old label. The end-to-end
+       AE1 case now answers, gives the place, shows nothing was saved, then taps Add. New tests
+       cover a scanned disc given its shelf after answering, an upgrade answer lapsing when the
+       format changes, and the 409 path. With the old behaviour put back, five of them fail.

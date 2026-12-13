@@ -167,6 +167,8 @@ export default function AddToCollectionPage() {
   const [formatsMissing, setFormatsMissing] = useState(false)
   // The 409's own answer, for a save that skipped or outran the check below.
   const [conflict, setConflict] = useState<DuplicateCheck | null>(null)
+  // #408: the duplicate prompt's answer, held for Add. A separate copy until another is given.
+  const [duplicateChoice, setDuplicateChoice] = useState<DuplicateReason>('another_copy')
   // AI4: the page stays after Add, saying what was added, with the visit's list below.
   const [added, setAdded] = useState<Added | null>(null)
   const [visit, setVisit] = useState<string[]>([])
@@ -209,12 +211,20 @@ export default function AddToCollectionPage() {
       JSON.stringify(previousQuery?.queryKey[1] ?? null) === JSON.stringify(filmKey) ? previous : undefined,
   })
   const duplicate = conflict ?? (check.data?.isDuplicate ? check.data : null)
+  // What Add confirms a duplicate as. An upgrade only while the check still says it is one: a
+  // format changed to one that is not drops the answer rather than send a wrong one.
+  const duplicateReason: DuplicateReason | undefined = duplicate
+    ? duplicate.isUpgrade && duplicateChoice === 'upgrade'
+      ? 'upgrade'
+      : 'another_copy'
+    : undefined
   // Batch X10: an unidentified owned film this may be. A warning, never a reason to refuse.
   const maybeOwned = check.data?.maybeOwned ?? null
 
   function chooseFilm(next: ChosenFilm, hint: BarcodeHint | null = barcodeHint) {
     setChosen(next)
     setConflict(null)
+    setDuplicateChoice('another_copy')
     // AI4: the box in hand says its format, which beats the last disc's.
     if (hint && hint.formats.length > 0) {
       setFields((current) => ({ ...current, formats: hint.formats }))
@@ -227,6 +237,7 @@ export default function AddToCollectionPage() {
     setChosen(null)
     setPresetDismissed(true)
     setConflict(null)
+    setDuplicateChoice('another_copy')
   }
 
   /** "Change": back to the finding. A scan's barcode goes with its film, unless the person is
@@ -295,11 +306,6 @@ export default function AddToCollectionPage() {
   // have to narrow a nullable piece of state it cannot prove is still set.
   const chosenMovieId = film?.movieId ?? null
 
-  // Which reason the save was confirmed with, read in `onSuccess`. §4.2's upgrade path
-  // does not end at "disc saved" — the old disc still has to be listed — so the film's
-  // page needs to know it was arrived at by upgrading.
-  const [confirmedAs, setConfirmedAs] = useState<DuplicateReason | null>(null)
-
   const addAttempt = useRef<{ body: string; id: string } | null>(null)
 
   /** AI4: the disc is in, and the page is ready for the next one, keeping format and place. */
@@ -324,7 +330,6 @@ export default function AddToCollectionPage() {
     setScanNow(false)
     setQuery('')
     setSubmitted('')
-    setConfirmedAs(null)
     manualChoice.reset()
     addAttempt.current = null
   }
@@ -342,7 +347,7 @@ export default function AddToCollectionPage() {
       if (addAttempt.current?.body !== body) addAttempt.current = { body, id: crypto.randomUUID() }
       return addOrQueue({ ...input, clientRequestId: addAttempt.current.id })
     },
-    onSuccess: ({ item, queued }) => {
+    onSuccess: ({ item, queued }, confirmDuplicate) => {
       void queryClient.invalidateQueries({ queryKey: ['movies'] })
       void queryClient.invalidateQueries({ queryKey: ['search'] })
       void queryClient.invalidateQueries({ queryKey: ['facets'] })
@@ -352,8 +357,9 @@ export default function AddToCollectionPage() {
         // The film's own record carries its copy count and best format, and since AE1 this
         // page reads it too: a copy just added must not leave the film saying one fewer.
         void queryClient.invalidateQueries({ queryKey: ['movie', item.movieId] })
-        // §4.2's upgrade goes on to the film's page, where the old disc is listed for sale.
-        if (confirmedAs === 'upgrade') {
+        // §4.2's upgrade goes on to the film's page, where the old disc is listed for sale. The
+        // answer is read from the save itself, so it is the one this disc went in with.
+        if (confirmDuplicate === 'upgrade') {
           navigate(`/movies/${item.movieId}?upgraded=1`)
           return
         }
@@ -396,7 +402,7 @@ export default function AddToCollectionPage() {
       document.getElementById(FORMATS_FIELD_ID)?.scrollIntoView?.({ block: 'center' })
       return
     }
-    add.mutate(duplicate ? 'another_copy' : undefined)
+    add.mutate(duplicateReason)
   }
 
   const nextStarts = [formatsPhrase(fields.formats), place].filter(Boolean).join(', ')
@@ -640,11 +646,9 @@ export default function AddToCollectionPage() {
           {duplicate && (
             <DuplicatePrompt
               duplicate={duplicate}
+              choice={duplicateChoice}
+              onChoose={setDuplicateChoice}
               pending={add.isPending}
-              onConfirm={(reason) => {
-                setConfirmedAs(reason)
-                add.mutate(reason)
-              }}
               onCancel={changeFilm}
             />
           )}

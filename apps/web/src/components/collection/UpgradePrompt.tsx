@@ -22,10 +22,12 @@ import { queryErrorMessage } from '@/lib/query-state'
  * chance of being forgotten. So the film's own page opens with the superseded discs named
  * and a one-tap action against each:
  *
- * 1. **"This is an upgrade"** on the duplicate prompt — which is also the save.
- * 2. **"List for sale"** here.
+ * 1. **"This is an upgrade"** on the duplicate prompt.
+ * 2. **Add**, which saves the disc where it was said to live. Until #408 (13 Dec) the answer
+ *    was also the save, and a scanned disc went in before its place could be chosen.
+ * 3. **"List for sale"** here.
  *
- * Two, with the price already in the box.
+ * Three, with the price already in the box.
  *
  * **The price arrives pre-filled, not pre-committed.** §4.1's check is fetched once for
  * the whole prompt and its value as a used copy (Batch X6) offered as the default; the disc is listed at whatever is showing,
