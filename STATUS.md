@@ -1235,6 +1235,10 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **13 Dec, 13:10 GMT — docs: "settle by rule before asking" is now in `AGENTS.md` (#407).** The
+  12 Dec lesson had lived only in one agent's private memory. A re-check of the 11–12 Dec work
+  found nothing left: main, CI and production on `bd7c4be`; Craig's 3 diary questions open and
+  333 disc specs waiting, both the owner's; three local throwaway test databases stopped.
 - **12 Dec, 12:31 GMT — AI5 shipped (`579cea3`, PR 192, #407); 79 diary questions settled by rule,
   at the owner's word ("Go for 1–3"):** CI green (e2e in three browsers, the three known skips).
   Backup run 48973685593, drill passed (084, 70 tables, 174,348 rows). Plan, read-only: Craig 69

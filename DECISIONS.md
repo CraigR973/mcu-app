@@ -9384,3 +9384,6 @@ contemporaneous.
        79 settled (only match 53, famous one 15, found afresh 4, longer title 5, a year out 2)
        and 3 asked again, no push. Read back through the read-only role as planned (`STATUS.md`,
        12 Dec, 12:31).
+     - **A standing rule since 13 Dec:** a plan that would put a batch of questions to Craig or
+       Mark first dry-runs rules over them and asks only what no rule settles (`AGENTS.md`,
+       "Questions for Craig and Mark"). Until then it lived only in one agent's private memory.

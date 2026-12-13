@@ -206,6 +206,16 @@ gh run view <run-id> --log-failed
 Use `gh`. **Never put a token in a tracked file** — a PAT was committed here in April
 2026 and had to be revoked.
 
+## Questions for Craig and Mark (`DECISIONS.md` #407)
+
+- **Settle by rule before asking.** Before a plan puts a batch of questions in front of Craig
+  or Mark (Needs you cards, review queues, doubtful matches), dry-run explicit rules over them
+  read-only and ask only about what no rule settles. Show "N settle by rule, M left for you",
+  with each rule and a sample of what it decides. On 12 Dec, five rules settled 79 of the 82
+  diary questions an earlier plan had sent to them.
+- What a rule would write to live data still waits for Craig's word, at the dry run's exact
+  counts.
+
 ## Guardrails
 
 - Never weaken the gate to reach green. Deleting a test, loosening an assertion, changing
