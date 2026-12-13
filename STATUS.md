@@ -2,6 +2,19 @@
 
 ## Now
 
+**13 Dec, 16:40 GMT: the four ODEONs and the Omniplex are read again (PR 194, `2152854`,
+#409).** From 2 Dec every morning refused all five CinemaTimes cinemas (ODEON Braehead, East
+Kilbride, Glasgow Quay and Kilmarnock, and the Omniplex on Renfrew Street) with "No dated
+CinemaTimes programme sections": CinemaTimes rebuilt its pages between 1 and 2 Dec and renamed
+the blocks the parser looked for. At the cinema emptied for them once their stored times ran out
+(the ODEONs' last on 10 Dec, the Omniplex's on 7 Dec). The parser now finds a showing's day and
+film by what the page's parts hold, not their class names, and still refuses a page it cannot
+read plainly. Every earlier recorded page reads row for row as before; a dry run on the five live
+pages of 13 Dec read 1,779 showings with no errors. **Not yet seen in production:** the first
+real read is the 08:00 run on 14 Dec, and the five cinema alerts (failing since 2 Dec, pushed
+once that morning) should clear at the check after it. Production API, web and `cron-reminders`
+on `2152854`, `db: ok`.
+
 **12 Dec, 12:31 GMT: AI5 shipped (`579cea3`, PR 192, #407), and 79 of the 82 diary questions
 are settled by rule, at the owner's word ("Go for 1–3").** The owner asked why the obvious ones
 weren't solved. Five rules now settle a line whose film is plain from its title, its year and
@@ -1231,10 +1244,24 @@ it renders — and report what was observed rather than what passed.
    another film leaves the stamp alone (found 12 Dec, reading AI5 back). Nothing reads it today.
    To find watches a write moved, join the write's `admin_actions` rows (`changes->'moved'`), not
    the stamp.
+34. **A parallel session can switch the shared checkout's branch, and uncommitted work goes with
+   it.** On 13 Dec another session switched the main checkout to its own branch mid-batch, and
+   this batch's uncommitted edits went along. While another session is live, run a batch in its
+   own worktree: `git worktree add .claude/worktrees/<name> -b <branch> origin/main`, then
+   `pnpm install` there, and run the API's tools from the main checkout's venv with
+   `PYTHONPATH=<worktree>/apps/api`; without it, `src` resolves to the main checkout's code.
 
 
 ## Log
 
+- **13 Dec, 16:40 GMT — the four ODEONs and the Omniplex read again (PR 194,
+  `2152854946fe79e19e68e4e2c8d53ea473dd154e`, #409).** Local: the full gate against a throwaway
+  Postgres (API 3,203 passed, 9 skipped, the collection-refresh cases that need a disposable
+  database; web 1,068, shared 217). CI's seven jobs on the PR, e2e in three browsers with the
+  three known skips; production API, web and `cron-reminders` on the merge. A dry run of the
+  parser on the five live pages (5 of 5, 1,779 showings, no errors). Mid-batch a parallel session
+  switched the shared checkout to its own branch, carrying this batch's edits; the batch moved to
+  a worktree (Gotcha 34).
 - **13 Dec, 13:10 GMT — docs: "settle by rule before asking" is now in `AGENTS.md` (#407).** The
   12 Dec lesson had lived only in one agent's private memory. A re-check of the 11–12 Dec work
   found nothing left: main, CI and production on `bd7c4be`; Craig's 3 diary questions open and
