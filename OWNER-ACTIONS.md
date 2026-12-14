@@ -13,6 +13,21 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Group AJ — adding people, 14 Dec (#411)
+
+Drafted from your three answers; nothing runs until you say go. What is yours:
+- [ ] **The go for AJ1 → AJ2 → AJ3** (`docs/phase-batches.md`, Group AJ). Each closes out
+      automatically after a green gate, which deploys. About 8–13 hours of running time over
+      three sittings.
+- [ ] **AJ4, yes or no:** a new person uploads their Letterboxd export in Settings and their
+      earlier diary comes in. Without it, only their last 50 entries arrive through the weekly
+      sync, and the rest needs an agent and a script.
+- [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will
+      browse; they see no prices or values.
+- [ ] **After AJ3 ships: add the first person from your phone** (admin tools → People), send
+      them the link, and check on their phone that they can start a movie night and cannot see
+      Add a disc. Only a real phone proves this.
+
 ## Group AI — 11 Dec (#406)
 
 All four batches shipped by 12 Dec. What is yours:

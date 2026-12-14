@@ -9494,3 +9494,53 @@ contemporaneous.
          the page no longer linked The Polar Express.
        - The IMAX's alert clears once its latest read finds any showing without failing, so at
          its first production read (`STATUS.md`, 14 Dec).
+
+411. **Adding people: one shared collection, a member role, and one-time setup links (14 Dec,
+     Group AJ, the owner's answers).** The owner said the work in the app is done and the next
+     step is more people, and asked for the plan. There was none: #335 (4 Nov) settled that new
+     people come as full accounts, never guests, and left onboarding to a plan of its own; wave
+     2's roadmap held that plan until AG4, which shipped 17 Nov. A read-only look at the code on
+     14 Dec found:
+     - **No way to add a person in the app.** Profiles come from migration 002, and a first PIN
+       only from `set_pin` run against the database. That was deliberate: its docstring says
+       setting a first credential should need database access, not a request.
+     - **Any signed-in person may make 67 of the API's 121 write calls,** adding, editing, moving
+       and binning discs and changing any want among them; 50 are the admin's and 4 need no
+       sign-in. A new person made a `viewer`, as Mark is, would have had all 67.
+     - **Mark's jobs hang on Mark's verified id (#306):** the shelf jobs, the disc-added push and
+       the questions assigned to Mark.
+     - **Some pushes go to everyone but the person who acted:** requests to borrow, the disc-added
+       push, price drops, sale seasons, release reminders and overdue loans.
+     - **Anyone may raise their own assistant limits,** to 200 messages and $10 a day. The agent
+       had told the owner a new person could cost up to $60 a month at the default $2 a day; the
+       ceiling today is $300 a month. Under Group AJ, members cannot set their own.
+     - **Already fine for any number:** sign-in and its lockout, cinema trips (#335), movie
+       nights, diaries, notification settings and assistant usage are per person.
+
+     **The owner's answers (14 Dec):** (1) new people share the one collection; (2) a new
+     `member` role: browse the collection, keep their own diary and ratings, **start and join**
+     movie nights and cinema trips (the owner's change: start, not only join), and ask to borrow
+     a disc, but not add, edit, move or bin discs, nor change wants; (3) the admin adds people in
+     the app, and a one-time setup link lets each choose their own PIN. The owner also accepted
+     that everyone signed in sees everyone's person page, as Craig and Mark do now.
+     - **Supersedes, in part:** `set_pin`'s rule that a first credential needs the database (it
+       stays as the fallback, and for the admin after a restore); #306's binding of Mark's jobs
+       to Mark's id (a stored `keeps_shelves`, set for Mark once by migration, carries them);
+       #335's "onboarding needs its own plan" (this is it).
+     - **Choices made on the owner's behalf, open to overrule:** a member sees no money (what was
+       paid, what anything is worth, price limits, deals, prices) and no eBay or exports, as the
+       collection is Mark's; a member's assistant limits are the admin's to set, 50 messages and
+       $2 a day by default; after an ask, a loan is the shelf keepers' (hand-over, return, put
+       back); the People screen never creates, changes or pauses an admin, nor acts on the
+       signed-in admin; a reset clears the PIN at once; a link lasts 48 hours, one live per
+       person, with its token in the URL's fragment; Send tonight lists people with nobody
+       ticked; a disc added by anyone but an admin pushes the admins.
+     - **Rejected:** a collection per person (an owner on every table, job and screen, which is a
+       rebuild); per-person permission switches (many combinations to test and to explain);
+       shelf jobs by role (any later full-access person would get them; #306's intent stands);
+       the admin typing a first PIN (the admin would know it, and it would travel in a message);
+       a reusable invite link (whoever held it could make accounts); keeping the script (the
+       owner wants the work done in the app).
+     - **Open:** AJ4, a person's Letterboxd history imported in the app, waits for the owner's
+       yes. Group AJ is in `docs/phase-batches.md`; its rows are a plan, not a go (#355, #372,
+       #383).

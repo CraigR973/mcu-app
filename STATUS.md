@@ -2,6 +2,19 @@
 
 ## Now
 
+**14 Dec, 13:50 GMT: Group AJ drafted, adding people (#411); the go is separate.** The owner
+said the app's work is done and asked for the plan to add more people; there was none (#335 left
+it for after AG4, shipped 17 Nov). The owner answered its three choices: new people share the one
+collection; a new member role browses, keeps their own diary, starts and joins movie nights and
+cinema trips, and asks to borrow a disc, but changes no discs or wants; and the admin adds people
+in the app, each choosing a PIN through a one-time setup link. AJ1 (roles and rights) → AJ2 (no
+money for members, pushes to the right people, words for more than two) → AJ3 (the People screen
+and setup links), one at a time, each closing out on a green gate; AJ4 (a person's Letterboxd
+history imported in the app) only at the owner's yes. **Found on the way:** anyone can raise their
+own assistant limits to $10 a day; members will not set theirs. **Still the owner's:** the go, a
+word with Mark before anyone is added, and the AJ4 answer. Docs only; no code, data, hosting or
+credential change.
+
 **14 Dec, 10:43 GMT: the IMAX is read through its box office again (`471a3a1`, PR 195, #410).**
 Since early December the IMAX page has linked its Ticket Tailor box office only by Ticket Tailor's
 short address (`buytickets.at`), which the reader did not follow. So from 7 Dec it read just The
@@ -855,7 +868,7 @@ duplicate-copy rows and *Bad Lieutenant*'s.
 **Group AC implementation is deployed through AC6 and the separate calendar repair.**
 AC3's post-8-Nov rerun classification read-back is complete. AC6's scheduled delivery is
 proved (9–12 Nov); its phone receipt/tap and AC5's first real trip remain open; these do not authorise
-another implementation batch. Onboarding more people still needs its own plan, after AG4 (#383).
+another implementation batch. Onboarding more people is planned as Group AJ (14 Dec, #411), waiting for the owner's go.
 
 **Remaining active work:** X5's doubtful diary entries (a later pass), current catalogue/spec
 judgements, and real-device observations in
@@ -1293,6 +1306,13 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **14 Dec, 13:50 GMT — Group AJ drafted: adding people (#411).** A read-only look at the code:
+  no way to add a person in the app (migration 002 and `set_pin` only); 67 of 121 write calls
+  open to any signed-in person; Mark's jobs on Mark's id (#306); six kinds of push to everyone but
+  the person who acted; assistant limits anyone can raise to $10 a day. The owner answered three
+  choices: one collection; a member role that starts and joins nights and trips; setup links in
+  the app. Written: Group AJ in `docs/phase-batches.md`, #411, `OWNER-ACTIONS.md`, and a phone
+  copy, `docs/reviews/group-aj-plan-2026-12-14.md`. No code, so no gate run.
 - **14 Dec, 12:15 GMT — the cinema refresh run by hand, at the owner's word ("Yes, run it
   now").** The 08:00 job's cinema part alone, inside the live API container over `railway ssh`,
   with #410 deployed (`e40bcf9`), 12:09:10–12:10:17 GMT: run `healthy`, ten cinemas, 2,530 rows,

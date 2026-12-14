@@ -5518,6 +5518,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AG** | 1: ~~AG1~~ (`1e14283`) → ~~AG2~~ (`efa5f9b`) · 2: ~~AG3~~ (`879860e`) → ~~AG7~~ (`8a4b337`) · 3: ~~AG4~~ (`fec8628`) → ~~AG5~~ (`fd9286f`) · 4: ~~AG6~~ (`40fb147`, PR 180) · 5: ~~AG11~~ (`25c1870`) → ~~AG8~~ (`6b0320b`) → ~~AG9~~ (`cbc43a4`) → ~~AG10~~ (`d33f70f`) | By sitting: Group AG table | By sitting: Group AG table | **Planned 16 Nov from the wave 2 review (#383), written at the owner's go; each sitting starts at the owner's go. Sitting 1 started at the owner's go on 16 Nov, 23:15 GMT; AG1 shipped 17 Nov (`1e14283`, #384); AG2 shipped 17 Nov (`efa5f9b`, #385). Sitting 1 is done. Sitting 2 started at the owner's go on 17 Nov, about 09:05 GMT; AG3 shipped 17 Nov (`879860e`, #386); AG7 shipped 17 Nov (`8a4b337`, #387). Sitting 2 is done. Sitting 3 started at the owner's go on 17 Nov; AG4 shipped 17 Nov (`fec8628`, #388); AG5 shipped 18 Nov (`fd9286f`, #389). Sitting 3 is done. Sitting 5 started at the owner's word on 19 Nov ("Go, with the fix"); AG11 shipped 19 Nov (`25c1870`, #390); AG8 shipped 19 Nov (`6b0320b`, #391); AG9 shipped 20 Nov (`cbc43a4`, #392); AG10 shipped 20 Nov (`d33f70f`, #393) after the owner's word on its entry chunk ("Just cap it"). Sitting 5 is done.** The order is the roadmap's: the two Med-High code fixes first, AG4 before onboarding a third person, AG6 after AA10c's read-back. Run one sitting at a time, `/group-start AG · <sitting>`: the sittings differ in model and effort. |
 | **AH** | ~~AH1~~ (`b9b85d8`, PR 177) → ~~AH1 follow-up~~ (`8970c66`, PR 178) · ~~AH3~~ (`12c6307`, PR 179) · ~~AH2~~ (`e6275c0`, PR 181) | By batch: Group AH table | By batch: Group AH table | **Drafted 24 Nov from Mark's answers (#396). AH1 shipped 24 Nov at the owner's go ("Yes, build it"; `b9b85d8`, #397); its follow-up the same evening at the owner's word ("Mark should also be able to change or remove mine"; `8970c66`, #398). AH2 and AH3 at the owner's yes, 25 Nov (#400).** While AG6 holds the main checkout they are built in a separate worktree, and they merge only after AG6 has, so its unattended close-out is undisturbed. |
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
+| **AJ** | AJ1 → AJ2 → AJ3, then AJ4 only at the owner's yes | By batch: Group AJ table | By batch: Group AJ table | **Drafted 14 Dec from the owner's three answers (#411); the go is separate.** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6717,3 +6718,141 @@ the apply, in one transaction. Read back through the read-only role: 79 answered
 Craig's 3 open at revision 2 with the series first, 75 watches recorded with their viewing ids,
 the 4 corrections' watches on their new films, and 82 audit rows, all to the owner.
 Criteria authored 12 Dec, so `DECISIONS.md` #54 does not apply.
+
+## Group AJ — adding people, drafted 14 Dec
+
+**Drafted 14 Dec from a read-only look at the code (#411). The owner answered its three choices
+the same day, the second with one change: members start movie nights and cinema trips, not only
+join them. The go for the run is separate and not yet given.** New people share the one
+collection as full accounts, never guests (#335). The batches run one at a time, each closing
+out automatically after a green gate (#24); AJ4 runs only at the owner's yes. Criteria authored
+14 Dec, so `DECISIONS.md` #54 does not apply.
+
+**The rooms before the door.** AJ1 settles what a member may do, AJ2 what a member sees and is
+sent, and AJ3 builds the way in, last, so a person can be added only once everything behind it
+is ready. No member exists until the owner adds one after AJ3.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AJ1 | Roles and rights: the member role, a named gate on every write, Mark's jobs by a stored setting | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
+| AJ2 | What a member sees and is sent: no money, pushes to the right people, words for more than two | 🟡 ~1.5 days | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AJ3 | People in the app: the People screen and one-time setup links | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
+| AJ4 | *Only at the owner's yes:* a person's Letterboxd history, imported in the app | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+
+*Why those settings.* AJ1 changes who may make every write call, and adds a value to a Postgres
+enum, which cannot be taken out again while a row uses it. AJ3 adds a credential and an
+unauthenticated route: the app's new way in. AJ2 decides who sees money and who is sent what,
+where a wrong answer is quiet. AJ4 writes a person's own diary through AI3's and AI5's code.
+
+**Time:** about 8–13 hours of running time over three sittings, 10–16 with AJ4. Batches of this
+size took 1–4½ hours each in Group AI, CI included.
+
+**The owner's steps** (`OWNER-ACTIONS.md`, Group AJ): the go; a word with Mark before anyone is
+added, as it is Mark's collection; after AJ3, the first person added from the owner's phone and
+their PIN set on theirs; the AJ4 answer.
+
+### AJ1 — roles and rights 🔴
+
+- **A migration adds `member` to `user_role` and `profiles.keeps_shelves`** (false by default,
+  set true once for Mark's verified id), with a check that no member keeps the shelves. The new
+  enum value is committed before anything names it. The downgrade refuses while any member
+  exists, rather than promote one. The new column is granted to `mcu_readonly` and `mcu_backup`,
+  guarded, as `profiles` is granted column by column.
+- **Three named gates:** admin only; full access (the admin, and Mark's role, `viewer`); anyone
+  signed in. **Every write route names one.** A test walks the app's routes and fails on a write
+  route that names none; the four that need no sign-in (login, refresh, logout, eBay's deletion
+  notice) are listed with their reasons.
+- **Members keep 39 of the 67 write calls open to anyone today:** their own PIN and setup
+  wizard, the assistant's chats, their own diary questions, Tell Craig, their calendar feed,
+  every cinema trip and movie night call (start, join, reply, move, keep, invite, cancel, end,
+  send, suggest, vote, log), Feeling lucky, their devices and notification settings, their
+  photo, their own smart collections, their Letterboxd name and sync, their watch log, and
+  asking to borrow a disc for themselves. **The other 28 become full access:** adding, editing,
+  moving and binning discs, barcode lookups, wants, identity changes, completion exclusions,
+  lending, returns and hand-overs, eBay, and the assistant's limits. A refusal is a 403 with a
+  plain sentence.
+- **The assistant keeps to the same rights:** a member's tool list has no `add_to_wanted`, and
+  running it as a member is refused (test), since a tool list is a hint, not a boundary.
+- **Mark's hard-coded id goes.** The people who keep the shelves are the admins and anyone with
+  `keeps_shelves`. A disc added by someone who is not an admin pushes the admins (as now: Mark
+  adds, Craig is told). Want questions go to a non-admin who keeps the shelves (Mark), else the
+  admin; assigning or reassigning a question to a member is refused, except their own diary
+  questions. A test fails if the id appears outside that migration and the test fixtures.
+- **The web shows a member only what they can do:** no Add a disc (navigation, shortcuts,
+  command palette), copy editor, Move discs, binning, want edits, lending, completion
+  exclusions or identity actions; a page a member cannot use goes to Unauthorised. The setup
+  wizard's words fit a member. `userRoleSchema` gains `member` in this batch, before any member
+  exists.
+- **Mark's rights do not change,** route by route (a test lists them), and Mark's browser flows
+  pass as before.
+- **End-to-end:** the suite seeds a third person, a member, with a PIN. In all three browsers the
+  member starts a movie night and proposes a cinema trip, sees no Add a disc, and a direct call
+  to edit a disc is refused.
+- **Live:** after the merge, read back through the read-only role: `user_role` has `member`,
+  Mark alone has `keeps_shelves`, and no profile is a member.
+
+### AJ2 — what a member sees and is sent 🟡
+
+- **A member sees no money:** what was paid, what anything is worth, a want's price limit, deals,
+  prices and price history, "What is it worth?", and no eBay or exports. A test plants a
+  sentinel price, value, limit and deal, walks every read route a member may call, and fails if
+  any appears; a read route missing from its map fails it too, so a new route is considered.
+  The assistant's read tools leave money out for a member (test).
+- **Pushes go to the people they concern:** a request to borrow → the people who keep the
+  shelves, never the asker; an overdue loan → those people and the borrower; price drops, sale
+  seasons and release reminders (discs about to go on sale) → full access only; a disc added →
+  the admins (AJ1). A member's notification settings show only what they can be sent. Each rule
+  has a three-person test.
+- **Movie night's Send tonight asks whom to send it to:** a list of people, nobody ticked, sent
+  only to those ticked. It sent to everyone, which with two people was the other one.
+- **Words for more than two:** "the other person", "both of you", "a two-person movie night",
+  the lend button's "The other person gets a notification" and the privacy page's "The other
+  person using it" are reworded; nothing on screen assumes exactly two people.
+- **End-to-end, three people:** the member asks to borrow a disc; Craig and Mark are told, and
+  the member hears nothing of others' requests; the member's settings have no deals or sales
+  switches; a night sent to one ticked person reaches only them.
+
+### AJ3 — people in the app 🔴
+
+- **A People screen in the admin tools** lists everyone with role, state (active, paused,
+  waiting for setup) and last sign-in. The admin can add a person (a display name; member or
+  full access), change member ↔ full access, switch "keeps the shelves" for full access, pause
+  and resume, reset a PIN, and set a member's assistant limits within the house maximum. It
+  never creates, changes or pauses an admin, and never acts on the signed-in admin. Display
+  names stay unique however they are written. Every change is audited.
+- **A one-time setup link,** the house standard's single-use activation link: 256 random bits,
+  stored only as a SHA-256 digest, used once, expiring after 48 hours, one live link per person
+  (a new one revokes the last). It is shown once, with the phone's share sheet and Copy, and
+  never again. The token travels in the URL's fragment (`/setup#…`), so it reaches no server
+  log, Vercel's included.
+- **Using it:** the page names whose account it is, takes a PIN under the existing rules (4–8
+  digits, the weak list), signs the person in and opens the setup wizard. A wrong, used,
+  expired or revoked link gets one refusal that does not say which. Attempts carry the durable
+  limiter by address.
+- **Pause** signs the person out at their next request and sends them nothing; **resume** lets
+  their PIN work again; **reset** clears the PIN and signs them out everywhere, after a confirm,
+  and issues a link.
+- **The link table is a credential:** granted to neither role, listed in `CREDENTIAL_TABLES`, and
+  proved withheld from the catalogue (`has_table_privilege`). The backup stops if a role can
+  read it.
+- **Restore runbook:** after a restore, the admin's PIN by `set_pin`, everyone else's by a setup
+  link. `set_pin` stays as the fallback.
+- **End-to-end, in all three browsers:** Craig adds "Alex" as a member; a second browser opens
+  the link, sets a PIN and lands in the setup wizard; Alex starts a movie night and sees no Add a
+  disc; the link's second use is refused; Craig pauses Alex, and Alex's next request signs them
+  out.
+
+### AJ4 — a person's Letterboxd history, in the app 🟡 — only at the owner's yes
+
+Letterboxd's feed holds a person's last 50 diary entries, so the weekly sync never reaches a new
+person's earlier history; today that needs an agent to run `import_watch_history`.
+
+- **Settings → Watch history takes the person's Letterboxd export** (the ZIP, or its
+  `diary.csv`), shows the plan (entries, plain, doubtful), and imports at the person's tap: their
+  own diary only.
+- **Plain lines are written by the importer as the script writes them; doubtful ones become
+  that person's diary questions (AI3), after AI5's rules settle what they can.** A second upload
+  writes nothing twice.
+- **The export reaches neither git nor a log (#161),** and is not kept after the import.
+- **End-to-end:** a member imports a small made-up export, sees the plan, imports, and finds one
+  doubtful line in Needs you.
