@@ -9454,3 +9454,43 @@ contemporaneous.
        the 2 Dec shape. A dry run on the five live pages of 13 Dec read 1,779 showings with no
        errors. The first production read is the 08:00 run on 14 Dec (`STATUS.md`, 13 Dec).
      - Numbered 409 because the Add-screen fix of the same day (PR 193) took 408.
+
+410. **The IMAX is read through its box office, whatever its page links (14 Dec, PR 195).**
+     Since early December the Glasgow Science Centre IMAX page has linked its Ticket Tailor box
+     office only by Ticket Tailor's short address, `buytickets.at/gscimax/`, which redirects
+     (301) to `www.tickettailor.com/events/gscimax/`. The reader followed links on the main
+     address only, so it read just the films the page linked one by one: from 7 Dec, The Polar
+     Express alone. Its last showing was at 15:45 on 13 Dec, so the hand-run at 19:59 read no
+     IMAX showings and the IMAX's alert opened. Dune: Part Three (a preview on 15 Dec, then 20
+     showings 16–22 Dec) and the Dune: Part Two reissue were never read. Nothing had failed
+     before: the reader still found The Polar Express's showings.
+     - **A short link is read as the address it redirects to, and never fetched.** That covers
+       `buytickets.at/gscimax`, `/gscimax/` and `/gscimax/<id>`, under the same checks as Ticket
+       Tailor's own address: https only, no credentials and no other port. The box office and
+       each event have one address however a page spells them, so none is read twice; the 13
+       Dec box office links itself both with and without the trailing slash.
+     - **The box office is read on every run.** It lists every IMAX event on sale, so a change
+       in how the IMAX page links cannot hide films again. A page that names no IMAX event
+       still adds "Science Centre public event discovery unavailable" to the IMAX's errors.
+       That no longer stops the box office's films being read.
+     - **Unchanged:**
+       - Event pages are parsed as before.
+       - A box office is still no proof of a complete programme, so no empty date is marked
+         complete.
+       - The adapter label stays `ab6-3`, as #409 left it. The label also pins the saved-run
+         check (`PreparedRun`), and neither that check nor the run's shape changes.
+     - **Rejected.**
+       - Mapping the short links alone: the next change in how the page links would hide films
+         again.
+       - Following the redirect: the fetcher follows none by design, and `buytickets.at` is not
+         on its list.
+     - **Proof.**
+       - Ten new tests, six of which fail with the old reader logic put back.
+       - Six specimens of 13 Dec (the IMAX page, its box office, the three Dune events and the
+         finished Polar Express) join the provenance list, so its test counts 22, not 16. Each
+         reads exactly as its raw page does.
+       - A live dry run at 23:38 on 13 Dec read 23 showings in 6 requests, none to
+         `buytickets.at`. A second, at 10:41 on 14 Dec, read the same 23 in 5, with no errors:
+         the page no longer linked The Polar Express.
+       - The IMAX's alert clears once its latest read finds any showing without failing, so at
+         its first production read (`STATUS.md`, 14 Dec).

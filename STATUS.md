@@ -2,6 +2,20 @@
 
 ## Now
 
+**14 Dec, 10:43 GMT: the IMAX is read through its box office again (`471a3a1`, PR 195, #410).**
+Since early December the IMAX page has linked its Ticket Tailor box office only by Ticket Tailor's
+short address (`buytickets.at`), which the reader did not follow. So from 7 Dec it read just The
+Polar Express, the one film the page linked on its own. Its last showing was at 15:45 on 13 Dec, so
+the 19:59 hand-run and the 08:00 run on 14 Dec read no IMAX showings; the IMAX's alert opened and
+its push reached Craig at 03:00. Never read: Dune: Part Three (previews at 19:00 and 22:45 on 15
+Dec, then 20 showings 16–22 Dec) and the Dune: Part Two reissue (its last showing 18:45 on 14 Dec).
+A short link is now read as the address it redirects to, never fetched, and the box office is read
+on every run, whatever the page links. A live dry run at 10:41 on 14 Dec read 23 showings in 5
+requests, with no errors. The merge came at 10:40, not 00:12 when CI went green: the session
+stalled overnight. **First production read:** the 08:00 run on 15 Dec, unless the owner has the
+refresh run by hand sooner; the IMAX's alert should clear then. Production API and web on
+`471a3a1`, `db: ok`.
+
 **13 Dec, 19:58 GMT: the duplicate prompt asks, and Add saves (`c7930e6`, PR 193, #408).** The
 owner tried AI4's Add a disc on his phone and found it better, but a scanned 4K of a film he owns
 on Blu-ray went in at the "You already own this" prompt's first tap, before he could give its
@@ -1273,10 +1287,19 @@ it renders — and report what was observed rather than what passed.
    `run_reminders`, which also sends the reminders and the digest, and not `refresh_cinemas
    --write`, which refuses unless every cinema reads. The run is recorded as `cron`, the refresh's
    own trigger. The digest is decided once per London day, so a run after the morning's leaves it
-   alone. A new alert's push is queued, not sent, until the next delivery.
+   alone. A new alert's push is queued, not sent, until the next delivery (the IMAX's of 19:59
+   on 13 Dec went at 03:00). Nothing withdraws a queued push whose alert has since cleared.
 
 ## Log
 
+- **14 Dec, 10:43 GMT — the IMAX read through its box office (PR 195, `471a3a1`, #410), at the
+  owner's word ("Yes, fix it").** Ticket Tailor's short links (`buytickets.at/gscimax[/<id>]`) are
+  read as the address they redirect to, and the box office is read every run. Local gate green (API
+  3,213 passed, web and shared 1,289); PR CI run 49180386450 green with the browser suite, only its
+  three allowed skips. The session stalled after CI went green at 00:12, so the merge came at 10:40,
+  after the 08:00 run, which read no IMAX showings. The same run, the first scheduled since #409,
+  read the five CinemaTimes cinemas' 1,678 showings, their alerts staying clear. Production on
+  `471a3a1`, `db: ok`; main CI run 49267358992 still running at 10:43.
 - **13 Dec, 20:10 GMT — the cinema refresh run by hand, at the owner's word ("run a refresh by
   hand tonight once it's deployed").** The 08:00 job's cinema part alone (the refresh, then the
   cinema check; no reminders, digest or delivery), inside the live API container over `railway
