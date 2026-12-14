@@ -11,6 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/auth'
+import { hasFullAccess } from '@/lib/access'
 import { fetchNavSections, fetchSmartCollections, tellCraig } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 import {
@@ -121,6 +122,7 @@ function TellCraig() {
 export default function YouPage() {
   const { profile, signOut } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  const fullAccess = hasFullAccess(profile?.role)
 
   const { data: sections } = useQuery({
     queryKey: ['nav-sections'],
@@ -133,7 +135,7 @@ export default function YouPage() {
     staleTime: 5 * 60 * 1000,
   })
 
-  const groups = visibleGroups(navGroups, sections)
+  const groups = visibleGroups(navGroups, sections, fullAccess)
     .map(beyondTheBar)
     .filter((group): group is NavGroup => group !== null)
   const admin = isAdmin ? beyondTheBar(adminNavGroup) : null

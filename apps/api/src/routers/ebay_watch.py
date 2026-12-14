@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, FullAccessUser
 from src.clock import utcnow
 from src.ebay.client import EbayClient, EbayError, EbayNotConfigured
 from src.models.ebay_watch import EbayTarget, EbayWatchRun
@@ -159,7 +159,7 @@ async def list_targets(
 )
 async def add_listing_target(
     payload: ListingTargetRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     open_client: EbayClientFactory,
 ) -> EbayTargetResponse:
@@ -199,7 +199,7 @@ async def add_listing_target(
     status_code=status.HTTP_201_CREATED,
 )
 async def add_search_target(
-    payload: SearchTargetRequest, user: CurrentUser, db: Database
+    payload: SearchTargetRequest, user: FullAccessUser, db: Database
 ) -> EbayTargetResponse:
     """A price alert on any UK Buy It Now listing of a film on a format. No eBay call."""
     movie = await db.get(Movie, payload.movieId)
@@ -223,7 +223,7 @@ async def add_search_target(
 
 @router.patch("/ebay/targets/{target_id}", response_model=EbayTargetResponse)
 async def change_target(
-    target_id: uuid.UUID, payload: TargetPriceRequest, user: CurrentUser, db: Database
+    target_id: uuid.UUID, payload: TargetPriceRequest, user: FullAccessUser, db: Database
 ) -> EbayTargetResponse:
     """A new target price. A listing already met is watched again, and may alert again."""
     target = await _own_target(db, target_id, user.id)
@@ -236,7 +236,7 @@ async def change_target(
 
 
 @router.delete("/ebay/targets/{target_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_target(target_id: uuid.UUID, user: CurrentUser, db: Database) -> Response:
+async def remove_target(target_id: uuid.UUID, user: FullAccessUser, db: Database) -> Response:
     target = await _own_target(db, target_id, user.id)
     target.deleted_at = utcnow()
     await db.commit()

@@ -1,8 +1,9 @@
-"""Give Craig and Mark a PIN and a finished first-run, through the app's own hash.
+"""Give Craig, Mark and Sam a PIN and a finished first-run, through the app's own hash.
 
 usage: seed_people.py        (reads DATABASE_URL, a throwaway database)
-Migration 002 seeds both people with no PIN; there is no sign-up route, so a PIN is the one
-thing a database row has to carry for a browser to sign in.
+Migration 002 seeds Craig and Mark with no PIN; a PIN is the one thing a database row has to
+carry for a browser to sign in. **Sam is a member** (AJ1, #411), added here as the admin would
+add one, so every browser case can sign in as someone who may not change the collection.
 
 **Both start with quiet hours cleared** (AG6). Since AG6 a new person's quiet hours are
 22:00–07:00 (#383), and the suite runs at whatever hour CI starts it, so a push a case waits for
@@ -16,9 +17,8 @@ import sys
 import psycopg2
 
 from src.auth import hash_pin
-from src.services.collection_additions import MARK_PROFILE_ID
 
-PINS = {"Craig": "4827", "Mark": "7391"}
+PINS = {"Craig": "4827", "Mark": "7391", "Sam": "5862"}
 
 
 def main() -> None:
@@ -26,8 +26,14 @@ def main() -> None:
     conn = psycopg2.connect(url)
     conn.autocommit = True
     with conn.cursor() as cur:
-        # AB3: the fixture binds Mark explicitly, as production does; never by role.
-        cur.execute("UPDATE profiles SET id = %s WHERE display_name = %s", (str(MARK_PROFILE_ID), "Mark"))
+        # AJ1 (#411): Mark keeps the shelves by a stored flag, as migration 085 sets it in
+        # production; never by role.
+        cur.execute("UPDATE profiles SET keeps_shelves = true WHERE display_name = %s", ("Mark",))
+        cur.execute(
+            "INSERT INTO profiles (id, display_name, role) VALUES (gen_random_uuid(), %s, 'member') "
+            "ON CONFLICT DO NOTHING",
+            ("Sam",),
+        )
         for name, pin in PINS.items():
             cur.execute(
                 "UPDATE profiles SET pin_hash = %s, failed_login_count = 0, locked_until_utc = NULL, "

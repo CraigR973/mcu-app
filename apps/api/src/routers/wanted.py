@@ -29,7 +29,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, FullAccessUser
 from src.clock import utcnow
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.movie import Movie
@@ -272,7 +272,7 @@ async def _movie_for_wanted(
 @router.post("/wanted", response_model=WantedItemResponse, status_code=status.HTTP_201_CREATED)
 async def add_wanted(
     payload: WantedCreateRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     tmdb: TmdbClient,
     background_tasks: BackgroundTasks,
@@ -336,7 +336,7 @@ async def add_wanted(
 
 @router.put("/wanted/{item_id}", response_model=WantedItemResponse)
 async def update_wanted(
-    item_id: uuid.UUID, payload: WantedUpdateRequest, user: CurrentUser, db: Database
+    item_id: uuid.UUID, payload: WantedUpdateRequest, user: FullAccessUser, db: Database
 ) -> WantedItemResponse:
     """A full replace of the want's choices, by either person, whoever added it (#398)."""
     item = await db.get(WantedItem, item_id)
@@ -388,7 +388,7 @@ async def update_wanted(
 
 
 @router.delete("/wanted/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def remove_wanted(item_id: uuid.UUID, user: CurrentUser, db: Database) -> None:
+async def remove_wanted(item_id: uuid.UUID, user: FullAccessUser, db: Database) -> None:
     """Soft-delete, so §13.5's Trash can restore it — the tab Batch 15 built and could not
     fill. Either person removes any want (#398); restoring stays the admin's."""
     item = await db.get(WantedItem, item_id)

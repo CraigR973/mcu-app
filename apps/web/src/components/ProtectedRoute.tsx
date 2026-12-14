@@ -1,13 +1,15 @@
 import { type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from '../context/auth'
+import { hasFullAccess } from '@/lib/access'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { StatePanel } from '@/components/ui/state-panel'
 
 interface Props {
   children: ReactNode
-  role?: 'admin' | 'viewer'
+  /** `admin`: Craig only. `full`: full access, never a member (AJ1, #411). */
+  role?: 'admin' | 'full'
 }
 
 export default function ProtectedRoute({ children, role }: Props) {
@@ -50,7 +52,7 @@ export default function ProtectedRoute({ children, role }: Props) {
     return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
   }
 
-  if (role && profile?.role !== role) {
+  if (role === 'admin' ? profile?.role !== 'admin' : role === 'full' && !hasFullAccess(profile?.role)) {
     return <Navigate to="/unauthorized" replace />
   }
 

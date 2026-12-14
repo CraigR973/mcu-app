@@ -15,6 +15,7 @@ import {
 import { queryErrorMessage } from '@/lib/query-state'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/auth'
+import { hasFullAccess } from '@/lib/access'
 import { CountItAgain, DoesNotCount, WantFilm } from '@/components/insights/CompletionFilmActions'
 
 interface Props {
@@ -94,6 +95,8 @@ function BulkAddMissing({ tmdbIds }: { tmdbIds: number[] }) {
  */
 export function CompletionSetPanel({ setId, onBack, backLabel = 'All sets' }: Props) {
   const { profile } = useAuth()
+  // AJ1 (#411): wants and exclusions are full access; a member reads the set.
+  const fullAccess = hasFullAccess(profile?.role)
   const setQuery = useQuery({
     queryKey: ['completion-set', setId],
     queryFn: () => fetchCompletionSet(setId),
@@ -167,9 +170,9 @@ export function CompletionSetPanel({ setId, onBack, backLabel = 'All sets' }: Pr
                       TMDB <ExternalLink className="h-3 w-3" aria-hidden />
                     </a>
                     <div className="flex flex-wrap items-center gap-2">
-                      <WantFilm tmdbId={film.tmdbId} wanted={film.wanted} canAdd={Boolean(profile)} label="Add to Wanted" />
+                      <WantFilm tmdbId={film.tmdbId} wanted={film.wanted} canAdd={fullAccess} label="Add to Wanted" />
                       {/* AE3: lost films, TV episodes and other versions, in this set only. */}
-                      <DoesNotCount setId={set.id} film={film} />
+                      {fullAccess ? <DoesNotCount setId={set.id} film={film} /> : null}
                     </div>
                   </div>
                 </li>
@@ -188,7 +191,7 @@ export function CompletionSetPanel({ setId, onBack, backLabel = 'All sets' }: Pr
                       {film.title}
                       {film.year ? ` (${String(film.year)})` : ''}
                     </span>
-                    <CountItAgain setId={set.id} film={film} />
+                    {fullAccess ? <CountItAgain setId={set.id} film={film} /> : null}
                   </li>
                 ))}
               </ul>

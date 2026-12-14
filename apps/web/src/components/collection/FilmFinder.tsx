@@ -6,6 +6,7 @@ import type { BarcodeCandidate } from '@mcu/shared'
 import BarcodeScanner from '@/components/collection/BarcodeScanner'
 import SearchBar from '@/components/SearchBar'
 import { Button } from '@/components/ui/button'
+import { useFullAccess } from '@/lib/access'
 import { confirmBarcode, lookupBarcode } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -27,6 +28,7 @@ export interface FoundFilm {
 export function FilmFinder({ onFound }: { onFound: (film: FoundFilm) => void }) {
   const [notOnShelf, setNotOnShelf] = useState<string | null>(null)
   const [barcode, setBarcode] = useState<string | null>(null)
+  const fullAccess = useFullAccess()
 
   const lookup = useMutation({ mutationFn: lookupBarcode })
   const choose = useMutation({
@@ -80,47 +82,50 @@ export function FilmFinder({ onFound }: { onFound: (film: FoundFilm) => void }) 
         ) : null}
       </div>
 
-      <div className="space-y-2 border-t border-border pt-4">
-        <p className="text-sm text-muted-foreground">…or scan its barcode.</p>
-        <BarcodeScanner onDetected={scanned} disabled={lookup.isPending || choose.isPending} />
-        {lookup.isPending ? (
-          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-            Looking up {barcode}…
-          </p>
-        ) : null}
-        {lookup.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {queryErrorMessage(lookup.error, 'That barcode could not be looked up.')}
-          </p>
-        ) : null}
-        {lookup.isSuccess && known.length === 0 ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            Nothing in the catalogue matches {lookup.data.barcode}. Search for the film instead.
-          </p>
-        ) : null}
-        {known.length > 0 ? (
-          <div className="space-y-2">
-            <p className="text-sm text-foreground">Which film is it?</p>
-            <ul className="flex flex-wrap gap-2">
-              {known.map((candidate) => (
-                <li key={`${candidate.movieId}-${candidate.source}`}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={choose.isPending}
-                    onClick={() => choose.mutate(candidate)}
-                  >
-                    {candidate.title}
-                    {candidate.year ? ` (${String(candidate.year)})` : ''}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
+      {/* AJ1 (#411): a barcode lookup is full access, so a member finds the film by search. */}
+      {fullAccess ? (
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="text-sm text-muted-foreground">…or scan its barcode.</p>
+          <BarcodeScanner onDetected={scanned} disabled={lookup.isPending || choose.isPending} />
+          {lookup.isPending ? (
+            <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              Looking up {barcode}…
+            </p>
+          ) : null}
+          {lookup.isError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {queryErrorMessage(lookup.error, 'That barcode could not be looked up.')}
+            </p>
+          ) : null}
+          {lookup.isSuccess && known.length === 0 ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              Nothing in the catalogue matches {lookup.data.barcode}. Search for the film instead.
+            </p>
+          ) : null}
+          {known.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-sm text-foreground">Which film is it?</p>
+              <ul className="flex flex-wrap gap-2">
+                {known.map((candidate) => (
+                  <li key={`${candidate.movieId}-${candidate.source}`}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={choose.isPending}
+                      onClick={() => choose.mutate(candidate)}
+                    >
+                      {candidate.title}
+                      {candidate.year ? ` (${String(candidate.year)})` : ''}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </>
   )
 }

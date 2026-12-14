@@ -16,6 +16,7 @@ import { Poster } from '@/components/movies/Poster'
 import { FormatBadge } from '@/components/movies/FormatBadge'
 import { ReviewLinks } from '@/components/movies/ReviewLinks'
 import { useAuth } from '@/context/auth'
+import { hasFullAccess } from '@/lib/access'
 import {
   addWanted,
   fetchWanted,
@@ -244,8 +245,9 @@ function ShopPrices({ prices }: { prices: ShopPrice[] }) {
 function Card({ item }: { item: WantedItem }) {
   const { profile } = useAuth()
   // AH1 (#397, #398): either person adds, changes and removes any want; the card says whose.
+  // AJ1 (#411): a member reads the list but changes no want.
   const mine = item.addedById !== null && item.addedById === profile?.id
-  const canChange = Boolean(profile)
+  const canChange = hasFullAccess(profile?.role)
   const queryClient = useQueryClient()
   const [editingBudget, setEditingBudget] = useState(false)
   const [budget, setBudget] = useState(item.maxPrice ?? '')
@@ -420,6 +422,7 @@ export default function WantedPage() {
   // lets it be folded away during routine list review. Both people add since AH1 (#397).
   const [adding, setAdding] = useState(true)
   const { profile } = useAuth()
+  const fullAccess = hasFullAccess(profile?.role)
 
   const wantedQuery = useQuery({
     queryKey: ['wanted', activeOnly],
@@ -435,10 +438,10 @@ export default function WantedPage() {
         title="Wanted"
         description="Titles and editions worth looking out for, with a clear ceiling before a tempting listing appears."
         meta={wantedQuery.data ? <span>{wantedQuery.data.activeCount} still being sought</span> : undefined}
-        actions={profile ? <Button type="button" onClick={() => setAdding((value) => !value)} aria-expanded={adding}><Plus aria-hidden />{adding ? 'Close add form' : 'Add a film'}</Button> : undefined}
+        actions={fullAccess ? <Button type="button" onClick={() => setAdding((value) => !value)} aria-expanded={adding}><Plus aria-hidden />{adding ? 'Close add form' : 'Add a film'}</Button> : undefined}
       />
 
-      {profile && adding ? <AddWantedPanel /> : null}
+      {fullAccess && adding ? <AddWantedPanel /> : null}
 
       <div className="inline-flex overflow-hidden rounded-md border border-input bg-card" role="group" aria-label="Wanted-list view">
         {[

@@ -49,7 +49,6 @@ async def committed(monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[tuple]:
             ]
         )
         await db.commit()
-    monkeypatch.setattr(additions, "MARK_PROFILE_ID", mark)
 
     async def no_delivery(*args):
         pass

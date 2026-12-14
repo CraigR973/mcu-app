@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, SignedInUser
 from src.clock import utc_today, utcnow
 from src.config import settings
 from src.models.notification import (
@@ -169,7 +169,7 @@ async def list_subscriptions(user: CurrentUser, db: Database) -> PushSubscriptio
 
 @router.post("/notifications/subscriptions/status", response_model=PushDeviceStatusResponse)
 async def device_status(
-    payload: PushDeviceStatusRequest, user: CurrentUser, db: Database
+    payload: PushDeviceStatusRequest, user: SignedInUser, db: Database
 ) -> PushDeviceStatusResponse:
     """Batch X3 (DS44-02): what the server holds for this browser's subscription.
 
@@ -201,7 +201,7 @@ async def device_status(
 )
 async def register_subscription(
     payload: PushSubscriptionCreateRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Database,
     user_agent: Annotated[str | None, Query(alias="userAgent")] = None,
 ) -> PushSubscriptionResponse:
@@ -254,7 +254,7 @@ async def register_subscription(
 @router.delete(
     "/notifications/subscriptions/{subscription_id}", status_code=status.HTTP_204_NO_CONTENT
 )
-async def remove_subscription(subscription_id: str, user: CurrentUser, db: Database) -> None:
+async def remove_subscription(subscription_id: str, user: SignedInUser, db: Database) -> None:
     """Unregister one device — §6.2's "removing one doesn't silence the other".
 
     Scoped to the caller, so one person cannot unsubscribe the other's phone. Revoked
@@ -282,7 +282,7 @@ async def remove_subscription(subscription_id: str, user: CurrentUser, db: Datab
     response_model=TestNotificationResponse,
 )
 async def send_test_notification(
-    subscription_id: str, user: CurrentUser, db: Database
+    subscription_id: str, user: SignedInUser, db: Database
 ) -> TestNotificationResponse:
     """§6.2's test-notification button, aimed at **one** device.
 
@@ -374,7 +374,7 @@ async def read_preferences(user: CurrentUser, db: Database) -> NotificationPrefe
 
 @router.put("/notifications/preferences", response_model=NotificationPreferenceResponse)
 async def update_preferences(
-    payload: NotificationPreferenceUpdateRequest, user: CurrentUser, db: Database
+    payload: NotificationPreferenceUpdateRequest, user: SignedInUser, db: Database
 ) -> NotificationPreferenceResponse:
     """Change some of §6.1's toggles. Absent fields are left alone."""
     # Serialise preference changes with AC6's committed send claim for this person.

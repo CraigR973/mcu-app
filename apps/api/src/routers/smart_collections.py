@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.models.smart_collection import SmartCollection
 from src.routers.movies import Database, MovieFilters, movie_page
 from src.schemas.collections import (
@@ -174,7 +174,7 @@ async def list_smart_collections(
     status_code=status.HTTP_201_CREATED,
 )
 async def create_smart_collection(
-    payload: SmartCollectionCreateRequest, user: CurrentUser, db: Database
+    payload: SmartCollectionCreateRequest, user: SignedInUser, db: Database
 ) -> SmartCollectionResponse:
     collection = SmartCollection(id=uuid.uuid4(), user_id=user.id, filters={})
     _apply(collection, payload)
@@ -197,7 +197,7 @@ async def create_smart_collection(
 async def update_smart_collection(
     collection_id: uuid.UUID,
     payload: SmartCollectionUpdateRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Database,
 ) -> SmartCollectionResponse:
     collection = await _own_collection(db, collection_id, user.id)
@@ -216,7 +216,7 @@ async def update_smart_collection(
 
 @router.delete("/smart-collections/{collection_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_smart_collection(
-    collection_id: uuid.UUID, user: CurrentUser, db: Database
+    collection_id: uuid.UUID, user: SignedInUser, db: Database
 ) -> None:
     collection = await _own_collection(db, collection_id, user.id)
     await db.delete(collection)

@@ -41,6 +41,7 @@ import IdentifyPanel from '@/components/movies/IdentifyPanel'
 import PriceAlertPanel from '@/components/movies/PriceAlertPanel'
 import WatchPanel from '@/components/movies/WatchPanel'
 import { useAuth } from '@/context/auth'
+import { hasFullAccess } from '@/lib/access'
 import { imdbUrl, letterboxdUrl } from '@/lib/external-links'
 import { useGoBack } from '@/hooks/useGoBack'
 import { useRecentItems } from '@/hooks/useRecentItems'
@@ -364,7 +365,7 @@ function CopyCard({
  * title set aside as not a film says why it has no match, and can still be identified if it
  * was set aside in error.
  */
-function NotAFilmNote({ identifying, onToggle }: { identifying: boolean; onToggle: () => void }) {
+function NotAFilmNote({ identifying, onToggle }: { identifying: boolean; onToggle?: () => void }) {
   return (
     <section className="flex flex-wrap items-start gap-3 rounded-2xl border border-border bg-surface-sunken/50 p-4 md:p-5" aria-label="Set aside">
       <span className="rounded-full bg-muted p-2 text-muted-foreground">
@@ -376,9 +377,11 @@ function NotAFilmNote({ identifying, onToggle }: { identifying: boolean; onToggl
           It is neither a film nor a series on TMDB, so it has no poster, overview or cast, and is left out of "Still to identify".
         </p>
       </div>
-      <Button type="button" size="sm" variant="secondary" onClick={onToggle}>
-        {identifying ? 'Cancel' : 'Identify it'}
-      </Button>
+      {onToggle ? (
+        <Button type="button" size="sm" variant="secondary" onClick={onToggle}>
+          {identifying ? 'Cancel' : 'Identify it'}
+        </Button>
+      ) : null}
     </section>
   )
 }
@@ -561,8 +564,9 @@ export default function MovieDetailPage() {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
   // `DECISIONS.md` #264, superseding #37: Mark adds discs (#155), so he edits and moves
-  // them too. The Trash, the audit history and the eBay tools stay Craig's.
-  const canEdit = profile != null
+  // them too. The Trash, the audit history and the eBay tools stay Craig's. AJ1 (#411): a
+  // member changes no discs, identities or alerts, so is offered none of those controls.
+  const canEdit = hasFullAccess(profile?.role)
   const movieId = id ?? ''
   const [searchParams, setSearchParams] = useSearchParams()
   const justUpgraded = searchParams.get('upgraded') === '1'
@@ -768,7 +772,7 @@ export default function MovieDetailPage() {
               <a href={letterboxdHref} target="_blank" rel="noreferrer">Letterboxd <ExternalLink aria-hidden /></a>
             </Button>
           ) : null}
-          {movie.identified ? (
+          {movie.identified && canEdit ? (
             <Button type="button" size="sm" variant="secondary" onClick={() => setCorrecting((value) => !value)}>
               <RefreshCcw aria-hidden /> {correcting ? 'Cancel correction' : 'Correct match'}
             </Button>
@@ -779,7 +783,7 @@ export default function MovieDetailPage() {
 
         <ReviewLinks reviews={movie.reviews} className="mt-4 max-w-3xl sm:ml-[9.5rem] lg:ml-[10.5rem]" />
 
-        {doubts.length > 0 ? (
+        {doubts.length > 0 && canEdit ? (
           <div className="mt-8">
             <DoubtPanel
               movieId={movie.id}
@@ -795,11 +799,14 @@ export default function MovieDetailPage() {
 
         {!movie.identified && movie.setAsideAs === 'not_film' ? (
           <div className="mt-8">
-            <NotAFilmNote identifying={correcting} onToggle={() => setCorrecting((value) => !value)} />
+            <NotAFilmNote
+              identifying={correcting}
+              onToggle={canEdit ? () => setCorrecting((value) => !value) : undefined}
+            />
           </div>
         ) : null}
 
-        {(needsIdentifying(movie) || correcting) ? (
+        {canEdit && (needsIdentifying(movie) || correcting) ? (
           <div className="mt-8">
             <IdentifyPanel movieId={movie.id} storedTitle={movie.title} onIdentified={identified} preferSeries={series} />
           </div>
@@ -882,7 +889,7 @@ export default function MovieDetailPage() {
                   <StatePanel
                     tone="empty"
                     title="No live copies in the collection"
-                    description={isAdmin ? 'Add a copy if this film should still be in the archive.' : 'Add a copy if this film should still be in the archive. Craig can restore one from the Trash.'}
+                    description={isAdmin ? 'Add a copy if this film should still be in the archive.' : canEdit ? 'Add a copy if this film should still be in the archive. Craig can restore one from the Trash.' : 'No copy of this film is on the shelf.'}
                     icon={Disc3}
                   />
                 ) : (
@@ -1046,7 +1053,8 @@ export default function MovieDetailPage() {
             <WatchPanel movieId={movie.id} />
             {/* Batch T8a. Anyone's, on the film: its real title is what eBay is searched for. */}
             {/* A price alert searches eBay by the film rules; a series' are not its (Batch Y3). */}
-            {movie.identified && !series ? <PriceAlertPanel movieId={movie.id} title={movie.title} /> : null}
+            {/* AJ1 (#411): eBay is full access, so a member sets no alerts. */}
+            {movie.identified && !series && canEdit ? <PriceAlertPanel movieId={movie.id} title={movie.title} /> : null}
             {/* Admin-only: `GET /admin/audit` is, so a viewer would only watch it fail. */}
             {isAdmin ? <ItemHistory movieId={movie.id} /> : null}
           </aside>

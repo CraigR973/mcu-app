@@ -24,7 +24,7 @@ from fastapi import APIRouter, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.models.movie import Movie
 from src.models.movie_night import (
@@ -370,7 +370,7 @@ async def _send_to(
     "/movie-night", response_model=MovieNightSessionResponse, status_code=status.HTTP_201_CREATED
 )
 async def create_session(
-    payload: SessionCreateRequest, user: CurrentUser, db: Database
+    payload: SessionCreateRequest, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
     """§8.3 — start a movie night. The creator is its first participant.
 
@@ -404,7 +404,7 @@ async def create_session(
 
 @router.post("/movie-night/join/{invite_token}", response_model=MovieNightSessionResponse)
 async def join_session(
-    invite_token: str, user: CurrentUser, db: Database
+    invite_token: str, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
     """§8.3's acceptance — *"second user joins via URL"*.
 
@@ -466,7 +466,7 @@ async def read_session(
 
 @router.post("/movie-night/{session_id}/end", response_model=MovieNightSessionResponse)
 async def end_session(
-    session_id: uuid.UUID, user: CurrentUser, db: Database
+    session_id: uuid.UUID, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
     """Close it. The invite stops working and the votes stay."""
     session = await _session_for(db, session_id, user)
@@ -513,7 +513,7 @@ async def _planned_invite_body(
 
 @router.post("/movie-night/{session_id}/send", response_model=MovieNightSessionResponse)
 async def send_session(
-    session_id: uuid.UUID, payload: SendRequest, user: CurrentUser, db: Database
+    session_id: uuid.UUID, payload: SendRequest, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
     """Batch T4, snag 11 — one tap sends tonight to the other person.
 
@@ -674,7 +674,7 @@ def _dealt_as(
 async def suggest_film(
     session_id: uuid.UUID,
     payload: SuggestionRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Database,
     tmdb: TmdbClient,
 ) -> CandidateListResponse:
@@ -706,7 +706,7 @@ async def suggest_film(
 
 @router.post("/movie-night/{session_id}/votes", response_model=VoteResponse)
 async def cast_vote(
-    session_id: uuid.UUID, payload: VoteRequest, user: CurrentUser, db: Database
+    session_id: uuid.UUID, payload: VoteRequest, user: SignedInUser, db: Database
 ) -> VoteResponse:
     """§8.4 — one swipe, and the match if it completed one.
 
@@ -735,7 +735,7 @@ async def cast_vote(
 
 @router.post("/movie-night/{session_id}/log", response_model=MovieNightSessionResponse)
 async def log_for_everyone(
-    session_id: uuid.UUID, user: CurrentUser, db: Database
+    session_id: uuid.UUID, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
     """AE10 (#355), proposal D — "Log it for both of us": the night's match, one viewing for
     each person in it, dated today.

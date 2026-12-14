@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, HTTPException
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.config import settings
 from src.routers.movies import Database, TmdbClient
@@ -64,7 +64,7 @@ async def detail(review_id: uuid.UUID, user: CurrentUser, db: Database) -> Assig
 
 @router.post("/{review_id}/answer", response_model=AssignedReviewResponse)
 async def answer(
-    review_id: uuid.UUID, payload: AnswerReview, user: CurrentUser, db: Database, tmdb: TmdbClient
+    review_id: uuid.UUID, payload: AnswerReview, user: SignedInUser, db: Database, tmdb: TmdbClient
 ) -> AssignedReviewResponse:
     """Record the assigned person's answer. AI3 (#406): a diary question's film is also written,
     the watch or its move, in the same commit as the answer and its audit row."""

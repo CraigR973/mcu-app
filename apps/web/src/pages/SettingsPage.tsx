@@ -6,20 +6,22 @@ import { DataSources } from '@/components/settings/DataSources'
 import { EbayAccountPanel } from '@/components/settings/EbayAccountPanel'
 import { WatchHistoryPanel } from '@/components/settings/WatchHistoryPanel'
 import { PageHeader } from '@/components/ui/page-header'
+import { useFullAccess } from '@/lib/access'
 import { cn } from '@/lib/utils'
 import { AiSettings } from './AiSettingsPage'
 import { NotificationSettings } from './NotificationSettingsPage'
 
 type Tab = 'notifications' | 'assistant' | 'history' | 'ebay'
 
-const TABS: { key: Tab; label: string; icon: typeof Bell }[] = [
+const TABS: { key: Tab; label: string; icon: typeof Bell; fullAccess?: true }[] = [
   { key: 'notifications', label: 'Notifications', icon: Bell },
   // Batch S5. A third tab rather than a fourth sidebar destination: it is a setting about
   // your own account, which is what this page is for.
   { key: 'history', label: 'Watch history', icon: Clapperboard },
-  { key: 'assistant', label: 'Assistant', icon: Bot },
+  // AJ1 (#411): the assistant's limits and eBay are full access, so a member has neither tab.
+  { key: 'assistant', label: 'Assistant', icon: Bot, fullAccess: true },
   // Batch T8b. Connecting your own eBay is a setting about your own account, like the rest.
-  { key: 'ebay', label: 'eBay', icon: ShoppingBag },
+  { key: 'ebay', label: 'eBay', icon: ShoppingBag, fullAccess: true },
 ]
 
 /**
@@ -40,13 +42,9 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams()
   const requested = params.get('tab')
   const [fallback, setFallback] = useState<Tab>('notifications')
-  const active: Tab =
-    requested === 'assistant' ||
-    requested === 'notifications' ||
-    requested === 'history' ||
-    requested === 'ebay'
-      ? requested
-      : fallback
+  const fullAccess = useFullAccess()
+  const tabs = TABS.filter((tab) => fullAccess || !tab.fullAccess)
+  const active: Tab = tabs.find((tab) => tab.key === requested)?.key ?? fallback
 
   function select(tab: Tab) {
     setFallback(tab)
@@ -66,7 +64,11 @@ export default function SettingsPage() {
       <PageHeader
         eyebrow="Your account"
         title="Settings"
-        description="Which alerts reach you and on which devices, how your watch history stays current, what the assistant is allowed to spend, and your eBay connection."
+        description={
+          fullAccess
+            ? 'Which alerts reach you and on which devices, how your watch history stays current, what the assistant is allowed to spend, and your eBay connection.'
+            : 'Which alerts reach you and on which devices, and how your watch history stays current.'
+        }
       />
 
       {/* Four tabs overflow 375px, so the strip scrolls, each tab keeping its width, with the
@@ -76,7 +78,7 @@ export default function SettingsPage() {
         aria-label="Settings sections"
         className="flex gap-1 overflow-x-auto border-b border-border"
       >
-        {TABS.map(({ key, label, icon: Icon }) => (
+        {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             ref={(element) => {
@@ -109,8 +111,8 @@ export default function SettingsPage() {
       >
         {active === 'notifications' ? <NotificationSettings /> : null}
         {active === 'history' ? <WatchHistoryPanel /> : null}
-        {active === 'assistant' ? <AiSettings /> : null}
-        {active === 'ebay' ? <EbayAccountPanel /> : null}
+        {active === 'assistant' && fullAccess ? <AiSettings /> : null}
+        {active === 'ebay' && fullAccess ? <EbayAccountPanel /> : null}
       </div>
 
       <DataSources />

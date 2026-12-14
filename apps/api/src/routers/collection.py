@@ -27,7 +27,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, FullAccessUser
 from src.models.admin_action import COLLECTION_ITEMS_TABLE, AdminAction
 from src.models.collection_add_request import CollectionAddRequest
 from src.models.collection_item import (
@@ -513,7 +513,7 @@ async def add_collection_item(
     # already true of every page; what Craig meant was that Mark should be able to add a
     # disc. Every write is attributed to whoever made it, so the audit log tells them
     # apart — which is the property that makes this safe rather than merely convenient.
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     tmdb: TmdbClient,
 ) -> CollectionItemResponse:
@@ -640,7 +640,7 @@ async def _get_item(
 async def update_collection_item(
     item_id: uuid.UUID,
     payload: CollectionItemUpdateRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> CollectionItemResponse:
     """Replace the editable fields of one disc, logging the diff.
@@ -695,7 +695,7 @@ async def update_collection_item(
 
 @router.post("/collection/{item_id}/edition/confirm", response_model=CollectionItemResponse)
 async def confirm_edition(
-    item_id: uuid.UUID, user: CurrentUser, db: Database
+    item_id: uuid.UUID, user: FullAccessUser, db: Database
 ) -> CollectionItemResponse:
     """The edition the spec job inferred is this copy's — Batch X9 (CT46-05).
 
@@ -725,7 +725,7 @@ async def confirm_edition(
 @router.post("/collection/move", response_model=CollectionMoveResponse)
 async def move_collection_items(
     payload: CollectionMoveRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> CollectionMoveResponse:
     """Move many discs in one request — Batch Y2 (`DECISIONS.md` #265).
@@ -810,7 +810,7 @@ async def update_listing_status(
     # price he could fetch, and a button that 403s — the precise defect `DECISIONS.md` #155
     # says is worse than no change at all. Found by following the button rather than the
     # criterion, which named the two eBay routes and not this one.
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> CollectionItemResponse:
     """Move a disc between §3.4's listing states — phases 4.2 and 4.4.
@@ -877,7 +877,7 @@ async def update_listing_status(
 @router.delete("/collection/{item_id}", response_model=CollectionItemResponse)
 async def delete_collection_item(
     item_id: uuid.UUID,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> CollectionItemResponse:
     """Soft-delete one disc — §3.2's "move to trash".

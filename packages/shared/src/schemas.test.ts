@@ -160,6 +160,19 @@ describe('profileResponseSchema', () => {
     ).toThrow()
   })
 
+  it('parses each of the three roles, a member included (AJ1, #411)', () => {
+    for (const role of ['admin', 'viewer', 'member'] as const) {
+      const profile = {
+        id: '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
+        displayName: 'Sam',
+        role,
+        hasPin: true,
+        onboardingCompleted: true,
+      }
+      expect(profileResponseSchema.parse(profile).role).toBe(role)
+    }
+  })
+
   it('rejects an unknown role', () => {
     expect(() =>
       profileResponseSchema.parse({

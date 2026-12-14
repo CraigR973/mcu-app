@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bot, Command, Plus } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 import { ScrollMemory } from '@/components/layouts/ScrollMemory'
+import { hasFullAccess } from '@/lib/access'
 import Sidebar from './Sidebar'
 import CommandPalette from '@/components/CommandPalette'
 import ShortcutsHelpModal from '@/components/ShortcutsHelpModal'
@@ -128,6 +129,7 @@ export default function AppLayout({ children }: Props) {
   const queryClient = useQueryClient()
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  const fullAccess = hasFullAccess(profile?.role)
   const location = useLocation()
 
   // Batch T2, snag 6. Picking a result navigates, and the sheet has to go with it: it used
@@ -193,9 +195,12 @@ export default function AppLayout({ children }: Props) {
                 stays on purpose: below 640px the bottom bar carries the add slot, so a
                 second one here would be two controls for one job in the scarcest space
                 the app has. Snag 7 was that the phone had *neither*. */}
-            <Button asChild size="sm" className="hidden sm:inline-flex">
-              <Link to="/collection/add"><Plus aria-hidden /> Add a disc</Link>
-            </Button>
+            {/* AJ1 (#411): a member adds no discs, so is not offered the control. */}
+            {fullAccess ? (
+              <Button asChild size="sm" className="hidden sm:inline-flex">
+                <Link to="/collection/add"><Plus aria-hidden /> Add a disc</Link>
+              </Button>
+            ) : null}
           </div>
           </div>
         </header>

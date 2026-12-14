@@ -10,7 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.models.cinema_trip import FILM_KEY_PATTERN, CinemaTrip
 from src.models.profile import Profile
@@ -64,7 +64,9 @@ async def get_trip(trip_id: uuid.UUID, user: CurrentUser, db: Database) -> Cinem
 
 
 @router.post("", response_model=CinemaTripResponse, status_code=201)
-async def propose_trip(payload: ProposeTrip, user: CurrentUser, db: Database) -> CinemaTripResponse:
+async def propose_trip(
+    payload: ProposeTrip, user: SignedInUser, db: Database
+) -> CinemaTripResponse:
     """A time from the film's page, and the people to invite. A retried send returns the
     same trip."""
     trip, told = await trips.propose(db, user, payload, utcnow())
@@ -73,7 +75,7 @@ async def propose_trip(payload: ProposeTrip, user: CurrentUser, db: Database) ->
 
 @router.put("/{trip_id}/reply", response_model=CinemaTripResponse)
 async def reply_to_trip(
-    trip_id: uuid.UUID, payload: ReplyToTrip, user: CurrentUser, db: Database
+    trip_id: uuid.UUID, payload: ReplyToTrip, user: SignedInUser, db: Database
 ) -> CinemaTripResponse:
     """An invitee's Going, Not going or Another time. The same reply again changes nothing."""
     trip, told = await trips.reply(db, user, trip_id, payload, utcnow())
@@ -82,7 +84,7 @@ async def reply_to_trip(
 
 @router.post("/{trip_id}/move", response_model=CinemaTripResponse)
 async def move_trip(
-    trip_id: uuid.UUID, payload: MoveTrip, user: CurrentUser, db: Database
+    trip_id: uuid.UUID, payload: MoveTrip, user: SignedInUser, db: Database
 ) -> CinemaTripResponse:
     """The proposer accepts a suggestion, or moves the trip to a time of their own."""
     trip, told = await trips.move(db, user, trip_id, payload, utcnow())
@@ -91,7 +93,7 @@ async def move_trip(
 
 @router.post("/{trip_id}/keep", response_model=CinemaTripResponse)
 async def keep_time(
-    trip_id: uuid.UUID, payload: KeepTime, user: CurrentUser, db: Database
+    trip_id: uuid.UUID, payload: KeepTime, user: SignedInUser, db: Database
 ) -> CinemaTripResponse:
     """The proposer turns a suggestion down and keeps the trip's time."""
     trip, told = await trips.keep(db, user, trip_id, payload, utcnow())
@@ -100,7 +102,7 @@ async def keep_time(
 
 @router.post("/{trip_id}/invitees", response_model=CinemaTripResponse)
 async def invite_more(
-    trip_id: uuid.UUID, payload: InviteMore, user: CurrentUser, db: Database
+    trip_id: uuid.UUID, payload: InviteMore, user: SignedInUser, db: Database
 ) -> CinemaTripResponse:
     """The proposer invites more people; someone already invited is left as they are."""
     trip, told = await trips.invite_more(db, user, trip_id, payload, utcnow())
@@ -108,7 +110,7 @@ async def invite_more(
 
 
 @router.post("/{trip_id}/cancel", response_model=CinemaTripResponse)
-async def cancel_trip(trip_id: uuid.UUID, user: CurrentUser, db: Database) -> CinemaTripResponse:
+async def cancel_trip(trip_id: uuid.UUID, user: SignedInUser, db: Database) -> CinemaTripResponse:
     """The proposer cancels. Cancelling again changes nothing."""
     trip, told = await trips.cancel(db, user, trip_id, utcnow())
     return await _answer(db, user, trip, told)

@@ -59,7 +59,6 @@ from src.schemas.needs_you import (
 )
 from src.services.assigned_reviews import list_reviews
 from src.services.cinema_trips import trips
-from src.services.collection_additions import MARK_PROFILE_ID
 from src.services.movie_night.sessions import film_face
 
 router = APIRouter(prefix="/api/v1", tags=["needs-you"])
@@ -72,12 +71,19 @@ _ORDER: dict[str, int] = {"handOver": 0, "overdue": 1, "putBack": 2}
 
 
 def keeps_the_shelves(person: Profile) -> bool:
-    """The people who keep the shelves: admins, and Mark by his stable profile id (#335).
+    """The people who keep the shelves: the admins, and anyone with ``keeps_shelves``.
 
-    Defined once, here, until an onboarding plan says something better. Mark is matched by
-    id, never by role or display name (#306), so a later viewer is given no shelf jobs.
+    AJ1 (#411) put this on a stored flag, set for Mark by migration 085, where #306 matched
+    Mark's id. Never by role alone, so a later full-access person is given no shelf jobs
+    unless the admin says so, and never a member: a check holds that.
     """
-    return person.role == UserRole.admin or person.id == MARK_PROFILE_ID
+    return person.role == UserRole.admin or person.keeps_shelves
+
+
+def puts_discs_back(keepers: list[Profile]) -> Profile | None:
+    """Whoever puts discs back (AF1, #372): a keeper who is not an admin (Mark), or ``None``,
+    and then each keeper's own are theirs, as before."""
+    return next((k for k in keepers if k.keeps_shelves and k.role != UserRole.admin), None)
 
 
 async def shelf_keepers(db: AsyncSession) -> list[Profile]:
@@ -89,7 +95,7 @@ async def shelf_keepers(db: AsyncSession) -> list[Profile]:
                 .where(
                     Profile.is_active.is_(True),
                     Profile.deleted_at.is_(None),
-                    or_(Profile.role == UserRole.admin, Profile.id == MARK_PROFILE_ID),
+                    or_(Profile.role == UserRole.admin, Profile.keeps_shelves.is_(True)),
                 )
                 .order_by(Profile.display_name, Profile.id)
             )
@@ -144,8 +150,8 @@ async def needs_you_items(
     keeper = keeps_the_shelves(person)
     reader = owner(person)
     others = [k for k in keepers or [] if k.id != person.id] if keeper else []
-    # AF1 (#372): whoever puts discs back. With Mark not active, each keeper's own, as before.
-    shelver = next((k for k in keepers or [] if k.id == MARK_PROFILE_ID), None)
+    # AF1 (#372): whoever puts discs back. With no such keeper active, each keeper's own.
+    shelver = puts_discs_back(keepers or [])
     found: list[tuple[tuple[bool, int, date, str], NeedsYouLoanItem]] = []
     for loan, item, movie in await _current_loans(db):
         state = loan_state(loan)

@@ -24,7 +24,8 @@ export const WEB_ORIGIN = `http://localhost:${WEB_PORT}`
 export const API_ORIGIN = `http://127.0.0.1:${API_PORT}`
 export const CONTROL_ORIGIN = `http://127.0.0.1:${CONTROL_PORT}`
 
-export const PINS = { Craig: '4827', Mark: '7391' } as const
+/** Sam is a member (AJ1, #411): signed in, but changes no discs or wants. */
+export const PINS = { Craig: '4827', Mark: '7391', Sam: '5862' } as const
 export type Person = keyof typeof PINS
 
 /** A throwaway Postgres server, as an admin URL. Never Neon, Railway or production: the

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, BookOpen, Check, Disc3, Film, Loader2, LogOut, Monitor, Moon, Smartphone, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router'
+import type { UserRole } from '@mcu/shared'
 
 import { BrandMark } from '@/components/brand/BrandMark'
 import { Button } from '@/components/ui/button'
@@ -35,7 +36,14 @@ function StepIntro({ icon: Icon, visual, eyebrow, title, children }: { icon: typ
   )
 }
 
-function Welcome({ isAdmin, name }: { isAdmin: boolean; name: string }) {
+/** What the person can do, in the wizard's words: a member changes no discs or wants (AJ1, #411). */
+function whatYouCanDo(role: UserRole | undefined): string {
+  if (role === 'admin') return 'You can maintain the collection, its wanted titles and lending record. Every change is recorded.'
+  if (role === 'member') return 'You can explore the full archive, plan film nights and cinema trips, keep your own watch history and ask to borrow a disc.'
+  return 'You can explore the full archive, plan film nights, add to the wanted list and keep your own watch history.'
+}
+
+function Welcome({ role, name }: { role: UserRole | undefined; name: string }) {
   // Personalised poster celebrates Mark's collection in authenticated context
   const isRoomy = useMediaQuery('(min-width: 640px)')
   return (
@@ -54,7 +62,7 @@ function Welcome({ isAdmin, name }: { isAdmin: boolean; name: string }) {
       title={`Good to see you, ${name}`}
     >
       <p>Every film, owned copy and shelf location is catalogued here for Craig and Mark.</p>
-      <p>{isAdmin ? 'You can maintain the collection, its wanted titles and lending record. Every change is recorded.' : 'You can explore the full archive, plan film nights, add to the wanted list and keep your own watch history.'}</p>
+      <p>{whatYouCanDo(role)}</p>
     </StepIntro>
   )
 }
@@ -190,7 +198,7 @@ export default function OnboardingPage() {
   const contentRef = useRef<HTMLDivElement>(null)
 
   const steps: StepDef[] = [
-    { id: 'welcome', label: 'Welcome', node: <Welcome isAdmin={isAdmin} name={profile?.displayName ?? 'there'} /> },
+    { id: 'welcome', label: 'Welcome', node: <Welcome role={profile?.role} name={profile?.displayName ?? 'there'} /> },
     ...(isAdmin ? [{ id: 'catalogue', label: 'Catalogue', node: <Catalogue /> }] : []),
     { id: 'install', label: 'Install', node: <InstallApp /> },
     { id: 'notifications', label: 'Alerts', node: <NotificationsStep /> },

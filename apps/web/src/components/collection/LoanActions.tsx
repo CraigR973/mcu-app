@@ -5,6 +5,7 @@ import type { Loan } from '@mcu/shared'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { fetchFacets, loanState, returnLoan, transitionLoan } from '@/lib/api'
+import { useFullAccess } from '@/lib/access'
 import { queryErrorMessage } from '@/lib/query-state'
 
 /**
@@ -12,9 +13,13 @@ import { queryErrorMessage } from '@/lib/query-state'
  *
  * `startPuttingBack` opens a returned disc's confirm form straight away, for Home's "Needs
  * you" (AC1), which links to the disc rather than acting on it.
+ *
+ * **Full access only** (AJ1, #411): a hand-over, a return and a putting back are lending, so a
+ * member sees the loan's state but none of these.
  */
 export function LoanActions({ loan, startPuttingBack = false }: { loan: Loan; startPuttingBack?: boolean }) {
   const client = useQueryClient()
+  const fullAccess = useFullAccess()
   const sectionId = useId()
   const shelfId = useId()
   const state = loanState(loan)
@@ -35,7 +40,7 @@ export function LoanActions({ loan, startPuttingBack = false }: { loan: Loan; st
       }
     },
   })
-  if (loan.isCurrent === false || state === 'shelved') return null
+  if (loan.isCurrent === false || state === 'shelved' || !fullAccess) return null
   return (
     <div className="space-y-2" aria-busy={save.isPending}>
       {state === 'back' && puttingBack ? (

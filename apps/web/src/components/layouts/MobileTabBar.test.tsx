@@ -3,10 +3,20 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// Rendered as the app renders it, inside a signed-in session: full access unless a case says
+// otherwise (AJ1, #411).
+const auth = vi.hoisted(() => ({ role: 'viewer' as 'admin' | 'viewer' | 'member' }))
+vi.mock('@/context/auth', () => ({
+  useAuth: () => ({
+    profile: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', displayName: 'Mark', role: auth.role, hasPin: true, onboardingCompleted: true },
+  }),
+}))
+
 import { MobileTabBar } from './MobileTabBar'
 
 afterEach(() => {
   cleanup()
+  auth.role = 'viewer'
 })
 
 function renderBar(onOpenSearch = vi.fn()) {
@@ -34,6 +44,15 @@ describe('MobileTabBar — Batch T3', () => {
       expect(slot.className).toContain('text-xs')
       expect(slot.className).not.toContain('text-[0.6875rem]')
     }
+  })
+
+  it('gives a member four slots and no Add, since a member adds no discs (AJ1)', () => {
+    auth.role = 'member'
+    const bar = renderBar()
+    const labels = Array.from(screen.getByRole('navigation').children).map((slot) => slot.textContent)
+    expect(labels).toEqual(['Home', 'Archive', 'Movie night', 'Search'])
+    expect(bar.queryByRole('link', { name: 'Add a disc' })).toBeNull()
+    expect(screen.getByRole('navigation').className).toContain('grid-cols-4')
   })
 
   it('opens search from its slot', () => {

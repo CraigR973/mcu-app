@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Loan } from '@mcu/shared'
 
-const auth = vi.hoisted(() => ({ id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', name: 'Mark', role: 'viewer' as 'admin' | 'viewer' }))
+const auth = vi.hoisted(() => ({ id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', name: 'Mark', role: 'viewer' as 'admin' | 'viewer' | 'member' }))
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({
     profile: { id: auth.id, displayName: auth.name, role: auth.role, hasPin: true, onboardingCompleted: true },
@@ -131,4 +131,26 @@ it('shows asked-for without claiming the disc is with the borrower', async () =>
   expect(screen.getByRole('button', { name: 'Taken' })).not.toBeNull()
   expect(screen.queryByRole('button', { name: 'Returned' })).toBeNull()
   expect(screen.queryByText('With you')).toBeNull()
+})
+
+it('offers a member Ask to borrow alone, the one loan the API takes from them (AJ1)', async () => {
+  auth.role = 'member'
+  renderButton()
+  fireEvent.click(await screen.findByRole('button', { name: 'Ask to borrow' }))
+  fireEvent.change(screen.getByLabelText('Needed by'), { target: { value: '2026-11-03' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send request' }))
+  await waitFor(() => expect(api.lendDisc).toHaveBeenCalledWith({ collectionItemId: ITEM, borrowerProfileId: auth.id, state: 'asked_for', neededBy: '2026-11-03' }))
+  cleanup()
+  renderButton()
+  expect(await screen.findByRole('button', { name: 'Ask to borrow' })).not.toBeNull()
+  expect(screen.queryByRole('button', { name: 'Lend' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Borrow' })).toBeNull()
+})
+
+it('shows a member their request with no hand-over to make (AJ1)', async () => {
+  auth.role = 'member'
+  api.fetchLoans.mockResolvedValue(list([loan({ state: 'asked_for', neededBy: '2026-11-03', lentDate: null })]))
+  renderButton()
+  expect(await screen.findByText('Asked for')).not.toBeNull()
+  expect(screen.queryByRole('button', { name: 'Taken' })).toBeNull()
 })

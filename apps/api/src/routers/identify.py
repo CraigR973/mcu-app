@@ -16,7 +16,7 @@ import httpx
 import structlog
 from fastapi import APIRouter, HTTPException, Query, status
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, FullAccessUser
 from src.models.admin_action import AdminAction
 from src.models.identify import IdentifyRun
 from src.routers.movies import Database, TmdbClient
@@ -347,7 +347,7 @@ async def read_doubts(
 
 @router.post("/identify/doubts/{doubt_id}/keep", response_model=IdentifyDecisionResponse)
 async def keep_film(
-    doubt_id: uuid.UUID, user: CurrentUser, db: Database
+    doubt_id: uuid.UUID, user: FullAccessUser, db: Database
 ) -> IdentifyDecisionResponse:
     """The film is right after all. Either person, from the film page, since Batch Y4."""
     try:
@@ -397,7 +397,7 @@ async def correct_film(
 async def move_a_copy(
     item_id: uuid.UUID,
     payload: MoveCopyRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     tmdb: TmdbClient,
 ) -> MoveCopyResponse:

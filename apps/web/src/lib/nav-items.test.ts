@@ -12,6 +12,7 @@ import {
   parentPath,
   titleForPath,
   visibleGroups,
+  withinReach,
   YOU_ITEM,
 } from './nav-items'
 
@@ -268,3 +269,26 @@ describe('Batch T3 — the phone top bar', () => {
   })
 })
 
+describe('what a member is offered (AJ1, #411)', () => {
+  const memberLabels = (sections: NavSections) =>
+    visibleGroups(navGroups, sections, false).flatMap((group) => group.items.map((item) => item.label))
+
+  it('leaves out the pages only someone with full access can use, and nothing else', () => {
+    expect(labels(FULL).filter((label) => !memberLabels(FULL).includes(label))).toEqual([
+      'Move discs',
+      'Price alerts',
+    ])
+    expect(labels(EMPTY).filter((label) => !memberLabels(EMPTY).includes(label))).toEqual([
+      'Move discs',
+      'Price alerts',
+    ])
+  })
+
+  it('marks exactly the pages a member cannot use', () => {
+    expect(navItems.filter((item) => !withinReach(item, false)).map((item) => item.path)).toEqual([
+      '/collection/move',
+      '/price-alerts',
+    ])
+    expect(navItems.every((item) => withinReach(item, true))).toBe(true)
+  })
+})

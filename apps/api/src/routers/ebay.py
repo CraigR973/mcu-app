@@ -53,7 +53,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..auth import CurrentUser
+from ..auth import FullAccessUser
 from ..config import settings
 from ..database import get_db
 from ..ebay import (
@@ -228,7 +228,7 @@ async def _estimate(payload: PriceEstimateRequest) -> PriceEstimate:
 
 @router.post("/ebay/price-estimate", response_model=PriceEstimateResponse)
 async def price_estimate(
-    payload: PriceEstimateRequest, _user: CurrentUser, db: Database
+    payload: PriceEstimateRequest, _user: FullAccessUser, db: Database
 ) -> PriceEstimateResponse:
     """Phase 4.1 — a median per segment, with the sample size and the rejections.
 
@@ -276,7 +276,7 @@ async def price_estimate(
 
 @router.post("/ebay/listing-url", response_model=ListingUrlResponse)
 async def listing_url(
-    payload: ListingUrlRequest, _user: CurrentUser, db: Database
+    payload: ListingUrlRequest, _user: FullAccessUser, db: Database
 ) -> ListingUrlResponse:
     """Phase 4.3 — the pre-filled listing link, and what to ask for the disc.
 

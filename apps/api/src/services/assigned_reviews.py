@@ -34,7 +34,7 @@ from src.models.collection_item import CollectionItem, owned_copy
 from src.models.identify import IdentifyDoubt
 from src.models.movie import Movie
 from src.models.price_check import ANOTHER_YEAR, PriceCheck
-from src.models.profile import Profile, UserRole
+from src.models.profile import FULL_ACCESS_ROLES, Profile, UserRole
 from src.models.wanted import WantedItem
 from src.schemas.assigned_reviews import (
     AssignableKind,
@@ -45,7 +45,6 @@ from src.schemas.assigned_reviews import (
     WantProposal,
 )
 from src.services import diary_questions as diary
-from src.services.collection_additions import MARK_PROFILE_ID
 from src.services.identify.waiting import still_to_identify
 from src.services.scraping.another_film import WANT_QUESTION, other_films
 
@@ -431,10 +430,39 @@ def audit(
     )
 
 
-async def active_person(db: AsyncSession, person_id: uuid.UUID) -> None:
+async def active_person(db: AsyncSession, person_id: uuid.UUID) -> Profile:
+    """Someone a question may be assigned to: active, and never a member (AJ1, #411). A
+    member is asked only about their own diary, and those questions are not assigned here."""
     person = await db.get(Profile, person_id)
     if person is None or not person.is_active or person.deleted_at is not None:
         raise HTTPException(422, "Choose an active profile")
+    if person.role not in FULL_ACCESS_ROLES:
+        raise HTTPException(
+            422, "A member is asked only about their own diary. Choose someone with full access."
+        )
+    return person
+
+
+async def question_keeper(db: AsyncSession) -> Profile:
+    """Whom a question about the shelves or a want goes to (AJ1, #411): a keeper of the shelves
+    who is not an admin (Mark), else the admin. It replaced #306's match on Mark's id."""
+    active = (Profile.is_active.is_(True), Profile.deleted_at.is_(None))
+    keeper = await db.scalar(
+        select(Profile)
+        .where(*active, Profile.keeps_shelves.is_(True), Profile.role != UserRole.admin)
+        .order_by(Profile.display_name, Profile.id)
+        .limit(1)
+    )
+    if keeper is None:
+        keeper = await db.scalar(
+            select(Profile)
+            .where(*active, Profile.role == UserRole.admin)
+            .order_by(Profile.display_name, Profile.id)
+            .limit(1)
+        )
+    if keeper is None:
+        raise HTTPException(422, "Choose an active profile")
+    return keeper
 
 
 def validate_subject(kind: str, snapshot: dict[str, Any]) -> None:
@@ -520,7 +548,7 @@ async def assign(db: AsyncSession, payload: AssignReview, actor: Profile) -> Ass
 
 async def proposals(db: AsyncSession) -> list[ReviewProposal]:
     """Find exactly the current approved records. Nothing is inserted, guessed or fetched."""
-    await active_person(db, MARK_PROFILE_ID)
+    assignee = await question_keeper(db)
     found: list[ReviewProposal] = []
     for kind, movie_id in MARK_REVIEW_MOVIES.items():
         if kind == "titanic_disc":
@@ -559,7 +587,7 @@ async def proposals(db: AsyncSession) -> list[ReviewProposal]:
             ReviewProposal(
                 kind=cast(AssignableKind, kind),
                 targetId=ids[0],
-                assignedTo=MARK_PROFILE_ID,
+                assignedTo=assignee.id,
                 expectedFingerprint=fingerprint(current),
                 title=WORDS[kind][0],
             )
@@ -570,9 +598,7 @@ async def proposals(db: AsyncSession) -> list[ReviewProposal]:
 async def want_proposals(db: AsyncSession) -> list[WantProposal]:
     """AG5: each active want whose shop listings name another film's year and that has not
     asked which film it is, with the words it would ask. Nothing is written or fetched."""
-    await active_person(db, MARK_PROFILE_ID)
-    assignee = await db.get(Profile, MARK_PROFILE_ID)
-    assert assignee is not None  # active_person refused a missing profile
+    assignee = await question_keeper(db)
     asked = select(AssignedReview.target_id).where(
         AssignedReview.kind == WANT_QUESTION, AssignedReview.deleted_at.is_(None)
     )
@@ -603,7 +629,7 @@ async def want_proposals(db: AsyncSession) -> list[WantProposal]:
             WantProposal(
                 kind=WANT_QUESTION,
                 targetId=want_id,
-                assignedTo=MARK_PROFILE_ID,
+                assignedTo=assignee.id,
                 expectedFingerprint=fingerprint(current),
                 title=title,
                 question=question,

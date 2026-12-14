@@ -18,6 +18,7 @@ import {
   type ExternalFilm,
   type OfferKind,
 } from '@/lib/api'
+import { useFullAccess } from '@/lib/access'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 
 const OFFER_ORDER: OfferKind[] = ['flatrate', 'rent', 'buy']
@@ -82,6 +83,8 @@ export default function ExternalFilmPage() {
   const queryClient = useQueryClient()
   const maybeOwned = (location.state as { maybeOwned?: { movieId: string; title: string } | null } | null)?.maybeOwned ?? null
   const [nightId, setNightId] = useState('')
+  // AJ1 (#411): wants are full access, so a member is not offered Add to Wanted.
+  const fullAccess = useFullAccess()
 
   const filmQuery = useQuery({
     queryKey: ['external-film', id],
@@ -182,12 +185,12 @@ export default function ExternalFilmPage() {
               <span className="inline-flex items-center gap-2 text-sm font-semibold text-success">
                 <Check className="h-4 w-4" aria-hidden /> On your Wanted list
               </span>
-            ) : (
+            ) : fullAccess ? (
               <Button type="button" onClick={() => want.mutate()} disabled={want.isPending}>
                 {want.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Bookmark className="h-4 w-4" aria-hidden />}
                 Add to Wanted
               </Button>
-            )}
+            ) : null}
 
             {openNights.length > 0 ? (
               <span className="inline-flex flex-wrap items-center gap-2">

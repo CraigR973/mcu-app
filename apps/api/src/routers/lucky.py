@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 from sqlalchemy import exists, func, or_, select
 
-from src.auth import CurrentUser
+from src.auth import SignedInUser
 from src.models.collection_item import CollectionItem, owned_copy, owned_film
 from src.models.movie import Movie
 from src.models.movie_night import MovieNightSuggestion
@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1", tags=["feeling-lucky"])
 
 
 @router.post("/feeling-lucky", response_model=LuckyResponse)
-async def deal_film(payload: LuckyRequest, user: CurrentUser, db: Database) -> LuckyResponse:
+async def deal_film(payload: LuckyRequest, user: SignedInUser, db: Database) -> LuckyResponse:
     """POST carries the exclusion list without a URL-length limit; this only reads."""
     query = select(Movie).where(
         Movie.deleted_at.is_(None),

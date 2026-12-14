@@ -17,7 +17,6 @@ from src.models.collection_item import CollectionItem
 from src.models.movie import Movie
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
-from src.services import collection_additions as additions
 from src.services.notifications import get_or_create_preferences
 from src.services.push_transport import set_push_sender
 from tests.conftest import quiet_hours_not_now
@@ -44,7 +43,6 @@ from tests.test_notifications_api import RecordingSender, _subscription_keys
 
 @pytest_asyncio.fixture(autouse=True)
 async def bound_mark(viewer: Profile, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(additions, "MARK_PROFILE_ID", viewer.id)
     sender = RecordingSender()
     set_push_sender(sender)
     yield sender
@@ -105,7 +103,7 @@ async def test_first_add_exact_wording_replay_and_extra_edition(
     assert await events(api_session, viewer) == []
     assert len(bound_mark.sent) == 1
     push = json.loads(bound_mark.sent[0][1])
-    assert push["title"] == "Mark added a title"
+    assert push["title"] == f"{viewer.display_name} added a title"
     assert push["body"] == "AB3 Heat (1995) is now in the collection."
     assert push["url"] == f"/movies/{film.id}"
     extra = await viewer_client.post(
@@ -212,25 +210,25 @@ async def test_series_manual_titles_and_unknown_year(
     )
 
 
-async def test_renamed_mark_still_sends_but_other_viewer_does_not(
+async def test_a_non_admin_s_add_tells_the_admins_by_any_name_and_an_admin_s_tells_nobody(
     api_session: AsyncSession,
     viewer_client: AsyncClient,
     admin: Profile,
     viewer: Profile,
     film: Movie,
-    monkeypatch: pytest.MonkeyPatch,
 ):
+    """AJ1 (#411): whoever adds, if not an admin, the admins are told, under the adder's name
+    whatever it is; #306 bound this to Mark's id. An admin's own add tells nobody."""
     viewer.display_name = "AB3 Renamed owner"
-    viewer.role = UserRole.admin
     await api_session.flush()
     first = await viewer_client.post("/api/v1/collection", json=body(film))
     assert first.status_code == 201
-    assert len(await events(api_session, admin)) == 1
-    monkeypatch.setattr(additions, "MARK_PROFILE_ID", uuid.uuid4())
+    told = await events(api_session, admin)
+    assert len(told) == 1
     assert (
         await viewer_client.delete(f"/api/v1/collection/{first.json()['id']}")
     ).status_code == 200
-    viewer.role = UserRole.viewer
+    viewer.role = UserRole.admin
     await api_session.flush()
     assert (await viewer_client.post("/api/v1/collection", json=body(film))).status_code == 201
     assert len(await events(api_session, admin)) == 1

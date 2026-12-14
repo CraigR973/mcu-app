@@ -15,6 +15,15 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...mocks,
 }))
 
+// Rendered as the app renders it, inside a signed-in session: full access unless a case says
+// otherwise (AJ1, #411).
+const auth = vi.hoisted(() => ({ role: 'viewer' as 'admin' | 'viewer' | 'member' }))
+vi.mock('@/context/auth', () => ({
+  useAuth: () => ({
+    profile: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', displayName: 'Mark', role: auth.role, hasPin: true, onboardingCompleted: true },
+  }),
+}))
+
 import ExternalFilmPage from './ExternalFilmPage'
 
 const FILM = {
@@ -62,6 +71,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  auth.role = 'viewer'
 })
 
 describe('ExternalFilmPage', () => {
@@ -73,6 +83,13 @@ describe('ExternalFilmPage', () => {
     expect(screen.getByText('Apple TV')).not.toBeNull()
     expect(screen.getByRole('link', { name: /Prices and links on TMDB/ }).getAttribute('href')).toBe(FILM.link)
     expect(mocks.fetchExternalFilm).toHaveBeenCalledWith(11050)
+  })
+
+  it('offers a member no Add to Wanted, since wants are full access (AJ1)', async () => {
+    auth.role = 'member'
+    renderCard()
+    expect(await screen.findByRole('heading', { name: 'The Card Player' })).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Add to Wanted/ })).toBeNull()
   })
 
   it('adds it to Wanted by its TMDB id', async () => {

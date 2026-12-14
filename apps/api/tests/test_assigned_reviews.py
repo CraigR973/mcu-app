@@ -71,7 +71,9 @@ async def review_world(
         await api_session.flush()
         targets[kind] = target
     monkeypatch.setattr(service, "MARK_REVIEW_MOVIES", movies)
-    monkeypatch.setattr(service, "MARK_PROFILE_ID", people["mark"].id)
+    # Questions go to the keeper of the shelves who is not an admin (AJ1, #411): Mark.
+    people["mark"].keeps_shelves = True
+    await api_session.flush()
     return targets
 
 

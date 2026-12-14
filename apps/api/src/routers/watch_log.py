@@ -16,7 +16,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.clock import latest_plausible_today, utc_today
 from src.models.movie import Movie
 from src.models.watch_log import WatchLog
@@ -56,7 +56,7 @@ def _response(entry: WatchLog, movie: Movie) -> WatchLogResponse:
 )
 async def log_watch(
     payload: WatchLogCreateRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Database,
 ) -> WatchLogResponse:
     movie = await db.get(Movie, payload.movieId)
@@ -126,7 +126,7 @@ async def list_watches(
 
 
 @router.delete("/watch-log/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_watch(entry_id: uuid.UUID, user: CurrentUser, db: Database) -> None:
+async def delete_watch(entry_id: uuid.UUID, user: SignedInUser, db: Database) -> None:
     """Soft-delete one of the caller's own entries.
 
     Soft, because §13.5 sends deleted watch logs to Trash — and because the realistic

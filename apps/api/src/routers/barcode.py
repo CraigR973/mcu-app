@@ -22,7 +22,7 @@ import structlog
 from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
-from src.auth import CurrentUser
+from src.auth import FullAccessUser
 from src.ebay import EbayClient, EbayError, EbayNotConfigured
 from src.models.movie import Movie
 from src.rate_limit import limiter
@@ -87,7 +87,7 @@ async def lookup(
     # — leaving this admin-only would hand a viewer the add page with its fastest path
     # disabled. It spends an eBay quota call, which is deliberate and shared: the rate
     # limit is per caller, so Mark cannot exhaust Craig's allowance.
-    _user: CurrentUser,
+    _user: FullAccessUser,
     db: Database,
     tmdb: TmdbClient,
 ) -> BarcodeLookupResponse:
@@ -253,7 +253,7 @@ async def confirm(
     payload: BarcodeConfirmRequest,
     # Batch S4, with lookup above. Confirmation is a local write after a person has
     # checked the candidate, and it records who confirmed it.
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> BarcodeLookupResponse:
     """Record what a barcode turned out to be — §3.4's confirmation, persisted.

@@ -16,14 +16,14 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import MEMBER_REFUSAL, AdminUser, CurrentUser, FullAccessUser, SignedInUser
 from src.clock import latest_plausible_today, utc_today, utcnow
 from src.models.box_set import BoxSet
 from src.models.collection_item import CollectionItem, location_text
 from src.models.loan import LOANS_TABLE, Loan, loan_state
 from src.models.movie import Movie
 from src.models.notification import NotificationCategory
-from src.models.profile import Profile
+from src.models.profile import FULL_ACCESS_ROLES, Profile
 from src.models.wanted import Retailer, WantedItem
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database, location_label
@@ -478,8 +478,13 @@ async def _borrower(db: AsyncSession, payload: LoanCreateRequest) -> tuple[str, 
 
 
 @router.post("/loans", response_model=LoanResponse, status_code=status.HTTP_201_CREATED)
-async def lend_disc(payload: LoanCreateRequest, user: CurrentUser, db: Database) -> LoanResponse:
-    """Record taking a copy, or request it without inventing a handover date."""
+async def lend_disc(payload: LoanCreateRequest, user: SignedInUser, db: Database) -> LoanResponse:
+    """Record taking a copy, or request it without inventing a handover date.
+
+    A member may only ask for a disc for themselves (AJ1, #411): lending one is full access.
+    """
+    if user.role not in FULL_ACCESS_ROLES and payload.state != "asked_for":
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MEMBER_REFUSAL)
     item = (
         await db.execute(
             select(CollectionItem)
@@ -596,7 +601,7 @@ async def lend_disc(payload: LoanCreateRequest, user: CurrentUser, db: Database)
 async def return_disc(
     loan_id: uuid.UUID,
     payload: LoanReturnRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
 ) -> LoanResponse:
     """Mark a disc as returned. §6.5's own verb for this. Either person, since Batch W3."""
@@ -676,7 +681,7 @@ async def _locked_loan(db: AsyncSession, loan_id: uuid.UUID) -> tuple[Loan, Coll
 
 @router.patch("/loans/{loan_id}", response_model=LoanResponse)
 async def transition_loan(
-    loan_id: uuid.UUID, payload: LoanTransitionRequest, user: CurrentUser, db: Database
+    loan_id: uuid.UUID, payload: LoanTransitionRequest, user: FullAccessUser, db: Database
 ) -> LoanResponse:
     """Explicit handover or shelf confirmation; dates and jobs never advance a state."""
     loan, item, movie = await _locked_loan(db, loan_id)

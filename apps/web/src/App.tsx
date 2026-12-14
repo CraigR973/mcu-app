@@ -153,6 +153,17 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   )
 }
 
+/** AJ1 (#411): pages whose whole purpose is a change a member may not make: adding and moving
+ *  discs, eBay and its price alerts. A member is sent to Unauthorised, as a viewer is from
+ *  the admin's pages; the API refuses them either way. */
+function FullShell({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute role="full">
+      <AppLayout>{children}</AppLayout>
+    </ProtectedRoute>
+  )
+}
+
 export default function App() {
   return (
     <ThemeProvider>
@@ -198,7 +209,7 @@ export default function App() {
             {/* Batch T8a. Each person's own eBay price alerts. */}
             <Route
               path="/price-alerts"
-              element={<AppShell><PriceAlertsPage /></AppShell>}
+              element={<FullShell><PriceAlertsPage /></FullShell>}
             />
             {/* Batch T2. A film the collection does not hold, reached from search. */}
             <Route
@@ -274,12 +285,12 @@ export default function App() {
                 worse than leaving it shut. */}
             <Route
               path="/collection/add"
-              element={<AppShell><AddToCollectionPage /></AppShell>}
+              element={<FullShell><AddToCollectionPage /></FullShell>}
             />
             {/* Batch Y2 (#265): either person moves discs, as either edits them (#264). */}
             <Route
               path="/collection/move"
-              element={<AppShell><MoveDiscsPage /></AppShell>}
+              element={<FullShell><MoveDiscsPage /></FullShell>}
             />
             {/* Loans are readable by both — knowing where a disc went is not an
                 admin question, even though lending one is. §6.5 marks GET /loans "Any". */}
@@ -341,13 +352,13 @@ export default function App() {
                 page receiving eBay's code already holds the person's own session. */}
             <Route
               path="/settings/ebay/connected"
-              element={<AppShell><EbayConnectedPage /></AppShell>}
+              element={<FullShell><EbayConnectedPage /></FullShell>}
             />
             <Route
               path="/settings/ebay/declined"
-              element={<AppShell><EbayDeclinedPage /></AppShell>}
+              element={<FullShell><EbayDeclinedPage /></FullShell>}
             />
-            <Route path="/ebay" element={<AppShell><YourEbayPage /></AppShell>} />
+            <Route path="/ebay" element={<FullShell><YourEbayPage /></FullShell>} />
             <Route path="/settings/notifications" element={<Navigate to="/settings" replace />} />
             <Route path="/notifications" element={<Navigate to="/settings" replace />} />
             <Route path="/settings/ai" element={<Navigate to="/settings?tab=assistant" replace />} />

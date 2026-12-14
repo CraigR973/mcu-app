@@ -1,8 +1,7 @@
-"""The two people who can sign in, and nobody else.
+"""The people who can sign in, and nobody else.
 
-MCU has no public sign-up (`DECISIONS.md` #11). Profiles are seeded by migration and
-only ever created by an admin, so this table is expected to hold exactly two rows for
-the life of the app.
+MCU has no public sign-up (`DECISIONS.md` #11). Craig and Mark were seeded by migration; since
+Group AJ (#411) an admin adds anyone else, as a member or with full access.
 """
 
 import uuid
@@ -25,10 +24,21 @@ BCRYPT_HASH_LENGTH = 60
 
 
 class UserRole(StrEnum):
-    """Craig administers, Mark views. Both can read the collection."""
+    """Who may do what (AJ1, #411).
+
+    ``admin`` (Craig) runs the app; ``viewer`` (Mark) has **full access**: every write but the
+    admin's own. ``member`` browses the shared collection and keeps their own diary, nights and
+    trips, but changes no discs or wants. The name ``viewer`` predates members and stays, as
+    renaming an enum value would rewrite every token and test that names it.
+    """
 
     admin = "admin"
     viewer = "viewer"
+    member = "member"
+
+
+#: The roles that may make every write but the admin's own: the ``FullAccessUser`` gate.
+FULL_ACCESS_ROLES = frozenset({UserRole.admin, UserRole.viewer})
 
 
 class Profile(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
@@ -111,6 +121,12 @@ class Profile(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
     #: holds it to Letterboxd's own username alphabet, which also means nothing that looks
     #: like a path segment or a full URL can reach the feed URL builder.
     letterboxd_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    #: AJ1 (#411). Whether this person keeps the shelves beside the admins: puts discs back,
+    #: hands them over, and is asked about wants. It replaced #306's binding of those jobs to
+    #: Mark's id, and is set for Mark once, by migration 085. A check holds that no member
+    #: keeps the shelves.
+    keeps_shelves: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
 

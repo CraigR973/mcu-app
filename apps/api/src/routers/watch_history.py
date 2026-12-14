@@ -16,7 +16,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.models.letterboxd_sync import LetterboxdSync
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database, TmdbClient
@@ -70,7 +70,7 @@ async def watch_history_status(user: CurrentUser, db: Database) -> WatchHistoryS
 
 @router.put("/watch-history/username", response_model=WatchHistoryStatusResponse)
 async def set_username(
-    payload: UsernameRequest, user: CurrentUser, db: Database
+    payload: UsernameRequest, user: SignedInUser, db: Database
 ) -> WatchHistoryStatusResponse:
     """Set or clear **your own** Letterboxd username.
 
@@ -84,7 +84,7 @@ async def set_username(
 
 
 @router.post("/watch-history/sync", response_model=SyncResponse)
-async def sync_now(user: CurrentUser, db: Database, tmdb: TmdbClient) -> SyncResponse:
+async def sync_now(user: SignedInUser, db: Database, tmdb: TmdbClient) -> SyncResponse:
     """Fetch this person's diary feed and write whatever is new.
 
     **Reuses S8's matcher and writer whole** — the feed reader's only job is to produce the

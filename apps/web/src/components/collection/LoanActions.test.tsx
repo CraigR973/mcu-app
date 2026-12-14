@@ -6,6 +6,14 @@ import type { Loan } from '@mcu/shared'
 
 const api = vi.hoisted(() => ({ transitionLoan: vi.fn(), returnLoan: vi.fn(), fetchFacets: vi.fn() }))
 vi.mock('@/lib/api', async (original) => ({ ...(await original<typeof import('@/lib/api')>()), ...api }))
+// Rendered as the app renders it, inside a signed-in session: full access unless a case says
+// otherwise (AJ1, #411).
+const auth = vi.hoisted(() => ({ role: 'viewer' as 'admin' | 'viewer' | 'member' }))
+vi.mock('@/context/auth', () => ({
+  useAuth: () => ({
+    profile: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', displayName: 'Mark', role: auth.role, hasPin: true, onboardingCompleted: true },
+  }),
+}))
 import { LoanActions } from './LoanActions'
 
 const loan: Loan = {
@@ -21,7 +29,7 @@ beforeEach(() => {
   api.transitionLoan.mockResolvedValue({ ...loan, state: 'shelved' })
   api.fetchFacets.mockResolvedValue({ allSections: ['Front', 'Back', 'Lounge'], sections: [] })
 })
-afterEach(() => { cleanup(); vi.clearAllMocks() })
+afterEach(() => { cleanup(); vi.clearAllMocks(); auth.role = 'viewer' })
 it('requires confirmation before shelving at the existing home position', async () => {
   show()
   fireEvent.click(screen.getByRole('button', { name: 'Put back' }))
@@ -47,6 +55,14 @@ it('keeps a failed confirmation visible and never claims the copy is shelved', a
   fireEvent.click(screen.getByRole('button', { name: 'Confirm shelved' }))
   expect(await screen.findByRole('alert')).not.toBeNull()
   expect(screen.getByRole('button', { name: 'Confirm shelved' })).not.toBeNull()
+})
+it('gives a member no hand-over, return or putting back, which are lending (AJ1)', () => {
+  auth.role = 'member'
+  for (const state of ['asked_for', 'out', 'back'] as const) {
+    show({ ...loan, state, returnedDate: state === 'back' ? loan.returnedDate : null })
+    expect(screen.queryByRole('button')).toBeNull()
+    cleanup()
+  }
 })
 it('gives historical returns no physical action', () => {
   show({ ...loan, isCurrent: false })

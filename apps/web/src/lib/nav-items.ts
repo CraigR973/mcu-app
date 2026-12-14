@@ -18,6 +18,8 @@ export interface NavItem {
   showWhen?: keyof NavSections
   /** Other names the command palette finds it by: a page's old name, once it moves (AC4). */
   aliases?: string[]
+  /** A page only someone with full access can use: hidden from a member (AJ1, #411). */
+  fullAccess?: true
 }
 
 export interface NavGroup {
@@ -52,7 +54,7 @@ export const HOME_ITEM: NavItem = { label: 'Archive shortcut', path: '/', icon: 
 export const navItems: NavItem[] = [
   { label: 'Movies', path: '/movies', icon: Film },
   // Batch Y2 (#265). Both people: moving a disc is editing it (#264).
-  { label: 'Move discs', path: '/collection/move', icon: MoveRight },
+  { label: 'Move discs', path: '/collection/move', icon: MoveRight, fullAccess: true },
   { label: 'Box sets', path: '/box-sets', icon: Boxes, showWhen: 'boxSets' },
   { label: 'Collections', path: '/collections', icon: Sparkles, showWhen: 'collections' },
   // AC4: the Cinemas page (AB7) is Movie night's At the cinema view; `/cinemas` redirects there,
@@ -66,7 +68,8 @@ export const navItems: NavItem[] = [
   { label: 'Deals', path: '/deals', icon: Tag },
   // Batch T8a. Each person's eBay price alerts; nothing to hide when empty, since the
   // page is where the first one is set.
-  { label: 'Price alerts', path: '/price-alerts', icon: BellRing },
+  // AJ1 (#411): eBay alerts are full access, so a member is not shown the page.
+  { label: 'Price alerts', path: '/price-alerts', icon: BellRing, fullAccess: true },
   // Batch S3: Home now *is* Stats and Insights. `/stats` redirects here rather than 404,
   // because it is in people's history and in the command palette. `/insights` is the
   // full Completion view again since W2, behind Home's row of sets.
@@ -158,10 +161,19 @@ export function isVisible(item: NavItem, sections: NavSections | undefined): boo
 export function visibleGroups(
   groups: NavGroup[],
   sections: NavSections | undefined,
+  fullAccess = true,
 ): NavGroup[] {
   return groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => isVisible(item, sections)) }))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => isVisible(item, sections) && withinReach(item, fullAccess)),
+    }))
     .filter((group) => group.items.length > 0)
+}
+
+/** AJ1 (#411): a member is never offered a page that only someone with full access can use. */
+export function withinReach(item: NavItem, fullAccess: boolean): boolean {
+  return fullAccess || !item.fullAccess
 }
 
 // ---------------------------------------------------------------------------

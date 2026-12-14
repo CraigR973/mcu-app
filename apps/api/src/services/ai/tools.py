@@ -47,7 +47,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.clock import utc_today
 from src.models.collection_item import SECTIONS, CollectionItem
 from src.models.movie import Movie
-from src.models.profile import Profile, UserRole
+from src.models.profile import FULL_ACCESS_ROLES, Profile, UserRole
 
 logger = structlog.get_logger(__name__)
 
@@ -307,6 +307,10 @@ WRITE_TOOLS: list[ToolParam] = [
 #: filter and the execution-time check stay, for the next tool that is the admin's alone.
 ADMIN_ONLY: frozenset[str] = frozenset()
 
+#: Tools for full access alone (AJ1, #411): a member changes no wants, so `add_to_wanted` is
+#: neither offered to one nor run for one. `log_watch` stays: a member keeps their own diary.
+FULL_ACCESS_ONLY: frozenset[str] = frozenset({"add_to_wanted"})
+
 _WRITE_NAMES = frozenset(tool["name"] for tool in WRITE_TOOLS)
 
 
@@ -327,7 +331,18 @@ def tools_for(role: UserRole) -> list[ToolParam]:
     tools = [*READ_TOOLS, *WRITE_TOOLS]
     if role is UserRole.admin:
         return tools
-    return [tool for tool in tools if tool["name"] not in ADMIN_ONLY]
+    withheld = ADMIN_ONLY if role in FULL_ACCESS_ROLES else ADMIN_ONLY | FULL_ACCESS_ONLY
+    return [tool for tool in tools if tool["name"] not in withheld]
+
+
+def refusal_for(name: str, role: UserRole) -> str | None:
+    """Why this person may not run this tool, or ``None`` if they may: the boundary that
+    holds, whatever list the model was given."""
+    if name in ADMIN_ONLY and role is not UserRole.admin:
+        return "Only an admin can do that."
+    if name in FULL_ACCESS_ONLY and role not in FULL_ACCESS_ROLES:
+        return "A member account can't change the wanted list. Ask someone with full access."
+    return None
 
 
 @dataclass(frozen=True)
@@ -765,8 +780,8 @@ async def prepare_write(
     person (AI45-07). What is settled is stored with the call, so a Yes writes exactly the
     film the card named.
     """
-    if name in ADMIN_ONLY and user.role is not UserRole.admin:
-        return Proposal(refusal="Only an admin can do that.")
+    if (refused := refusal_for(name, user.role)) is not None:
+        return Proposal(refusal=refused)
 
     checked = checked_arguments(name, tool_input, today)
     if isinstance(checked, Proposal):
@@ -881,10 +896,10 @@ async def execute_tool(
     read and explain, because the alternative is a 500 in the middle of somebody's
     conversation with the turn half-written and unreplayable.
     """
-    if name in ADMIN_ONLY and user.role is not UserRole.admin:
+    if (refused := refusal_for(name, user.role)) is not None:
         # The list already excluded it, so reaching here means the model invented the call
         # or the list was stale. Either way this is the boundary that actually holds.
-        return ToolOutcome("Only an admin can do that.", ok=False)
+        return ToolOutcome(refused, ok=False)
 
     try:
         if name == "search_collection":

@@ -72,9 +72,9 @@ async def people(api_session: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> 
     craig = await _person(api_session, UserRole.admin, "Craig")
     mark = await _person(api_session, UserRole.viewer, "Mark")
     third = await _person(api_session, UserRole.viewer, "Third")
-    # Mark keeps the shelves by his stable id, never by role (#306, #335). The test database's
-    # Mark is someone else, so a stand-in takes the id for the test.
-    monkeypatch.setattr(needs_you_router, "MARK_PROFILE_ID", mark.id)
+    # Mark keeps the shelves by a stored flag, never by role (AJ1, #411; it was his id, #306).
+    mark.keeps_shelves = True
+    await api_session.flush()
     return {"craig": craig, "mark": mark, "third": third}
 
 

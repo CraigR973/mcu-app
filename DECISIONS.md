@@ -9579,3 +9579,21 @@ contemporaneous.
        under AJ1 as part of their own diary (#411). Taking it away would be new work the owner did
        not ask for.
      - **Changes:** #412's choice on logging any film. The go for the run is still separate.
+
+414. **AJ1 as built: what a member is offered, screen by screen (14 Dec, Group AJ).** #411 set the
+     rights, and AJ1 put a named gate on every write: 4 public, 50 admin, 28 full access, 39 for
+     anyone signed in. The screens then follow the API, which refuses a member whatever a screen
+     shows.
+     - **Choices made on the owner's behalf, open to overrule:** a member's phone bar has four
+       slots, with Add removed rather than replaced; Loans' button reads Ask to borrow, and a
+       member's disc card offers that alone, never Lend, Borrow, Taken, Returned or Put back;
+       Price alerts is full access, as eBay is, so a member is not shown it and its page sends
+       them to Unauthorised; a member finds a film to borrow by search, as a barcode lookup is
+       full access; a member's Settings has Notifications and Watch history, without Assistant
+       (its limits are the admin's, #411) or eBay; a film's doubt panel, Correct match and
+       Identify are hidden from a member, and a title set aside as not a film still says why.
+     - **Kept as it was:** the `n` shortcut and the palette's Add a disc were already the admin's
+       alone; Mark keeps every write he had (a test lists all 67) and his Add a disc (#155).
+     - **Changes:** #306's rule that only Mark's add pushes Craig. A disc added by anyone but an
+       admin now pushes every active admin, as #411 decided; the test that a second viewer's add
+       tells nobody was rewritten to say so.

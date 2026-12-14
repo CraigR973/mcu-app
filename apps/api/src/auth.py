@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config import settings
 from src.database import get_db
-from src.models.profile import Profile, UserRole
+from src.models.profile import FULL_ACCESS_ROLES, Profile, UserRole
 
 log: structlog.stdlib.BoundLogger = structlog.get_logger(__name__)
 
@@ -270,5 +270,30 @@ async def require_admin(user: Annotated[Profile, Depends(get_current_user)]) -> 
     return user
 
 
+#: A member's refusal, in a plain sentence: a member's own screens never offer these.
+MEMBER_REFUSAL = "A member account can't change that. Ask someone with full access."
+
+
+async def require_full_access(user: Annotated[Profile, Depends(get_current_user)]) -> Profile:
+    """Full access: the admin and Mark's role, ``viewer``. Never a member (AJ1, #411)."""
+    if user.role not in FULL_ACCESS_ROLES:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=MEMBER_REFUSAL)
+    return user
+
+
+async def require_signed_in(user: Annotated[Profile, Depends(get_current_user)]) -> Profile:
+    """Anyone signed in, a member included: named on a write on purpose (AJ1, #411).
+
+    It refuses nothing ``get_current_user`` does not. It exists so that every write route
+    names one of three gates, and a test can tell a write left open to members by decision
+    from one left open by default (``tests/test_member_rights.py``).
+    """
+    return user
+
+
+#: Reads take this; writes take one of the three gates below, never this alone (AJ1).
 CurrentUser = Annotated[Profile, Depends(get_current_user)]
+#: The three gates a write route names (AJ1): the admin; full access; anyone signed in.
 AdminUser = Annotated[Profile, Depends(require_admin)]
+FullAccessUser = Annotated[Profile, Depends(require_full_access)]
+SignedInUser = Annotated[Profile, Depends(require_signed_in)]

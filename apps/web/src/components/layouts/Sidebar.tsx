@@ -9,6 +9,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { BrandMark } from '@/components/brand/BrandMark'
 import { Button } from '@/components/ui/button'
 import { activePath, adminNavGroup, navGroups, visibleGroups } from '@/lib/nav-items'
+import { useFullAccess } from '@/lib/access'
 import { cn } from '@/lib/utils'
 
 const LINK_CLS =
@@ -49,7 +50,7 @@ export default function Sidebar() {
     queryFn: fetchNavSections,
     staleTime: 5 * 60 * 1000,
   })
-  const groups = visibleGroups(navGroups, sections)
+  const groups = visibleGroups(navGroups, sections, useFullAccess())
   // AC4: one destination marked, the most specific, since At the cinema sits below Movie night.
   const { pathname } = useLocation()
   const current = activePath(pathname, groups.flatMap((group) => group.items))

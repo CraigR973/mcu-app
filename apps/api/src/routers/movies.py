@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.sql.selectable import ScalarSelect
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, FullAccessUser
 from src.database import get_db
 from src.models.collection_item import (
     LOUNGE,
@@ -1047,7 +1047,7 @@ async def _series_candidates(tmdb: TMDBClient, title: str) -> list[CandidateResp
 async def identify_movie(
     movie_id: uuid.UUID,
     payload: IdentifyMovieRequest,
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     tmdb: TmdbClient,
 ) -> MovieDetailResponse:

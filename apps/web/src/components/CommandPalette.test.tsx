@@ -4,6 +4,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+// Rendered as the app renders it, inside a signed-in session: full access unless a case says
+// otherwise (AJ1, #411).
+const auth = vi.hoisted(() => ({ role: 'viewer' as 'admin' | 'viewer' | 'member' }))
+vi.mock('@/context/auth', () => ({
+  useAuth: () => ({
+    profile: { id: '3f2504e0-4f89-41d3-9a0c-0305e82c3001', displayName: 'Mark', role: auth.role, hasPin: true, onboardingCompleted: true },
+  }),
+}))
+
 import CommandPalette from './CommandPalette'
 
 const bladeRunner = {
@@ -48,6 +57,7 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   vi.unstubAllGlobals()
+  auth.role = 'viewer'
 })
 
 describe('CommandPalette', () => {
@@ -67,6 +77,20 @@ describe('CommandPalette', () => {
     expect(screen.queryByText('Stats')).toBeNull()
     expect(screen.queryByText('Insights')).toBeNull()
     // Admin-only actions stay out of a viewer's index, same as the sidebar.
+    expect(screen.queryByText('Add a disc')).toBeNull()
+  })
+
+  it('leaves pages a member cannot use out of their index (AJ1)', () => {
+    renderPalette()
+    expect(screen.getByText('Move discs')).not.toBeNull()
+    expect(screen.getByText('Price alerts')).not.toBeNull()
+    cleanup()
+    auth.role = 'member'
+    renderPalette()
+    expect(screen.getByText('Movies')).not.toBeNull()
+    expect(screen.getByText('Movie night')).not.toBeNull()
+    expect(screen.queryByText('Move discs')).toBeNull()
+    expect(screen.queryByText('Price alerts')).toBeNull()
     expect(screen.queryByText('Add a disc')).toBeNull()
   })
 

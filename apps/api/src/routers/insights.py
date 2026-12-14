@@ -20,7 +20,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, FullAccessUser
 from src.models.collection_item import owned_film
 from src.models.completion_exclusion import CompletionExclusion
 from src.models.completion_set import CompletionSet, member_display
@@ -268,7 +268,7 @@ async def _detail(db: AsyncSession, row: CompletionSet) -> CompletionSetDetailRe
     response_model=CompletionSetDetailResponse,
 )
 async def exclude_completion_film(
-    set_id: uuid.UUID, payload: CompletionExclusionRequest, user: CurrentUser, db: Database
+    set_id: uuid.UUID, payload: CompletionExclusionRequest, user: FullAccessUser, db: Database
 ) -> CompletionSetDetailResponse:
     """Say a missing film does not count toward this set — AE3 (#355, point 3).
 
@@ -309,7 +309,7 @@ async def exclude_completion_film(
     response_model=CompletionSetDetailResponse,
 )
 async def count_completion_film_again(
-    set_id: uuid.UUID, tmdb_id: int, user: CurrentUser, db: Database
+    set_id: uuid.UUID, tmdb_id: int, user: FullAccessUser, db: Database
 ) -> CompletionSetDetailResponse:
     """ "Count it again" — AE3. Undoing what is already undone changes nothing."""
     row = await _set_or_404(db, set_id)

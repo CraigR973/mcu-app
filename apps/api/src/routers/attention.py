@@ -19,7 +19,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.models.craig_note import CraigNote
 from src.models.profile import Profile
@@ -101,7 +101,7 @@ MAX_OPEN_NOTES = 5
 
 
 @router.post("/attention/notes", status_code=status.HTTP_204_NO_CONTENT)
-async def tell_craig(payload: NoteRequest, user: CurrentUser, db: Database) -> None:
+async def tell_craig(payload: NoteRequest, user: SignedInUser, db: Database) -> None:
     """A line from the person asking, for Craig's Needs you (Batch X12a; a row there since AF1).
 
     Open to both people, so it works for Craig too; the You page offers it to Mark.

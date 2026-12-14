@@ -6,6 +6,7 @@ import { FilmFinder, type FoundFilm as Film } from '@/components/collection/Film
 import { LendButton } from '@/components/collection/LendButton'
 import { StatePanel } from '@/components/ui/state-panel'
 import { fetchCopies, formatLabel } from '@/lib/api'
+import { useFullAccess } from '@/lib/access'
 import { placeLabel } from '@/lib/place'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 
@@ -71,12 +72,14 @@ function FilmCopies({ film, onBack }: { film: Film; onBack: () => void }) {
  */
 export function LoanStarter({ onClose }: { onClose: () => void }) {
   const [film, setFilm] = useState<Film | null>(null)
+  // AJ1 (#411): a member only asks to borrow, so the panel says so.
+  const fullAccess = useFullAccess()
 
   return (
     <section aria-labelledby="loan-starter-heading" className="archive-panel space-y-4 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <h2 id="loan-starter-heading" className="section-heading text-lg">
-          Lend or borrow a disc
+          {fullAccess ? 'Lend or borrow a disc' : 'Ask to borrow a disc'}
         </h2>
         <button
           type="button"

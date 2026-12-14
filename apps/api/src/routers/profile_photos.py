@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from starlette.concurrency import run_in_threadpool
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, SignedInUser
 from src.models.profile import Profile
 from src.models.profile_photo import ProfilePhoto
 from src.routers.movies import Database
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/v1/profile-photos", tags=["profile photos"])
 
 @router.put("/me", status_code=204)
 async def upload_photo(
-    user: CurrentUser, db: Database, file: Annotated[UploadFile, File()]
+    user: SignedInUser, db: Database, file: Annotated[UploadFile, File()]
 ) -> None:
     raw = await file.read(MAX_UPLOAD_BYTES + 1)
     if len(raw) > MAX_UPLOAD_BYTES:
@@ -43,7 +43,7 @@ async def upload_photo(
 
 
 @router.delete("/me", status_code=204)
-async def remove_photo(user: CurrentUser, db: Database) -> None:
+async def remove_photo(user: SignedInUser, db: Database) -> None:
     photo = await db.get(ProfilePhoto, user.id)
     if photo is not None:
         await db.delete(photo)

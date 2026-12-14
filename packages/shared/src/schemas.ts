@@ -14,7 +14,8 @@ export const healthResponseSchema = z.object({
 // (`DECISIONS.md` #6), so every auth response the web app reads is parsed here.
 // ---------------------------------------------------------------------------
 
-export const userRoleSchema = z.enum(['admin', 'viewer'])
+/** AJ1 (#411): `member` browses and keeps their own things; `viewer` (Mark) has full access. */
+export const userRoleSchema = z.enum(['admin', 'viewer', 'member'])
 
 export const tokenPairSchema = z.object({
   accessToken: z.string().min(1),

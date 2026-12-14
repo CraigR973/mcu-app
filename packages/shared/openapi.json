@@ -17490,10 +17490,11 @@
     "type": "object"
    },
    "UserRole": {
-    "description": "Craig administers, Mark views. Both can read the collection.",
+    "description": "Who may do what (AJ1, #411).\n\n``admin`` (Craig) runs the app; ``viewer`` (Mark) has **full access**: every write but the\nadmin's own. ``member`` browses the shared collection and keeps their own diary, nights and\ntrips, but changes no discs or wants. The name ``viewer`` predates members and stays, as\nrenaming an enum value would rewrite every token and test that names it.",
     "enum": [
      "admin",
-     "viewer"
+     "viewer",
+     "member"
     ],
     "title": "UserRole",
     "type": "string"
@@ -24462,7 +24463,7 @@
     ]
    },
    "post": {
-    "description": "Record taking a copy, or request it without inventing a handover date.",
+    "description": "Record taking a copy, or request it without inventing a handover date.\n\nA member may only ask for a disc for themselves (AJ1, #411): lending one is full access.",
     "operationId": "lend_disc_api_v1_loans_post",
     "requestBody": {
      "content": {

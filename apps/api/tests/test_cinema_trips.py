@@ -410,12 +410,12 @@ async def test_the_shelf_keepers_see_each_other_s_trip_items_only_on_trips_they_
     alex: Profile,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """AE8 (#355): Craig keeps the shelves as an administrator, Mark by his stable id. Each sees
+    """AE8 (#355): Craig keeps the shelves as an administrator, Mark by a flag (AJ1). Each sees
     the other's trip items, with their owner, on a trip both are on, never on one they are
     not; and only the owner can reply. Someone who keeps no shelves sees only their own."""
     craig.role = UserRole.admin
+    mark.keeps_shelves = True
     await db.flush()
-    monkeypatch.setattr(needs_you_router, "MARK_PROFILE_ID", mark.id)
     together = await propose(as_, craig, programme.monday, mark)
     apart = await propose(as_, mark, programme.tuesday, alex)
 

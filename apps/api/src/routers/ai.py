@@ -25,7 +25,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, FullAccessUser, SignedInUser
 from src.clock import utcnow
 from src.config import settings
 from src.database import AsyncSessionLocal
@@ -131,7 +131,7 @@ async def read_settings(user: CurrentUser, db: Database) -> AiSettingsResponse:
 
 @router.put("/ai/settings", response_model=AiSettingsResponse)
 async def update_settings(
-    payload: AiSettingsUpdateRequest, user: CurrentUser, db: Database
+    payload: AiSettingsUpdateRequest, user: FullAccessUser, db: Database
 ) -> AiSettingsResponse:
     """§9.7's "editable in the app afterwards"."""
     limits = await get_or_create_settings(db, user.id)
@@ -145,7 +145,7 @@ async def update_settings(
 
 
 @router.post("/ai/ask", response_model=AskResponse)
-async def ask(payload: AskRequest, user: CurrentUser, db: Database) -> AskResponse:
+async def ask(payload: AskRequest, user: SignedInUser, db: Database) -> AskResponse:
     """§9.1 — ask one question. §9.7 — refuse gracefully once the cap is reached.
 
     **The cap is checked before the call, not after.** Checking afterwards would still
@@ -352,7 +352,7 @@ async def list_conversations(user: CurrentUser, db: Database) -> ConversationLis
     response_model=ConversationResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def create_conversation(user: CurrentUser, db: Database) -> ConversationResponse:
+async def create_conversation(user: SignedInUser, db: Database) -> ConversationResponse:
     """Start a chat. The title arrives with the first question."""
     conversation = AiConversation(id=uuid.uuid4(), user_id=user.id)
     db.add(conversation)
@@ -414,7 +414,7 @@ async def read_conversation(
 
 
 @router.delete("/ai/conversations/{conversation_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_conversation(conversation_id: uuid.UUID, user: CurrentUser, db: Database) -> None:
+async def delete_conversation(conversation_id: uuid.UUID, user: SignedInUser, db: Database) -> None:
     """Soft-delete a chat. The usage log is a separate table and survives it."""
     conversation = await _conversation_for(db, conversation_id, user)
     conversation.deleted_at = utcnow()
@@ -465,7 +465,7 @@ async def _stream(
 
 @router.post("/ai/conversations/{conversation_id}/messages")
 async def send_message(
-    conversation_id: uuid.UUID, payload: AskRequest, user: CurrentUser, db: Database
+    conversation_id: uuid.UUID, payload: AskRequest, user: SignedInUser, db: Database
 ) -> StreamingResponse:
     """§9.3's acceptance — *"user sends message, streamed response renders progressively"*.
 
@@ -485,7 +485,7 @@ async def send_message(
 async def resolve_tool_call_endpoint(
     call_id: uuid.UUID,
     payload: ToolCallResolveRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Database,
 ) -> StreamingResponse:
     """§9.4 — confirm or cancel a pending write, then continue the turn.

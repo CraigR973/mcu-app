@@ -35,7 +35,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, R
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, CurrentUser, SignedInUser
 from src.clock import utc_today, utcnow
 from src.models.release_calendar import (
     CALENDAR_TYPES,
@@ -205,7 +205,7 @@ async def calendar_month(
 
 
 @router.post("/calendar/subscribe", response_model=CalendarSubscriptionResponse)
-async def subscribe_to_calendar(user: CurrentUser, db: Database) -> CalendarSubscriptionResponse:
+async def subscribe_to_calendar(user: SignedInUser, db: Database) -> CalendarSubscriptionResponse:
     """Issue this person's feed URL — §7.4's "subscribe button with copy-link".
 
     **Calling this again rotates the link**, revoking the previous one. That is the whole

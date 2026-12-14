@@ -21,7 +21,7 @@ import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from src.auth import CurrentUser
+from src.auth import CurrentUser, FullAccessUser
 from src.clock import utcnow
 from src.models.ebay_account import EbayAccount
 from src.routers.movies import Database
@@ -113,7 +113,7 @@ async def get_account(user: CurrentUser, db: Database, http: EbayHttp) -> EbayAc
 
 
 @router.post("/ebay/account/connect", response_model=EbayConnectStartResponse)
-async def start_connect(user: CurrentUser, db: Database) -> EbayConnectStartResponse:
+async def start_connect(user: FullAccessUser, db: Database) -> EbayConnectStartResponse:
     """Begin connecting: a one-time state, and eBay's consent address to go to."""
     try:
         url = await accounts.start(db, user.id, now=utcnow())
@@ -124,7 +124,7 @@ async def start_connect(user: CurrentUser, db: Database) -> EbayConnectStartResp
 
 @router.post("/ebay/account/complete", response_model=EbayAccountResponse)
 async def finish_connect(
-    payload: EbayConnectFinishRequest, user: CurrentUser, db: Database, http: EbayHttp
+    payload: EbayConnectFinishRequest, user: FullAccessUser, db: Database, http: EbayHttp
 ) -> EbayAccountResponse:
     """Finish a sign-in this person started, with the code eBay sent them back with."""
     try:
@@ -146,7 +146,7 @@ async def finish_connect(
 
 
 @router.delete("/ebay/account", status_code=status.HTTP_204_NO_CONTENT)
-async def disconnect(user: CurrentUser, db: Database) -> Response:
+async def disconnect(user: FullAccessUser, db: Database) -> Response:
     """Delete this person's eBay tokens. Removing the app's access on eBay is theirs to do."""
     await accounts.disconnect(db, user.id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

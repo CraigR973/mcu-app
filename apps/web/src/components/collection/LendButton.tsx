@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { LoanActions } from './LoanActions'
 import { Input } from '@/components/ui/input'
 import { useAuth } from '@/context/auth'
+import { hasFullAccess } from '@/lib/access'
 import { fetchLoans, lendDisc, loanDueLabel, loanState, loanStateLabel } from '@/lib/api'
 import { formatShortDate } from '@/lib/utils'
 import { listState, queryErrorMessage } from '@/lib/query-state'
@@ -28,9 +29,13 @@ type Mode = 'idle' | 'lend' | 'borrow' | 'ask'
  * them: **Borrow** records the person as the borrower, by their profile, so the reminder can
  * say "You've had it". **Lend** names anyone else. "Mark returned" became **Returned**, since
  * Mark is a person here.
+ *
+ * **A member only asks** (AJ1, #411): lending and taking a disc are full access, so a member is
+ * offered **Ask to borrow** alone, the one loan the API takes from them.
  */
 export function LendButton({ collectionItemId }: Props) {
   const { profile } = useAuth()
+  const fullAccess = hasFullAccess(profile?.role)
   const queryClient = useQueryClient()
   const borrowerId = useId()
   const dueId = useId()
@@ -128,11 +133,13 @@ export function LendButton({ collectionItemId }: Props) {
       <div className="space-y-3">
         {status}
         <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="ghost" onClick={() => open('lend')}>
-          <HandHeart className="h-3.5 w-3.5" />
-          Lend
-        </Button>
-        {profile ? (
+        {fullAccess ? (
+          <Button type="button" size="sm" variant="ghost" onClick={() => open('lend')}>
+            <HandHeart className="h-3.5 w-3.5" />
+            Lend
+          </Button>
+        ) : null}
+        {profile && fullAccess ? (
           <Button type="button" size="sm" variant="ghost" onClick={() => open('borrow')}>
             <HandHelping className="h-3.5 w-3.5" />
             Borrow

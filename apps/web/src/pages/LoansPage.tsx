@@ -13,6 +13,7 @@ import { useAuth } from '@/context/auth'
 import { fetchLoans, formatLabel, loanDueLabel, loanState, loanStateLabel, posterUrl } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatShortDate } from '@/lib/utils'
+import { useFullAccess } from '@/lib/access'
 
 function Row({ loan, focused }: { loan: Loan; focused: boolean }) {
   const { profile } = useAuth()
@@ -81,6 +82,7 @@ export default function LoansPage() {
     return asked === 'back' || asked === 'all' ? asked : 'open'
   })
   const [starting, setStarting] = useState(false)
+  const fullAccess = useFullAccess()
 
   const loansQuery = useQuery({
     queryKey: ['loans', false],
@@ -106,7 +108,7 @@ export default function LoansPage() {
         actions={(
           <Button type="button" onClick={() => setStarting(true)} aria-expanded={starting}>
             <ArrowRightLeft className="h-4 w-4" aria-hidden />
-            Lend or borrow
+            {fullAccess ? 'Lend or borrow' : 'Ask to borrow'}
           </Button>
         )}
       />

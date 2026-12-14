@@ -23,6 +23,7 @@ from src.auth import (
     PIN_MIN_LENGTH,
     REFRESH_TTL,
     CurrentUser,
+    SignedInUser,
     _utcnow,
     create_access_token,
     create_refresh_token,
@@ -325,7 +326,7 @@ async def me(user: CurrentUser) -> ProfileResponse:
 
 @router.post("/onboarding/complete", response_model=ProfileResponse)
 async def complete_onboarding(
-    user: CurrentUser,
+    user: SignedInUser,
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> ProfileResponse:
     """Mark the setup wizard finished.
@@ -347,7 +348,7 @@ async def complete_onboarding(
 async def set_pin(
     request: Request,
     payload: SetPinRequest,
-    user: CurrentUser,
+    user: SignedInUser,
     db: Annotated[AsyncSession, Depends(get_db)],
     limiter_db: Annotated[AsyncSession, Depends(get_limiter_db)],
 ) -> None:
