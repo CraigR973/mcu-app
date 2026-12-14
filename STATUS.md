@@ -12,9 +12,10 @@ Dec, then 20 showings 16–22 Dec) and the Dune: Part Two reissue (its last show
 A short link is now read as the address it redirects to, never fetched, and the box office is read
 on every run, whatever the page links. A live dry run at 10:41 on 14 Dec read 23 showings in 5
 requests, with no errors. The merge came at 10:40, not 00:12 when CI went green: the session
-stalled overnight. **First production read:** the 08:00 run on 15 Dec, unless the owner has the
-refresh run by hand sooner; the IMAX's alert should clear then. Production API and web on
-`471a3a1`, `db: ok`.
+stalled overnight. Production API and web on `471a3a1`, `db: ok`. **Read in production at 12:10
+GMT, by hand at the owner's word ("Yes, run it now"):** the IMAX added its 23 showings, each with
+its Ticket Tailor link, and its alert, open since 19:59 on 13 Dec, cleared. The previews' film is
+unverified, so At the cinema shows them as their own listing beside Dune: Part Three.
 
 **13 Dec, 19:58 GMT: the duplicate prompt asks, and Add saves (`c7930e6`, PR 193, #408).** The
 owner tried AI4's Add a disc on his phone and found it better, but a scanned 4K of a film he owns
@@ -1292,6 +1293,14 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **14 Dec, 12:15 GMT — the cinema refresh run by hand, at the owner's word ("Yes, run it
+  now").** The 08:00 job's cinema part alone, inside the live API container over `railway ssh`,
+  with #410 deployed (`e40bcf9`), 12:09:10–12:10:17 GMT: run `healthy`, ten cinemas, 2,530 rows,
+  48 site and 3 metadata requests, no cinema failed. The IMAX added 23 showings on 9 days, 14–22
+  Dec, each with its Ticket Tailor link: the Dune: Part Two reissue at 18:45 that night, Dune: Part
+  Three's previews at 19:00 and 22:45 on 15 Dec (its own listing, its film unverified), and Dune:
+  Part Three's 20 showings 16–22 Dec. The cinema check found no problems: the IMAX's alert, open
+  since 19:59 on 13 Dec, cleared; no new alert and no push queued.
 - **14 Dec, 10:43 GMT — the IMAX read through its box office (PR 195, `471a3a1`, #410), at the
   owner's word ("Yes, fix it").** Ticket Tailor's short links (`buytickets.at/gscimax[/<id>]`) are
   read as the address they redirect to, and the box office is read every run. Local gate green (API
