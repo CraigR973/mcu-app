@@ -9561,7 +9561,21 @@ contemporaneous.
        page, and the assistant's `log_watch`, give the film its catalogue row with no copy, as
        movie nights and the sync already do (#269), so a person without Letterboxd can log
        anything they watch. It grows AJ4 from about a day to about a day and a half.
+       *Overruled by #413, the same day.*
      - **Rejected:** importing other services' histories (IMDb, Trakt), as the owner named only
        Letterboxd; a Letterboxd step that cannot be skipped, as not everyone has it.
      - **Changes:** #411's open line. The first person is added once AJ4 has shipped, so their
        first sign-in meets the Letterboxd step. The go for the run is still separate.
+
+413. **AJ4 builds nothing for people without Letterboxd (14 Dec, Group AJ, the owner's word).**
+     The owner overruled #412's choice made on their behalf: "we don't even need to let people who
+     don't have letterboxd log films in the app". A read-only count the same day bears it out: all
+     2,397 watches in the app, Craig's 1,192 and Mark's 1,205, came from Letterboxd, and none was
+     logged in the app.
+     - **Decided:** AJ4 is the wizard's skippable Letterboxd step and the export import, about a
+       day. An outside film's page gains no Log a watch, and the assistant's `log_watch` still
+       refuses a film the catalogue lacks.
+     - **Left as it is, on the owner's behalf:** a film page's Log a watch, which members keep
+       under AJ1 as part of their own diary (#411). Taking it away would be new work the owner did
+       not ask for.
+     - **Changes:** #412's choice on logging any film. The go for the run is still separate.

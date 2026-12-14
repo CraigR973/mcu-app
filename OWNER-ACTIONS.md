@@ -13,15 +13,14 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
-## Group AJ — adding people, 14 Dec (#411, #412)
+## Group AJ — adding people, 14 Dec (#411–#413)
 
 Drafted from your answers; nothing runs until you say go. What is yours:
 - [ ] **The go for AJ1 → AJ2 → AJ3 → AJ4** (`docs/phase-batches.md`, Group AJ). Each closes out
-      automatically after a green gate, which deploys. About 11–17 hours of running time over
+      automatically after a green gate, which deploys. About 10–16 hours of running time over
       three or four sittings.
-- [x] **AJ4, yes or no:** yes, 14 Dec. People who use Letterboxd bring their diary in from its
-      export; people who don't log films in the app, any film, including ones nobody owns
-      (#412).
+- [x] **AJ4, yes or no:** yes, 14 Dec, for people who use Letterboxd: they bring their diary in
+      from its export. Nothing new is built for people who don't (#412, #413).
 - [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will
       browse; they see no prices or values.
 - [ ] **After AJ4 ships: add the first person from your phone** (admin tools → People), send
