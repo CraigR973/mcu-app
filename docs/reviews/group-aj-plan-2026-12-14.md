@@ -1,8 +1,8 @@
 # Group AJ — adding people — 14 Dec 2026
 
 **Drafted 14 Dec; waiting for Craig's go.** A copy of Group AJ for reading on a phone. The live
-record is Group AJ in `docs/phase-batches.md`; the decisions are `DECISIONS.md` #411; Craig's
-steps are in `OWNER-ACTIONS.md`.
+record is Group AJ in `docs/phase-batches.md`; the decisions are `DECISIONS.md` #411 and #412;
+Craig's steps are in `OWNER-ACTIONS.md`.
 
 ## In one minute
 
@@ -10,10 +10,11 @@ steps are in `OWNER-ACTIONS.md`.
 - A new **member** role: browse the collection, keep their own diary and ratings, start and join
   movie nights and cinema trips, and ask to borrow a disc. Members change no discs or wants and
   see no prices or values.
-- Craig adds a person in the app; a one-time link lets them choose their own PIN.
-- Three batches, rights first and the way in last: AJ1 → AJ2 → AJ3. AJ4, a person's Letterboxd
-  history imported in the app, only at Craig's yes.
-- About 8–13 hours of running time over three sittings, each batch deploying on a green gate.
+- Craig adds a person in the app; a one-time link lets them choose their own PIN. Those who
+  use Letterboxd bring their diary in from its export; others log any film in the app.
+- Four batches, rights first, then the way in, then watch history: AJ1 → AJ2 → AJ3 → AJ4.
+- About 11–17 hours of running time over three or four sittings, each batch deploying on a
+  green gate.
 
 How a person gets in, once AJ3 has shipped:
 
@@ -28,32 +29,38 @@ Their phone: choose a PIN
    │
    ▼
 Signed in as a member → setup wizard
+   │  uses Letterboxd? name + export
+   │  (skippable)
+   ▼
+Their diary: imported, or logged in the app
 ```
 
 ## The plan
 
 **The rooms before the door.** AJ1 settles what a member may do, AJ2 what a member sees and is
-sent, and AJ3 builds the way in, last, so a person can be added only once everything behind it
-is ready. No member exists until the owner adds one after AJ3.
+sent, and AJ3 builds the way in, so a person can be added only once everything behind it is
+ready. AJ4 then lets a new person bring their watch history. No member exists until the owner
+adds one, after AJ4.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | AJ1 | Roles and rights: the member role, a named gate on every write, Mark's jobs by a stored setting | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | AJ2 | What a member sees and is sent: no money, pushes to the right people, words for more than two | 🟡 ~1.5 days | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AJ3 | People in the app: the People screen and one-time setup links | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
-| AJ4 | *Only at the owner's yes:* a person's Letterboxd history, imported in the app | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AJ4 | A new person's watch history: their Letterboxd export if they use it, any film logged in the app if not | 🟡 ~1.5 days | Opus 5.5 `high` | GPT-5.6 Sol High |
 
 *Why those settings.* AJ1 changes who may make every write call, and adds a value to a Postgres
 enum, which cannot be taken out again while a row uses it. AJ3 adds a credential and an
 unauthenticated route: the app's new way in. AJ2 decides who sees money and who is sent what,
-where a wrong answer is quiet. AJ4 writes a person's own diary through AI3's and AI5's code.
+where a wrong answer is quiet. AJ4 writes a person's own diary through AI3's and AI5's code, and
+lets a member give a film its catalogue row.
 
-**Time:** about 8–13 hours of running time over three sittings, 10–16 with AJ4. Batches of this
-size took 1–4½ hours each in Group AI, CI included.
+**Time:** about 11–17 hours of running time over three or four sittings, about 2½ of them waiting
+for CI and the deploy check. Batches of this size took 1–4½ hours each in Group AI, CI included.
 
 **The owner's steps** (`OWNER-ACTIONS.md`, Group AJ): the go; a word with Mark before anyone is
-added, as it is Mark's collection; after AJ3, the first person added from the owner's phone and
-their PIN set on theirs; the AJ4 answer.
+added, as it is Mark's collection; after AJ4, the first person added from the owner's phone and
+their PIN set on theirs.
 
 ### AJ1 — roles and rights 🔴
 
@@ -146,17 +153,32 @@ their PIN set on theirs; the AJ4 answer.
   disc; the link's second use is refused; Craig pauses Alex, and Alex's next request signs them
   out.
 
-### AJ4 — a person's Letterboxd history, in the app 🟡 — only at the owner's yes
+### AJ4 — a new person's watch history, with or without Letterboxd 🟡
 
-Letterboxd's feed holds a person's last 50 diary entries, so the weekly sync never reaches a new
-person's earlier history; today that needs an agent to run `import_watch_history`.
+Not everyone uses Letterboxd; those who do bring their history in through it (the owner, 14 Dec,
+#412). Letterboxd's feed holds a person's last 50 diary entries, so the weekly sync never reaches
+a new person's earlier history; today that needs an agent to run `import_watch_history`. A person
+without Letterboxd can log a watch only of a film the catalogue already holds: an outside film's
+page has Add to Wanted, which members will not have, and no Log a watch, and the assistant's
+`log_watch` refuses a film the catalogue lacks.
 
+- **The setup wizard asks whether the person uses Letterboxd, skippable like the alerts step.**
+  Yes takes their username, so the weekly sync keeps them current, and offers the export upload
+  below; no says how to log watches in the app. Settings → Watch history offers both later. A
+  person who says no is never synced, and nothing asks again.
 - **Settings → Watch history takes the person's Letterboxd export** (the ZIP, or its
   `diary.csv`), shows the plan (entries, plain, doubtful), and imports at the person's tap: their
   own diary only.
 - **Plain lines are written by the importer as the script writes them; doubtful ones become
-  that person's diary questions (AI3), after AI5's rules settle what they can.** A second upload
-  writes nothing twice.
+  that person's diary questions (AI3), after AI5's rules settle what they can.** A second upload,
+  or a viewing the weekly sync already wrote, is not written twice.
 - **The export reaches neither git nor a log (#161),** and is not kept after the import.
-- **End-to-end:** a member imports a small made-up export, sees the plan, imports, and finds one
-  doubtful line in Needs you.
+- **Any film can be logged.** An outside film's page gets Log a watch, as a catalogued film's
+  page has; the film gets its catalogue row with no copy, as movie nights and the Letterboxd sync
+  already give one (#269). The assistant's `log_watch` finds such a film by TMDB search, as
+  `add_to_wanted` does (AI45-07), instead of refusing. It adds no copy and changes no count of
+  discs.
+- **End-to-end:** a member who uses Letterboxd gives their username in the wizard, imports a
+  small made-up export, sees the plan, imports, and finds one doubtful line in Needs you; a
+  member who does not skips the step, logs a film the catalogue did not hold from its page, and
+  finds it in their diary.

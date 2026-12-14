@@ -5518,7 +5518,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AG** | 1: ~~AG1~~ (`1e14283`) → ~~AG2~~ (`efa5f9b`) · 2: ~~AG3~~ (`879860e`) → ~~AG7~~ (`8a4b337`) · 3: ~~AG4~~ (`fec8628`) → ~~AG5~~ (`fd9286f`) · 4: ~~AG6~~ (`40fb147`, PR 180) · 5: ~~AG11~~ (`25c1870`) → ~~AG8~~ (`6b0320b`) → ~~AG9~~ (`cbc43a4`) → ~~AG10~~ (`d33f70f`) | By sitting: Group AG table | By sitting: Group AG table | **Planned 16 Nov from the wave 2 review (#383), written at the owner's go; each sitting starts at the owner's go. Sitting 1 started at the owner's go on 16 Nov, 23:15 GMT; AG1 shipped 17 Nov (`1e14283`, #384); AG2 shipped 17 Nov (`efa5f9b`, #385). Sitting 1 is done. Sitting 2 started at the owner's go on 17 Nov, about 09:05 GMT; AG3 shipped 17 Nov (`879860e`, #386); AG7 shipped 17 Nov (`8a4b337`, #387). Sitting 2 is done. Sitting 3 started at the owner's go on 17 Nov; AG4 shipped 17 Nov (`fec8628`, #388); AG5 shipped 18 Nov (`fd9286f`, #389). Sitting 3 is done. Sitting 5 started at the owner's word on 19 Nov ("Go, with the fix"); AG11 shipped 19 Nov (`25c1870`, #390); AG8 shipped 19 Nov (`6b0320b`, #391); AG9 shipped 20 Nov (`cbc43a4`, #392); AG10 shipped 20 Nov (`d33f70f`, #393) after the owner's word on its entry chunk ("Just cap it"). Sitting 5 is done.** The order is the roadmap's: the two Med-High code fixes first, AG4 before onboarding a third person, AG6 after AA10c's read-back. Run one sitting at a time, `/group-start AG · <sitting>`: the sittings differ in model and effort. |
 | **AH** | ~~AH1~~ (`b9b85d8`, PR 177) → ~~AH1 follow-up~~ (`8970c66`, PR 178) · ~~AH3~~ (`12c6307`, PR 179) · ~~AH2~~ (`e6275c0`, PR 181) | By batch: Group AH table | By batch: Group AH table | **Drafted 24 Nov from Mark's answers (#396). AH1 shipped 24 Nov at the owner's go ("Yes, build it"; `b9b85d8`, #397); its follow-up the same evening at the owner's word ("Mark should also be able to change or remove mine"; `8970c66`, #398). AH2 and AH3 at the owner's yes, 25 Nov (#400).** While AG6 holds the main checkout they are built in a separate worktree, and they merge only after AG6 has, so its unattended close-out is undisturbed. |
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
-| **AJ** | AJ1 → AJ2 → AJ3, then AJ4 only at the owner's yes | By batch: Group AJ table | By batch: Group AJ table | **Drafted 14 Dec from the owner's three answers (#411); the go is separate.** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready |
+| **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Drafted 14 Dec from the owner's answers (#411, #412); the go is separate.** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's watch history, through Letterboxd or in the app |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6723,33 +6723,36 @@ Criteria authored 12 Dec, so `DECISIONS.md` #54 does not apply.
 
 **Drafted 14 Dec from a read-only look at the code (#411). The owner answered its three choices
 the same day, the second with one change: members start movie nights and cinema trips, not only
-join them. The go for the run is separate and not yet given.** New people share the one
-collection as full accounts, never guests (#335). The batches run one at a time, each closing
-out automatically after a green gate (#24); AJ4 runs only at the owner's yes. Criteria authored
-14 Dec, so `DECISIONS.md` #54 does not apply.
+join them. AJ4 is in at the owner's word, also 14 Dec: Letterboxd for those who use it, the app
+for those who don't (#412). The go for the run is separate and not yet given.** New people share
+the one collection as full accounts, never guests (#335). The batches run one at a time, each
+closing out automatically after a green gate (#24). Criteria authored 14 Dec, so `DECISIONS.md`
+#54 does not apply.
 
 **The rooms before the door.** AJ1 settles what a member may do, AJ2 what a member sees and is
-sent, and AJ3 builds the way in, last, so a person can be added only once everything behind it
-is ready. No member exists until the owner adds one after AJ3.
+sent, and AJ3 builds the way in, so a person can be added only once everything behind it is
+ready. AJ4 then lets a new person bring their watch history. No member exists until the owner
+adds one, after AJ4.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | AJ1 | Roles and rights: the member role, a named gate on every write, Mark's jobs by a stored setting | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | AJ2 | What a member sees and is sent: no money, pushes to the right people, words for more than two | 🟡 ~1.5 days | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AJ3 | People in the app: the People screen and one-time setup links | 🔴 ~2 days | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
-| AJ4 | *Only at the owner's yes:* a person's Letterboxd history, imported in the app | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AJ4 | A new person's watch history: their Letterboxd export if they use it, any film logged in the app if not | 🟡 ~1.5 days | Opus 5.5 `high` | GPT-5.6 Sol High |
 
 *Why those settings.* AJ1 changes who may make every write call, and adds a value to a Postgres
 enum, which cannot be taken out again while a row uses it. AJ3 adds a credential and an
 unauthenticated route: the app's new way in. AJ2 decides who sees money and who is sent what,
-where a wrong answer is quiet. AJ4 writes a person's own diary through AI3's and AI5's code.
+where a wrong answer is quiet. AJ4 writes a person's own diary through AI3's and AI5's code, and
+lets a member give a film its catalogue row.
 
-**Time:** about 8–13 hours of running time over three sittings, 10–16 with AJ4. Batches of this
-size took 1–4½ hours each in Group AI, CI included.
+**Time:** about 11–17 hours of running time over three or four sittings, about 2½ of them waiting
+for CI and the deploy check. Batches of this size took 1–4½ hours each in Group AI, CI included.
 
 **The owner's steps** (`OWNER-ACTIONS.md`, Group AJ): the go; a word with Mark before anyone is
-added, as it is Mark's collection; after AJ3, the first person added from the owner's phone and
-their PIN set on theirs; the AJ4 answer.
+added, as it is Mark's collection; after AJ4, the first person added from the owner's phone and
+their PIN set on theirs.
 
 ### AJ1 — roles and rights 🔴
 
@@ -6842,17 +6845,32 @@ their PIN set on theirs; the AJ4 answer.
   disc; the link's second use is refused; Craig pauses Alex, and Alex's next request signs them
   out.
 
-### AJ4 — a person's Letterboxd history, in the app 🟡 — only at the owner's yes
+### AJ4 — a new person's watch history, with or without Letterboxd 🟡
 
-Letterboxd's feed holds a person's last 50 diary entries, so the weekly sync never reaches a new
-person's earlier history; today that needs an agent to run `import_watch_history`.
+Not everyone uses Letterboxd; those who do bring their history in through it (the owner, 14 Dec,
+#412). Letterboxd's feed holds a person's last 50 diary entries, so the weekly sync never reaches
+a new person's earlier history; today that needs an agent to run `import_watch_history`. A person
+without Letterboxd can log a watch only of a film the catalogue already holds: an outside film's
+page has Add to Wanted, which members will not have, and no Log a watch, and the assistant's
+`log_watch` refuses a film the catalogue lacks.
 
+- **The setup wizard asks whether the person uses Letterboxd, skippable like the alerts step.**
+  Yes takes their username, so the weekly sync keeps them current, and offers the export upload
+  below; no says how to log watches in the app. Settings → Watch history offers both later. A
+  person who says no is never synced, and nothing asks again.
 - **Settings → Watch history takes the person's Letterboxd export** (the ZIP, or its
   `diary.csv`), shows the plan (entries, plain, doubtful), and imports at the person's tap: their
   own diary only.
 - **Plain lines are written by the importer as the script writes them; doubtful ones become
-  that person's diary questions (AI3), after AI5's rules settle what they can.** A second upload
-  writes nothing twice.
+  that person's diary questions (AI3), after AI5's rules settle what they can.** A second upload,
+  or a viewing the weekly sync already wrote, is not written twice.
 - **The export reaches neither git nor a log (#161),** and is not kept after the import.
-- **End-to-end:** a member imports a small made-up export, sees the plan, imports, and finds one
-  doubtful line in Needs you.
+- **Any film can be logged.** An outside film's page gets Log a watch, as a catalogued film's
+  page has; the film gets its catalogue row with no copy, as movie nights and the Letterboxd sync
+  already give one (#269). The assistant's `log_watch` finds such a film by TMDB search, as
+  `add_to_wanted` does (AI45-07), instead of refusing. It adds no copy and changes no count of
+  discs.
+- **End-to-end:** a member who uses Letterboxd gives their username in the wizard, imports a
+  small made-up export, sees the plan, imports, and finds one doubtful line in Needs you; a
+  member who does not skips the step, logs a film the catalogue did not hold from its page, and
+  finds it in their diary.

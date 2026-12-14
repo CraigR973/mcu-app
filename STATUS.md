@@ -2,17 +2,19 @@
 
 ## Now
 
-**14 Dec, 13:50 GMT: Group AJ drafted, adding people (#411); the go is separate.** The owner
-said the app's work is done and asked for the plan to add more people; there was none (#335 left
-it for after AG4, shipped 17 Nov). The owner answered its three choices: new people share the one
-collection; a new member role browses, keeps their own diary, starts and joins movie nights and
-cinema trips, and asks to borrow a disc, but changes no discs or wants; and the admin adds people
-in the app, each choosing a PIN through a one-time setup link. AJ1 (roles and rights) → AJ2 (no
-money for members, pushes to the right people, words for more than two) → AJ3 (the People screen
-and setup links), one at a time, each closing out on a green gate; AJ4 (a person's Letterboxd
-history imported in the app) only at the owner's yes. **Found on the way:** anyone can raise their
-own assistant limits to $10 a day; members will not set theirs. **Still the owner's:** the go, a
-word with Mark before anyone is added, and the AJ4 answer. Docs only; no code, data, hosting or
+**14 Dec, 17:55 GMT: Group AJ drafted, adding people (#411, #412); the go is separate.** The
+owner said the app's work is done and asked for the plan to add more people; there was none (#335
+left it for after AG4, shipped 17 Nov). The owner answered its three choices: new people share the
+one collection; a new member role browses, keeps their own diary, starts and joins movie nights
+and cinema trips, and asks to borrow a disc, but changes no discs or wants; and the admin adds
+people in the app, each choosing a PIN through a one-time setup link. AJ1 (roles and rights) →
+AJ2 (no money for members, pushes to the right people, words for more than two) → AJ3 (the People
+screen and setup links) → AJ4 (a new person's watch history: their Letterboxd export if they use
+it, at the owner's word, and any film logged in the app if not, #412), one at a time, each closing
+out on a green gate. **Found on the way:** anyone can raise their own assistant limits to $10 a
+day, and members will not set theirs; a watch can be logged only of a film the catalogue holds,
+and AJ4 lets any film be logged. **Still the owner's:** the go (about 11–17 hours of running
+time), and a word with Mark before anyone is added. Docs only; no code, data, hosting or
 credential change.
 
 **14 Dec, 10:43 GMT: the IMAX is read through its box office again (`471a3a1`, PR 195, #410).**
@@ -868,7 +870,7 @@ duplicate-copy rows and *Bad Lieutenant*'s.
 **Group AC implementation is deployed through AC6 and the separate calendar repair.**
 AC3's post-8-Nov rerun classification read-back is complete. AC6's scheduled delivery is
 proved (9–12 Nov); its phone receipt/tap and AC5's first real trip remain open; these do not authorise
-another implementation batch. Onboarding more people is planned as Group AJ (14 Dec, #411), waiting for the owner's go.
+another implementation batch. Onboarding more people is planned as Group AJ (14 Dec, #411, #412), waiting for the owner's go.
 
 **Remaining active work:** X5's doubtful diary entries (a later pass), current catalogue/spec
 judgements, and real-device observations in
@@ -1306,6 +1308,12 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **14 Dec, 17:55 GMT — AJ4 in, at the owner's word (#412).** "Not everyone will have letterboxd
+  but those that do we should go with it." A read of the code found that a person without
+  Letterboxd can log a watch only of a film the catalogue holds, so AJ4 also gives an outside
+  film's page Log a watch, and the assistant's `log_watch` the same reach; the setup wizard gains
+  a skippable Letterboxd step. AJ4 grows to about 1½ days, the run to about 11–17 hours, and the
+  first person is added after AJ4. Docs only, so no gate run.
 - **14 Dec, 13:50 GMT — Group AJ drafted: adding people (#411).** A read-only look at the code:
   no way to add a person in the app (migration 002 and `set_pin` only); 67 of 121 write calls
   open to any signed-in person; Mark's jobs on Mark's id (#306); six kinds of push to everyone but

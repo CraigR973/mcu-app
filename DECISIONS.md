@@ -9543,4 +9543,25 @@ contemporaneous.
        owner wants the work done in the app).
      - **Open:** AJ4, a person's Letterboxd history imported in the app, waits for the owner's
        yes. Group AJ is in `docs/phase-batches.md`; its rows are a plan, not a go (#355, #372,
-       #383).
+       #383). *AJ4 settled by #412, the same day.*
+
+412. **AJ4 is in: a new person's watch history, through Letterboxd for those who use it and in
+     the app for those who don't (14 Dec, Group AJ, the owner's word).** Asked whether AJ4 should
+     run, the owner said: "not everyone will have letterboxd but those that do we should go with
+     it". A read of the code the same day found what a person without Letterboxd has today. The
+     weekly sync already skips anyone with no username; the watch log takes a past date, a rating
+     and a review; the setup wizard never mentions Letterboxd. But a watch can be logged only of
+     a film the catalogue already holds: an outside film's page has Add to Wanted, which members
+     will not have under AJ1, and no Log a watch, and the assistant's `log_watch` refuses a film
+     the catalogue lacks.
+     - **Decided:** AJ4 runs after AJ3, in the same run. The setup wizard asks whether the person
+       uses Letterboxd, and can be skipped: yes takes their username and offers their export; no
+       says how to log in the app. Settings → Watch history offers both later.
+     - **Choice made on the owner's behalf, open to overrule:** Log a watch on an outside film's
+       page, and the assistant's `log_watch`, give the film its catalogue row with no copy, as
+       movie nights and the sync already do (#269), so a person without Letterboxd can log
+       anything they watch. It grows AJ4 from about a day to about a day and a half.
+     - **Rejected:** importing other services' histories (IMDb, Trakt), as the owner named only
+       Letterboxd; a Letterboxd step that cannot be skipped, as not everyone has it.
+     - **Changes:** #411's open line. The first person is added once AJ4 has shipped, so their
+       first sign-in meets the Letterboxd step. The go for the run is still separate.
