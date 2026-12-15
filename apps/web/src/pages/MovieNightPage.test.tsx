@@ -51,7 +51,10 @@ describe('MovieNightPage — Batch V3', () => {
     renderPage()
 
     expect(screen.queryByRole('button', { name: /Start swiping/ })).toBeNull()
-    fireEvent.click(await screen.findByRole('button', { name: 'Start movie night' }))
+    // Start waits for the people, so it is pressed once they are in (AJ1).
+    const start = await screen.findByRole('button', { name: 'Start movie night' })
+    await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(start)
 
     await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}))
     expect(await screen.findByText('The night')).not.toBeNull()
@@ -65,7 +68,10 @@ it('converts an optional planned local time into a UTC instant', async () => {
   renderPage()
   const input = screen.getByLabelText('Planned date and time (optional)')
   fireEvent.change(input, { target: { value: '2026-07-10T20:30' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Start movie night' }))
+  // Start waits for the people, so it is pressed once they are in (AJ1).
+  const start = screen.getByRole('button', { name: 'Start movie night' })
+  await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(start)
   await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}, new Date('2026-07-10T20:30').toISOString()))
 })
 
@@ -178,6 +184,25 @@ describe('MovieNightPage — AE10 (#355)', () => {
       expect(mocks.createMovieNight).toHaveBeenCalledWith({ underTwoHours: true, fourK: true, genre: 'Horror' }),
     )
   })
+})
+
+it('holds Start until the people arrive, since three or more make the list taller (AJ1)', async () => {
+  let answer!: (value: unknown) => void
+  mocks.fetchMovieNights.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+  renderPage()
+
+  await screen.findByRole('list', { name: 'Who can be sent it' })
+  expect((screen.getByRole('button', { name: 'Start movie night' }) as HTMLButtonElement).disabled).toBe(true)
+  answer({
+    items: [],
+    total: 0,
+    people: [
+      { id: '22222222-2222-4222-8222-222222222222', displayName: 'Mark' },
+      { id: '33333333-3333-4333-8333-333333333333', displayName: 'Sam' },
+    ],
+  })
+  expect(await screen.findByRole('checkbox', { name: 'Sam' })).not.toBeNull()
+  expect((screen.getByRole('button', { name: 'Start movie night' }) as HTMLButtonElement).disabled).toBe(false)
 })
 
 it('keeps one row’s room for who is watching while it loads, so Start does not move (AE10)', async () => {

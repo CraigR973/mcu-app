@@ -222,6 +222,8 @@ function AtHome() {
                 // One row, the picker's own height, while the people load: with two people the
                 // list is one row, so nothing below it moves when they arrive. A Start tapped
                 // as they arrived used to land on the space the button had just left (CI, 11 Nov).
+                // With three or more the list is taller, so Start also waits for them (AJ1, #411;
+                // CI again on 15 Dec, the first run with a third person).
                 <ul className="rounded-md border border-border" aria-label="Who can be sent it">
                   <li className="flex min-h-12 items-center pl-3 text-sm text-muted-foreground">Finding who can be sent it…</li>
                 </ul>
@@ -257,7 +259,7 @@ function AtHome() {
               <span className="field-label">Planned date and time (optional)</span>
               <Input type="datetime-local" value={plannedStart} onChange={(event) => setPlannedStart(event.target.value)} />
             </label>
-            <Button type="submit" disabled={start.isPending}>
+            <Button type="submit" disabled={start.isPending || state === 'loading'}>
               {start.isPending ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
               ) : (
