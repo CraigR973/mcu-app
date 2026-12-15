@@ -9736,3 +9736,14 @@ contemporaneous.
        (Juniper Signal, Marigold Causeway and two Bellwether Points of 2016); the browser
        suite gained a stored-ZIP writer with no dependency; the import's router uses
        Starlette's current names for 413 and 422, which the rest of the API has yet to adopt.
+
+418. **The delta review's four answers: the assistant checked every morning, member wording first,
+     one canary run, wave 3 in January (15 Dec, the owner's word).** The 15 Dec delta review
+     (`docs/reviews/2026-12-15-delta-review.md`, PR 200) asked four things, and the owner said "Yes
+     to all four". (1) AK1: the 08:00 check asks Anthropic about the assistant's key and model, and
+     the model question wave 2 deferred (AI51-05) is settled in the same batch. (2) AK2: the five
+     lines that offer a member what a member cannot do are worded by access, before the first
+     person is added. (3) The paid canary runs once, about $0.08, inside AK1. (4) Wave 3, the full
+     review, in early January, after the first member's first fortnight, with a $0.50 paid cap.
+     D55-03 is the owner's job (a fresh Letterboxd export, uploaded once before the first person);
+     D55-04 is deferred until an import adds more than 1,000 films.

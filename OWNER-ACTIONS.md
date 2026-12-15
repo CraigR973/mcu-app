@@ -13,6 +13,17 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Group AK — the delta review's answers, 15 Dec (#418)
+
+- [x] **The four choices** (`docs/reviews/2026-12-15-delta-review.md`, section g): "Yes to all
+      four", 15 Dec. AK1 and AK2 run one at a time, each closing out after a green gate, which
+      deploys; the canary runs once inside AK1.
+- [ ] **Before adding the first person: export your diary from Letterboxd and upload it once**
+      (Settings → Watch history). The app has only ever read a January 2023 export; a newer one
+      proves the reader still knows Letterboxd's format. The plan shows counts and writes nothing
+      until you tap "Bring them in", and a viewing already in the app is never written twice. Five
+      minutes. (D55-03)
+
 ## Group AJ — adding people, 14 Dec (#411–#413)
 
 Drafted from your answers; nothing runs until you say go. What is yours:

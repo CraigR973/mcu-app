@@ -2,6 +2,13 @@
 
 ## Now
 
+**15 Dec, 18:45 GMT: the owner said "Yes to all four" (#418); the delta review merged (PR 200)
+and its fixes are Group AK.** AK1: the 08:00 check asks Anthropic about the assistant's key and
+model, and the model question (AI51-05) is settled, with the paid canary run once on the branch.
+AK2: the five member lines worded by access, with a guard. Then wave 3, the full review, in early
+January once the first member has had a fortnight. The owner's own step: a fresh Letterboxd
+export uploaded once before the first person is added (D55-03).
+
 **15 Dec, 17:00 GMT: the monthly delta review, since wave 2 (`docs/reviews/2026-12-15-delta-review.md`;
 its PR waits for the owner's word).** Three lenses over the 129 merges since 16 Nov: data, security
 and ops; catalogue integrity; a member's first day at phone width. Adding people opened no gap, and
@@ -924,11 +931,12 @@ remain unchanged.
 
 ## Next
 
-**Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
-key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
-morning health check could ask Anthropic about the configured model (free, no tokens) and name a
-failure. About an hour, one batch through the gate. The 15 Dec delta review (D55-01) puts it first, with
-wave 2's open model question (AI51-05).
+**Group AK, from the 15 Dec delta review (#418): AK1, then AK2.** AK1: the 08:00 check asks
+Anthropic about the assistant's key and model (free, no tokens), since a dead key or a retired
+model otherwise shows only when someone asks, as on 7 Dec; the model question (AI51-05) is
+settled in it, the canary run once on its branch. AK2: the five member lines worded by access.
+**Then wave 3, the full review, in early January,** once the first member has had a fortnight,
+so the UX lens sees real use; paid cap $0.50.
 
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
@@ -1395,6 +1403,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 18:45 GMT — the delta review merged (PR 200); the owner's four answers drafted as Group AK (#418).**
 - **15 Dec, 17:00 GMT — the monthly delta review (D55-01 to D55-04); its PR waits for the owner's word.**
 - **15 Dec, 10:14 GMT — AJ4 shipped (`0fccf24`, PR 199, #417); Group AJ done.** The wizard's
   skippable Letterboxd step; the export read in memory, planned in the background and imported

@@ -5519,6 +5519,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AH** | ~~AH1~~ (`b9b85d8`, PR 177) → ~~AH1 follow-up~~ (`8970c66`, PR 178) · ~~AH3~~ (`12c6307`, PR 179) · ~~AH2~~ (`e6275c0`, PR 181) | By batch: Group AH table | By batch: Group AH table | **Drafted 24 Nov from Mark's answers (#396). AH1 shipped 24 Nov at the owner's go ("Yes, build it"; `b9b85d8`, #397); its follow-up the same evening at the owner's word ("Mark should also be able to change or remove mine"; `8970c66`, #398). AH2 and AH3 at the owner's yes, 25 Nov (#400).** While AG6 holds the main checkout they are built in a separate worktree, and they merge only after AG6 has, so its unattended close-out is undisturbed. |
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
+| **AK** | AK1 → AK2 | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6869,3 +6870,62 @@ from Letterboxd; none was logged in the app.
 - **End-to-end:** a member who uses Letterboxd gives their username in the wizard, imports a
   small made-up export, sees the plan, imports, and finds one doubtful line in Needs you; a
   member who does not skips the step and is never synced.
+
+## Group AK — the delta review's fixes, drafted 15 Dec
+
+**Drafted 15 Dec from the monthly delta review (`docs/reviews/2026-12-15-delta-review.md`, PR 200).
+The owner answered its four choices the same day: "Yes to all four" (#418).** AK1 is D55-01 with
+wave 2's open model question (AI51-05); AK2 is D55-02. The batches run one at a time, each closing
+out automatically after a green gate (#24). Criteria authored 15 Dec, so `DECISIONS.md` #54 does
+not apply.
+
+**Not batches.** D55-03 is the owner's: a fresh Letterboxd export uploaded once, before the first
+person is added (`OWNER-ACTIONS.md`, Group AK). D55-04 is deferred until an import's audit row shows
+more than 1,000 films added. The paid canary runs once inside AK1, on its branch, so it proves the
+model AK1 settles. Wave 3, the full review, runs in early January, once the first member has had a
+fortnight; paid cap $0.50.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AK1 | The assistant's key and model, checked every morning; the model settled | 🟡 ~3 hours | Opus 5.5 `high` | queued |
+| AK2 | Member wording: five lines worded by access, and a guard | 🟢 ~2 hours | Opus 5.5 `medium` | queued |
+
+*Why those settings.* AK1 adds the first daily check that calls an outside service, and may move the
+assistant to a newer model, where a wrong request shape fails quietly for the next person to ask.
+AK2 changes words only, but on the screens a member sees first, beside an entry chunk with under
+1 kB left.
+
+**Time:** about 4–5 hours of running time in one sitting, about an hour of it waiting for CI and the
+deploy check.
+
+### AK1 — the assistant's key and model, checked every morning 🟡
+
+D55-01 (Medium) and AI51-05. Nothing checks the assistant between uses: on 7 Dec a rejected key was
+found by a person asking. The assistant answered 25 calls from 10 Sep to 11 Dec, all on
+`claude-sonnet-5`, the code's default (production sets no model of its own).
+
+- **The 08:00 check asks Anthropic about the configured model** (the Models API: free, no tokens).
+  A refused key, a key without access, or a model Anthropic no longer serves becomes a Needs
+  attention row and one push, like every other check. Anthropic not answering is said as such, not
+  as a dead key. Skipped when the assistant is not configured: the readiness check already says so.
+- **The model is settled.** Claude Sonnet 5 is still served, with no retirement date; Claude Sonnet
+  5.5 is its successor at the same prices, cache reads half. Move to it if the canary passes on it
+  before the merge, with the app's price table corrected; otherwise stay, and say why.
+- **The canary runs once, on the branch, at the owner's word (given 15 Dec):** five asks, about
+  $0.08, against a throwaway database.
+- Tests: each outcome over a faked Anthropic; the check never sends a message.
+- Full gate and E2E; after deploy, health and readiness on the merged SHA.
+
+### AK2 — member wording 🟢
+
+D55-02 (Low). Five lines offer a member what a member cannot do, seen on 15 Dec at 375 × 812.
+
+- **Each line worded by access:** the setup wizard's alerts step (a member is sent no money
+  pushes); Home's "titles you own"; the assistant's opening (a member adds nothing to Wanted);
+  Wanted's empty state; Loans' empty state ("Ask to borrow", not "Lend or borrow").
+- **Guard:** the end-to-end member walk fails on a screen that offers a member an action outside a
+  member's gates (a short list of full-access phrases).
+- Each changed component's test covers both access levels.
+- The entry chunk stays inside its budget (under 1 kB left on 15 Dec); raising it is the owner's
+  call, not a fix.
+- Full gate and E2E.
