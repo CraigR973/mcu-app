@@ -21,7 +21,7 @@ import httpx
 import structlog
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 
-from src.auth import CurrentUser, FullAccessUser
+from src.auth import FullAccessUser
 from src.clock import utcnow
 from src.models.ebay_account import EbayAccount
 from src.routers.movies import Database
@@ -97,7 +97,7 @@ def _refuse(exc: Exception) -> HTTPException:
 
 
 @router.get("/ebay/account", response_model=EbayAccountResponse)
-async def get_account(user: CurrentUser, db: Database, http: EbayHttp) -> EbayAccountResponse:
+async def get_account(user: FullAccessUser, db: Database, http: EbayHttp) -> EbayAccountResponse:
     """This person's connection, with the account's name read live from eBay."""
     account = await accounts.get_account(db, user.id)
     if account is None:
@@ -153,7 +153,7 @@ async def disconnect(user: FullAccessUser, db: Database) -> Response:
 
 
 @router.get("/ebay/account/watching", response_model=EbayWatchingResponse)
-async def watching(user: CurrentUser, db: Database, http: EbayHttp) -> EbayWatchingResponse:
+async def watching(user: FullAccessUser, db: Database, http: EbayHttp) -> EbayWatchingResponse:
     """This person's watch list and saved searches, read from eBay now."""
     try:
         async with http() as client:
@@ -178,7 +178,7 @@ async def watching(user: CurrentUser, db: Database, http: EbayHttp) -> EbayWatch
 
 
 @router.get("/ebay/account/selling", response_model=EbaySellingResponse)
-async def selling(user: CurrentUser, db: Database, http: EbayHttp) -> EbaySellingResponse:
+async def selling(user: FullAccessUser, db: Database, http: EbayHttp) -> EbaySellingResponse:
     """This person's listings for sale and their last 60 days of sales, read from eBay now."""
     try:
         async with http() as client:

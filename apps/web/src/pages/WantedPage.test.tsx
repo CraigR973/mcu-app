@@ -301,6 +301,18 @@ describe('WantedPage — shop prices (Batch X11)', () => {
 
     expect(await screen.findByText('No shop price found yet')).not.toBeNull()
   })
+
+  // AJ2 (#411): the API sends a member no prices and no limit; the page says nothing of either.
+  it('shows a member no shop prices and no price limit, not even "none found"', async () => {
+    auth.profile = { id: '3f2504e0-4f89-11d3-9a0c-0305e82c3399', displayName: 'Sam', role: 'member' }
+    stubWanted([{ ...EXISTING, maxPrice: null, shopPrices: [] }])
+    renderPage()
+
+    expect(await screen.findByText('The Fall Guy')).not.toBeNull()
+    expect(screen.queryByText('No shop price found yet')).toBeNull()
+    expect(screen.queryByText(/Up to £/)).toBeNull()
+    expect(screen.queryByText(/£/)).toBeNull()
+  })
 })
 
 describe('WantedPage — both people add (AH1, #397)', () => {

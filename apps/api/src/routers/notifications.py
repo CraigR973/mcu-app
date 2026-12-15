@@ -45,6 +45,7 @@ from src.schemas.notifications import (
     VapidKeyResponse,
 )
 from src.services import webpush
+from src.services.audiences import categories_for
 from src.services.notifications import (
     REVOKED_REFUSED,
     REVOKED_REMOVED,
@@ -369,6 +370,7 @@ async def read_preferences(user: CurrentUser, db: Database) -> NotificationPrefe
         quietHoursStart=preference.quiet_hours_start,
         quietHoursEnd=preference.quiet_hours_end,
         quietHoursTimezone=preference.quiet_hours_timezone,
+        receives=categories_for(user),
     )
 
 
@@ -453,6 +455,7 @@ async def update_preferences(
         quietHoursStart=preference.quiet_hours_start,
         quietHoursEnd=preference.quiet_hours_end,
         quietHoursTimezone=preference.quiet_hours_timezone,
+        receives=categories_for(user),
     )
 
 

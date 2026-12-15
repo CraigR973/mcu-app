@@ -864,6 +864,10 @@ async def test_four_state_request_handover_return_and_changed_shelf(
     from src.models.notification import Notification
     from src.routers import trash
 
+    # AJ2 (#411): a request goes to the people who keep the shelves; the viewer here is Mark,
+    # who keeps them by his stored flag, as the live Mark does.
+    viewer.keeps_shelves = True
+    await api_session.flush()
     delivered: list[uuid.UUID] = []
 
     async def fake_deliver(_db: AsyncSession, people: list[uuid.UUID]) -> None:

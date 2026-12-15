@@ -669,3 +669,28 @@ replaces Mark's hard-coded id (#306, superseded by #411). A member is refused wi
 The web hides what a member cannot change, and Add a disc, Move discs, eBay and Price alerts send
 a member to Unauthorised. `test_member_rights.py` fails on a write route that names no gate, and
 pins the 28 and the 39.
+
+## AJ2, 15 Dec — what a member sees and is sent
+
+```mermaid
+flowchart TB
+    Read[A read call] --> Gate{Wholly money?}
+    Gate -->|yes · 11 reads| Full[Full access only<br/>value, deals, eBay, exports, retailers]
+    Gate -->|no · 63 reads| Route[The route answers]
+    Route --> Filter{Signed in as a member?}
+    Filter -->|no| Out[Sent as written]
+    Filter -->|yes| Empty[member_view empties 9 money fields<br/>null · empty list · 0]
+    Push[A push] --> Who{services/audiences.py}
+    Who -->|borrow request| K[Shelf keepers, not the asker]
+    Who -->|overdue loan| KB[Shelf keepers + the borrower]
+    Who -->|price drop · eBay find · sale · release| F[Full access]
+    Who -->|disc added| A[Admins]
+```
+
+`get_current_user` marks a member on the request; `MemberMoneyFilter`, innermost of the
+middlewares (inside GZip), rewrites only a member's JSON that names a hidden field. The assistant's
+read tools strip the same fields. The notification settings answer lists what the person can be
+sent (`receives`), and the page offers only those switches. Movie night's Send tonight sends to
+the people ticked, and the API refuses a send that names nobody. `test_member_view.py` walks every
+read a member may call over planted sentinels; `test_member_pushes.py` tries each push rule with
+five people.

@@ -40,37 +40,50 @@ const CATEGORIES: Array<{
     | 'movieNightEnabled'
     | 'collectionAdditionsEnabled'
   >
+  /** The API's name for it, as `receives` lists it (AJ2, #411). */
+  category: string
   label: string
   description: string
+  /** What a member reads instead, where their side of it differs. */
+  memberDescription?: string
 }> = [
   {
     key: 'collectionAdditionsEnabled',
+    category: 'collection_additions',
     label: "Mark's additions",
     description: 'When Mark adds the first owned copy of a film or series. Extra copies and editions stay quiet.',
   },
   {
     key: 'dealsEnabled',
+    category: 'deals',
     label: 'Deals',
     description:
       'Wanted-list finds and finds of 40% or more come at once. Other eBay upgrades come in one summary at 18:00.',
   },
   {
     key: 'saleEventsEnabled',
+    category: 'sale_events',
     label: 'Sale seasons',
     description: 'Two weeks before Black Friday, Prime Day, Boxing Day and the rest.',
   },
   {
     key: 'releasesEnabled',
+    category: 'releases',
     label: 'Upcoming releases',
     description: 'A week before something on your calendar comes out.',
   },
   {
     key: 'loansEnabled',
-    label: 'Overdue loans',
-    description: 'A disc you lent out is past its due date.',
+    category: 'loans',
+    label: 'Loans',
+    // AJ2 (#411): requests to borrow go to whoever keeps the shelves; an overdue loan to them
+    // and the borrower.
+    description: 'Someone asks to borrow a disc, or a loan is past its due date.',
+    memberDescription: 'A disc you borrowed is past its due date.',
   },
   {
     key: 'movieNightEnabled',
+    category: 'movie_night',
     label: 'Movie night',
     // AC5 (#345): cinema trips share the switch; its label stays "Movie night".
     description: 'Movie nights and cinema trips: invitations, replies, changes and reminders.',
@@ -358,17 +371,23 @@ export function PreferencesSection() {
   }
 
   const quietHoursOn = current.quietHoursStart !== null && current.quietHoursEnd !== null
+  // AJ2 (#411): only what this person can be sent. An answer without `receives` (an API older
+  // than the page) offers everything, as before.
+  const offered = CATEGORIES.filter((category) => current.receives?.includes(category.category) ?? true)
+  const receives = (category: string) => current.receives?.includes(category) ?? true
+  // A member is sent no money, so their answer has no deals; their loans are their own borrowing.
+  const fullAccess = receives('deals')
 
   return (
     <section className="rounded-lg border border-border p-4">
       <h2 className="text-lg font-semibold">What you hear about</h2>
       <ul className="mt-3 divide-y divide-border">
-        {CATEGORIES.map((category) => (
+        {offered.map((category) => (
           <li key={category.key} className="flex items-center gap-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="font-medium">{category.label}</p>
               <p className="text-sm text-muted-foreground">
-                {category.description}
+                {!fullAccess && category.memberDescription ? category.memberDescription : category.description}
               </p>
             </div>
             {current[category.key] === undefined ? (
@@ -386,7 +405,7 @@ export function PreferencesSection() {
       </ul>
 
       <div className="mt-3 space-y-3 border-t border-border pt-3">
-        {current.dealsWantedOnly === undefined ? null : (
+        {current.dealsWantedOnly === undefined || !receives('deals') ? null : (
           <div className="flex items-center gap-4">
             <div className="min-w-0 flex-1"><p className="font-medium">Wanted list only</p><p className="text-sm text-muted-foreground">Only deals on films on the Wanted list. No upgrades and no 18:00 summary.</p></div>
             <Toggle label="Wanted list only" checked={current.dealsWantedOnly === true} disabled={save.isPending || current.dealsEnabled !== true} onChange={(next) => save.mutate({ dealsWantedOnly: next })} />

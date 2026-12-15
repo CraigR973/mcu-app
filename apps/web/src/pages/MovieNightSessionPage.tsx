@@ -17,7 +17,8 @@ import { Poster } from '@/components/movies/Poster'
 import { FeelingLucky } from '@/components/movies/FeelingLucky'
 import { SuggestFilmPanel } from '@/components/movies/SuggestFilmPanel'
 import { useAuth } from '@/context/auth'
-import { personPath } from '@/lib/people'
+import { listNames, personPath } from '@/lib/people'
+import { PeoplePicker } from '@/components/cinemas/TripPickers'
 import {
   castMovieNightVote,
   fetchMovieNight,
@@ -56,7 +57,7 @@ function progressLine(person: MovieNightParticipant): string {
   return person.choosingNow === true ? `${added} · choosing now` : added
 }
 
-const FILTER_LABELS = { underTwoHours: 'Under two hours', inNeitherDiary: 'In neither diary', fourK: '4K' } as const
+const FILTER_LABELS = { underTwoHours: 'Under two hours', inNeitherDiary: 'In nobody’s diary', fourK: '4K' } as const
 
 /** The filters a night was started with, as the start form named them (AE10, proposal B). */
 function filterChips(filters: Record<string, unknown>): string[] {
@@ -68,7 +69,7 @@ function filterChips(filters: Record<string, unknown>): string[] {
 }
 
 /** Why a film the night dealt is on it (AE10, proposal B): someone in the night rated it 4½
- *  or 5, or it is in nobody's diary. "In neither diary" is what the app knows, not "unseen". */
+ *  or 5, or it is in nobody's diary. "In nobody’s diary" is what the app knows, not "unseen". */
 function dealtLine(card: MovieNightCandidate): string {
   const people = card.people ?? []
   if (card.dealtAs === 'worthARewatch') {
@@ -77,7 +78,7 @@ function dealtLine(card: MovieNightCandidate): string {
       ? `Worth a rewatch · ${fans.map((person) => `${person.personName} ${String(person.personalRating)}/5`).join(', ')}`
       : 'Worth a rewatch'
   }
-  if (card.dealtAs === 'inNeitherDiary') return people.length > 1 ? 'In neither diary' : 'Not in your diary'
+  if (card.dealtAs === 'inNeitherDiary') return people.length > 1 ? 'In nobody’s diary' : 'Not in your diary'
   return 'From the Archive'
 }
 
@@ -91,7 +92,6 @@ function runtimeText(minutes: number | null): string | null {
  */
 function MatchCard({
   match,
-  everyone,
   logging,
   logError,
   onLog,
@@ -99,7 +99,6 @@ function MatchCard({
   onDone,
 }: {
   match: MovieNightMatch
-  everyone: number
   logging: boolean
   logError: string | null
   onLog: () => void
@@ -108,7 +107,6 @@ function MatchCard({
 }) {
   const runtime = runtimeText(match.runtimeMinutes ?? null)
   const shelved = (match.places ?? []).filter((place) => Boolean(place.location || place.section || place.shelf))
-  const both = everyone === 2
   return (
     <div role="status" className="w-full rounded-lg border-2 border-success bg-success/10 p-6 text-center">
       <Check className="mx-auto h-8 w-8 text-success" aria-hidden />
@@ -139,12 +137,13 @@ function MatchCard({
         {match.loggedAt ? (
           <p className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-success">
             <BookCheck className="h-4 w-4" aria-hidden />
-            Logged for {both ? 'both of you' : 'everyone'} · {formatShortDate(match.loggedAt)}
+            {/* AJ2 (#411): "everyone" whatever the number, never "both of you". */}
+            Logged for everyone · {formatShortDate(match.loggedAt)}
           </p>
         ) : (
           <Button onClick={onLog} disabled={logging}>
             <BookCheck className="h-4 w-4" aria-hidden />
-            {both ? 'Log it for both of us' : 'Log it for everyone'}
+            Log it for everyone
           </Button>
         )}
       </div>
@@ -162,15 +161,22 @@ function MatchCard({
 /**
  * Who tonight can be sent to, and the link — Batch T4, snag 11.
  *
- * "Send to Mark" is one tap: it puts him in the night and pushes a notification that opens
- * this night. The link stays as the backup, through the phone's share sheet.
+ * AJ2 (#411): a list of the people it can go to, nobody ticked, and one Send for whoever is
+ * ticked. It used to be a button per person, and the API sent to everyone when nobody was
+ * named, which with two people was the other one. Sending puts each of them in the night and
+ * pushes a notification that opens it. The link stays as the backup, through the share sheet.
  */
 function InviteBar({ session, you }: { session: MovieNightSession; you: string | undefined }) {
   const queryClient = useQueryClient()
   const [shared, setShared] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<Set<string>>(() => new Set())
+  const picked = session.invitable.filter((person) => chosen.has(person.id))
   const send = useMutation({
-    mutationFn: (userId: string) => sendMovieNight(session.id, [userId]),
-    onSuccess: (updated) => queryClient.setQueryData(['movie-night', session.id], updated),
+    mutationFn: (userIds: string[]) => sendMovieNight(session.id, userIds),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(['movie-night', session.id], updated)
+      setChosen(new Set())
+    },
   })
   const share = useMutation({
     mutationFn: () =>
@@ -185,11 +191,25 @@ function InviteBar({ session, you }: { session: MovieNightSession; you: string |
 
   return (
     <section className="flex flex-wrap items-center gap-2" aria-label="Invite">
-      {session.invitable.map((person) => (
-        <Button key={person.id} type="button" onClick={() => send.mutate(person.id)} disabled={send.isPending}>
-          <Send className="h-4 w-4" aria-hidden /> Send to {person.displayName}
-        </Button>
-      ))}
+      {session.invitable.length > 0 ? (
+        <fieldset className="w-full space-y-2">
+          <legend className="field-label">Send tonight to</legend>
+          <PeoplePicker
+            people={session.invitable.map((person) => ({ profileId: person.id, displayName: person.displayName, isYou: false }))}
+            chosen={chosen}
+            onChange={setChosen}
+            disabled={send.isPending}
+          />
+          <Button
+            type="button"
+            onClick={() => send.mutate(picked.map((person) => person.id))}
+            disabled={send.isPending || picked.length === 0}
+          >
+            <Send className="h-4 w-4" aria-hidden />
+            {picked.length > 0 ? `Send to ${listNames(picked.map((person) => person.displayName))}` : 'Send tonight'}
+          </Button>
+        </fieldset>
+      ) : null}
       {sentTo.map((person) => (
         <span key={person.id} className="inline-flex items-center gap-1 text-sm font-semibold text-success">
           <Check className="h-4 w-4" aria-hidden /> Sent to {person.displayName}
@@ -628,7 +648,6 @@ export default function MovieNightSessionPage() {
       {shownMatch ? (
         <MatchCard
           match={shownMatch}
-          everyone={night?.people.length ?? 2}
           logging={log.isPending}
           logError={log.isError ? queryErrorMessage(log.error, 'It could not be logged.') : null}
           onLog={() => log.mutate()}

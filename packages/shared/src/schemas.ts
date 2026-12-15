@@ -1543,6 +1543,9 @@ export const notificationPreferenceSchema = z.object({
   quietHoursStart: z.string().nullable(),
   quietHoursEnd: z.string().nullable(),
   quietHoursTimezone: z.string().min(1),
+  /** AJ2 (#411): the categories this person can be sent, so their settings show only those
+   *  switches. Optional, so a page newer than the API still reads its answer. */
+  receives: z.array(z.string()).optional(),
 })
 
 export const notificationSchema = z.object({

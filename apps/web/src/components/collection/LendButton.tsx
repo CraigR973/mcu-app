@@ -164,7 +164,7 @@ export function LendButton({ collectionItemId }: Props) {
       }}
     >
       {borrowing ? (
-        <p className="text-sm text-muted-foreground">{asking ? 'Ask for this copy. The other person gets a notification.' : 'You are taking this disc home.'}</p>
+        <p className="text-sm text-muted-foreground">{asking ? 'Ask for this copy. Whoever keeps the shelves is told.' : 'You are taking this disc home.'}</p>
       ) : (
         <>
           <label htmlFor={borrowerId} className="block text-sm font-medium text-foreground">

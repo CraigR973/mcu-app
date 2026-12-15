@@ -4,6 +4,7 @@ import { CalendarHeart, Pin } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { useAuth } from '@/context/auth'
+import { useFullAccess } from '@/lib/access'
 import { useInPlaceScroll } from '@/hooks/useInPlaceScroll'
 
 import { HomeBanner } from '@/components/brand/HomeBanner'
@@ -58,8 +59,10 @@ export default function DashboardPage() {
   const { profile } = useAuth()
   // Observe the existing cache keys: the children share these requests. Home targets
   // must not accept a tap while the first archive/attention layout is still arriving (AB7).
+  const fullAccess = useFullAccess()
   const homeStats = useQuery({ queryKey: ['stats', profile?.id], queryFn: fetchStats })
-  const homeValue = useQuery({ queryKey: ['collection-value'], queryFn: fetchCollectionValue })
+  // AJ2 (#411): the collection's value is full access only; a member never asks for it.
+  const homeValue = useQuery({ queryKey: ['collection-value'], queryFn: fetchCollectionValue, enabled: fullAccess })
   const homeAttention = useQuery({ queryKey: ['attention'], queryFn: fetchAttention, enabled: profile?.role === 'admin' })
   // AC1: "Needs you" arrives above everything, so it is part of the first layout too.
   const homeNeedsYou = useQuery({ queryKey: ['needs-you', profile?.id], queryFn: fetchNeedsYou, enabled: Boolean(profile) })

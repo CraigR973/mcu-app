@@ -21,7 +21,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import case, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import CurrentUser, FullAccessUser
+from src.auth import FullAccessUser
 from src.clock import utcnow
 from src.ebay.client import EbayClient, EbayError, EbayNotConfigured
 from src.models.ebay_watch import EbayTarget, EbayWatchRun
@@ -133,7 +133,7 @@ def _refuse(exc: TargetError) -> HTTPException:
 
 @router.get("/ebay/targets", response_model=EbayTargetsResponse)
 async def list_targets(
-    user: CurrentUser,
+    user: FullAccessUser,
     db: Database,
     movie_id: Annotated[uuid.UUID | None, Query(alias="movieId")] = None,
 ) -> EbayTargetsResponse:

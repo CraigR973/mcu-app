@@ -456,7 +456,7 @@ def _apply_retailer(
 
 
 @router.get("/retailers", response_model=RetailerListResponse)
-async def list_retailers(_user: CurrentUser, db: Database) -> RetailerListResponse:
+async def list_retailers(_user: FullAccessUser, db: Database) -> RetailerListResponse:
     rows = (
         (
             await db.execute(

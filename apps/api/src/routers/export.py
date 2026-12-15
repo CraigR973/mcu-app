@@ -34,7 +34,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import CurrentUser
+from src.auth import FullAccessUser
 from src.clock import utcnow
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.movie import Movie
@@ -166,7 +166,7 @@ async def _csv_chunks(db: AsyncSession) -> AsyncIterator[str]:
 
 
 @router.get("/export/collection.csv")
-async def export_csv(_user: CurrentUser, db: Database) -> StreamingResponse:
+async def export_csv(_user: FullAccessUser, db: Database) -> StreamingResponse:
     """§13.3 — "CSV opens cleanly in Excel"."""
     return StreamingResponse(
         _csv_chunks(db),
@@ -194,7 +194,7 @@ async def _json_chunks(db: AsyncSession) -> AsyncIterator[str]:
 
 
 @router.get("/export/collection.json")
-async def export_json(_user: CurrentUser, db: Database) -> StreamingResponse:
+async def export_json(_user: FullAccessUser, db: Database) -> StreamingResponse:
     """§13.3 — "JSON is valid"."""
     return StreamingResponse(
         _json_chunks(db),
@@ -268,7 +268,7 @@ async def _html_chunks(db: AsyncSession, counts: tuple[int, int]) -> AsyncIterat
 
 @router.get("/export/collection.html")
 async def export_html(
-    _user: CurrentUser,
+    _user: FullAccessUser,
     db: Database,
     download: Annotated[bool, Query()] = False,
 ) -> StreamingResponse:

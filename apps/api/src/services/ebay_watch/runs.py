@@ -54,8 +54,8 @@ from src.models.notification import (
     NotificationCategory,
     NotificationStatus,
 )
-from src.models.profile import Profile
 from src.models.wanted import WantedItem
+from src.services.audiences import full_access_people
 from src.services.ebay_watch.client import WatchClient
 from src.services.ebay_watch.links import legacy_item_id
 from src.services.ebay_watch.listings import item_state
@@ -470,13 +470,8 @@ def item_rechecker(
 
 
 async def _people(db: AsyncSession) -> list[uuid.UUID]:
-    return list(
-        (
-            await db.scalars(
-                select(Profile.id).where(Profile.deleted_at.is_(None), Profile.is_active.is_(True))
-            )
-        ).all()
-    )
+    """Who hears of an eBay find: the people with full access (AJ2, #411)."""
+    return [person.id for person in await full_access_people(db)]
 
 
 async def queue_deal_pushes(

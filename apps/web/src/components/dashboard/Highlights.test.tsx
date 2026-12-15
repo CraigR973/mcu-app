@@ -121,7 +121,7 @@ describe('Highlights on Home — Batch V5, one row with tabs since AC2', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Most rewatched' }))
     const panel = within(screen.getByRole('tabpanel'))
 
-    expect(screen.getByText('Watched two or more times, across both diaries.')).not.toBeNull()
+    expect(screen.getByText('Watched two or more times, across everyone’s diaries.')).not.toBeNull()
     expect(panel.getByText(/3 viewings/)).not.toBeNull()
     expect(panel.getAllByRole('listitem')[0].textContent).toContain('Craig 2 · Mark 1')
     // AE9 (#355): each name opens that person's page; the reader's own opens You.

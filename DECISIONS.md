@@ -9597,3 +9597,39 @@ contemporaneous.
      - **Changes:** #306's rule that only Mark's add pushes Craig. A disc added by anyone but an
        admin now pushes every active admin, as #411 decided; the test that a second viewer's add
        tells nobody was rewritten to say so.
+
+415. **AJ2 as built: what a member sees and is sent (15 Dec, Group AJ).** #411 said a member sees
+     no money and each push goes to the people it concerns. AJ2 does it in the API, so no screen
+     can leak what the API never sends.
+     - **Money, in two layers:** the 11 reads that are wholly money (the collection's value,
+       deals and their count, eBay, the three exports, the retailers) are full access and refuse
+       a member. Money inside a page a member may read is emptied as the answer leaves the API:
+       `src/member_view.py` names 9 fields (paid, listed for, worth, a want's limit, the shops'
+       prices, Home's most valuable, the spending chart, how many copies are priced, the deals
+       count) and a member's JSON carries them as `null`, `[]` or `0`, so every answer still
+       parses. A test plants a sentinel price, value, limit, shop price and deal and walks all 63
+       reads a member may call with a real member token; a read missing from its map fails it,
+       and so does a money-like field name in a member's answer that is neither hidden nor
+       pinned with a reason. The assistant's read tools strip the same fields for a member.
+     - **Pushes:** a request to borrow → the shelf keepers (the admins and anyone with
+       `keeps_shelves`), never the asker; an overdue loan → the keepers and the borrower; price
+       drops, eBay finds, sale seasons and discs about to go on sale → full access; a disc added
+       → the admins (AJ1). One module, `services/audiences.py`, decides each.
+     - **Settings** offer only the switches a person can be sent: the API's preferences answer
+       lists them (`receives`), and the page shows those. A member sees Loans, Movie night and
+       Cinemas; full access adds the money switches; the admin adds discs added.
+     - **Send tonight** is a list of the people it can go to, nobody ticked, and one Send for
+       those ticked. The API now requires at least one name; its "everyone" default is gone.
+     - **Choices made on the owner's behalf, open to overrule:** the assistant's running cost
+       (`costUsd` and its caps) is the house's bill, not the collection's money, and stays in
+       the API, shown only on the admin's AI settings page; Mark no longer sees the "Mark's
+       additions" switch, which AJ1 made the admins' alone; the loans switch reads "Loans", and
+       a member's says "A disc you borrowed is past its due date"; a night's match says "Logged
+       for everyone" whatever the number, and a film nobody in the night has logged reads "In
+       nobody's diary", where "neither" assumed two.
+     - **Kept as it was:** the admin's switch is still labelled "Mark's additions" (its approved
+       wording), though a second full-access person's additions now reach the admin too.
+     - **Changes:** #249's overdue reminder to everyone, now the keepers and the borrower, and the
+       borrow request to everyone but the asker, now the keepers. Seven send tests named their
+       recipient where they relied on "everyone"; the overdue test's Mark was given his
+       `keeps_shelves` flag, as the live Mark has; AJ1's pinned member nav list gained Deals.

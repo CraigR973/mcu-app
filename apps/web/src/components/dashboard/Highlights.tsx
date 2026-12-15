@@ -40,7 +40,7 @@ function rewatchedTab(data: HighlightsRowData, reader: string | undefined): Tab 
   return {
     key: 'most-rewatched',
     label: 'Most rewatched',
-    caption: 'Watched two or more times, across both diaries.',
+    caption: 'Watched two or more times, across everyone’s diaries.',
     cards: data.mostRewatched.map((film) => ({
       movieId: film.movieId,
       title: film.title,

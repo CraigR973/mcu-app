@@ -2522,7 +2522,7 @@ export async function createMovieNight(
   )
 }
 
-/** AE10 (#355): "Log it for both of us" — the night's match, one viewing each, dated today.
+/** AE10 (#355): "Log it for everyone" — the night's match, one viewing each, dated today.
  *  A second tap writes nothing. */
 export async function logMovieNight(id: string): Promise<MovieNightSession> {
   return parseOrThrowApiError(
@@ -2542,13 +2542,13 @@ export async function fetchMovieNight(id: string): Promise<MovieNightSession> {
   return parseResponse(await authFetch(`/movie-night/${id}`), movieNightSessionSchema)
 }
 
-/** Batch T4 — send tonight to the other person (everyone not in it, by default) as a push
- *  that opens it. One push per person per night; sending again changes nothing. */
-export async function sendMovieNight(id: string, userIds?: string[]): Promise<MovieNightSession> {
+/** Batch T4 — send tonight to the people ticked, as a push that opens it. AJ2 (#411): only
+ *  them, at least one; there is no "everyone". One push per person per night. */
+export async function sendMovieNight(id: string, userIds: string[]): Promise<MovieNightSession> {
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/send`, {
       method: 'POST',
-      body: JSON.stringify(userIds ? { userIds } : {}),
+      body: JSON.stringify({ userIds }),
     }),
     movieNightSessionSchema,
   )

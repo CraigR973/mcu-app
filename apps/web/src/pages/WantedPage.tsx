@@ -312,7 +312,8 @@ function Card({ item }: { item: WantedItem }) {
           <p className="mt-1 text-xs text-muted-foreground">No longer looking</p>
         ) : null}
         <ReviewLinks reviews={item.reviews} className="mt-2" />
-        {item.isActive || item.shopPrices.length > 0 ? (
+        {/* AJ2 (#411): the shops' prices are money, which a member never sees. */}
+        {canChange && (item.isActive || item.shopPrices.length > 0) ? (
           <ShopPrices prices={item.shopPrices} />
         ) : null}
         {saveBudget.isError ? (

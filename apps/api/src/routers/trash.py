@@ -40,6 +40,7 @@ from src.schemas.collections import (
     TrashTable,
 )
 from src.services import trash as trash_service
+from src.services.audiences import borrow_request_audience
 from src.services.audit import record_action
 from src.services.format_names import formats_phrase
 from src.services.movie_night.sessions import deliver_now
@@ -556,17 +557,8 @@ async def lend_disc(payload: LoanCreateRequest, user: SignedInUser, db: Database
     )
     recipients: list[uuid.UUID] = []
     if asked:
-        recipients = list(
-            (
-                await db.execute(
-                    select(Profile.id).where(
-                        Profile.id != user.id,
-                        Profile.deleted_at.is_(None),
-                        Profile.is_active.is_(True),
-                    )
-                )
-            ).scalars()
-        )
+        # AJ2 (#411): the people who keep the shelves, never the one asking.
+        recipients = await borrow_request_audience(db, user.id)
         for recipient in recipients:
             await queue_notification(
                 db,

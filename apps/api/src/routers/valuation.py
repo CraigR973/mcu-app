@@ -17,7 +17,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, FullAccessUser
 from src.clock import utcnow
 from src.database import get_db
 from src.ebay.client import EbayClient
@@ -165,7 +165,7 @@ def copy_valuation(valuation: DiscValuation) -> CopyValuationResponse:
 
 
 @router.get("/collection/value", response_model=CollectionValueResponse)
-async def get_collection_value(_user: CurrentUser, db: Database) -> CollectionValueResponse:
+async def get_collection_value(_user: FullAccessUser, db: Database) -> CollectionValueResponse:
     """Every owned physical disc at its stored price, and how many have one."""
     value = await collection_value(db)
     sales_run = await latest_sales_run(db)

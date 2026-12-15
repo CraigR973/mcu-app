@@ -249,9 +249,14 @@ describe('MovieNightSessionPage', () => {
     expect(mocks.castMovieNightVote).not.toHaveBeenCalled()
   })
 
-  it('sends the night to the other person in one tap — snag 11', async () => {
+  it('sends tonight only to the people ticked, with nobody ticked to begin with (AJ2, #411)', async () => {
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Send to Mark' }))
+    const unticked = await screen.findByRole('button', { name: 'Send tonight' })
+    expect((unticked as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('checkbox', { name: 'Mark' }) as HTMLInputElement).checked).toBe(false)
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send to Mark' }))
 
     await waitFor(() => expect(mocks.sendMovieNight).toHaveBeenCalledWith(SESSION_ID, [MARK]))
     expect(await screen.findByText('Sent to Mark')).not.toBeNull()
@@ -406,7 +411,7 @@ describe('MovieNightSessionPage — AE10 (#355)', () => {
 
     const shelf = within(await screen.findByRole('region', { name: /From the shelf/ }))
     expect(shelf.getByText('Worth a rewatch · Craig 5/5')).not.toBeNull()
-    expect(shelf.getByText('In neither diary')).not.toBeNull()
+    expect(shelf.getByText('In nobody’s diary')).not.toBeNull()
     const chips = within(shelf.getByRole('list', { name: 'Started with' }))
     expect(chips.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual(['Under two hours', 'Horror'])
   })
@@ -423,11 +428,11 @@ describe('MovieNightSessionPage — AE10 (#355)', () => {
     const card = within((await screen.findByText("It's a match")).closest('[role="status"]') as HTMLElement)
     expect(card.getByText('2h 2m')).not.toBeNull()
     expect(card.getByRole('list', { name: 'Where the disc is' }).textContent).toContain('Lounge')
-    fireEvent.click(card.getByRole('button', { name: 'Log it for both of us' }))
+    fireEvent.click(card.getByRole('button', { name: 'Log it for everyone' }))
 
     await waitFor(() => expect(mocks.logMovieNight).toHaveBeenCalledWith(SESSION_ID))
-    expect(await screen.findByText(/Logged for both of you/)).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Log it for both of us' })).toBeNull()
+    expect(await screen.findByText(/Logged for everyone/)).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Log it for everyone' })).toBeNull()
   })
 
   it('says a film nobody owns is not on the shelf, and says why logging failed (D)', async () => {
@@ -439,7 +444,7 @@ describe('MovieNightSessionPage — AE10 (#355)', () => {
     renderPage()
 
     expect(await screen.findByText('Not on the shelf')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Log it for both of us' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Log it for everyone' }))
     expect(await screen.findByText('That film is in the Trash')).not.toBeNull()
   })
 })

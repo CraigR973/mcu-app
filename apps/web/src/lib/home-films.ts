@@ -111,7 +111,7 @@ export function homeLineup(input: {
         title: most.title,
         posterPath: most.posterPath,
         eyebrow: 'Most rewatched',
-        detail: `${String(most.viewings)} viewings across both diaries.`,
+        detail: `${String(most.viewings)} viewings across everyone’s diaries.`,
       }
     }
   }

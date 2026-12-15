@@ -269,17 +269,19 @@ describe('Batch T3 — the phone top bar', () => {
   })
 })
 
-describe('what a member is offered (AJ1, #411)', () => {
+describe('what a member is offered (AJ1, #411; deals since AJ2)', () => {
   const memberLabels = (sections: NavSections) =>
     visibleGroups(navGroups, sections, false).flatMap((group) => group.items.map((item) => item.label))
 
   it('leaves out the pages only someone with full access can use, and nothing else', () => {
     expect(labels(FULL).filter((label) => !memberLabels(FULL).includes(label))).toEqual([
       'Move discs',
+      'Deals',
       'Price alerts',
     ])
     expect(labels(EMPTY).filter((label) => !memberLabels(EMPTY).includes(label))).toEqual([
       'Move discs',
+      'Deals',
       'Price alerts',
     ])
   })
@@ -287,6 +289,7 @@ describe('what a member is offered (AJ1, #411)', () => {
   it('marks exactly the pages a member cannot use', () => {
     expect(navItems.filter((item) => !withinReach(item, false)).map((item) => item.path)).toEqual([
       '/collection/move',
+      '/deals',
       '/price-alerts',
     ])
     expect(navItems.every((item) => withinReach(item, true))).toBe(true)

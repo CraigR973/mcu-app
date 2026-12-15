@@ -246,7 +246,7 @@ export default function App() {
             />
             <Route
               path="/deals"
-              element={<AppShell><DealsPage /></AppShell>}
+              element={<FullShell><DealsPage /></FullShell>}
             />
             {/* Batch S6, snag 2. Calendar and Coming soon are one screen: both answered
                 "what is coming out", from two sources. `/discover` redirects rather than

@@ -45,6 +45,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utc_today
+from src.member_view import redact
 from src.models.collection_item import SECTIONS, CollectionItem
 from src.models.movie import Movie
 from src.models.profile import FULL_ACCESS_ROLES, Profile, UserRole
@@ -882,6 +883,17 @@ async def _run_write(
     return ToolOutcome(f"Logged {label} as watched on {entry.watchedAt:%-d %b %Y}{rated}.")
 
 
+def _for(user: Profile, text: str) -> str:
+    """A read tool's answer as ``user`` may see it: a member's carries no money, as their API
+    answers carry none (AJ2, #411, ``src/member_view.py``)."""
+    if user.role in FULL_ACCESS_ROLES:
+        return text
+    try:
+        return json.dumps(redact(json.loads(text)), default=str)
+    except ValueError:
+        return text
+
+
 async def execute_tool(
     name: str,
     tool_input: dict[str, Any],
@@ -903,15 +915,17 @@ async def execute_tool(
 
     try:
         if name == "search_collection":
-            return ToolOutcome(await _search(user, db, tool_input))
+            return ToolOutcome(_for(user, await _search(user, db, tool_input)))
         if name == "browse_collection":
-            return ToolOutcome(await _browse(user, db, tool_input))
+            return ToolOutcome(_for(user, await _browse(user, db, tool_input)))
         if name == "list_wanted":
-            return ToolOutcome(await _wanted(user, db))
+            return ToolOutcome(_for(user, await _wanted(user, db)))
         if name == "collection_stats":
-            return ToolOutcome(await _stats(user, db))
+            return ToolOutcome(_for(user, await _stats(user, db)))
         if name == "upcoming_releases":
-            return ToolOutcome(await _releases(user, db, tool_input, today or utc_today()))
+            return ToolOutcome(
+                _for(user, await _releases(user, db, tool_input, today or utc_today()))
+            )
         if is_write_tool(name):
             # No savepoint: the endpoints commit their own writes, as they do for the web.
             return await _run_write(name, tool_input, user=user, db=db)

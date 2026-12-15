@@ -8,7 +8,6 @@ from src.auth import AdminUser, CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.config import settings
 from src.routers.movies import Database, TmdbClient
-from src.routers.needs_you import keeps_the_shelves, shelf_keepers
 from src.schemas.assigned_reviews import (
     AnswerReview,
     AssignedReviewResponse,
@@ -20,6 +19,7 @@ from src.schemas.assigned_reviews import (
 )
 from src.services import assigned_reviews as reviews
 from src.services import diary_questions as diary
+from src.services.audiences import keeps_the_shelves, shelf_keepers
 
 router = APIRouter(prefix="/api/v1/needs-you/reviews", tags=["needs-you"])
 

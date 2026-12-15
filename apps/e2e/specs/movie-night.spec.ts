@@ -72,6 +72,8 @@ test.describe('movie night', () => {
     await craig.page.getByRole('button', { name: 'Start movie night' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     const nightUrl = new URL(craig.page.url()).pathname
+    // AJ2 (#411): tonight goes only to whoever is ticked, and nobody is to begin with.
+    await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
     await craig.page.getByRole('button', { name: 'Send to Mark' }).click()
     const shortlist = craig.page.getByRole('region', { name: /From the shelf/ })
     const firstAdd = shortlist.getByRole('button', { name: /^Add / }).first()
@@ -192,7 +194,9 @@ test('AA5: night details use personal history, shelf locations and the nightly I
   const movieId = db.scalar('SELECT id FROM movies WHERE tmdb_id = 1501')
   await craigApi.post('/watch-log', { movieId, watchedAt: '2026-10-20', personalRating: 4.5 })
   const night = await craigApi.post<{ id: string }>('/movie-night', {})
-  await craigApi.post(`/movie-night/${night.id}/send`, {})
+  // AJ2 (#411): a night goes only to the people named; this one is for Mark.
+  const markId = (await (await api('Mark')).get<{ id: string }>('/auth/me')).id
+  await craigApi.post(`/movie-night/${night.id}/send`, { userIds: [markId] })
   const picked = await craigApi.post<{ items: { suggestionId: string; movieId: string | null; tmdbId: number | null }[] }>(`/movie-night/${night.id}/suggestions`, { movieId })
   const shelf = picked.items.find((item) => item.movieId === movieId)
   expect(shelf).toBeTruthy()
@@ -261,7 +265,9 @@ test('a night deals within its filters and choosing promotes its seed without lo
   await caller.post('/collection', { tmdbId: 1601, formats: ['blu_ray'], section: 'Front', shelf: '2nd', hasPlaybackIssues: false })
   const movieId = db.scalar('SELECT id FROM movies WHERE tmdb_id = 1601')
   const night = await caller.post<{ id: string }>('/movie-night', { filters: { decadeFrom: 1930, decadeTo: 1939 } })
-  await caller.post(`/movie-night/${night.id}/send`, {})
+  // AJ2 (#411): a night goes only to the people named; this one is for Mark.
+  const markId = (await (await api('Mark')).get<{ id: string }>('/auth/me')).id
+  await caller.post(`/movie-night/${night.id}/send`, { userIds: [markId] })
   const list = await caller.get<{ items: { movieId: string | null; suggestionId: string }[] }>(`/movie-night/${night.id}/candidates`)
   const seed = list.items.find((film) => film.movieId === movieId)
   expect(seed).toBeTruthy()

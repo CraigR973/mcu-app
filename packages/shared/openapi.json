@@ -10118,6 +10118,13 @@
       "title": "Quiethourstimezone",
       "type": "string"
      },
+     "receives": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Receives",
+      "type": "array"
+     },
      "releasesEnabled": {
       "title": "Releasesenabled",
       "type": "boolean"
@@ -10139,7 +10146,8 @@
      "dealsWantedOnly",
      "digestMode",
      "digestHourLocal",
-     "quietHoursTimezone"
+     "quietHoursTimezone",
+     "receives"
     ],
     "title": "NotificationPreferenceResponse",
     "type": "object"
@@ -13985,24 +13993,21 @@
     "type": "object"
    },
    "SendRequest": {
-    "description": "Batch T4, snag 11 — who to send tonight to.\n\nOmitted, it means everyone who is not in the night yet. In a two-person app that is\n\"the other person\", which is the one-tap case the snag asked for.",
+    "description": "Batch T4, snag 11 — who to send tonight to.\n\nAJ2 (#411): always named, at least one. It used to mean everyone when omitted, which in a\ntwo-person app was \"the other person\"; with more people a night goes only to those ticked.",
     "properties": {
      "userIds": {
-      "anyOf": [
-       {
-        "items": {
-         "format": "uuid",
-         "type": "string"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Userids"
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "minItems": 1,
+      "title": "Userids",
+      "type": "array"
      }
     },
+    "required": [
+     "userIds"
+    ],
     "title": "SendRequest",
     "type": "object"
    },
@@ -25104,7 +25109,7 @@
   },
   "/api/v1/movie-night/{session_id}/send": {
    "post": {
-    "description": "Batch T4, snag 11 — one tap sends tonight to the other person.\n\nIt puts them in the night, so it is already in their list before they open anything,\nand it pushes a notification that opens this night rather than the app's front page.\nOne push per person per night: sending twice does not buzz a phone twice. Their\nnotification settings and quiet hours apply, as to every other push.",
+    "description": "Batch T4, snag 11 — send tonight to the people ticked (AJ2, #411: only them).\n\nIt puts them in the night, so it is already in their list before they open anything,\nand it pushes a notification that opens this night rather than the app's front page.\nOne push per person per night: sending twice does not buzz a phone twice. Their\nnotification settings and quiet hours apply, as to every other push.",
     "operationId": "send_session_api_v1_movie_night__session_id__send_post",
     "parameters": [
      {

@@ -32,12 +32,12 @@ from src.models.collection_item import CollectionItem
 from src.models.loan import Loan
 from src.models.movie import Movie
 from src.models.notification import NotificationCategory
-from src.models.profile import Profile
 from src.models.release_calendar import (
     DISC_RELEASE_TYPES,
     RELEASE_TYPE_LABELS,
     ReleaseCalendarEntry,
 )
+from src.services.audiences import full_access_people, overdue_audience
 from src.services.cinema_trips.trips import remind_today
 from src.services.notifications import queue_notification
 from src.services.sale_seasons import SALE_EVENT_TYPE, seed_year
@@ -67,17 +67,10 @@ class ReminderSummary:
     queued: int = 0
 
 
-async def _recipients(db: AsyncSession) -> list[Profile]:
-    """Who hears about this: both people. The admin-only case went with Batch W3, whose
-    overdue loans were its last user (`DECISIONS.md` #249)."""
-    query = select(Profile).where(Profile.deleted_at.is_(None), Profile.is_active.is_(True))
-    return list((await db.execute(query)).scalars().all())
-
-
 async def notify_upcoming_sales(
     db: AsyncSession, *, as_of: date, now: datetime, summary: ReminderSummary
 ) -> None:
-    """§5.11 — tell both people about a sale season inside the lead window.
+    """§5.11 — tell the people with full access about a sale season inside the lead window.
 
     ``notified`` is checked and then set, so an event announces itself once however often
     this runs. The window is "between today and today + 14 days" rather than "exactly 14
@@ -104,7 +97,8 @@ async def notify_upcoming_sales(
     if not entries:
         return
 
-    people = await _recipients(db)
+    # AJ2 (#411): a sale season is money, so full access only.
+    people = await full_access_people(db)
     for entry in entries:
         days_away = (entry.release_date - as_of).days
         when = "today" if days_away == 0 else f"in {days_away} day{'s' if days_away > 1 else ''}"
@@ -159,7 +153,8 @@ async def notify_upcoming_releases(
     if not entries:
         return
 
-    people = await _recipients(db)
+    # AJ2 (#411): a disc about to go on sale is a price to come, so full access only.
+    people = await full_access_people(db)
     for entry in entries:
         kind = RELEASE_TYPE_LABELS.get(entry.release_type, entry.release_type)
         for person in people:
@@ -184,10 +179,10 @@ async def notify_overdue_loans(
 ) -> None:
     """§12.5's missing half — *"overdue loan triggers a push"*.
 
-    **Both people, each in their own words**, since Batch W3 (`DECISIONS.md` #249): either
-    of them lends now, and Craig borrows. Until W3 only the admin heard, because lending was
-    an admin action. The borrower, when they are one of the two, reads "You've had …"; the
-    other reads the borrower's name, as everyone did before. ``loans.reminder_sent`` is the
+    **The people who keep the shelves and the borrower, each in their own words** (AJ2, #411;
+    both people since Batch W3, `DECISIONS.md` #249). The borrower, when they use the app,
+    reads "You've had …"; the others read the borrower's name. A member who neither keeps the
+    shelves nor borrowed it hears nothing. ``loans.reminder_sent`` is the
     column Batch 15 left for exactly this, and it still makes the reminder a one-off.
     """
     rows = list(
@@ -211,12 +206,12 @@ async def notify_overdue_loans(
     if not rows:
         return
 
-    people = await _recipients(db)
     for loan, _item, movie in rows:
         assert loan.due_date is not None  # guaranteed by the query's `is_not(None)`
         assert loan.lent_date is not None
         overdue_days = (as_of - loan.due_date).days
-        for person in people:
+        # AJ2 (#411): the people who keep the shelves and the borrower, nobody else.
+        for person in await overdue_audience(db, loan.borrower_profile_id):
             who = "You've" if loan.borrower_profile_id == person.id else f"{loan.borrower_name} has"
             written = await queue_notification(
                 db,

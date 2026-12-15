@@ -43,11 +43,11 @@ class ParticipantResponse(PersonResponse):
 class SendRequest(BaseModel):
     """Batch T4, snag 11 — who to send tonight to.
 
-    Omitted, it means everyone who is not in the night yet. In a two-person app that is
-    "the other person", which is the one-tap case the snag asked for.
+    AJ2 (#411): always named, at least one. It used to mean everyone when omitted, which in a
+    two-person app was "the other person"; with more people a night goes only to those ticked.
     """
 
-    userIds: list[uuid.UUID] | None = None
+    userIds: list[uuid.UUID] = Field(min_length=1)
 
 
 class CopyPlaceResponse(BaseModel):

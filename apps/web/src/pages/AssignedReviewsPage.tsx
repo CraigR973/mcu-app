@@ -131,7 +131,7 @@ function ReviewCard({ review, selected }: { review: AssignedReview; selected: bo
       {review.status === 'changed' ? <p className="text-sm">The current record differs from this question. Craig needs to review it before another answer.</p> : null}
       {review.canClose ? (
         <div className="space-y-1 border-t border-border pt-3">
-          <p className="text-xs text-muted-foreground">Nothing left to do? Closing takes it off both people’s Needs you. It stays on record, and you can reopen it.</p>
+          <p className="text-xs text-muted-foreground">Nothing left to do? Closing takes it off everyone’s Needs you. It stays on record, and you can reopen it.</p>
           <Button type="button" variant="secondary" disabled={settle.isPending} onClick={() => settle.mutate('close')}>{settle.isPending ? 'Closing…' : 'Close this question'}</Button>
         </div>
       ) : null}

@@ -907,8 +907,13 @@ class TestOverdueLoans:
     async def test_the_reminder_goes_to_both_people(
         self, api_session: AsyncSession, admin: Profile
     ) -> None:
-        """Batch W3 (#249): either person lends now, so both hear. Until W3 only the admin."""
+        """Batch W3 (#249): either person lends now, so both hear. Until W3 only the admin.
+
+        Since AJ2 (#411) "both" means the people who keep the shelves, the admin and Mark by his
+        stored flag; three-person cases are in `test_member_pushes.py`.
+        """
         viewer = await _profile(api_session, UserRole.viewer)
+        viewer.keeps_shelves = True
         as_of = date(2026, 3, 1)
         await self._overdue_loan(api_session, due=as_of - timedelta(days=3))
 

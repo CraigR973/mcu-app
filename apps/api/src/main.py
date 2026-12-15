@@ -17,6 +17,7 @@ from slowapi.errors import RateLimitExceeded
 from src.config import Environment, ProcessRole, docs_urls, settings
 from src.database import AsyncSessionLocal
 from src.logging_config import configure_logging
+from src.member_view import MemberMoneyFilter
 from src.middleware import (
     CorrelationIdMiddleware,
     SecurityHeadersMiddleware,
@@ -164,7 +165,10 @@ def _tmdb_refused_handler(_request: Request, exc: Exception) -> Response:
 
 app.add_exception_handler(TMDBRefused, _tmdb_refused_handler)
 
-# Innermost (Batch X12b, UX48-07): JSON answers are compressed, the Archive's 875 kB list
+# Innermost (AJ2, #411): a member's JSON loses its money fields before GZip compresses it
+# (`src/member_view.py`). Anyone else's answer passes through untouched.
+app.add_middleware(MemberMoneyFilter)
+# Next in (Batch X12b, UX48-07): JSON answers are compressed, the Archive's 875 kB list
 # among them. Starlette leaves `text/event-stream` alone, so the assistant's and the movie
 # night's streams still flush as they are written. Level 5: most of the saving, a fraction
 # of level 9's time on the Archive's list.

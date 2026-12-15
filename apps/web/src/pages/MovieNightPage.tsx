@@ -9,6 +9,7 @@ import { Link, NavLink, useNavigate } from 'react-router'
 import { AtTheCinema } from '@/components/cinemas/AtTheCinema'
 import { CinemaTrips } from '@/components/cinemas/CinemaTrips'
 import { PeoplePicker } from '@/components/cinemas/TripPickers'
+import { listNames } from '@/lib/people'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -74,16 +75,10 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
   )
 }
 
-/** "Mark", "Mark and Sam", "Mark, Sam and Alex". */
-function listNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`
-}
-
 /** The filters that matter on the night — AE10 (#355), in place of the year box no night used. */
 const SHORTLIST_FILTERS = [
   { key: 'underTwoHours', label: 'Under two hours' },
-  { key: 'inNeitherDiary', label: 'In neither diary' },
+  { key: 'inNeitherDiary', label: 'In nobody’s diary' },
   { key: 'fourK', label: '4K' },
 ] as const
 

@@ -155,7 +155,9 @@ async def test_one_tap_puts_them_in_the_night_and_pushes_it_now(
     night = await _night(db, craig)
 
     async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]}
+        )
 
     assert response.status_code == 200, response.text
     body = response.json()
@@ -194,7 +196,9 @@ async def test_the_invite_names_the_shortlist_not_a_deck_to_swipe(
     await db.flush()
 
     async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]}
+        )
 
     assert response.status_code == 200, response.text
     (invite,) = await _invites(db, night, mark)
@@ -215,7 +219,7 @@ async def test_sending_twice_does_not_buzz_a_phone_twice(
     night = await _night(db, craig)
 
     async with _as(db, craig) as client:
-        await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        await client.post(f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]})
         again = await client.post(
             f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]}
         )
@@ -239,7 +243,9 @@ async def test_quiet_hours_hold_the_push_for_the_morning(
     night = await _night(db, craig)
 
     async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]}
+        )
 
     assert response.status_code == 200
     assert pushes.sent == []
@@ -257,7 +263,9 @@ async def test_a_night_that_has_ended_cannot_be_sent(
     await db.flush()
 
     async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(mark.id)]}
+        )
 
     assert response.status_code == 409
     assert pushes.sent == []
@@ -271,7 +279,9 @@ async def test_only_people_in_the_night_can_send_it(
     night = await _night(db, craig)
 
     async with _as(db, mark) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(craig.id)]}
+        )
 
     assert response.status_code == 404
     assert pushes.sent == []
@@ -441,8 +451,13 @@ async def test_someone_who_cannot_sign_in_is_not_sent_a_night(
     night = await _night(db, craig)
 
     async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        # AJ2 (#411): a night goes only to those named; naming them is refused, not skipped.
+        refused = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(unset.id)]}
+        )
+        response = await client.get(f"/api/v1/movie-night/{night.id}")
 
+    assert refused.status_code == 422
     body = response.json()
     assert str(unset.id) not in {person["id"] for person in body["people"]}
     assert str(unset.id) not in {person["id"] for person in body["invitable"]}
@@ -470,7 +485,9 @@ async def test_planned_start_is_stored_as_utc_and_invite_uses_recipient_timezone
         night = await db.get(MovieNightSession, night_id)
         assert night is not None
         assert night.planned_start_utc == datetime(year, 7, 10, 19, 30)
-        sent = await client.post(f"/api/v1/movie-night/{night_id}/send", json={})
+        sent = await client.post(
+            f"/api/v1/movie-night/{night_id}/send", json={"userIds": [str(mark.id)]}
+        )
         assert sent.status_code == 200, sent.text
         listed = await client.get("/api/v1/movie-night")
         assert any(n["plannedStart"] == f"{year}-07-10T19:30:00Z" for n in listed.json()["items"])
@@ -686,3 +703,48 @@ async def test_unowned_night_metadata_is_cached_without_catalogue_or_copy_rows(
         await db.scalar(select(func.count()).select_from(CollectionItem)),
     )
     assert after == before
+
+
+async def test_a_night_is_sent_only_to_the_people_ticked(
+    db: AsyncSession, pushes: RecordingSender
+) -> None:
+    """AJ2 (#411): with three people, sending to one reaches only that one."""
+    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
+    sam = await _person(db, "Sam")
+    await _phone(db, mark)
+    await _phone(db, sam)
+    night = await _night(db, craig)
+
+    async with _as(db, craig) as client:
+        response = await client.post(
+            f"/api/v1/movie-night/{night.id}/send", json={"userIds": [str(sam.id)]}
+        )
+
+    assert response.status_code == 200, response.text
+    in_the_night = {person["id"] for person in response.json()["people"]}
+    assert str(sam.id) in in_the_night and str(mark.id) not in in_the_night
+    assert str(mark.id) in {person["id"] for person in response.json()["invitable"]}
+    invites = (
+        await db.scalars(
+            select(Notification.user_id).where(
+                Notification.category == "movie_night",
+                Notification.user_id.in_([mark.id, sam.id]),
+            )
+        )
+    ).all()
+    assert set(invites) == {sam.id}
+
+
+async def test_a_night_with_nobody_named_is_refused(
+    db: AsyncSession, pushes: RecordingSender
+) -> None:
+    """AJ2 (#411): it used to go to everyone; now somebody must be ticked."""
+    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
+    night = await _night(db, craig)
+
+    async with _as(db, craig) as client:
+        omitted = await client.post(f"/api/v1/movie-night/{night.id}/send", json={})
+        empty = await client.post(f"/api/v1/movie-night/{night.id}/send", json={"userIds": []})
+
+    assert (omitted.status_code, empty.status_code) == (422, 422)
+    assert await db.scalar(select(Notification.id).where(Notification.user_id == mark.id)) is None

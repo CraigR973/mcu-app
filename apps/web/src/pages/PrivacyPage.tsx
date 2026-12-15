@@ -16,7 +16,7 @@ export default function PrivacyPage() {
         </p>
         <h1 className="font-display text-3xl font-semibold">Privacy</h1>
         <p className="text-sm text-muted-foreground">
-          A private film-collection app for two people. It is not open to sign-up.
+          A private film-collection app for a few people. It is not open to sign-up.
         </p>
       </header>
 
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
             the last 60 days. It reads those lists from eBay when you open them, and does not
             keep them.
           </li>
-          <li>Only you see your eBay lists in the app. The other person using it cannot.</li>
+          <li>Only you see your eBay lists in the app. Nobody else using it can.</li>
           <li>
             The app does not buy, bid, sell, message or change anything on eBay. It does not
             keep or show your buyers&rsquo; or sellers&rsquo; details.

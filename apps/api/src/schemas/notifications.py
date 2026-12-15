@@ -128,6 +128,9 @@ class NotificationPreferenceResponse(BaseModel):
     quietHoursStart: time | None = None
     quietHoursEnd: time | None = None
     quietHoursTimezone: str
+    #: AJ2 (#411): the categories this person can be sent, so their settings show only those
+    #: switches. A member's never include deals, sale seasons or releases.
+    receives: list[str]
 
 
 class NotificationPreferenceUpdateRequest(BaseModel):

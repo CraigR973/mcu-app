@@ -1,0 +1,118 @@
+import type { Api } from '../support/api.ts'
+import { filmId } from '../support/films.ts'
+import { pushesTo, registerDevice } from '../support/push.ts'
+import { expect, test } from '../support/test.ts'
+
+// AJ2 (#411): with three people, each push reaches the people it concerns and nobody else, and a
+// member is offered no money. Craig (admin) and Mark (full access) keep the shelves; Sam is a
+// member, seeded with a PIN by `seed_people.py`. Harbour Lights and A Winter Of Wolves are films
+// no other case lends.
+
+const day = (offset: number) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10)
+
+async function copyOf(api: Api, title: string): Promise<string> {
+  const copies = await api.get<{ id: string }[]>(`/movies/${await filmId(api, title)}/copies`)
+  const first = copies[0]
+  if (!first) throw new Error(`no copy of ${title}`)
+  return first.id
+}
+
+async function phoneFor(api: Api, name: string) {
+  const phone = await registerDevice(api, name)
+  await api.put('/notifications/preferences', {
+    loansEnabled: true,
+    movieNightEnabled: true,
+    clearQuietHours: true,
+    digestMode: false,
+  })
+  return phone
+}
+
+const asked = (title: string) => (push: { title?: string }) => push.title?.includes(`asked for ${title}`) === true
+
+test('AJ2 a member asks to borrow a disc: the shelf keepers are told, and the member hears nothing of anyone else’s request', async ({ signedIn, api, db }, testInfo) => {
+  const craig = await api('Craig')
+  const mark = await api('Mark')
+  const sam = await api('Sam')
+  const [craigPhone, markPhone, samPhone] = [
+    await phoneFor(craig, 'aj2-craig-phone'),
+    await phoneFor(mark, 'aj2-mark-phone'),
+    await phoneFor(sam, 'aj2-sam-phone'),
+  ]
+  const harbour = await filmId(sam, 'Harbour Lights')
+  try {
+    const { page } = await signedIn('Sam')
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto(`/movies/${harbour}`)
+    await page.getByRole('button', { name: 'Ask to borrow', exact: true }).first().click()
+    const form = page.getByRole('form', { name: 'Ask to borrow this disc' })
+    await expect(form).toContainText('Whoever keeps the shelves is told.')
+    await form.getByLabel('Needed by').fill(day(3))
+    await form.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByText('Asked for', { exact: true }).first()).toBeVisible()
+    await page.screenshot({ path: testInfo.outputPath('aj2-member-asked-375.png'), fullPage: true })
+
+    // Craig and Mark keep the shelves: both are told. Sam asked, so Sam is not.
+    await expect.poll(() => pushesTo(craigPhone).filter(asked('Harbour Lights')).length, { message: 'a push to Craig' }).toBe(1)
+    await expect.poll(() => pushesTo(markPhone).filter(asked('Harbour Lights')).length, { message: 'a push to Mark' }).toBe(1)
+    expect(pushesTo(samPhone).filter(asked('Harbour Lights'))).toHaveLength(0)
+
+    // Craig asks for another disc: Mark is told, and Sam hears nothing of it.
+    const craigId = (await craig.get<{ id: string }>('/auth/me')).id
+    await craig.post('/loans', { collectionItemId: await copyOf(craig, 'A Winter Of Wolves'), borrowerProfileId: craigId, state: 'asked_for', neededBy: day(4) })
+    await expect.poll(() => pushesTo(markPhone).filter(asked('A Winter Of Wolves')).length, { message: 'a push to Mark' }).toBe(1)
+    // Every recipient is pushed in the one request, so Mark's push arriving means Sam's would have.
+    expect(pushesTo(samPhone).filter(asked('A Winter Of Wolves'))).toHaveLength(0)
+    expect(pushesTo(craigPhone).filter(asked('A Winter Of Wolves'))).toHaveLength(0)
+  } finally {
+    db.sql(`DELETE FROM loans WHERE collection_item_id IN (
+      SELECT ci.id FROM collection_items ci JOIN movies m ON m.id = ci.movie_id WHERE m.title IN ('Harbour Lights', 'A Winter Of Wolves'))`)
+  }
+})
+
+test('AJ2 a member is offered no money: no deals or sales switches, no Deals page', async ({ signedIn }, testInfo) => {
+  const { page } = await signedIn('Sam')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/settings')
+  await expect(page.getByRole('switch', { name: 'Loans' })).toBeVisible()
+  await expect(page.getByText('A disc you borrowed is past its due date.')).toBeVisible()
+  await expect(page.getByRole('switch', { name: 'Movie night' })).toBeVisible()
+  for (const name of ['Deals', 'Sale seasons', 'Upcoming releases', 'Wanted list only']) {
+    await expect(page.getByRole('switch', { name })).toHaveCount(0)
+  }
+  await page.screenshot({ path: testInfo.outputPath('aj2-member-settings-375.png'), fullPage: true })
+
+  await page.goto('/deals')
+  await expect(page).toHaveURL(/\/unauthorized$/)
+})
+
+test('AJ2 a night sent to the one person ticked reaches only them', async ({ signedIn, api }, testInfo) => {
+  const craig = await api('Craig')
+  const markPhone = await phoneFor(await api('Mark'), 'aj2-night-mark-phone')
+  const samPhone = await phoneFor(await api('Sam'), 'aj2-night-sam-phone')
+
+  const { page } = await signedIn('Craig')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('/movie-night')
+  await page.getByRole('button', { name: 'Start movie night' }).click()
+  await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
+  const night = new URL(page.url()).pathname
+  try {
+    // Nobody is ticked to begin with, so there is nobody to send it to yet.
+    const invite = page.getByRole('region', { name: 'Invite' })
+    await expect(invite.getByRole('checkbox', { name: 'Mark' })).not.toBeChecked()
+    await expect(invite.getByRole('checkbox', { name: 'Sam' })).not.toBeChecked()
+    await expect(invite.getByRole('button', { name: 'Send tonight' })).toBeDisabled()
+    await invite.getByRole('checkbox', { name: 'Mark' }).check()
+    await page.screenshot({ path: testInfo.outputPath('aj2-send-tonight-375.png'), fullPage: true })
+    await invite.getByRole('button', { name: 'Send to Mark' }).click()
+    await expect(page.getByText('Sent to Mark')).toBeVisible()
+
+    await expect.poll(() => pushesTo(markPhone).filter((push) => push.url === night).length, { message: 'a push to Mark' }).toBe(1)
+    expect(pushesTo(samPhone).filter((push) => push.url === night)).toHaveLength(0)
+    // Sam is still there to be sent it.
+    await expect(invite.getByRole('checkbox', { name: 'Sam' })).toBeVisible()
+  } finally {
+    await craig.post(`/movie-night/${night.split('/').pop() ?? ''}/end`, {})
+  }
+})

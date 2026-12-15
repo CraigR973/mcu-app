@@ -72,7 +72,7 @@ describe('homeLineup — AC2 (#337)', () => {
 
   it('falls back to the most rewatched, then to nothing', () => {
     const most = homeLineup({ rewatch: [], highlights: highlights({ mostRewatched: [{ ...film(3, 'Jaws'), viewings: 7, byPerson: [] }] }) })
-    expect(most.featured).toMatchObject({ movieId: id(3), eyebrow: 'Most rewatched', detail: '7 viewings across both diaries.' })
+    expect(most.featured).toMatchObject({ movieId: id(3), eyebrow: 'Most rewatched', detail: '7 viewings across everyone’s diaries.' })
     expect(most.highlights?.mostRewatched).toEqual([])
     expect(homeLineup({}).featured).toBeNull()
     expect(homeLineup({}).highlights).toBeNull()

@@ -173,7 +173,7 @@ function ThemeChoice() {
 const TOUR = [
   { title: 'Find an owned film', body: 'Search answers with format, copies and shelf location.', icon: Film },
   { title: 'Browse the archive', body: 'Grid, list and compact views each preserve the full catalogue.', icon: Disc3 },
-  { title: 'Plan together', body: 'Build collections, keep a wanted list and run a two-person movie night.', icon: BookOpen },
+  { title: 'Plan together', body: 'Build collections, keep a wanted list and run a movie night together.', icon: BookOpen },
 ]
 
 function Tour() {

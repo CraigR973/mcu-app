@@ -308,20 +308,16 @@ async def list_sessions(user: CurrentUser, db: Database) -> MovieNightSessionLis
     )
 
 
-async def _recipients(
-    db: Database, user: Profile, user_ids: list[uuid.UUID] | None
-) -> list[Profile]:
-    """Who a night can be sent to: everyone named who can sign in, never the sender.
+async def _recipients(db: Database, user: Profile, user_ids: list[uuid.UUID]) -> list[Profile]:
+    """Who a night is sent to: exactly the people named who can sign in, never the sender.
 
-    ``None`` means everyone (Batch T4's one tap); a name that cannot be sent is refused
+    AJ2 (#411): only those named, never "everyone". A name that cannot be sent is refused
     rather than skipped, so a night never quietly goes to fewer people than asked.
     """
-    query = select(Profile).where(*_CAN_BE_SENT, Profile.id != user.id)
-    if user_ids is not None:
-        wanted = set(user_ids) - {user.id}
-        query = query.where(Profile.id.in_(wanted))
+    wanted = set(user_ids) - {user.id}
+    query = select(Profile).where(*_CAN_BE_SENT, Profile.id != user.id, Profile.id.in_(wanted))
     recipients = list((await db.execute(query.order_by(Profile.display_name))).scalars().all())
-    if user_ids is not None and len(recipients) != len(wanted):
+    if len(recipients) != len(wanted):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Not everyone named can be sent a movie night",
@@ -515,7 +511,7 @@ async def _planned_invite_body(
 async def send_session(
     session_id: uuid.UUID, payload: SendRequest, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
-    """Batch T4, snag 11 — one tap sends tonight to the other person.
+    """Batch T4, snag 11 — send tonight to the people ticked (AJ2, #411: only them).
 
     It puts them in the night, so it is already in their list before they open anything,
     and it pushes a notification that opens this night rather than the app's front page.

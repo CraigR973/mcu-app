@@ -183,7 +183,7 @@ export function CompletionSetPanel({ setId, onBack, backLabel = 'All sets' }: Pr
           {set.films.some((film) => !film.owned && !film.counts) ? (
             <section aria-labelledby="completion-not-counted" className="space-y-2">
               <h2 id="completion-not-counted" className="text-lg font-semibold">Not counted</h2>
-              <p className="text-xs text-muted-foreground">Missing films either of you said do not count toward this set. They still count in other sets.</p>
+              <p className="text-xs text-muted-foreground">Missing films someone said do not count toward this set. They still count in other sets.</p>
               <ul className="divide-y divide-border">
                 {set.films.filter((film) => !film.owned && !film.counts).map((film) => (
                   <li key={film.tmdbId} className="flex min-h-11 items-center gap-2 py-1 text-sm">

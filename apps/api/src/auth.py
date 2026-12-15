@@ -14,7 +14,7 @@ from typing import Annotated, Any
 import bcrypt
 import jwt
 import structlog
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -237,6 +237,7 @@ def decode_refresh_token(token: str) -> dict[str, Any]:
 
 
 async def get_current_user(
+    request: Request,
     credentials: Annotated[HTTPAuthorizationCredentials, Depends(_bearer)],
     db: Annotated[AsyncSession, Depends(get_db)],
 ) -> Profile:
@@ -261,6 +262,8 @@ async def get_current_user(
         # Deliberately the same 401 as a bad signature: a valid token for a
         # deactivated profile must not be distinguishable from a forged one.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    # AJ2 (#411): a member's answers leave the API with no money in them (`src/member_view.py`).
+    request.state.member_view = user.role not in FULL_ACCESS_ROLES
     return user
 
 

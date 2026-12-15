@@ -39,7 +39,7 @@ from datetime import date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import CurrentUser
@@ -48,7 +48,7 @@ from src.models.collection_item import CollectionItem, owned_copy
 from src.models.loan import Loan, loan_state
 from src.models.movie import Movie
 from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
-from src.models.profile import Profile, UserRole
+from src.models.profile import Profile
 from src.routers.movies import Database, location_label
 from src.schemas.needs_you import (
     NeedsYouLoanItem,
@@ -58,6 +58,7 @@ from src.schemas.needs_you import (
     NextScreening,
 )
 from src.services.assigned_reviews import list_reviews
+from src.services.audiences import keeps_the_shelves, puts_discs_back, shelf_keepers
 from src.services.cinema_trips import trips
 from src.services.movie_night.sessions import film_face
 
@@ -68,39 +69,6 @@ OPEN_ENDED_AFTER = timedelta(days=14)
 
 #: Someone waiting comes first, then a disc that should be home, then the shelving.
 _ORDER: dict[str, int] = {"handOver": 0, "overdue": 1, "putBack": 2}
-
-
-def keeps_the_shelves(person: Profile) -> bool:
-    """The people who keep the shelves: the admins, and anyone with ``keeps_shelves``.
-
-    AJ1 (#411) put this on a stored flag, set for Mark by migration 085, where #306 matched
-    Mark's id. Never by role alone, so a later full-access person is given no shelf jobs
-    unless the admin says so, and never a member: a check holds that.
-    """
-    return person.role == UserRole.admin or person.keeps_shelves
-
-
-def puts_discs_back(keepers: list[Profile]) -> Profile | None:
-    """Whoever puts discs back (AF1, #372): a keeper who is not an admin (Mark), or ``None``,
-    and then each keeper's own are theirs, as before."""
-    return next((k for k in keepers if k.keeps_shelves and k.role != UserRole.admin), None)
-
-
-async def shelf_keepers(db: AsyncSession) -> list[Profile]:
-    """The active people who keep the shelves, by name: whom AE8 shares Needs you between."""
-    return list(
-        (
-            await db.scalars(
-                select(Profile)
-                .where(
-                    Profile.is_active.is_(True),
-                    Profile.deleted_at.is_(None),
-                    or_(Profile.role == UserRole.admin, Profile.keeps_shelves.is_(True)),
-                )
-                .order_by(Profile.display_name, Profile.id)
-            )
-        ).all()
-    )
 
 
 def owner(person: Profile) -> NeedsYouOwner:

@@ -6,6 +6,7 @@ import type { CountSlice, Stats } from '@mcu/shared'
 import { ShelfLink } from '@/components/dashboard/Shelf'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
+import { useFullAccess } from '@/lib/access'
 import { fetchCollectionValue, fetchStats, poundsFromCents, type CollectionValue } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatMonth } from '@/lib/utils'
@@ -271,10 +272,13 @@ function copiesLine(stats: Stats): ReactNode {
 export function CollectionLedger() {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
+  // AJ2 (#411): a member sees no money, so no worth, no spending and no value asked for.
+  const fullAccess = useFullAccess()
   const statsQuery = useQuery({ queryKey: ['stats', profile?.id], queryFn: fetchStats })
   const valueQuery = useQuery({
     queryKey: ['collection-value'],
     queryFn: fetchCollectionValue,
+    enabled: fullAccess,
     // Poll while a run is pricing, as the full panel in Admin does.
     refetchInterval: (current) => (current.state.data?.run?.status === 'running' ? 5_000 : false),
   })
@@ -300,8 +304,9 @@ export function CollectionLedger() {
     const share = stats.ownedWatchedMovies !== undefined && stats.totalMovies > 0
       ? Math.round((stats.ownedWatchedMovies / stats.totalMovies) * 100)
       : null
-    const spendNote =
-      stats.spendOverTime.length > 0
+    const spendNote = !fullAccess
+      ? null
+      : stats.spendOverTime.length > 0
         ? null
         : stats.itemsWithPrice === 0
           ? 'Spend over time appears once purchase prices are recorded; the imported spreadsheet never carried one.'
@@ -319,8 +324,10 @@ export function CollectionLedger() {
             <p className="mt-1.5 text-sm text-muted-foreground">{copiesLine(stats)}</p>
           </li>
           <li className="border-t border-border pt-4">
-            <div className="grid grid-cols-2 gap-3">
-              <Worth value={valueQuery.data} isAdmin={isAdmin} pending={valueQuery.isPending} error={valueQuery.isError} offline={listState(valueQuery, false) === 'offline'} />
+            <div className={cn('grid gap-3', fullAccess ? 'grid-cols-2' : 'grid-cols-1')}>
+              {fullAccess ? (
+                <Worth value={valueQuery.data} isAdmin={isAdmin} pending={valueQuery.isPending} error={valueQuery.isError} offline={listState(valueQuery, false) === 'offline'} />
+              ) : null}
               <Watched stats={stats} />
             </div>
             {share !== null ? (

@@ -37,8 +37,8 @@ from src.clock import utcnow
 from src.models.movie import Movie
 from src.models.notification import NotificationCategory
 from src.models.price_check import PRICED, PriceCheck
-from src.models.profile import Profile
 from src.models.wanted import WantedItem
+from src.services.audiences import full_access_people
 from src.services.ebay_watch.refs import Yardstick
 from src.services.ebay_watch.usual import shop_usual
 from src.services.format_names import format_label
@@ -127,23 +127,16 @@ async def queue_price_drop_alerts(
 ) -> int:
     """Notify about every candidate that has just fallen to or below its threshold.
 
-    Returns how many notifications were written. Both people hear about it: §3.5's wanted
-    list is one shared list rather than two private ones, and §6.1's `deals` toggle is
-    what lets either of them opt out.
+    Returns how many notifications were written. Everyone with full access hears about it
+    (AJ2, #411; a member sees no money): §3.5's wanted list is one shared list rather than
+    private ones, and §6.1's `deals` toggle is what lets any of them opt out.
     """
     if not candidates:
         return 0
 
-    people = list(
-        (
-            await db.execute(
-                select(Profile).where(Profile.deleted_at.is_(None), Profile.is_active.is_(True))
-            )
-        )
-        .scalars()
-        .all()
-    )
-    if not people:  # pragma: no cover - the app always has two profiles
+    # AJ2 (#411): a price is money, so the people with full access only.
+    people = await full_access_people(db)
+    if not people:  # pragma: no cover - the app always has an admin
         return 0
 
     queued = 0

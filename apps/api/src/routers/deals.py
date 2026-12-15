@@ -19,7 +19,7 @@ import structlog
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, select
 
-from src.auth import AdminUser, CurrentUser
+from src.auth import AdminUser, FullAccessUser
 from src.clock import utcnow
 from src.ebay.estimate import search_query, sold_listings_url
 from src.matching.engine import searchable_title
@@ -109,7 +109,7 @@ def _to_response(deal: Deal, movie: Movie | None) -> DealResponse:
 
 @router.get("/deals", response_model=DealListResponse)
 async def list_deals(
-    _user: CurrentUser,
+    _user: FullAccessUser,
     db: Database,
     retailer: Annotated[str | None, Query()] = None,
     genre: Annotated[str | None, Query()] = None,
@@ -270,7 +270,7 @@ async def scrape_deals(
 
 
 @router.get("/deals/count", response_model=dict[str, int])
-async def deals_count(_user: CurrentUser, db: Database) -> dict[str, int]:
+async def deals_count(_user: FullAccessUser, db: Database) -> dict[str, int]:
     """How many live deals there are, for the nav badge."""
     total = await db.scalar(select(func.count(Deal.id)).where(live_deal(utcnow())))
     return {"count": int(total or 0)}

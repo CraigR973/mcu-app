@@ -65,7 +65,8 @@ export const navItems: NavItem[] = [
   // Batch X2 (#154, #165 amended for Deals alone): always shown. When it hid on empty, a
   // blind eBay scan looked the same as a quiet day; the page now says when each source last
   // answered.
-  { label: 'Deals', path: '/deals', icon: Tag },
+  // AJ2 (#411): deals are money, which a member never sees.
+  { label: 'Deals', path: '/deals', icon: Tag, fullAccess: true },
   // Batch T8a. Each person's eBay price alerts; nothing to hide when empty, since the
   // page is where the first one is set.
   // AJ1 (#411): eBay alerts are full access, so a member is not shown the page.

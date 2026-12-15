@@ -253,7 +253,10 @@ async def test_starting_a_night_for_mark_puts_him_in_it_and_pushes_it_once(
         created = await client.post("/api/v1/movie-night", json={"userIds": [str(mark.id)]})
         assert created.status_code == 201, created.text
         body = created.json()
-        again = await client.post(f"/api/v1/movie-night/{body['id']}/send", json={})
+        # AJ2 (#411): a send names its people; sending Mark it again changes nothing.
+        again = await client.post(
+            f"/api/v1/movie-night/{body['id']}/send", json={"userIds": [str(mark.id)]}
+        )
         assert again.status_code == 200, again.text
 
     people = {person["id"]: person for person in body["people"]}

@@ -8,7 +8,7 @@ import type { CompletionSet, Stats } from '@mcu/shared'
 import type { CalendarEntry, CollectionValue, Highlights } from '@/lib/api'
 import { CINEMA_NOW, filmsFixture } from './cinema-films-fixture'
 
-const auth = vi.hoisted(() => ({ role: 'admin' as 'admin' | 'viewer' }))
+const auth = vi.hoisted(() => ({ role: 'admin' as 'admin' | 'viewer' | 'member' }))
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({
     profile: { id: 'p', displayName: 'Craig', role: auth.role, hasPin: true, onboardingCompleted: true },
@@ -326,6 +326,21 @@ describe('Home as one ledger and varied modules — AC2, Craig\'s pick A (#337)'
     expect(numbers.getByText('Estimated used value')).not.toBeNull()
     expect(numbers.getByText('Not valued yet')).not.toBeNull()
     expect(numbers.queryByRole('link', { name: 'Value it in Admin' })).toBeNull()
+  })
+
+  // AJ2 (#411): a member sees no money, so Home neither asks for the value nor shows a worth.
+  it("asks a member's Home for no value and shows no worth or spending", async () => {
+    auth.role = 'member'
+    // What the API sends a member: the same answers with the money emptied (src/member_view.py).
+    api.fetchStats.mockResolvedValue({ ...STATS, spendOverTime: [], itemsWithPrice: 0 })
+    api.fetchHighlights.mockResolvedValue({ ...HIGHLIGHTS, mostValuable: [] })
+    renderHome()
+    const numbers = within(await screen.findByRole('list', { name: 'The collection in numbers' }))
+    expect(numbers.getByText('1,888')).not.toBeNull()
+    expect(api.fetchCollectionValue).not.toHaveBeenCalled()
+    expect(numbers.queryByText('Estimated used value')).toBeNull()
+    expect(screen.queryByText(/£/)).toBeNull()
+    expect(screen.queryByText(/Spend over time/)).toBeNull()
   })
 
   it('keeps actual physical counts and overlap when valuation fails', async () => {
