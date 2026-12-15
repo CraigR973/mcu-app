@@ -54,7 +54,7 @@ Not run: code and architecture, AI engineering, prices and deals.
   5. Loans' empty state says "Use Lend or borrow above", where a member's button reads "Ask to
      borrow".
 - **What a member experiences:** small promises the app then does not keep, on their first day.
-  Nothing breaks: no member screen calls a route the member is refused (30 page loads, no 403).
+  Nothing breaks: no member screen calls a route the member is refused (21 page loads, no 403).
 - **Fix and cost:** each line worded by access, with tests; about two hours, one batch. A guard:
   the end-to-end member walk fails on a screen offering an action outside the member's gates.
 - **Where:** a new row, before the first person is added if possible.
