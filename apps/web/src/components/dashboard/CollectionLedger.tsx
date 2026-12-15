@@ -192,8 +192,11 @@ function EstimateMethod() {
   )
 }
 
-/** "You've watched", as a share of the titles owned, never inferred when the API omits it. */
-function Watched({ stats }: { stats: Stats }) {
+/**
+ * "You've watched", as a share of the titles owned, never inferred when the API omits it. A member
+ * owns none of them, so theirs is a share of the titles in the collection (AK2).
+ */
+function Watched({ stats, fullAccess }: { stats: Stats; fullAccess: boolean }) {
   if (stats.ownedWatchedMovies === undefined) {
     return <Figure label="You've watched" value="Unavailable" detail="Watched coverage is unavailable in this saved response." />
   }
@@ -202,7 +205,7 @@ function Watched({ stats }: { stats: Stats }) {
     <Figure
       label="You've watched"
       value={share === null ? '—' : `${String(share)}%`}
-      detail={`${COUNT.format(stats.ownedWatchedMovies)} of ${COUNT.format(stats.totalMovies)} titles you own`}
+      detail={`${COUNT.format(stats.ownedWatchedMovies)} of ${COUNT.format(stats.totalMovies)} ${fullAccess ? 'titles you own' : 'titles in the collection'}`}
     />
   )
 }
@@ -328,7 +331,7 @@ export function CollectionLedger() {
               {fullAccess ? (
                 <Worth value={valueQuery.data} isAdmin={isAdmin} pending={valueQuery.isPending} error={valueQuery.isError} offline={listState(valueQuery, false) === 'offline'} />
               ) : null}
-              <Watched stats={stats} />
+              <Watched stats={stats} fullAccess={fullAccess} />
             </div>
             {share !== null ? (
               <span

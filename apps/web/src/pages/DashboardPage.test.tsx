@@ -403,6 +403,18 @@ describe('Home as one ledger and varied modules — AC2, Craig\'s pick A (#337)'
     expect(screen.queryByText('Matched on TMDB')).toBeNull()
   })
 
+  // AK2: a member owns none of the titles, so theirs is a share of the titles in the collection.
+  it("shows a member's watched share of the titles in the collection, not of titles they own", async () => {
+    auth.role = 'member'
+    api.fetchStats.mockResolvedValue({ ...STATS, spendOverTime: [], itemsWithPrice: 0 })
+    api.fetchHighlights.mockResolvedValue({ ...HIGHLIGHTS, mostValuable: [] })
+    renderHome()
+    const numbers = within(await screen.findByRole('list', { name: 'The collection in numbers' }))
+    expect(numbers.getByText("You've watched")).not.toBeNull()
+    expect(numbers.getByText('482 of 1,888 titles in the collection')).not.toBeNull()
+    expect(screen.queryByText(/titles you own/)).toBeNull()
+  })
+
   it('does not replace absent owned-watch coverage with the diary count or an invented zero', async () => {
     const oldStats = { ...STATS }
     delete oldStats.ownedWatchedMovies

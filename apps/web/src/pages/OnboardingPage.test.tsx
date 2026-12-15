@@ -6,9 +6,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import OnboardingPage from './OnboardingPage'
 
+/** Who is setting up: a member unless a case says otherwise (AK2). */
+const auth = vi.hoisted(() => ({ role: 'member' as 'admin' | 'viewer' | 'member' }))
+
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({
-    profile: { id: 'robin', role: 'member', displayName: 'Robin', onboardingCompleted: false },
+    profile: { id: 'robin', role: auth.role, displayName: 'Robin', onboardingCompleted: false },
     refresh: vi.fn(),
     signOut: vi.fn(),
   }),
@@ -55,6 +58,7 @@ function renderWizard(step = 0) {
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  auth.role = 'member'
   vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({
     letterboxdUsername: null,
     lastSync: null,
@@ -111,5 +115,24 @@ describe('the setup wizard — AJ4', () => {
     expect(await screen.findByText('Syncing robin_watches each week.')).toBeTruthy()
     expect(screen.getByText('The export upload')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Yes, I use Letterboxd' })).toBeNull()
+  })
+})
+
+/** Welcome, Install, Alerts: the third step for a member, and for full access short of admin. */
+const ALERTS_STEP = 2
+
+describe('the alerts step, worded by access — AK2', () => {
+  it('promises a member only the alerts a member is sent', () => {
+    renderWizard(ALERTS_STEP)
+
+    expect(screen.getByText('Overdue loans, movie nights and cinema trips can reach this device. Every alert category remains adjustable later.')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/Price drops|sale seasons/i)
+  })
+
+  it('promises full access its price drops and sale seasons', () => {
+    auth.role = 'viewer'
+    renderWizard(ALERTS_STEP)
+
+    expect(screen.getByText('Price drops, overdue loans and sale seasons can reach this device. Every alert category remains adjustable later.')).toBeTruthy()
   })
 })

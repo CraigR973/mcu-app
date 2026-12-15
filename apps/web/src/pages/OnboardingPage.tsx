@@ -13,6 +13,7 @@ import { useTheme } from '@/context/theme'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePushSubscription } from '@/hooks/usePushSubscription'
 import { usePwaInstall } from '@/hooks/usePwaInstall'
+import { useFullAccess } from '@/lib/access'
 import { completeOnboarding, fetchMovies, fetchWatchHistoryStatus, setLetterboxdUsername } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -123,8 +124,16 @@ function InstallApp() {
   )
 }
 
+/** The pushes this person can be sent, in the alerts step's words: a member gets no money ones (AK2). */
+function alertsYouCanGet(fullAccess: boolean): string {
+  return fullAccess
+    ? 'Price drops, overdue loans and sale seasons can reach this device.'
+    : 'Overdue loans, movie nights and cinema trips can reach this device.'
+}
+
 function NotificationsStep() {
   const push = usePushSubscription()
+  const fullAccess = useFullAccess()
   const [label, setLabel] = useState('')
 
   useEffect(() => setLabel((current) => current || push.suggestedLabel), [push.suggestedLabel])
@@ -132,7 +141,7 @@ function NotificationsStep() {
   return (
     <div className="space-y-6">
       <StepIntro icon={Bell} eyebrow="Optional alerts" title="Know when something changes">
-        <p>Price drops, overdue loans and sale seasons can reach this device. Every alert category remains adjustable later.</p>
+        <p>{alertsYouCanGet(fullAccess)} Every alert category remains adjustable later.</p>
       </StepIntro>
       {push.state === 'subscribed' && <p className="flex items-center gap-2 border-y border-border py-4 text-sm font-semibold text-success"><Check className="h-4 w-4" aria-hidden />Notifications are on for this device.</p>}
       {push.state === 'unsupported' && <p className="text-sm leading-6 text-muted-foreground">This browser cannot receive notifications. On iPhone, add the app to the Home Screen first.</p>}

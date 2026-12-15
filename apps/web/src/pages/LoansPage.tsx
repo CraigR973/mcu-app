@@ -154,7 +154,7 @@ export default function LoansPage() {
           tone="empty"
           icon={HandHeart}
           title={view === 'back' ? 'Nothing to put back' : view === 'open' ? 'Every disc is home' : 'No loans have been recorded'}
-          description="Use Lend or borrow above, or a film's page, then choose the exact disc."
+          description={`Use ${fullAccess ? 'Lend or borrow' : 'Ask to borrow'} above, or a film's page, then choose the exact disc.`}
         />
       ) : (
         <ul className="space-y-3">

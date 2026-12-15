@@ -372,3 +372,28 @@ describe('WantedPage — both people add (AH1, #397)', () => {
     expect(screen.getByRole('button', { name: 'Remove The Fall Guy' })).not.toBeNull()
   })
 })
+
+describe('WantedPage — the empty list, worded by access (AK2)', () => {
+  function stubEmpty() {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, activeCount: 0 }))))
+  }
+
+  it('tells a member what the list holds, offering no way to add to it', async () => {
+    auth.profile = { id: '3f2504e0-4f89-11d3-9a0c-0305e82c3399', displayName: 'Sam', role: 'member' }
+    stubEmpty()
+    renderPage()
+
+    expect(await screen.findByText('Titles still wanted for the collection will appear here.')).not.toBeNull()
+    expect(screen.queryByText(/Add a title here/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add a film' })).toBeNull()
+  })
+
+  it.each([['viewer', VIEWER], ['admin', ADMIN]] as const)('offers %s the two ways to add', async (_role, profile) => {
+    auth.profile = profile
+    stubEmpty()
+    renderPage()
+
+    expect(await screen.findByText(/Add a title here, or add a set’s missing films from/)).not.toBeNull()
+    expect(screen.queryByText('Titles still wanted for the collection will appear here.')).toBeNull()
+  })
+})

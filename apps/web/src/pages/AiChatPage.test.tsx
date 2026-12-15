@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import AiChatPage from './AiChatPage'
 
 const mocks = vi.hoisted(() => ({
-  role: 'viewer' as 'viewer' | 'admin',
+  role: 'viewer' as 'viewer' | 'admin' | 'member',
   createAiConversation: vi.fn(),
   deleteAiConversation: vi.fn(),
   fetchAiConversation: vi.fn(),
@@ -363,6 +363,17 @@ describe('AA9 selected layout and recovery', () => {
     expect(draft().tagName).toBe('TEXTAREA')
     expect(mocks.createAiConversation).not.toHaveBeenCalled()
     expect(mocks.streamAiMessage).not.toHaveBeenCalled()
+  })
+
+  // AK2: a member adds nothing to the wanted list and owns none of the collection.
+  it('opens for a member on the collection, offering nothing a member cannot do', async () => {
+    mocks.role = 'member'
+    await ready('/assistant')
+    expect(screen.getByRole('heading', { name: 'Ask about the collection' })).not.toBeNull()
+    expect(screen.getByText('Find films and shelves, check what you have watched, or log your own viewing. Changes always ask for your confirmation.')).not.toBeNull()
+    expect(screen.queryByText(/add to the shared wanted list/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Unwatched 4Ks' }))
+    expect(draft().value).toBe('Which 4Ks have I not watched?')
   })
 
   it.each(['unconfigured', 'status error', 'usage error'] as const)('keeps an editable draft but prevents sending when availability is %s', async state => {

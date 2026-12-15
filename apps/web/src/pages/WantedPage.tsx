@@ -473,7 +473,7 @@ export default function WantedPage() {
       ) : state === 'error' ? (
         <StatePanel tone="error" title="The wanted list could not be opened" description={queryErrorMessage(wantedQuery.error, 'The server did not answer.')} />
       ) : state === 'empty' ? (
-        <StatePanel tone="empty" icon={Bookmark} title={activeOnly ? 'Nothing is actively being sought' : 'Nothing on the wanted list yet'} description={<>Add a title here, or add a set’s missing films from <Link to="/dashboard" className="font-semibold text-primary hover:underline">Home</Link>.</>} />
+        <StatePanel tone="empty" icon={Bookmark} title={activeOnly ? 'Nothing is actively being sought' : 'Nothing on the wanted list yet'} description={fullAccess ? <>Add a title here, or add a set’s missing films from <Link to="/dashboard" className="font-semibold text-primary hover:underline">Home</Link>.</> : 'Titles still wanted for the collection will appear here.'} />
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (

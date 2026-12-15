@@ -9779,3 +9779,23 @@ contemporaneous.
        the throwaway database's own Craig, whom the migrations seed: it had never run, and its first
        run, on 15 Dec, stopped on the name's unique index before asking anything (nothing spent).
        Its second passed all five asks on `claude-sonnet-5` for $0.0812.
+
+420. **AK2 as built: a member's screens worded by access, and a guard on the member walk (15 Dec,
+     Group AK).** #418 said the five lines the delta review saw (D55-02) would be worded by access
+     before the first person is added, with a guard.
+     - **The lines:** the wizard's alerts step promises a member "overdue loans, movie nights and
+       cinema trips", not price drops and sale seasons; Home's watched figure is a share of the
+       "titles in the collection", not "titles you own"; the assistant opens on "the collection"
+       and offers no addition to the wanted list; Wanted's empty state says what the list holds
+       rather than "Add a title here"; Loans' empty state names "Ask to borrow", the button a
+       member has. Full access reads exactly what it read before.
+     - **A sixth line, found while building:** Home's notice for a phone getting nothing said
+       "cinema trips, loans and finds will not reach you"; a member is sent no finds, so theirs says
+       movie nights instead. It is the alerts step's kind of promise, so it went in the same batch.
+     - **The guard:** `apps/e2e/specs/ak2.spec.ts` walks Home, the assistant, Wanted, Loans and
+       Settings as the seeded member at 375 × 812 and fails, naming the screen, if any of seven
+       full-access phrases appears. A new full-access phrase on a screen a member sees belongs in
+       its list. The wizard's alerts step stays its component test's, since the seeded member has
+       finished the wizard.
+     - **Choices made on the owner's behalf, open to overrule:** each member line's wording, above.
+       Every changed screen loads on demand, so the entry chunk is unchanged.

@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CollectionCopy, Loan } from '@mcu/shared'
 
 const MARK = '3f2504e0-4f89-41d3-9a0c-0305e82c3001'
+/** Mark's full access unless a case says otherwise (AK2). */
+const auth = vi.hoisted(() => ({ role: 'viewer' as 'admin' | 'viewer' | 'member' }))
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({
-    profile: { id: MARK, displayName: 'Mark', role: 'viewer', hasPin: true, onboardingCompleted: true },
+    profile: { id: MARK, displayName: 'Mark', role: auth.role, hasPin: true, onboardingCompleted: true },
   }),
 }))
 
@@ -81,6 +83,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.clearAllMocks()
+  auth.role = 'viewer'
 })
 
 async function typeBarcode() {
@@ -186,4 +189,21 @@ it('opens Asked / out for any other job Home sends you to — AC1', async () => 
   const row = (await screen.findByRole('link', { name: 'Heat' })).closest('li') as HTMLElement
   expect(row.getAttribute('aria-current')).toBe('true')
   expect(within(row).getByRole('button', { name: 'Returned' })).not.toBeNull()
+})
+
+describe('Loans: the empty desk, worded by access — AK2', () => {
+  it('points full access to Lend or borrow', async () => {
+    renderLoans()
+
+    expect(await screen.findByText("Use Lend or borrow above, or a film's page, then choose the exact disc.")).not.toBeNull()
+  })
+
+  it('points a member to Ask to borrow, the button a member has', async () => {
+    auth.role = 'member'
+    renderLoans()
+
+    expect(await screen.findByText("Use Ask to borrow above, or a film's page, then choose the exact disc.")).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Ask to borrow' })).not.toBeNull()
+    expect(screen.queryByText(/Lend or borrow/)).toBeNull()
+  })
 })
