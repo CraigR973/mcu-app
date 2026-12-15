@@ -2,6 +2,19 @@
 
 ## Now
 
+**15 Dec, 03:12 GMT: AJ1 shipped, roles and rights (`75b6f3c`, PR 196, #411, #414), the first
+batch of Group AJ at the owner's go.** A `member` role and `profiles.keeps_shelves` (migration
+085). Every write route names one of three gates (4 public, 50 admin, 28 full access, 39 anyone
+signed in), and a test fails on a write that names none. A member is refused the 28 in one plain
+sentence, may only ask to borrow a disc, and the assistant withholds `add_to_wanted`. Mark's
+hard-coded id is gone: his jobs ride on `keeps_shelves`, and a disc added by anyone but an admin
+pushes every active admin. The web offers a member nothing they cannot do; the end-to-end suite
+seeds Sam, a member. **Found on the way:** CI's first run with a third person failed in Firefox,
+as movie night's Start moved while the people loaded (the 11 Nov bug again); Start now waits for
+them. Production API and web on `75b6f3c`, `db: ok`. **Read back through the read-only role:**
+migration 085, roles admin, viewer and member, Mark alone keeps the shelves, no member yet, the
+column granted to both roles. **Next:** AJ2, what a member sees and is sent.
+
 **14 Dec, 21:51 GMT: Group AJ drafted, adding people (#411–#413); the go is separate.** The
 owner said the app's work is done and asked for the plan to add more people; there was none (#335
 left it for after AG4, shipped 17 Nov). The owner answered its three choices: new people share the
@@ -1306,6 +1319,10 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 03:12 GMT — AJ1 shipped (`75b6f3c`, PR 196, #414).** The member role, a named gate on
+  every write, Mark's jobs by `keeps_shelves`, and the web hiding what a member cannot change. A
+  third seeded person showed movie night's Start moving as the people loaded; fixed. Live
+  read-back clean.
 - **14 Dec, 21:51 GMT — AJ4 without any-film logging, at the owner's word (#413).** "We don't
   even need to let people who don't have letterboxd log films in the app." Out: Log a watch on an
   outside film's page, and the assistant's wider `log_watch`. Kept: the wizard's Letterboxd step

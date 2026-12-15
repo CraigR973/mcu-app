@@ -651,3 +651,21 @@ flowchart TD
 `presence.py` stamps and counts; `diary.py` logs the match; `closing.py` closes untouched nights;
 `services/letterboxd/importer.claim_app_viewing` merges; migration 078 holds the three columns.
 
+
+## AJ1, shipped 15 Dec (PR 196, `75b6f3c`) — who may do what
+
+```mermaid
+flowchart TB
+    Write[A write call] --> Gate{Its named gate}
+    Gate -->|AdminUser · 50| Admin[Craig only]
+    Gate -->|FullAccessUser · 28| Full[Admin and viewer, Mark<br/>discs, wants, lending, eBay, identity]
+    Gate -->|SignedInUser · 39| Anyone[Anyone signed in, members too<br/>diary, nights, trips, ask to borrow]
+    Gate -->|public · 4| Public[login · refresh · logout · eBay's notice]
+    Keepers[Shelf keepers<br/>admins + keeps_shelves] --> Jobs[Shelf jobs · want questions · disc-added push]
+```
+
+`profiles.role` is `admin`, `viewer` or `member` (migration 085), and `profiles.keeps_shelves`
+replaces Mark's hard-coded id (#306, superseded by #411). A member is refused with one plain 403.
+The web hides what a member cannot change, and Add a disc, Move discs, eBay and Price alerts send
+a member to Unauthorised. `test_member_rights.py` fails on a write route that names no gate, and
+pins the 28 and the 39.
