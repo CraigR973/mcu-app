@@ -17,13 +17,13 @@ conversation still maps onto this file.*
 
 Drafted from your answers; nothing runs until you say go. What is yours:
 - [x] **The go for AJ1 → AJ2 → AJ3 → AJ4** (`docs/phase-batches.md`, Group AJ): given 14 Dec.
-      Each closes out automatically after a green gate, which deploys. AJ1, AJ2 and AJ3 shipped
-      15 Dec (PRs 196–198).
+      Each closes out automatically after a green gate, which deploys. All four shipped
+      15 Dec (PRs 196–199).
 - [x] **AJ4, yes or no:** yes, 14 Dec, for people who use Letterboxd: they bring their diary in
       from its export. Nothing new is built for people who don't (#412, #413).
 - [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will
       browse; they see no prices or values.
-- [ ] **After AJ4 ships: add the first person from your phone** (admin tools → People), send
+- [ ] **AJ4 shipped 15 Dec: add the first person from your phone** (admin tools → People), send
       them the link, and check on their phone that they can start a movie night, cannot see Add a
       disc, and are asked whether they use Letterboxd. Only a real phone proves this.
 

@@ -2,6 +2,27 @@
 
 ## Now
 
+**15 Dec, 10:14 GMT: AJ4 shipped, a person's Letterboxd history (`0fccf24`, PR 199, #412, #413,
+#417), the last batch of Group AJ, which is now done.** The setup wizard asks, after Alerts,
+whether the person uses Letterboxd, as skippable as the alerts step: no moves on and stores
+nothing, so that person is never synced and never asked again; yes takes their username, so the
+weekly sync keeps them current, and offers their export. Settings → Watch history offers both
+later. The export (Letterboxd's ZIP, or its `diary.csv`) is read in memory, matched in the
+background through X5's planner and AI5's rules, shown as counts, and imported only at the
+person's tap: plain lines are written, doubtful ones become that person's diary questions in
+Needs you, and one audit row records the counts. Each line's short link decodes to its viewing
+id (base 62 of ten times the id, plus 1; measured on Craig's own export, 755 of 755), the feed's
+key too, so a second upload or a viewing the sync already wrote is not written twice. The file
+reaches no disk, git or log: `httpx` and `httpcore` now log at WARNING app-wide, as a TMDB
+search's URL carries the title searched for. The welcome line names nobody. **Changes for Craig
+and Mark today:** Settings → Watch history gains "Bring in your whole diary"; nothing else they
+use changes. Production API and web on `0fccf24`, `db: ok`. **Read back through the read-only
+role:** no migration (head still 086), and the same two people, both active. **Watch:** the
+import's job lives in the API process's memory, so a deploy mid-import stops it, and uploading
+again finishes it; Letterboxd does not publish the short-link encoding, and one line that does
+not decode as a diary entry's refuses the whole file. **Next:** Group AJ's owner steps
+(`OWNER-ACTIONS.md`): a word with Mark, then the first person added from Craig's phone.
+
 **15 Dec, 08:16 GMT: AJ3 shipped, people in the app (`abe3b5e`, PR 198, #411, #416), the third
 batch of Group AJ.** Admin → People lists everyone with access, state (active, paused, waiting
 for setup) and last sign-in. The admin adds a person, member or full access, and is shown a
@@ -901,10 +922,9 @@ failure. About an hour, one batch through the gate.
 what is clunky is not yet described.
 
 **The entry chunk has under 1 kB left (#393, #403).** React Router 7 took most of the room, and
-AJ1 and AJ2 about 1.6 kB more: 779,110 bytes (238,554 gzipped) on 15 Dec against a budget of
-780,000 (240,000). A batch that grows the entry chunk by more than that fails the build, and
-raising the budget or moving something out is the owner's decision, not a fix. AJ3's new screens
-must load lazily.
+AJ1 and AJ2 about 1.6 kB more, AJ3 and AJ4 under 600 bytes: 779,684 bytes (238,731 gzipped)
+after AJ4 on 15 Dec, against a budget of 780,000 (240,000). A batch that grows the entry chunk by more than that fails the build, and
+raising the budget or moving something out is the owner's decision, not a fix.
 
 **Group AG is done (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6 shipped 26 Nov
@@ -925,7 +945,7 @@ duplicate-copy rows and *Bad Lieutenant*'s.
 **Group AC implementation is deployed through AC6 and the separate calendar repair.**
 AC3's post-8-Nov rerun classification read-back is complete. AC6's scheduled delivery is
 proved (9–12 Nov); its phone receipt/tap and AC5's first real trip remain open; these do not authorise
-another implementation batch. Onboarding more people is planned as Group AJ (14 Dec, #411–#413), waiting for the owner's go.
+another implementation batch. Onboarding more people, Group AJ (#411–#413), shipped 15 Dec (AJ1–AJ4, PRs 196–199); what is left is the owner's: a word with Mark, then the first person added from his phone.
 
 **Remaining active work:** X5's doubtful diary entries (a later pass), current catalogue/spec
 judgements, and real-device observations in
@@ -1363,6 +1383,10 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 10:14 GMT — AJ4 shipped (`0fccf24`, PR 199, #417); Group AJ done.** The wizard's
+  skippable Letterboxd step; the export read in memory, planned in the background and imported
+  at a tap (plain lines written, doubtful ones to Needs you); one key shared with the feed, so
+  nothing is written twice; no title in any log (`httpx` held at WARNING). Live read-back clean.
 - **15 Dec, 08:16 GMT — AJ3 shipped (`abe3b5e`, PR 198, #416).** The People screen and one-time setup links (SHA-256 only, 48 hours, used once, one live per person, in the URL's fragment), pause and reset that sign a person out at their next request, names unique through `title_key.fold`, and the restore runbook's PINs by link. The contract test made the API state two bounds it had left unsaid. Live read-back clean.
 - **15 Dec, 04:44 GMT — AJ2 shipped (`0ffdb71`, PR 197, #415).** No money for a member (11 reads
   full access, 9 fields emptied from a member's JSON, a sentinel walk over all 63 member reads),

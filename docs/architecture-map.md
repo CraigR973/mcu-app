@@ -715,7 +715,7 @@ one that no longer matches. `setup_links` is a credential: no role is granted it
 skips it (`CREDENTIAL_TABLES`). Names are compared through `title_key.fold`. After a restore,
 the admin's PIN is `set_pin`'s and everyone else's comes from a new link.
 
-## AJ4 — a person's Letterboxd history, for those who use it
+## AJ4, shipped 15 Dec (PR 199, `0fccf24`) — a person's Letterboxd history, for those who use it
 
 ```mermaid
 flowchart TB
