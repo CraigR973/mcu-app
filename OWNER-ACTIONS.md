@@ -16,9 +16,9 @@ conversation still maps onto this file.*
 ## Group AJ — adding people, 14 Dec (#411–#413)
 
 Drafted from your answers; nothing runs until you say go. What is yours:
-- [ ] **The go for AJ1 → AJ2 → AJ3 → AJ4** (`docs/phase-batches.md`, Group AJ). Each closes out
-      automatically after a green gate, which deploys. About 10–16 hours of running time over
-      three or four sittings.
+- [x] **The go for AJ1 → AJ2 → AJ3 → AJ4** (`docs/phase-batches.md`, Group AJ): given 14 Dec.
+      Each closes out automatically after a green gate, which deploys. AJ1, AJ2 and AJ3 shipped
+      15 Dec (PRs 196–198).
 - [x] **AJ4, yes or no:** yes, 14 Dec, for people who use Letterboxd: they bring their diary in
       from its export. Nothing new is built for people who don't (#412, #413).
 - [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will

@@ -695,7 +695,7 @@ the people ticked, and the API refuses a send that names nobody. `test_member_vi
 read a member may call over planted sentinels; `test_member_pushes.py` tries each push rule with
 five people.
 
-## AJ3, built 15 Dec — the way in: People and one-time setup links
+## AJ3, shipped 15 Dec (PR 198, `abe3b5e`) — the way in: People and one-time setup links
 
 ```mermaid
 flowchart TB

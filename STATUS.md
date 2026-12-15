@@ -2,6 +2,26 @@
 
 ## Now
 
+**15 Dec, 08:16 GMT: AJ3 shipped, people in the app (`abe3b5e`, PR 198, #411, #416), the third
+batch of Group AJ.** Admin → People lists everyone with access, state (active, paused, waiting
+for setup) and last sign-in. The admin adds a person, member or full access, and is shown a
+one-time setup link once, with Share and Copy: 256 random bits, stored only as SHA-256 in
+`setup_links` (migration 086), used once, 48 hours, one live per person, carried in the URL's
+fragment so no server logs it. The setup page names whose account it is, takes a PIN twice,
+signs the person in and opens the wizard; a wrong, used, expired or revoked link gets one
+sentence. Pause and reset sign a person out at their next request (`profiles.session_version`,
+carried in the token as `sv`), and a paused person is sent nothing. Names stay unique through
+`title_key.fold`. The restore runbook now gives the admin's PIN by `set_pin` and everyone
+else's by a new link. **Found on the way:** the web's contract test, once it read the new
+module, found the API never said `expiresIn` is positive or a member's message cap at least 0;
+both are now stated. **Changes for Craig and Mark today:** an Admin → People entry for Craig;
+nobody is signed out by the deploy (tokens without `sv` count as 0). Production API and web on
+`abe3b5e`, `db: ok`. **Read back through the read-only role:** migration 086; `setup_links` there and withheld from both the read-only and the backup role (proved from the catalogue, `has_table_privilege`); `session_version` granted to both; the same two people, Craig (admin) and Mark (full access, keeps the shelves), both active at version 0, so no one was signed out. **Watch:** the entry
+chunk is 779,682 bytes of its 780,000 budget (238,742 of 240,000 gzipped); AJ4's wizard step and
+upload must load lazily, as the wizard and Settings already do. The wizard's welcome still says
+the archive is catalogued "for Craig and Mark"; AJ4, which adds the wizard's Letterboxd step,
+rewords it. **Next:** AJ4, a new person's Letterboxd history.
+
 **15 Dec, 04:44 GMT: AJ2 shipped, what a member sees and is sent (`0ffdb71`, PR 197, #411, #415),
 the second batch of Group AJ.** A member sees no money: the 11 reads that are wholly money
 (value, deals, eBay, exports, retailers) are full access, and money inside a page a member may
@@ -1343,6 +1363,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 08:16 GMT — AJ3 shipped (`abe3b5e`, PR 198, #416).** The People screen and one-time setup links (SHA-256 only, 48 hours, used once, one live per person, in the URL's fragment), pause and reset that sign a person out at their next request, names unique through `title_key.fold`, and the restore runbook's PINs by link. The contract test made the API state two bounds it had left unsaid. Live read-back clean.
 - **15 Dec, 04:44 GMT — AJ2 shipped (`0ffdb71`, PR 197, #415).** No money for a member (11 reads
   full access, 9 fields emptied from a member's JSON, a sentinel walk over all 63 member reads),
   each push to the people it concerns, settings by what a person can be sent, Send tonight by
