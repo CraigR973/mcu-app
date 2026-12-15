@@ -38,3 +38,8 @@ def configure_logging(log_level: str = "INFO") -> None:
     root_logger = logging.getLogger()
     root_logger.handlers = [handler]
     root_logger.setLevel(log_level.upper())
+    # httpx logs each request's whole URL at INFO, and a search's URL carries what was searched
+    # for. AJ4 searches TMDB for the titles in a person's diary, which never reach a log (#161),
+    # so its request lines stop here; its warnings and errors still come through.
+    for chatty in ("httpx", "httpcore"):
+        logging.getLogger(chatty).setLevel(logging.WARNING)

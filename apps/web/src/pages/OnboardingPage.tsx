@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Bell, BookOpen, Check, Disc3, Film, Loader2, LogOut, Monitor, Moon, Smartphone, Sun } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Bell, BookOpen, Check, Disc3, Film, Loader2, LogOut, Monitor, Moon, NotebookPen, Smartphone, Sun } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import type { UserRole } from '@mcu/shared'
 
 import { BrandMark } from '@/components/brand/BrandMark'
+import { DiaryImport } from '@/components/settings/DiaryImport'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useAuth } from '@/context/auth'
 import { useTheme } from '@/context/theme'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePushSubscription } from '@/hooks/usePushSubscription'
 import { usePwaInstall } from '@/hooks/usePwaInstall'
-import { completeOnboarding, fetchMovies } from '@/lib/api'
+import { completeOnboarding, fetchMovies, fetchWatchHistoryStatus, setLetterboxdUsername } from '@/lib/api'
+import { queryErrorMessage } from '@/lib/query-state'
 
 interface StepDef {
   id: string
@@ -61,7 +64,7 @@ function Welcome({ role, name }: { role: UserRole | undefined; name: string }) {
       eyebrow="Welcome to the archive"
       title={`Good to see you, ${name}`}
     >
-      <p>Every film, owned copy and shelf location is catalogued here for Craig and Mark.</p>
+      <p>Every film in the collection, each copy and where it sits on the shelf, is catalogued here.</p>
       <p>{whatYouCanDo(role)}</p>
     </StepIntro>
   )
@@ -148,6 +151,56 @@ function NotificationsStep() {
   )
 }
 
+/** AJ4 (#417): skippable, as the alerts step is. Yes takes the person's Letterboxd username, so
+ *  the weekly sync keeps their diary current, and offers the export for everything before the
+ *  feed's last 50 entries; no moves on, stores nothing, and nothing asks again. Settings →
+ *  Watch history offers both later. */
+function LetterboxdStep({ onSkip }: { onSkip: () => void }) {
+  const queryClient = useQueryClient()
+  const status = useQuery({ queryKey: ['watch-history-status'], queryFn: fetchWatchHistoryStatus })
+  const [usesIt, setUsesIt] = useState(false)
+  const [draft, setDraft] = useState('')
+  const save = useMutation({
+    mutationFn: (value: string) => setLetterboxdUsername(value.trim() || null),
+    onSuccess: (next) => queryClient.setQueryData(['watch-history-status'], next),
+  })
+  const username = status.data?.letterboxdUsername
+
+  return (
+    <div className="space-y-6">
+      <StepIntro icon={NotebookPen} eyebrow="Optional" title="Do you log films on Letterboxd?">
+        <p>If you do, the app reads your public Letterboxd diary each week, and can bring in everything you logged before. If you don&rsquo;t, skip this: nothing else needs it.</p>
+      </StepIntro>
+      {username ? (
+        <div className="space-y-5">
+          <p className="flex items-center gap-2 border-y border-border py-4 text-sm font-semibold text-success"><Check className="h-4 w-4" aria-hidden />Syncing {username} each week.</p>
+          <DiaryImport />
+        </div>
+      ) : usesIt ? (
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (draft.trim()) save.mutate(draft)
+          }}
+        >
+          <label htmlFor="letterboxd-username" className="field-label">Letterboxd username</label>
+          <Input id="letterboxd-username" value={draft} onChange={(event) => setDraft(event.target.value)} autoComplete="off" autoCapitalize="none" aria-describedby="letterboxd-username-note" />
+          <p id="letterboxd-username-note" className="field-hint">Your diary has to be public for the weekly sync. No password is needed.</p>
+          <Button type="submit" disabled={save.isPending || !draft.trim()}>{save.isPending && <Loader2 className="animate-spin" aria-hidden />}Save username</Button>
+        </form>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" onClick={() => setUsesIt(true)}>Yes, I use Letterboxd</Button>
+          <Button type="button" variant="ghost" onClick={onSkip}>No, skip this</Button>
+        </div>
+      )}
+      {save.isError && <p role="alert" className="text-sm text-destructive">{queryErrorMessage(save.error, 'That username could not be saved.')}</p>}
+      <p className="text-xs text-muted-foreground">This step is always skippable.</p>
+    </div>
+  )
+}
+
 function ThemeChoice() {
   const { theme, setTheme } = useTheme()
   const choices = [
@@ -202,6 +255,7 @@ export default function OnboardingPage() {
     ...(isAdmin ? [{ id: 'catalogue', label: 'Catalogue', node: <Catalogue /> }] : []),
     { id: 'install', label: 'Install', node: <InstallApp /> },
     { id: 'notifications', label: 'Alerts', node: <NotificationsStep /> },
+    { id: 'letterboxd', label: 'Letterboxd', node: <LetterboxdStep onSkip={() => setStep((value) => value + 1)} /> },
     { id: 'theme', label: 'Theme', node: <ThemeChoice /> },
     { id: 'tour', label: 'Tour', node: <Tour /> },
     { id: 'done', label: 'Done', node: <Done isAdmin={isAdmin} /> },

@@ -9689,3 +9689,50 @@ contemporaneous.
        `setup_links`; the pinned route surface (`test_health`), the admin routes
        (`test_admin_routes`), the public writes (`test_member_rights`) and the member walk's
        count (now 45) gained AJ3's routes; `lib/api.ts` exports its parse helper for the new module.
+417. **AJ4 as built: a person's Letterboxd history, from the wizard and their export (15 Dec,
+     Group AJ).** #412 said a person who uses Letterboxd brings their history in through it;
+     #413 that nothing is built for a person who does not.
+     - **The wizard's Letterboxd step** comes after Alerts and is skippable as that one is.
+       "No, skip this" moves on and stores nothing, so the person is never synced and nothing
+       asks again. "Yes" takes the username, so the weekly sync keeps the diary current, and
+       offers the export on the same step. Settings → Watch history offers both later. The
+       welcome line no longer names Craig and Mark.
+     - **The export** is Letterboxd's ZIP or the `diary.csv` inside it; the September file's
+       `ViewingId` shape is read too. Only the top-level `diary.csv` is read, never `deleted/`
+       or `orphaned/`. Its `Letterboxd URI` is a short link whose code is base 62 of ten times
+       the viewing id, plus 1 for a diary entry. That was measured on the owner's own January
+       2023 export, not published by Letterboxd: 755 of 755 entries matched to the September
+       file's ids, and 768 of 769 decode to a known id. So the export and the feed
+       (`letterboxd-watch-<id>`) share one key, and a second upload, or a viewing the weekly
+       sync already wrote, is not written twice.
+     - **The flow:** the upload is the raw request body, not multipart, so nothing spools to
+       disk; a file that is not a diary is refused in words. Matching runs in the background
+       through X5's planner (`plan_backfill`, #269), then AI5's rules settle what they can. The
+       person sees counts only (entries, already here, to log, to ask about, no film found),
+       and nothing is written until they tap. Plain lines are then written as the backfill
+       script writes them, the rest become that person's diary questions (AI3) in Needs you,
+       and one `admin_actions` row records the counts. The diary leaves memory when the import
+       ends.
+     - **Never kept (#161):** the file reaches no disk, git or log. httpx logs each request's
+       whole URL at INFO, and a TMDB search's URL carries the title searched for, so
+       `configure_logging` now holds `httpx` and `httpcore` at WARNING, app-wide (their
+       warnings and errors still show). A failure is logged by its exception type alone, as a
+       frame's locals could carry a title to Sentry.
+     - **Choices made on the owner's behalf, open to overrule:** the import's job lives in the
+       API process's memory, one per person, for an hour, so a restart or deploy stops one in
+       flight, and uploading again finishes it without writing anything twice; one line whose
+       link is not a diary entry's refuses the whole file rather than guessing; the upload is
+       capped at 30 MB and the diary inside it at 10 MB and 20,000 lines; 6 uploads an hour
+       per person (`DIARY_IMPORT_LIMIT`, durable); a rule's pick that is a series, or that
+       matches a catalogue film with no TMDB id by title and year, is asked about, not
+       written; a doubtful line with no film to offer is counted "no film found" and left
+       out; a line already asked about counts as already here; cancelling answers with the
+       empty state rather than 204, as the web parses every answer.
+     - **Changes:** the AI3 seed script's film helpers (`FilmSource`, `offered`,
+       `series_offered`, `director_of`, `release_year`) moved into the question service, which
+       the settle script now uses too; the pinned route surface (`test_health`), the signed-in
+       writes (`test_member_rights`, now 42) and the member walk (`test_member_view`: 64 reads,
+       48 calls checked) gained AJ4's import routes; the fake TMDB gained four made-up films
+       (Juniper Signal, Marigold Causeway and two Bellwether Points of 2016); the browser
+       suite gained a stored-ZIP writer with no dependency; the import's router uses
+       Starlette's current names for 413 and 422, which the rest of the API has yet to adopt.

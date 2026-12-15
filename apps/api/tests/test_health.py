@@ -413,6 +413,11 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/watch-history/status",
         "/api/v1/watch-history/username",
         "/api/v1/watch-history/sync",
+        # AJ4 (#417). Caller-scoped too: a person's own Letterboxd export, read into memory,
+        # planned in the background, and written at their tap (`/confirm`). GET shows it as
+        # counts, POST uploads it, DELETE forgets it.
+        "/api/v1/watch-history/import",
+        "/api/v1/watch-history/import/confirm",
     }
 
 

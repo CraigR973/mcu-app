@@ -63,7 +63,7 @@ REASK = {"Craig": 3, "Mark": 0}
 WORD = 'the owner, 12 Dec 2026 ("Go for 1–3", #407)'
 
 
-class Source(rules.Lookup, seeding.FilmSource, Protocol):
+class Source(rules.Lookup, diary.FilmSource, Protocol):
     """TMDB as planning reads it: the rules' lookups and a film's director."""
 
 
@@ -87,7 +87,7 @@ async def _choice(db: AsyncSession, tmdb: Source, pick: rules.Pick) -> dict[str,
         )
         return diary.choice_fields(film)
     assert pick.tmdb_id is not None
-    return diary.choice_fields(await seeding.offered(db, tmdb, pick.tmdb_id))
+    return diary.choice_fields(await diary.offered(db, tmdb, pick.tmdb_id))
 
 
 def _answer_of(choices: list[dict[str, Any]], pick: rules.Pick) -> str | None:

@@ -178,6 +178,7 @@ MEMBER_READS: dict[str, tuple[str, int] | Skip] = {
     ),
     "/api/v1/tmdb/search": ("/api/v1/tmdb/search?q=Lighthouse", 200),
     "/api/v1/wanted": ("/api/v1/wanted", 200),
+    "/api/v1/watch-history/import": ("/api/v1/watch-history/import", 200),
     "/api/v1/watch-history/status": ("/api/v1/watch-history/status", 200),
     "/api/v1/watch-log": ("/api/v1/watch-log", 200),
 }
@@ -312,7 +313,7 @@ def test_every_read_route_is_mapped() -> None:
     )
     assert public == set(PUBLIC_READS)
     assert full == FULL_ACCESS_READS
-    assert (len(member), len(public), len(full)) == (63, 4, 11)
+    assert (len(member), len(public), len(full)) == (64, 4, 11)  # AJ4 added its import's read
 
 
 def test_no_member_answer_model_names_money() -> None:
@@ -347,7 +348,8 @@ def test_no_answer_to_a_members_write_names_money() -> None:
         for model in _models(route.response_model):
             leaks += [f"{context.path} {field}" for field in _money_fields(model, "", frozenset())]
     assert leaks == []
-    assert checked == 45  # AJ1's 39 signed-in writes, its 4 public ones, AJ3's 2 setup calls
+    # AJ1's 39 signed-in writes, its 4 public ones, AJ3's 2 setup calls, AJ4's 3 import calls.
+    assert checked == 48
 
 
 def test_a_hidden_field_keeps_the_shape_the_web_parses() -> None:

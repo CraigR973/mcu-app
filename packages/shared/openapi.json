@@ -5947,6 +5947,88 @@
     "title": "DecadeSlice",
     "type": "object"
    },
+   "DiaryImportResponse": {
+    "description": "AJ4 (#417): a person's Letterboxd export, as counts. No line of the diary comes back.\n\n``none`` until an upload; ``planning`` while its films are matched (``filmsMatched`` so\nfar); ``ready`` with the plan; ``importing``; then ``done`` with what was written, or\n``failed`` with ``problem``, in words for the person.",
+    "properties": {
+     "alreadyHere": {
+      "minimum": 0.0,
+      "title": "Alreadyhere",
+      "type": "integer"
+     },
+     "asked": {
+      "minimum": 0.0,
+      "title": "Asked",
+      "type": "integer"
+     },
+     "filmsMatched": {
+      "minimum": 0.0,
+      "title": "Filmsmatched",
+      "type": "integer"
+     },
+     "lines": {
+      "minimum": 0.0,
+      "title": "Lines",
+      "type": "integer"
+     },
+     "logged": {
+      "minimum": 0.0,
+      "title": "Logged",
+      "type": "integer"
+     },
+     "notFound": {
+      "minimum": 0.0,
+      "title": "Notfound",
+      "type": "integer"
+     },
+     "problem": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Problem"
+     },
+     "state": {
+      "enum": [
+       "none",
+       "planning",
+       "ready",
+       "importing",
+       "done",
+       "failed"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "toAsk": {
+      "minimum": 0.0,
+      "title": "Toask",
+      "type": "integer"
+     },
+     "toLog": {
+      "minimum": 0.0,
+      "title": "Tolog",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "state",
+     "lines",
+     "filmsMatched",
+     "alreadyHere",
+     "toLog",
+     "toAsk",
+     "notFound",
+     "logged",
+     "asked",
+     "problem"
+    ],
+    "title": "DiaryImportResponse",
+    "type": "object"
+   },
    "DuplicateCheckResponse": {
     "description": "Whether this film is already on a shelf, and what the prompt should offer.\n\n``isUpgrade`` is what makes §3.5's acceptance criterion — \"adding a 4K when Blu-ray\nexists triggers the **upgrade** prompt\" — answerable without the web app\nre-implementing the format ranking that the database already enforces.",
     "properties": {
@@ -30030,6 +30112,121 @@
     "tags": [
      "wanted",
      "retailers"
+    ]
+   }
+  },
+  "/api/v1/watch-history/import": {
+   "delete": {
+    "description": "AJ4 (#417): forget **your** import, and answer with what is left: ``none``. A plan\nbeing made stops; writing does not.",
+    "operationId": "discard_diary_import_api_v1_watch_history_import_delete",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DiaryImportResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Discard Diary Import",
+    "tags": [
+     "watch-history"
+    ]
+   },
+   "get": {
+    "description": "AJ4 (#417): **your own** Letterboxd export's import, as counts; ``none`` before one.",
+    "operationId": "diary_import_api_v1_watch_history_import_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DiaryImportResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Diary Import",
+    "tags": [
+     "watch-history"
+    ]
+   },
+   "post": {
+    "description": "AJ4 (#417): read **your own** Letterboxd export, its ZIP or ``diary.csv``, sent as the\nbody, and plan it in the background. Writes nothing; ``confirm`` does.\n\nThe body is read into memory, never a temporary file, and goes once the import is\nwritten (#161).",
+    "operationId": "start_diary_import_api_v1_watch_history_import_post",
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DiaryImportResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Start Diary Import",
+    "tags": [
+     "watch-history"
+    ]
+   }
+  },
+  "/api/v1/watch-history/import/confirm": {
+   "post": {
+    "description": "AJ4 (#417): write the plan waiting for **your** tap, in the background.",
+    "operationId": "confirm_diary_import_api_v1_watch_history_import_confirm_post",
+    "responses": {
+     "202": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DiaryImportResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Confirm Diary Import",
+    "tags": [
+     "watch-history"
     ]
    }
   },

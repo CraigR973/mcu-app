@@ -714,3 +714,22 @@ Every access token carries the person's `session_version` as `sv`; `get_current_
 one that no longer matches. `setup_links` is a credential: no role is granted it and the backup
 skips it (`CREDENTIAL_TABLES`). Names are compared through `title_key.fold`. After a restore,
 the admin's PIN is `set_pin`'s and everyone else's comes from a new link.
+
+## AJ4 — a person's Letterboxd history, for those who use it
+
+```mermaid
+flowchart TB
+    Wizard[Setup wizard: Letterboxd?] -->|no| Skip[Nothing stored<br/>never synced or asked again]
+    Wizard -->|yes| Name[Username saved<br/>weekly sync: last 50 entries]
+    Name --> Upload
+    Settings[Settings → Watch history] --> Upload[Export uploaded<br/>ZIP or diary.csv, in memory only]
+    Upload --> Plan[Background plan<br/>X5 planner + AI5 rules]
+    Plan -->|counts only| Shown[To log · to ask · already here]
+    Shown -->|the person's tap| Write[Plain lines → watch_log<br/>doubtful → Needs you]
+    Write --> Gone[Diary dropped<br/>one audit row of counts]
+```
+
+The import's job lives in the one API process's memory, one per person, for an hour; a
+restart loses it, and uploading again is safe because each viewing's id (the export's short
+link decoded, the feed's guid) is written once. `httpx` and `httpcore` log at WARNING, so no
+searched title reaches a log. Nothing changes for logging by hand (#413).

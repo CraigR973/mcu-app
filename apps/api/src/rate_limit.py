@@ -97,6 +97,10 @@ LOGIN_LIMIT = "5/15 minutes"
 #: the limit stops a script hammering the endpoints.
 SETUP_LINK_LIMIT = "10/15 minutes"
 
+#: AJ4 (#417): uploads of a person's Letterboxd export, per person. Each sets off minutes of
+#: TMDB searches; an honest use is one, and a few more after a wrong file.
+DIARY_IMPORT_LIMIT = "6/hour"
+
 
 def durable_bucket_key(key: str) -> str:
     """Fold a limiter key into something a ``String(200)`` column and a btree can hold.

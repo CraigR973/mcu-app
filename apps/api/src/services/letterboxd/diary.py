@@ -10,18 +10,34 @@ column ever blank** — Mark rates nothing, which is correct data and not missin
 (#159).
 
 **A note where this diverges from `DECISIONS.md` #161.** That entry says the input shape
-is *"deliberately the same as Letterboxd's own `diary.csv`"*. It is not: Letterboxd's paid
-export has different column names and **no viewing id at all**, and the acceptance
+is *"deliberately the same as Letterboxd's own `diary.csv`"*. It is not: Letterboxd's own
+export has different column names and **no ViewingId column**, and the acceptance
 criterion this module is built against names ``ViewingId`` specifically — it is the
-idempotency key, so it is not an optional nicety. Support for the paid export's shape is
-**deliberately not written**, because nobody here has ever seen one, and `AGENTS.md` is
-explicit: *work from real sample payloads, not guessed shapes*. Adding it later means
-adding a reader, not changing anything below.
+idempotency key, so it is not an optional nicety.
+
+**Letterboxd's own export, read since AJ4 (#417).** Measured on 15 Dec on a real one (Craig's
+of 21 Jan 2023, which stays out of git, #161): its ``diary.csv`` header is::
+
+    Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date
+
+``Date`` is the day the entry was logged and ``Watched Date`` the day watched; ``Rewatch`` is
+``Yes`` or blank. Every row's ``Letterboxd URI`` is that entry's own short link, distinct per
+row, and **the link carries the viewing id**: ``https://boxd.it/<code>``, the code a base-62
+number, ten times the viewing id plus 1. All 755 of the export's entries that also appear in
+the September file decode to its ViewingId, and so to the feed's guid. A person's export and
+their weekly sync therefore share one key, and neither writes a viewing twice. The ZIP also
+holds ``deleted/diary.csv`` and ``orphaned/diary.csv``, entries the person removed: never
+read.
 """
 
 from __future__ import annotations
 
 import csv
+import io
+import re
+import string
+import zipfile
+import zlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import date
@@ -146,7 +162,11 @@ def read_diary_csv(path: Path) -> list[DiaryEntry]:
     """
     with path.open(encoding="utf-8-sig", newline="") as handle:
         entries = list(parse_diary(handle))
+    _no_repeats(entries)
+    return entries
 
+
+def _no_repeats(entries: list[DiaryEntry]) -> None:
     seen: dict[str, int] = {}
     for entry in entries:
         first = seen.get(entry.viewing_id)
@@ -155,4 +175,93 @@ def read_diary_csv(path: Path) -> list[DiaryEntry]:
                 f"line {entry.line}: ViewingId {entry.viewing_id} already appeared on line {first}"
             )
         seen[entry.viewing_id] = entry.line
+
+
+#: The columns AJ4 reads from Letterboxd's own export (#417); ``Date`` and ``Tags`` are not read.
+EXPORT_COLUMNS = ("Watched Date", "Name", "Year", "Letterboxd URI", "Rating", "Rewatch")
+_SHORT_LINK = re.compile(r"https?://boxd\.it/(?P<code>[0-9A-Za-z]{1,12})/?")
+_BASE62 = string.digits + string.ascii_lowercase + string.ascii_uppercase
+#: A short link's number is ten times what it links to, plus its kind: 1 is a diary entry.
+_DIARY_ENTRY = 1
+#: The most of a diary read: 10 MB, and 20,000 lines, a film a night for 55 years.
+MAX_DIARY_BYTES = 10 * 1024 * 1024
+MAX_LINES = 20_000
+
+
+def viewing_id_of(link: str, line: int) -> str:
+    """The viewing id in a diary entry's short link, ``https://boxd.it/<code>``.
+
+    Measured, not published (see the module's note): refused unless the link is a diary
+    entry's, because the id is what stops a viewing being written twice.
+    """
+    found = _SHORT_LINK.fullmatch(link.strip())
+    if found is None:
+        raise DiaryParseError(f"line {line}: no Letterboxd link to the diary entry")
+    number = 0
+    for char in found["code"]:
+        number = number * 62 + _BASE62.index(char)
+    if number % 10 != _DIARY_ENTRY:
+        raise DiaryParseError(f"line {line}: its Letterboxd link is not a diary entry's")
+    return str(number // 10)
+
+
+def parse_export(handle: IO[str]) -> Iterator[DiaryEntry]:
+    """Yield one :class:`DiaryEntry` per row of an export's ``diary.csv``, in file order."""
+    reader = csv.DictReader(handle)
+    missing = [column for column in EXPORT_COLUMNS if column not in (reader.fieldnames or [])]
+    if missing:
+        raise DiaryParseError(
+            "not a Letterboxd diary export — missing column(s): " + ", ".join(missing)
+        )
+
+    for offset, row in enumerate(reader, start=2):  # 1 is the header
+        title = (row.get("Name") or "").strip()
+        if not title:
+            raise DiaryParseError(f"line {offset}: no Name")
+        yield DiaryEntry(
+            viewing_id=viewing_id_of(row.get("Letterboxd URI") or "", offset),
+            watched_at=_parse_date(row.get("Watched Date") or "", offset),
+            title=title,
+            year=_parse_year(row.get("Year") or ""),
+            rating=_parse_rating(row.get("Rating") or "", offset),
+            is_rewatch=_parse_rewatch(row.get("Rewatch") or ""),
+            line=offset,
+        )
+
+
+def _diary_in_zip(data: bytes) -> bytes:
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            found = [info for info in archive.infolist() if info.filename == "diary.csv"]
+            if not found:
+                raise DiaryParseError("the ZIP holds no diary.csv")
+            if found[0].file_size > MAX_DIARY_BYTES:
+                raise DiaryParseError("the diary is larger than 10 MB")
+            with archive.open(found[0]) as member:
+                return member.read(MAX_DIARY_BYTES + 1)
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as exc:
+        # An encrypted member raises RuntimeError, an unknown compression NotImplementedError.
+        raise DiaryParseError("the ZIP could not be opened") from exc
+
+
+def read_diary(data: bytes) -> list[DiaryEntry]:
+    """A diary from what a person uploads — AJ4: Letterboxd's export ZIP, its ``diary.csv``, or
+    a file in S8's shape (with ``ViewingId``). Only the export's top-level ``diary.csv`` is
+    read. Raises :class:`DiaryParseError` on anything else, naming no title."""
+    if data[:4] == b"PK\x03\x04":
+        data = _diary_in_zip(data)
+    if len(data) > MAX_DIARY_BYTES:
+        raise DiaryParseError("the diary is larger than 10 MB")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise DiaryParseError("not a Letterboxd diary: it is not text") from exc
+    header = next(csv.reader(io.StringIO(text, newline="")), [])
+    parse = parse_diary if "ViewingId" in header else parse_export
+    entries: list[DiaryEntry] = []
+    for entry in parse(io.StringIO(text, newline="")):
+        entries.append(entry)
+        if len(entries) > MAX_LINES:
+            raise DiaryParseError(f"the diary has more than {MAX_LINES:,} lines")
+    _no_repeats(entries)
     return entries

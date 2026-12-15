@@ -40,14 +40,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.admin_action import AdminAction
 from src.models.assigned_review import AssignedReview
-from src.models.movie import Movie
+from src.models.movie import Movie, MovieCredit
 from src.models.profile import Profile
 from src.models.watch_log import WatchLog
 from src.services.film_rows import held_row, make_row
 from src.services.letterboxd.importer import ImportReport, film_for_tmdb_id
 from src.services.letterboxd.matcher import build_index
 from src.tmdb.models import Movie as TmdbMovie
-from src.tmdb.models import TvShow
+from src.tmdb.models import SearchResults, TvSearchResults, TvShow
 
 ENTRY = "diary_entry"
 CORRECTION = "diary_correction"
@@ -226,6 +226,68 @@ def correction_question(
         "choices": _choices(films),
     }
     return Question(CORRECTION, user_id, watch_id, snapshot, wording)
+
+
+class FilmSource(Protocol):
+    """What offering films asks of TMDB. :class:`~src.tmdb.TMDBClient` is one."""
+
+    async def get_movie_full(self, movie_id: int, language: str = ...) -> TmdbMovie: ...
+
+    async def search_movie(
+        self,
+        query: str,
+        year: int | None = ...,
+        page: int = ...,
+        language: str = ...,
+        include_adult: bool = ...,
+    ) -> SearchResults: ...
+
+    async def search_tv(
+        self, query: str, page: int = ..., language: str = ...
+    ) -> TvSearchResults: ...
+
+
+def release_year(release_date: str | None) -> int | None:
+    return int(release_date[:4]) if release_date and release_date[:4].isdigit() else None
+
+
+async def director_of(db: AsyncSession, movie_id: uuid.UUID) -> str | None:
+    name: str | None = await db.scalar(
+        select(MovieCredit.person_name)
+        .where(MovieCredit.movie_id == movie_id, MovieCredit.role == "director")
+        .order_by(MovieCredit.person_name)
+        .limit(1)
+    )
+    return name
+
+
+async def offered(db: AsyncSession, tmdb: FilmSource, tmdb_id: int) -> Film:
+    """A film as a card offers it: the catalogue's row when it has the film, else TMDB's."""
+    movie: Movie | None = await db.scalar(
+        select(Movie).where(Movie.tmdb_id == tmdb_id, Movie.deleted_at.is_(None))
+    )
+    if movie is not None:
+        return Film(
+            movie.title, movie.year, await director_of(db, movie.id), movie.id, movie.tmdb_id
+        )
+    details = await tmdb.get_movie_full(tmdb_id)
+    crew = details.credits.crew if details.credits else []
+    director = next((member.name for member in crew if member.job == "Director"), None)
+    return Film(details.title, release_year(details.release_date), director, None, tmdb_id)
+
+
+async def series_offered(db: AsyncSession, tmdb: FilmSource, title: str, year: int) -> list[Film]:
+    """The TV series TMDB holds of a diary line's title and year: what the review found for a
+    line Letterboxd logged that TMDB lists only as a series (7 of Craig's, 11 Dec)."""
+    found = await tmdb.search_tv(title)
+    films = []
+    for hit in found.results:
+        if release_year(hit.first_air_date) != year:
+            continue
+        held = await held_row(db, tmdb_tv_id=hit.id)
+        live = held if held is not None and held.deleted_at is None else None
+        films.append(Film(hit.name, year, None, live.id if live else None, None, tmdb_tv_id=hit.id))
+    return films[: len(FILM_CHOICES)]
 
 
 def _conflict(detail: str) -> HTTPException:

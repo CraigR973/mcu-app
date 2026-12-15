@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Clock, Loader2, RefreshCw } from 'lucide-react'
 import type { SyncResponse } from '@mcu/shared'
 
+import { DiaryImport } from '@/components/settings/DiaryImport'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StatePanel } from '@/components/ui/state-panel'
@@ -228,6 +229,10 @@ export function WatchHistoryPanel() {
           ) : null}
         </div>
       ) : null}
+
+      <div className="border-t border-border pt-4">
+        <DiaryImport />
+      </div>
     </section>
   )
 }

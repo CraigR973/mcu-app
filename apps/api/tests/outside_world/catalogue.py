@@ -58,6 +58,12 @@ NAMED: tuple[Film, ...] = (
     # AH1 owns these: Mark adds the first from the Wanted page; Craig wants the second.
     Film(1801, "Ninefold Kestrel", 2015, "Rhea Lomax", 101, ("Drama",)),
     Film(1802, "Tidewater Almanac", 1984, "Owen Pike", 95, ("Drama",)),
+    # AJ4 owns these: a made-up Letterboxd export logs the first two and asks about the third,
+    # a title TMDB holds twice in one year, so no rule can choose (#417).
+    Film(2101, "Juniper Signal", 2013, "Cora Penn", 104, ("Drama",)),
+    Film(2102, "Marigold Causeway", 1989, "Felix Ward", 111, ("Drama",)),
+    Film(2103, "Bellwether Point", 2016, "Ada Voss", 98, ("Thriller",)),
+    Film(2104, "Bellwether Point", 2016, "Milo Grant", 121, ("Drama",)),
     # The movie-night shortlist and match.
     Film(1201, "Rooftop Opera", 2014, "Yan Zhou", 112, ("Comedy", "Music")),
     Film(1202, "The Salt Road", 1991, "Kit Marlowe", 127, ("Adventure",)),

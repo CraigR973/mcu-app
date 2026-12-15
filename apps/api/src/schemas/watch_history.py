@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from src.schemas.wire import UtcDatetime
@@ -58,3 +60,23 @@ class UsernameRequest(BaseModel):
     """
 
     letterboxdUsername: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_]{1,64}$")
+
+
+class DiaryImportResponse(BaseModel):
+    """AJ4 (#417): a person's Letterboxd export, as counts. No line of the diary comes back.
+
+    ``none`` until an upload; ``planning`` while its films are matched (``filmsMatched`` so
+    far); ``ready`` with the plan; ``importing``; then ``done`` with what was written, or
+    ``failed`` with ``problem``, in words for the person.
+    """
+
+    state: Literal["none", "planning", "ready", "importing", "done", "failed"]
+    lines: int = Field(ge=0)
+    filmsMatched: int = Field(ge=0)
+    alreadyHere: int = Field(ge=0)
+    toLog: int = Field(ge=0)
+    toAsk: int = Field(ge=0)
+    notFound: int = Field(ge=0)
+    logged: int = Field(ge=0)
+    asked: int = Field(ge=0)
+    problem: str | None

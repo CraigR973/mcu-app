@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { sinceLabel, WatchHistoryPanel } from './WatchHistoryPanel'
@@ -11,13 +12,33 @@ vi.mock('@/lib/api', () => ({
   syncWatchHistory: vi.fn(),
 }))
 
+vi.mock('@/lib/diary-import-api', () => ({
+  fetchDiaryImport: vi.fn().mockResolvedValue({
+    state: 'none',
+    lines: 0,
+    filmsMatched: 0,
+    alreadyHere: 0,
+    toLog: 0,
+    toAsk: 0,
+    notFound: 0,
+    logged: 0,
+    asked: 0,
+    problem: null,
+  }),
+  startDiaryImport: vi.fn(),
+  confirmDiaryImport: vi.fn(),
+  discardDiaryImport: vi.fn(),
+}))
+
 import { fetchWatchHistoryStatus } from '@/lib/api'
 
 function renderPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <WatchHistoryPanel />
+      <MemoryRouter>
+        <WatchHistoryPanel />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
 }
@@ -126,5 +147,17 @@ describe('WatchHistoryPanel', () => {
     })
     const syncButton = screen.getByRole('button', { name: /sync now/i }) as HTMLButtonElement
     expect(syncButton.disabled).toBe(true)
+  })
+
+  it('offers the whole diary from Letterboxd\'s export, below the sync — AJ4', async () => {
+    vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({
+      letterboxdUsername: null,
+      lastSync: null,
+      watchCount: 0,
+    })
+    renderPanel()
+
+    expect(await screen.findByRole('heading', { name: 'Bring in your whole diary' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Choose your export' })).toBeTruthy()
   })
 })
