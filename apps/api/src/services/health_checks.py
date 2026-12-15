@@ -3,8 +3,9 @@
 **None of the seven failures between 9 Sep and 11 Oct reached anyone.** The crons crashed for
 two weeks, the TMDB token was missing, Brave refused, the eBay scan went blind, both phones
 stopped getting notifications; each was found days later by someone looking. This runs inside
-the 08:00 reminders job (no new Railway service), reads only tables the app already writes,
-records every result in ``health_checks``, and tells Craig two ways: a "Needs attention" row at
+the 08:00 reminders job (no new Railway service), reads only tables the app already writes
+(bar one question to Anthropic's free Models API about the assistant's key, AK1), records
+every result in ``health_checks``, and tells Craig two ways: a "Needs attention" row at
 the top of Home (`routers/attention.py`), which works when push is what broke, and one push
 when a problem first appears, not every morning it persists.
 
@@ -28,6 +29,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from src.clock import utcnow
+from src.config import settings
 from src.models.admin_action import AdminAction
 from src.models.ai import AiUsageLogEntry
 from src.models.assigned_review import AssignedReview
@@ -51,6 +53,7 @@ from src.models.specs_state import SINGLETON_ID, SpecsIntegrationState
 from src.models.valuation import ValuationRun
 from src.models.wanted import Retailer, WantedItem
 from src.services import heartbeat
+from src.services.ai.client import Access, ClaudeClient
 from src.services.format_names import formats_phrase
 from src.services.identify.doubts import count_old as count_old_doubts
 from src.services.identify.doubts import count_page_disagreements
@@ -533,6 +536,53 @@ async def check_assistant(db: AsyncSession, now: datetime) -> list[Result]:
     ]
 
 
+def assistant_client() -> ClaudeClient:
+    """The client the morning check asks Anthropic through; a test hands in its own."""
+    return ClaudeClient()
+
+
+def _access_problem(outcome: Access, why: str, now: datetime) -> str | None:
+    """What the Home row says for each answer Anthropic gives about the assistant (AK1)."""
+    model = settings.ai_model
+    if outcome == "ok":
+        return None
+    if outcome == "key_refused":
+        return (
+            f"Anthropic refused the assistant's key at {moment(now)} UTC, so the assistant "
+            "cannot answer until the key is replaced."
+        )
+    if outcome == "not_allowed":
+        return (
+            f"Anthropic refused the assistant's key the use of {model} at {moment(now)} UTC, "
+            "so the assistant cannot answer."
+        )
+    if outcome == "model_gone":
+        return (
+            f"Anthropic no longer serves {model}, the assistant's model, so the assistant "
+            "cannot answer until it moves to a newer one."
+        )
+    return (
+        f"Anthropic did not answer the morning check on the assistant's key at {moment(now)} "
+        f"UTC ({why}); tomorrow's check asks again."
+    )
+
+
+async def check_assistant_key(db: AsyncSession, now: datetime) -> list[Result]:
+    """Whether Anthropic still takes the assistant's key and serves its model (AK1, D55-01).
+
+    The one check that asks an outside service: the Models API, which is free and sends
+    nothing to the model. A key is refused or a model retired without anyone asking the
+    assistant anything, and it answered 25 questions in its first three months, so before
+    this a failure waited for the next person to ask, as on 7 Dec. An assistant with no key
+    is the readiness check's to name, so it is not asked about here.
+    """
+    client = assistant_client()
+    if not client.configured:
+        return []
+    outcome, why = await client.check_access()
+    return [("assistant:key", _access_problem(outcome, why, now))]
+
+
 async def check_shops(db: AsyncSession, now: datetime) -> list[Result]:
     """Each switched-on shop the nightly check now asks only weekly, by name (AG2, MK53-02).
 
@@ -712,6 +762,7 @@ CHECKS: Sequence[Check] = (
     check_wants_naming_another_film,
     check_deal_freshness,
     check_assistant,
+    check_assistant_key,
     check_cinemas,
     check_shops,
     check_tmdb_age,

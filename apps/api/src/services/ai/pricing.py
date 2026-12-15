@@ -38,12 +38,13 @@ class ModelPricing:
 
 #: Snapshot taken 2026-09-10; the 5.5 family and Fable 5.1's cache read added 13 Oct (Batch X7,
 #: AI45-08), from Anthropic's model pages. Only the models this app can be configured to use.
-#: A cache write is the 5-minute one, 1.25x the input rate.
+#: A cache write is the 5-minute one, 1.25x the input rate. Sonnet 5.5's cache read corrected
+#: 15 Dec (AK1): $0.10, half Sonnet 5's, as Anthropic's model table of 3 Nov gives it.
 MODEL_PRICING: dict[str, ModelPricing] = {
     "claude-sonnet-5-5": ModelPricing(
         input_per_mtok=Decimal("2.00"),
         output_per_mtok=Decimal("10.00"),
-        cache_read_per_mtok=Decimal("0.20"),
+        cache_read_per_mtok=Decimal("0.10"),
         cache_write_per_mtok=Decimal("2.50"),
     ),
     "claude-opus-5-5": ModelPricing(

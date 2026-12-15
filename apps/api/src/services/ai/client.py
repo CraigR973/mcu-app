@@ -124,6 +124,15 @@ class Usage(Protocol):
 #: that calls two tools and then writes a real answer needs the room.
 STREAM_MAX_TOKENS = 16000
 
+#: What Anthropic said when the morning check asked about the configured model (AK1, D55-01):
+#: all well, the key refused (401), the key refused that model (403), the model no longer
+#: served (404), or no usable answer at all (a server error, a timeout, no connection).
+Access = Literal["ok", "key_refused", "not_allowed", "model_gone", "no_answer"]
+
+#: Seconds for each try of the morning check. The SDK tries twice more on a timeout, a 429 or
+#: a 5xx, so a check that cannot get through still ends inside two minutes.
+ACCESS_TIMEOUT_S = 20.0
+
 
 @dataclass
 class TurnEvent:
@@ -210,6 +219,34 @@ class ClaudeClient:
             return None
         self._client = anthropic.AsyncAnthropic(api_key=settings.anthropic_api_key)
         return self._client
+
+    async def check_access(self) -> tuple[Access, str]:
+        """Whether Anthropic still takes this deployment's key, for its model (AK1, D55-01).
+
+        Asks the Models API about the configured model: free, no tokens, nothing sent to the
+        model. Before this, a dead key or a retired model showed only when someone asked, as
+        on 7 Dec. Returns the outcome and, for ``no_answer``, what went wrong (a status or an
+        exception's type, never its text). Never raises, like everything on this class.
+        """
+        client = self._resolve()
+        if client is None:
+            return "no_answer", "no key"
+        try:
+            await client.with_options(timeout=ACCESS_TIMEOUT_S).models.retrieve(self._model)
+        except anthropic.AuthenticationError:
+            outcome: tuple[Access, str] = ("key_refused", "401")
+        except anthropic.PermissionDeniedError:
+            outcome = ("not_allowed", "403")
+        except anthropic.NotFoundError:
+            outcome = ("model_gone", "404")
+        except anthropic.APIStatusError as exc:
+            outcome = ("no_answer", f"status {exc.status_code}")
+        except anthropic.APIConnectionError as exc:
+            outcome = ("no_answer", type(exc).__name__)
+        else:
+            return "ok", ""
+        logger.warning("assistant_access", model=self._model, outcome=outcome[0], why=outcome[1])
+        return outcome
 
     async def ask(
         self,

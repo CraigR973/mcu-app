@@ -246,3 +246,35 @@ def test_recorded_model_tool_ids_are_unique_across_requests(tmp_path: Path) -> N
     )
     assert done.returncode == 0, done.stderr
     assert "four unique tool uses" in done.stdout
+
+
+def test_recorded_model_answers_the_morning_key_check(tmp_path: Path) -> None:
+    """AK1: the Models API gives the configured model's card, then the refusal a scenario names.
+
+    The end-to-end job runs the morning check, so an unfaked ``GET /v1/models/<id>`` would be
+    a 404 there, which the check reads as Anthropic no longer serving the model.
+    """
+    done = run(
+        """
+        import asyncio, json, os, pathlib, anthropic
+        async def go():
+            client = anthropic.AsyncAnthropic(api_key="not-a-key", max_retries=0)
+            card = await client.models.retrieve("claude-sonnet-5")
+            print("card:", card.id)
+            scenario = pathlib.Path(os.environ["OUTSIDE_WORLD_DIR"], "scenario.json")
+            scenario.write_text(json.dumps({"anthropic": {"modelInfo": {"status": 401}}}))
+            try:
+                await client.models.retrieve("claude-sonnet-5")
+            except anthropic.AuthenticationError:
+                print("refused: 401")
+        asyncio.run(go())
+        """,
+        tmp_path,
+        LOCAL,
+    )
+    assert done.returncode == 0, done.stderr
+    assert "card: claude-sonnet-5" in done.stdout
+    assert "refused: 401" in done.stdout
+    asked = [entry for entry in logged(tmp_path) if entry["kind"] == "model-info"]
+    assert [entry["model"] for entry in asked] == ["claude-sonnet-5", "claude-sonnet-5"]
+    assert not [entry for entry in logged(tmp_path) if entry["kind"] in ("model", "unknown")]

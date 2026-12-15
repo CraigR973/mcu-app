@@ -21,7 +21,7 @@ import anthropic
 import httpx2 as httpx
 import pytest
 import pytest_asyncio
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
 from src.models.ai import AiConversation, AiMessage, AiSettings, AiToolCall, AiUsageLogEntry
@@ -855,3 +855,24 @@ class TestCanary:
         monkeypatch.setenv("DATABASE_URL", url)
 
         assert await assistant_canary.main() == 2
+
+    async def test_it_asks_as_the_seeded_craig_rather_than_adding_another(
+        self, db: AsyncSession
+    ) -> None:
+        """The migrations seed Craig, so a second one broke the name's unique index (AK1).
+
+        The canary's first run, on 15 Dec, stopped there before asking anything.
+        """
+        from src.scripts import assistant_canary
+
+        first = await assistant_canary.asker(db)
+        again = await assistant_canary.asker(db)
+
+        assert first.id == again.id
+        assert first.role == UserRole.admin
+        craigs = await db.scalar(
+            select(func.count())
+            .select_from(Profile)
+            .where(func.lower(Profile.display_name) == "craig")
+        )
+        assert craigs == 1

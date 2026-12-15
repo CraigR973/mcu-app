@@ -14,6 +14,12 @@ What it says comes from the scenario, else it echoes the question::
 
 Every request is logged as ``kind: "model"`` with the roles and block types it carried, so a
 case can say the second message really carried the first answer.
+
+The morning check's question about the key (AK1) is the Models API's ``GET /v1/models/<id>``,
+answered as the real API answers it, and logged as ``kind: "model-info"``. A scenario can make
+it fail with the status the real API would send::
+
+    {"anthropic": {"modelInfo": {"status": 401}}}
 """
 
 from __future__ import annotations
@@ -153,7 +159,42 @@ def _stream(model: str, text: str | None, tool: dict[str, Any] | None) -> bytes:
     return _sse(events)
 
 
+#: The error type the real API names for each status the morning check tells apart.
+_ERROR_TYPES = {
+    401: "authentication_error",
+    403: "permission_error",
+    404: "not_found_error",
+    429: "rate_limit_error",
+    529: "overloaded_error",
+}
+
+
+def _model_info(request: httpx.Request, world: Any) -> httpx.Response:
+    """``GET /v1/models/<id>``: the model's card, or the failure the scenario names."""
+    model = request.url.path.removeprefix("/v1/models/")
+    world.log(kind="model-info", model=model)
+    status = int(world.scenario().get("anthropic", {}).get("modelInfo", {}).get("status", 200))
+    if status != 200:
+        kind = _ERROR_TYPES.get(status, "api_error")
+        return httpx.Response(
+            status, json={"type": "error", "error": {"type": kind, "message": "recorded"}}
+        )
+    return httpx.Response(
+        200,
+        json={
+            "type": "model",
+            "id": model,
+            "display_name": "A recorded model",
+            "created_at": "2026-01-01T00:00:00Z",
+            "max_input_tokens": 1000000,
+            "max_tokens": 128000,
+        },
+    )
+
+
 def handle(request: httpx.Request, world: Any) -> httpx.Response:
+    if request.method == "GET" and request.url.path.startswith("/v1/models/"):
+        return _model_info(request, world)
     if request.url.path != "/v1/messages" or request.method != "POST":
         world.log(kind="unknown", host=request.url.host, path=request.url.path)
         return httpx.Response(

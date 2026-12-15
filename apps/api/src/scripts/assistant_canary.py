@@ -40,7 +40,7 @@ import uuid
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 import src.services.ai.chat as chat
@@ -71,6 +71,22 @@ class Spending(ClaudeClient):
             if event.kind == "done" and event.reply is not None:
                 Spending.spent += event.reply.cost_usd
             yield event
+
+
+async def asker(db: AsyncSession) -> Profile:
+    """The throwaway database's own Craig, who asks every question.
+
+    The migrations seed Craig and Mark, so the canary reuses him. Until 15 Dec it added a
+    second Craig, and its first run stopped on the name's unique index before asking anything
+    (AK1): it had never run.
+    """
+    me = await db.scalar(select(Profile).where(func.lower(Profile.display_name) == "craig"))
+    if me is None:
+        me = Profile(id=uuid.uuid4(), display_name="Craig", role=UserRole.admin)
+        db.add(me)
+    me.role = UserRole.admin
+    await db.commit()
+    return me
 
 
 async def main() -> int:
@@ -123,9 +139,7 @@ async def main() -> int:
     results: list[tuple[str, bool, str]] = []
 
     async with AsyncSessionLocal() as db:
-        me = Profile(id=uuid.uuid4(), display_name="Craig", role=UserRole.admin)
-        db.add(me)
-        await db.commit()
+        me = await asker(db)
 
         async def ask(conversation: AiConversation, prompt: str) -> tuple[str, str]:
             events = [

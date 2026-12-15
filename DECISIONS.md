@@ -9747,3 +9747,35 @@ contemporaneous.
      review, in early January, after the first member's first fortnight, with a $0.50 paid cap.
      D55-03 is the owner's job (a fresh Letterboxd export, uploaded once before the first person);
      D55-04 is deferred until an import adds more than 1,000 films.
+
+419. **AK1 as built: the assistant's key and model asked of Anthropic every morning, and the model
+     stays Claude Sonnet 5 (15 Dec, Group AK).** #418 said the 08:00 check would ask Anthropic about
+     the assistant, and the model question wave 2 deferred (AI51-05) would be settled in the batch.
+     - **The check:** `check_assistant_key`, beside the assistant's failures check, asks the Models
+       API about the configured model (`GET /v1/models/<id>`): free, no tokens, nothing sent to the
+       model, and the daily check's one call to an outside service. A 401 is said as a refused key,
+       a 403 as the key refused that model, a 404 as a model Anthropic no longer serves; anything
+       else (a 5xx, a 429, a timeout, no connection, after the SDK's two retries) as Anthropic not
+       answering, "tomorrow's check asks again", never as a dead key. Each is pushed once when it
+       appears, like every other check. An assistant with no key is left to the readiness check.
+     - **The model stays `claude-sonnet-5`.** It is still served, with no retirement date
+       (Anthropic's model table, 3 Nov). Claude Sonnet 5.5 costs the same, but moving is a
+       migration, not a setting: Sonnet 5.5 ties each thinking block to its conversation and
+       checks that the system prompt, the tools and every earlier message are unchanged since the
+       block was written, and this app's system prompt carries today's date. A chat continued on a
+       later day might then get a 400 on every message (AI45-01's kind of break) or quietly read
+       outdated reasoning; neither the recorded model nor the canary, which runs in minutes, can
+       show it. The assistant answered 25 calls in its first three months. **The move's trigger
+       (AI51-05):** a deprecation notice for Sonnet 5, or the owner's word. That batch moves the
+       date out of the system prompt (Sonnet 5.5 takes a mid-conversation system message) or opts
+       in to dropping outdated thinking, then runs the canary on Sonnet 5.5: about half a day. The
+       morning check names the day Sonnet 5 is retired.
+     - **Choices made on the owner's behalf, open to overrule:** 20 seconds a try, with the SDK's
+       two retries; each message gives the time in UTC, like the rest of the daily check; the app's
+       price table corrected for Sonnet 5.5's cache read ($0.10, half Sonnet 5's; it said $0.20);
+       no refusal fallback added, as that is a beta and changes what a refusal does, not the model.
+     - **Changes:** the recorded Anthropic answers `GET /v1/models/<id>`, and a scenario can make it
+       fail with any status, as the end-to-end job runs the morning check. The canary now asks as
+       the throwaway database's own Craig, whom the migrations seed: it had never run, and its first
+       run, on 15 Dec, stopped on the name's unique index before asking anything (nothing spent).
+       Its second passed all five asks on `claude-sonnet-5` for $0.0812.
