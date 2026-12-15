@@ -2,6 +2,29 @@
 
 ## Now
 
+**15 Dec, 04:44 GMT: AJ2 shipped, what a member sees and is sent (`0ffdb71`, PR 197, #411, #415),
+the second batch of Group AJ.** A member sees no money: the 11 reads that are wholly money
+(value, deals, eBay, exports, retailers) are full access, and money inside a page a member may
+read leaves the API emptied (`src/member_view.py`, 9 fields, `null`/`[]`/`0` so every answer
+still parses). A test plants a sentinel price, value, limit, shop price and deal and walks all
+63 reads a member may call with a real member token; an unmapped read or a new money field
+fails it. The assistant's read tools strip the same. Pushes go to the people they concern
+(`services/audiences.py`): a borrow request to the shelf keepers, never the asker; an overdue
+loan to the keepers and the borrower; price drops, eBay finds, sales and releases to full
+access. Settings offer only what a person can be sent. Send tonight is tick-then-send, and the
+API refuses a send naming nobody. Words written for two now read for any number, and a web and
+an API test fail on a phrase that only makes sense with two. **Found on the way:** two older
+browser cases and eight API tests sent a night to nobody named; they now name Mark. Two
+leftovers of two-person wording (Needs you's "either of you", the match push's "You both")
+were found by a last sweep, fixed, and are now guarded. **Changes for Craig and Mark today:**
+none to what they are sent; Mark's settings no longer show the "Mark's additions" switch, which
+only ever told Craig. Production API and web on `0ffdb71`, `db: ok`. **Read back through the
+read-only role:** two people, Craig (admin) and Mark (full access, keeps the shelves), so every
+push AJ2 routes still reaches the same two; no member yet, so the money filter has nothing to
+change live. **Watch:** the web's entry chunk is 779,110 bytes of its 780,000 budget (238,554 of 240,000
+gzipped); AJ3's People screen and setup page must load lazily to fit. **Next:** AJ3, the People
+screen and one-time setup links.
+
 **15 Dec, 03:12 GMT: AJ1 shipped, roles and rights (`75b6f3c`, PR 196, #411, #414), the first
 batch of Group AJ at the owner's go.** A `member` role and `profiles.keeps_shelves` (migration
 085). Every write route names one of three gates (4 public, 50 admin, 28 full access, 39 anyone
@@ -857,10 +880,11 @@ failure. About an hour, one batch through the gate.
 **Owner-reported, 7 Dec: the Add a disc screen is clunky.** To fix later, at the owner's word;
 what is clunky is not yet described.
 
-**The entry chunk has about 2 kB left (#393, #403).** React Router 7 took most of the room: 777,525
-bytes (238,086 gzipped) against a budget of 780,000 (240,000). A batch that grows the entry chunk
-by more than that fails the build, and raising the budget or moving something out is the owner's
-decision, not a fix.
+**The entry chunk has under 1 kB left (#393, #403).** React Router 7 took most of the room, and
+AJ1 and AJ2 about 1.6 kB more: 779,110 bytes (238,554 gzipped) on 15 Dec against a budget of
+780,000 (240,000). A batch that grows the entry chunk by more than that fails the build, and
+raising the budget or moving something out is the owner's decision, not a fix. AJ3's new screens
+must load lazily.
 
 **Group AG is done (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6 shipped 26 Nov
@@ -1319,6 +1343,11 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 04:44 GMT — AJ2 shipped (`0ffdb71`, PR 197, #415).** No money for a member (11 reads
+  full access, 9 fields emptied from a member's JSON, a sentinel walk over all 63 member reads),
+  each push to the people it concerns, settings by what a person can be sent, Send tonight by
+  ticks, and words for any number with a guard on both sides. A last sweep found two two-person
+  phrases; fixed and guarded. Live read-back clean.
 - **15 Dec, 03:12 GMT — AJ1 shipped (`75b6f3c`, PR 196, #414).** The member role, a named gate on
   every write, Mark's jobs by `keeps_shelves`, and the web hiding what a member cannot change. A
   third seeded person showed movie night's Start moving as the people loaded; fixed. Live

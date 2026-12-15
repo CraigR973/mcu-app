@@ -670,7 +670,7 @@ The web hides what a member cannot change, and Add a disc, Move discs, eBay and 
 a member to Unauthorised. `test_member_rights.py` fails on a write route that names no gate, and
 pins the 28 and the 39.
 
-## AJ2, 15 Dec — what a member sees and is sent
+## AJ2, shipped 15 Dec (PR 197, `0ffdb71`) — what a member sees and is sent
 
 ```mermaid
 flowchart TB
