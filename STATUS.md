@@ -2,6 +2,17 @@
 
 ## Now
 
+**15 Dec, 17:00 GMT: the monthly delta review, since wave 2 (`docs/reviews/2026-12-15-delta-review.md`;
+its PR waits for the owner's word).** Three lenses over the 129 merges since 16 Nov: data, security
+and ops; catalogue integrity; a member's first day at phone width. Adding people opened no gap, and
+the rules that now decide alone were right every time they could be checked (106 of 106 disc pages;
+79 of 79 diary picks fit their rule). Four findings, no High: D55-01 Medium, nothing checks the
+assistant between uses (the canary has never run; AI51-05's trigger fired on 16 Nov with no row);
+D55-02 Low, five lines offer a member what a member cannot do; D55-03 Low, the upload has read only
+a January 2023 export (an owner job: upload a fresh one); D55-04 Low, a very large diary's films
+fall due for TMDB together. Read-only; no paid call. **Next:** the owner's four choices in the
+report's section g.
+
 **15 Dec, 10:14 GMT: AJ4 shipped, a person's Letterboxd history (`0fccf24`, PR 199, #412, #413,
 #417), the last batch of Group AJ, which is now done.** The setup wizard asks, after Alerts,
 whether the person uses Letterboxd, as skippable as the alerts step: no moves on and stores
@@ -916,10 +927,11 @@ remain unchanged.
 **Proposed 7 Dec, at the owner's word: a daily check of the assistant's key.** Nothing tests the
 key between calls, so a dead key or a retired model shows only when someone asks, as on 7 Dec. The
 morning health check could ask Anthropic about the configured model (free, no tokens) and name a
-failure. About an hour, one batch through the gate.
+failure. About an hour, one batch through the gate. The 15 Dec delta review (D55-01) puts it first, with
+wave 2's open model question (AI51-05).
 
-**Owner-reported, 7 Dec: the Add a disc screen is clunky.** To fix later, at the owner's word;
-what is clunky is not yet described.
+**Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
+phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
 
 **The entry chunk has under 1 kB left (#393, #403).** React Router 7 took most of the room, and
 AJ1 and AJ2 about 1.6 kB more, AJ3 and AJ4 under 600 bytes: 779,684 bytes (238,731 gzipped)
@@ -947,8 +959,8 @@ AC3's post-8-Nov rerun classification read-back is complete. AC6's scheduled del
 proved (9–12 Nov); its phone receipt/tap and AC5's first real trip remain open; these do not authorise
 another implementation batch. Onboarding more people, Group AJ (#411–#413), shipped 15 Dec (AJ1–AJ4, PRs 196–199); what is left is the owner's: a word with Mark, then the first person added from his phone.
 
-**Remaining active work:** X5's doubtful diary entries (a later pass), current catalogue/spec
-judgements, and real-device observations in
+**Remaining active work:** current catalogue/spec judgements (X5's doubtful diary entries were
+settled in AI3 and AI5, 12–13 Dec), and real-device observations in
 `OWNER-ACTIONS.md`. Group X's implementation, Batch 38, V9 and Z1 are already shipped/built;
 the old queue forecast is superseded. AA10b's scheduled campaign/read-back are complete,
 with the scope caveat in Now. AA10c shipped 22 Nov (#394): the lower quartile stays.
@@ -1383,6 +1395,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 17:00 GMT — the monthly delta review (D55-01 to D55-04); its PR waits for the owner's word.**
 - **15 Dec, 10:14 GMT — AJ4 shipped (`0fccf24`, PR 199, #417); Group AJ done.** The wizard's
   skippable Letterboxd step; the export read in memory, planned in the background and imported
   at a tap (plain lines written, doubtful ones to Needs you); one key shared with the feed, so
