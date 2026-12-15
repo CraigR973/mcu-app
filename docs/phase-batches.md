@@ -5519,7 +5519,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AH** | ~~AH1~~ (`b9b85d8`, PR 177) → ~~AH1 follow-up~~ (`8970c66`, PR 178) · ~~AH3~~ (`12c6307`, PR 179) · ~~AH2~~ (`e6275c0`, PR 181) | By batch: Group AH table | By batch: Group AH table | **Drafted 24 Nov from Mark's answers (#396). AH1 shipped 24 Nov at the owner's go ("Yes, build it"; `b9b85d8`, #397); its follow-up the same evening at the owner's word ("Mark should also be able to change or remove mine"; `8970c66`, #398). AH2 and AH3 at the owner's yes, 25 Nov (#400).** While AG6 holds the main checkout they are built in a separate worktree, and they merge only after AG6 has, so its unattended close-out is undisturbed. |
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
-| **AK** | AK1 → AK2 | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
+| **AK** | ~~AK1~~ (`9ca136b`, PR 201) → AK2 | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6887,7 +6887,7 @@ fortnight; paid cap $0.50.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AK1 | The assistant's key and model, checked every morning; the model settled | 🟡 ~3 hours | Opus 5.5 `high` | queued |
+| ~~AK1~~ | ~~The assistant's key and model, checked every morning; the model settled~~ | ~~🟡 ~3 hours~~ | ~~Opus 5.5 `high`~~ | **shipped** 15 Dec: PR 201, merge `9ca136b42f86a5de8cbc74dec335060c13f08a2e` |
 | AK2 | Member wording: five lines worded by access, and a guard | 🟢 ~2 hours | Opus 5.5 `medium` | queued |
 
 *Why those settings.* AK1 adds the first daily check that calls an outside service, and may move the
@@ -6898,7 +6898,12 @@ AK2 changes words only, but on the screens a member sees first, beside an entry 
 **Time:** about 4–5 hours of running time in one sitting, about an hour of it waiting for CI and the
 deploy check.
 
-### AK1 — the assistant's key and model, checked every morning 🟡
+### ~~AK1 — the assistant's key and model, checked every morning~~ 🟡 **shipped 15 Dec (`9ca136b`, [PR 201](https://github.com/CraigR973/mcu-app/pull/201), #419)**
+
+Every criterion below is met: the check names a refused key, a refused model and a retired one, and
+never sends a message; the model stays `claude-sonnet-5` (#419: Sonnet 5.5 is its own batch, on a
+deprecation notice or the owner's word); the canary passed 5 of 5 for $0.0812, after a fix to its
+setup. Full gate and E2E green in CI. Not seen live yet: the first 08:00 check with it (16 Dec).
 
 D55-01 (Medium) and AI51-05. Nothing checks the assistant between uses: on 7 Dec a rejected key was
 found by a person asking. The assistant answered 25 calls from 10 Sep to 11 Dec, all on

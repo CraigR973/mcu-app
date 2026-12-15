@@ -2,7 +2,19 @@
 
 ## Now
 
-**15 Dec, 18:45 GMT: the owner said "Yes to all four" (#418); the delta review merged (PR 200)
+**15 Dec, 21:04 GMT: AK1 shipped, the assistant's key and model asked of Anthropic every morning
+(`9ca136b`, PR 201, #419).** The 08:00 check asks the Models API about the configured model (free,
+no tokens): a refused key, a key refused the model, or a model Anthropic no longer serves becomes a
+Needs attention row and one push; no answer is said as such, never as a dead key. **The model stays
+`claude-sonnet-5`** (AI51-05 settled): it is still served, and Sonnet 5.5 checks that the system
+prompt is unchanged since each thinking block, while this app's carries today's date, so a chat
+continued the next day could fail. The move is its own batch, on a deprecation notice or the
+owner's word (about half a day). **The canary ran for the first time:** its first run stopped
+before asking anything (a second Craig in its throwaway database, fixed in AK1); the second passed
+all five asks for $0.0812. Not seen live yet: tomorrow's 08:00 check with the new row. **Next:**
+AK2, member wording.
+
+**15 Dec, 18:24 GMT: the owner said "Yes to all four" (#418); the delta review merged (PR 200)
 and its fixes are Group AK.** AK1: the 08:00 check asks Anthropic about the assistant's key and
 model, and the model question (AI51-05) is settled, with the paid canary run once on the branch.
 AK2: the five member lines worded by access, with a guard. Then wave 3, the full review, in early
@@ -1403,7 +1415,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
-- **15 Dec, 18:45 GMT — the delta review merged (PR 200); the owner's four answers drafted as Group AK (#418).**
+- **15 Dec, 21:04 GMT — AK1 shipped (`9ca136b`, PR 201, #419): the assistant's key and model checked every morning; the model stays Sonnet 5; the canary passed 5 of 5 ($0.0812).**
+- **15 Dec, 18:24 GMT — the delta review merged (PR 200); the owner's four answers drafted as Group AK (#418).**
 - **15 Dec, 17:00 GMT — the monthly delta review (D55-01 to D55-04); its PR waits for the owner's word.**
 - **15 Dec, 10:14 GMT — AJ4 shipped (`0fccf24`, PR 199, #417); Group AJ done.** The wizard's
   skippable Letterboxd step; the export read in memory, planned in the background and imported
