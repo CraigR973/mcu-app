@@ -173,6 +173,13 @@ describe('Batch S4 — quick add within reach', () => {
       expect(navItems.map((item) => item.path)).not.toContain(path)
     }
   })
+
+  it('keeps the People screen among the admin tools — AJ3', () => {
+    // Who can sign in is the admin's alone, like the API behind it (#411).
+    expect(adminNavItems.map((item) => item.path)).toContain('/admin/people')
+    expect(navItems.map((item) => item.path)).not.toContain('/admin/people')
+    expect(titleForPath('/admin/people')).toBe('People')
+  })
 })
 
 describe('Batch T3 — the phone top bar', () => {

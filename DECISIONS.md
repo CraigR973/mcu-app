@@ -9639,3 +9639,53 @@ contemporaneous.
        borrow request to everyone but the asker, now the keepers. Seven send tests named their
        recipient where they relied on "everyone"; the overdue test's Mark was given his
        `keeps_shelves` flag, as the live Mark has; AJ1's pinned member nav list gained Deals.
+
+416. **AJ3 as built: the People screen and one-time setup links (15 Dec, Group AJ).** #411 said the
+     admin adds people in the app and each chooses a PIN through a one-time setup link.
+     - **People** (Admin → People, `/admin/people`, the admin's alone, like the API behind it)
+       lists everyone with access (Admin, Full access, Member), state (Active, Paused, Waiting for
+       setup) and last sign-in. The admin adds a person (a name; member or full access), switches
+       member ↔ full access, switches keeping the shelves for full access, pauses and resumes,
+       resets a PIN after a confirm, and sets a member's assistant limits within the house maximum
+       (200 messages, $10 a day). Nothing there changes an admin or the admin using it: the API
+       answers 403. Every change is an `admin_actions` row.
+     - **A setup link** is 256 random bits, stored only as its SHA-256 digest in `setup_links`,
+       usable once, for 48 hours, one live per person (a partial unique index; issuing one revokes
+       the last). The admin sees it once, with Share and Copy, and the list never carries it. It
+       travels as `/setup#<token>`: the fragment reaches no server, Vercel's included, and the page
+       takes it out of the address bar on arrival.
+     - **Using it:** the page names whose account it is, takes a PIN twice under the usual rules,
+       spends the link in one `UPDATE … RETURNING` (two tries at once cannot both win), signs the
+       person in and opens the wizard. A wrong, used, expired or revoked link, or a paused
+       person's, gets one sentence that does not say which. Both calls carry the durable limiter
+       by address, 10 a quarter-hour (`SETUP_LINK_LIMIT`).
+     - **Signing out everywhere** is a `session_version` on each profile, carried in the access
+       token as `sv`: a pause or a reset raises it, so every access token issued before is refused
+       at its next request, and every refresh token is revoked. A token from before migration 086
+       carries none and counts as 0, as every profile starts, so the deploy signed nobody out.
+     - **Pause** also stops pushes: a paused person's notifications are written suppressed
+       (`paused`), and no device of theirs is chosen for one already queued. **Resume** lets their
+       PIN work again; nothing issued before the pause does.
+     - **The link table is a credential:** in `CREDENTIAL_TABLES`, granted to neither role, and
+       proved withheld on production with `has_table_privilege` after the deploy.
+     - **Names stay unique however they are written:** compared through `title_key.fold`, the
+       house's one sameness rule (AG7), so case, accents, punctuation, full-width letters and
+       spacing cannot make a second "Alex"; a name holding an invisible character is refused.
+       Sign-in still matches a name as stored, ignoring case and extra spaces.
+     - **After a restore** the admin's PIN comes from `set_pin`, everyone else's from a new setup
+       link (`docs/restore-runbook.md`); `set_pin` stays as the fallback.
+     - **Choices made on the owner's behalf, open to overrule:** a reset is refused while a person
+       is paused (resume first), and a pause revokes any live link, so a paused person never holds
+       a working one; the setup limit is twice login's, as a person checks the link and then sets
+       the PIN; a new person defaults to Member; someone signed in on the device where a link is
+       opened signs out first, through the ordinary sign-out, which empties the offline queue
+       (#44); the People entry reuses You's icon, as a new icon would not fit the entry chunk
+       (318 bytes of its budget left); sign-in's answer for a person with no PIN now says "No PIN
+       yet. Open the setup link you were sent to choose one.", as everyone added reaches it, not
+       only the two seeded people.
+     - **Changes:** the API now states that the token answer's `expiresIn` is positive and a
+       member's message cap at least 0, as the web already assumed (the contract test found both
+       when it began reading `lib/people-api.ts`); `test_backup`'s credential policy gained
+       `setup_links`; the pinned route surface (`test_health`), the admin routes
+       (`test_admin_routes`), the public writes (`test_member_rights`) and the member walk's
+       count (now 45) gained AJ3's routes; `lib/api.ts` exports its parse helper for the new module.

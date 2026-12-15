@@ -147,10 +147,14 @@ def verify_pin(pin: str, hashed: str | None) -> bool:
 # ---------------------------------------------------------------------------
 
 
-def create_access_token(user_id: uuid.UUID, role: UserRole) -> str:
+def create_access_token(user_id: uuid.UUID, role: UserRole, session_version: int = 0) -> str:
+    """A 24-hour access token. ``sv`` is the person's session version when it was issued
+    (AJ3, #411): pausing them or resetting their PIN raises the version, and
+    :func:`get_current_user` refuses a token from an older one."""
     payload = {
         "sub": str(user_id),
         "role": role.value,
+        "sv": session_version,
         "exp": _utcnow() + ACCESS_TTL,
         "iat": _utcnow(),
     }
@@ -258,7 +262,9 @@ async def get_current_user(
         )
     )
     user = result.scalar_one_or_none()
-    if user is None:
+    # AJ3 (#411): a token issued before the person was paused or had their PIN reset carries
+    # an older session version. A token from before migration 086 carries none: version 0.
+    if user is None or payload.get("sv", 0) != user.session_version:
         # Deliberately the same 401 as a bad signature: a valid token for a
         # deactivated profile must not be distinguishable from a forged one.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")

@@ -1,0 +1,74 @@
+"""The People screen's wire shapes (AJ3, #411). camelCase, no envelope (#6)."""
+
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from src.models.profile import DISPLAY_NAME_MAX_LENGTH
+from src.schemas.wire import UtcDatetime
+
+#: ``admin`` is shown and never changed here; ``full`` is the ``viewer`` role, as Mark has.
+PersonAccess = Literal["admin", "full", "member"]
+#: ``waiting``: added, with no PIN yet, so not yet able to sign in.
+PersonState = Literal["active", "paused", "waiting"]
+
+
+class AssistantLimits(BaseModel):
+    dailyMessageCap: int = Field(ge=0)
+    #: Two decimal places, as a string, as the assistant's own settings send it.
+    dailyCostCapUsd: str
+
+
+class PersonRow(BaseModel):
+    id: uuid.UUID
+    displayName: str
+    access: PersonAccess
+    state: PersonState
+    keepsShelves: bool
+    lastSignInUtc: UtcDatetime | None
+    #: The admin reading the list. The screen offers nothing on this row, nor on any admin's.
+    isYou: bool
+    #: When a live setup link stops working. Never the link: it is shown once, when issued.
+    setupLinkExpiresUtc: UtcDatetime | None
+    #: A member's assistant limits, which the admin sets. ``None`` for anyone else, who sets
+    #: their own.
+    assistantLimits: AssistantLimits | None
+
+
+class PeopleResponse(BaseModel):
+    items: list[PersonRow]
+    #: The most a member's limits may be set to: the house maximum.
+    houseMaximum: AssistantLimits
+
+
+class AddPersonRequest(BaseModel):
+    displayName: str = Field(min_length=1, max_length=DISPLAY_NAME_MAX_LENGTH)
+    access: Literal["full", "member"]
+
+
+class ChangePersonRequest(BaseModel):
+    """Partial: what is left out stays as it is."""
+
+    access: Literal["full", "member"] | None = None
+    keepsShelves: bool | None = None
+
+
+class AssistantLimitsRequest(BaseModel):
+    """A member's limits, within the house maximum (``services/ai/caps.py``)."""
+
+    dailyMessageCap: int | None = Field(default=None, ge=0, le=200)
+    dailyCostCapUsd: Decimal | None = Field(
+        default=None, gt=0, le=Decimal("10.00"), max_digits=6, decimal_places=2
+    )
+
+
+class SetupLinkIssuedResponse(BaseModel):
+    """A new link, shown once. The web builds ``/setup#<setupToken>`` from it."""
+
+    person: PersonRow
+    setupToken: str
+    expiresUtc: UtcDatetime

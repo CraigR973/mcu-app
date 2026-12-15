@@ -8,7 +8,7 @@ remains in `ARCHITECTURE.md`. AB6 programme ingestion shipped3Nov(PR125/72ff0bd)
 
 ```mermaid
 flowchart TB
-    Phone[Craig and Mark's PWA<br/>Vercel] --> API[FastAPI<br/>Railway]
+    Phone[The household's PWA<br/>Vercel] --> API[FastAPI<br/>Railway]
     API --> DB[(Postgres<br/>Neon)]
     API --> Providers[TMDB · eBay · shops · model]
     API --> Artwork[Private MARKS artwork<br/>inside the API image]
@@ -694,3 +694,23 @@ sent (`receives`), and the page offers only those switches. Movie night's Send t
 the people ticked, and the API refuses a send that names nobody. `test_member_view.py` walks every
 read a member may call over planted sentinels; `test_member_pushes.py` tries each push rule with
 five people.
+
+## AJ3, built 15 Dec — the way in: People and one-time setup links
+
+```mermaid
+flowchart TB
+    Admin[Admin → People] -->|add · reset| Issue[A link: 256 bits<br/>stored as SHA-256 only]
+    Issue -->|shown once| Send[Share or Copy<br/>/setup#token]
+    Send --> Setup[Setup page<br/>takes the token out of the address bar]
+    Setup -->|check · then PIN twice| Spend[UPDATE … RETURNING<br/>used once, 48 h, one live]
+    Spend --> Session[Signed in → setup wizard]
+    Admin -->|pause · reset| Out[session_version + 1<br/>refresh tokens revoked]
+    Out --> Next[Next request: 401 → sign-in]
+    Admin -->|pause| Quiet[Pushes written suppressed: paused]
+```
+
+`/admin/people` and `/api/v1/admin/people` are the admin's alone and never act on an admin.
+Every access token carries the person's `session_version` as `sv`; `get_current_user` refuses
+one that no longer matches. `setup_links` is a credential: no role is granted it and the backup
+skips it (`CREDENTIAL_TABLES`). Names are compared through `title_key.fold`. After a restore,
+the admin's PIN is `set_pin`'s and everyone else's comes from a new link.

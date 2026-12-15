@@ -56,6 +56,8 @@ const MovieNightJoinPage = lazy(() =>
 const AssignedReviewsPage = lazy(() => import('./pages/AssignedReviewsPage'))
 const PersonPage = lazy(() => import('./pages/PersonPage'))
 const MovieNightSessionPage = lazy(() => import('./pages/MovieNightSessionPage'))
+const PeopleAdminPage = lazy(() => import('./pages/PeopleAdminPage'))
+const SetupPage = lazy(() => import('./pages/SetupPage'))
 
 function AdminPage() {
   return (
@@ -183,6 +185,9 @@ export default function App() {
             {/* Public: it has to render when the API is unreachable, and requiring a
                 session check would be the one thing guaranteed to fail offline. */}
             <Route path="/offline" element={<OfflinePage />} />
+            {/* AJ3 (#411): public, as a one-time setup link is opened by someone with no PIN yet.
+                The link itself is the credential, and the API checks it. */}
+            <Route path="/setup" element={<SetupPage />} />
             {/* Protected routes — all wrapped in AppLayout sidebar */}
             {/* Protected, but outside AppShell: the wizard is the full screen, and it
                 must not be gated by the very flag it exists to set. */}
@@ -395,6 +400,11 @@ export default function App() {
             <Route
               path="/movie-night/:id"
               element={<AppShell><MovieNightSessionPage /></AppShell>}
+            />
+            {/* AJ3 (#411): the People screen, the admin's alone, like the API behind it. */}
+            <Route
+              path="/admin/people"
+              element={<AdminShell><PeopleAdminPage /></AdminShell>}
             />
             <Route
               path="/admin"

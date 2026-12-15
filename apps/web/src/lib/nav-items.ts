@@ -103,6 +103,8 @@ export const adminNavItems: NavItem[] = [
   { label: 'Identify films', path: '/identify', icon: FileQuestion },
   // Batch W2. The valuation's run and the bid trial, moved off Home (#249).
   { label: 'Collection value', path: '/valuation', icon: PoundSterling },
+  // AJ3 (#411). Who can sign in, and what each person may do.
+  { label: 'People', path: '/admin/people', icon: UserRound },
   { label: 'Admin', path: '/admin', icon: ShieldCheck },
 ]
 

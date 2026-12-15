@@ -46,6 +46,8 @@ CREDENTIAL_TABLES = frozenset(
         "push_subscriptions",
         "rate_limit_counters",
         "refresh_tokens",
+        # AJ3 (#411): one-time setup links. A live one signs a person in.
+        "setup_links",
     }
 )
 

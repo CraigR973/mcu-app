@@ -53,6 +53,10 @@ PUBLIC_WRITES = {
     ("POST", "/api/v1/auth/refresh"): "the refresh token in the body is the credential",
     ("POST", "/api/v1/auth/logout"): "it revokes the refresh token in the body",
     ("POST", "/api/v1/ebay/account-deletion"): "eBay's notice, proved by its own signature",
+    # AJ3 (#411): the setup link in the body is the credential, charged to the address's
+    # durable limit.
+    ("POST", "/api/v1/auth/setup/check"): "the setup link in the body is the credential",
+    ("POST", "/api/v1/auth/setup/complete"): "the setup link in the body is the credential",
 }
 
 #: Full access: the admin and Mark, never a member (#411). Discs, wants, lending, eBay,

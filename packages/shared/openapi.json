@@ -126,6 +126,30 @@
     "title": "ActivityResponse",
     "type": "object"
    },
+   "AddPersonRequest": {
+    "properties": {
+     "access": {
+      "enum": [
+       "full",
+       "member"
+      ],
+      "title": "Access",
+      "type": "string"
+     },
+     "displayName": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Displayname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "displayName",
+     "access"
+    ],
+    "title": "AddPersonRequest",
+    "type": "object"
+   },
    "AggregationResponse": {
     "description": "What one §5.8 roll-up did.",
     "properties": {
@@ -590,6 +614,62 @@
      "canAnswer"
     ],
     "title": "AssignedReviewResponse",
+    "type": "object"
+   },
+   "AssistantLimits": {
+    "properties": {
+     "dailyCostCapUsd": {
+      "title": "Dailycostcapusd",
+      "type": "string"
+     },
+     "dailyMessageCap": {
+      "minimum": 0.0,
+      "title": "Dailymessagecap",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "dailyMessageCap",
+     "dailyCostCapUsd"
+    ],
+    "title": "AssistantLimits",
+    "type": "object"
+   },
+   "AssistantLimitsRequest": {
+    "description": "A member's limits, within the house maximum (``services/ai/caps.py``).",
+    "properties": {
+     "dailyCostCapUsd": {
+      "anyOf": [
+       {
+        "exclusiveMinimum": 0.0,
+        "maximum": 10.0,
+        "type": "number"
+       },
+       {
+        "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,4}|(?=[\\d.]{1,7}0*$)\\d{0,4}\\.\\d{0,2}0*$)",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailycostcapusd"
+     },
+     "dailyMessageCap": {
+      "anyOf": [
+       {
+        "maximum": 200.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailymessagecap"
+     }
+    },
+    "title": "AssistantLimitsRequest",
     "type": "object"
    },
    "AttentionItemResponse": {
@@ -2498,6 +2578,39 @@
      "challengeResponse"
     ],
     "title": "ChallengeResponse",
+    "type": "object"
+   },
+   "ChangePersonRequest": {
+    "description": "Partial: what is left out stays as it is.",
+    "properties": {
+     "access": {
+      "anyOf": [
+       {
+        "enum": [
+         "full",
+         "member"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Access"
+     },
+     "keepsShelves": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Keepsshelves"
+     }
+    },
+    "title": "ChangePersonRequest",
     "type": "object"
    },
    "ChatMessageResponse": {
@@ -10586,6 +10699,26 @@
     "title": "PendingToolCallResponse",
     "type": "object"
    },
+   "PeopleResponse": {
+    "properties": {
+     "houseMaximum": {
+      "$ref": "#/components/schemas/AssistantLimits"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/PersonRow"
+      },
+      "title": "Items",
+      "type": "array"
+     }
+    },
+    "required": [
+     "items",
+     "houseMaximum"
+    ],
+    "title": "PeopleResponse",
+    "type": "object"
+   },
    "PersonAddedCopy": {
     "description": "A copy they added in the app, still on the shelves.",
     "properties": {
@@ -10971,6 +11104,90 @@
      "displayName"
     ],
     "title": "PersonResponse",
+    "type": "object"
+   },
+   "PersonRow": {
+    "properties": {
+     "access": {
+      "enum": [
+       "admin",
+       "full",
+       "member"
+      ],
+      "title": "Access",
+      "type": "string"
+     },
+     "assistantLimits": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AssistantLimits"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "displayName": {
+      "title": "Displayname",
+      "type": "string"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "isYou": {
+      "title": "Isyou",
+      "type": "boolean"
+     },
+     "keepsShelves": {
+      "title": "Keepsshelves",
+      "type": "boolean"
+     },
+     "lastSignInUtc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lastsigninutc"
+     },
+     "setupLinkExpiresUtc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Setuplinkexpiresutc"
+     },
+     "state": {
+      "enum": [
+       "active",
+       "paused",
+       "waiting"
+      ],
+      "title": "State",
+      "type": "string"
+     }
+    },
+    "required": [
+     "id",
+     "displayName",
+     "access",
+     "state",
+     "keepsShelves",
+     "lastSignInUtc",
+     "isYou",
+     "setupLinkExpiresUtc",
+     "assistantLimits"
+    ],
+    "title": "PersonRow",
     "type": "object"
    },
    "PersonViewingsResponse": {
@@ -14067,6 +14284,78 @@
     "title": "SetPinRequest",
     "type": "object"
    },
+   "SetupLinkCheckResponse": {
+    "properties": {
+     "displayName": {
+      "title": "Displayname",
+      "type": "string"
+     }
+    },
+    "required": [
+     "displayName"
+    ],
+    "title": "SetupLinkCheckResponse",
+    "type": "object"
+   },
+   "SetupLinkCompleteRequest": {
+    "properties": {
+     "pin": {
+      "title": "Pin",
+      "type": "string"
+     },
+     "token": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token",
+     "pin"
+    ],
+    "title": "SetupLinkCompleteRequest",
+    "type": "object"
+   },
+   "SetupLinkIssuedResponse": {
+    "description": "A new link, shown once. The web builds ``/setup#<setupToken>`` from it.",
+    "properties": {
+     "expiresUtc": {
+      "title": "Expiresutc",
+      "type": "string"
+     },
+     "person": {
+      "$ref": "#/components/schemas/PersonRow"
+     },
+     "setupToken": {
+      "title": "Setuptoken",
+      "type": "string"
+     }
+    },
+    "required": [
+     "person",
+     "setupToken",
+     "expiresUtc"
+    ],
+    "title": "SetupLinkIssuedResponse",
+    "type": "object"
+   },
+   "SetupLinkRequest": {
+    "description": "The token from the link's fragment. Any length up to 256 is looked up, so a mangled\ntoken gets the same refusal as a spent one rather than a validation error that tells\nthem apart.",
+    "properties": {
+     "token": {
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Token",
+      "type": "string"
+     }
+    },
+    "required": [
+     "token"
+    ],
+    "title": "SetupLinkRequest",
+    "type": "object"
+   },
    "ShelfFacetResponse": {
     "properties": {
      "itemCount": {
@@ -16156,6 +16445,7 @@
       "type": "string"
      },
      "expiresIn": {
+      "exclusiveMinimum": 0.0,
       "title": "Expiresin",
       "type": "integer"
      },
@@ -19211,6 +19501,343 @@
     ]
    }
   },
+  "/api/v1/admin/people": {
+   "get": {
+    "description": "Everyone who can sign in or is waiting to, admins first, then by name.",
+    "operationId": "list_people_api_v1_admin_people_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PeopleResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "List People",
+    "tags": [
+     "people"
+    ]
+   },
+   "post": {
+    "description": "A new person, as a member or with full access, waiting for setup, and their link.",
+    "operationId": "add_person_api_v1_admin_people_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AddPersonRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetupLinkIssuedResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Add Person",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}": {
+   "patch": {
+    "description": "Member ↔ full access, and \"keeps the shelves\" for full access. A member keeps no\nshelves, so making someone a member switches it off.",
+    "operationId": "change_person_api_v1_admin_people__person_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ChangePersonRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Change Person",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}/assistant-limits": {
+   "put": {
+    "description": "A member's daily messages and spend, within the house maximum. Anyone with full access\nsets their own, so this refuses them.",
+    "operationId": "set_assistant_limits_api_v1_admin_people__person_id__assistant_limits_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssistantLimitsRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Set Assistant Limits",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}/pause": {
+   "post": {
+    "description": "Signed out at their next request, sent nothing, and their PIN refused until resumed.\nA live setup link is revoked too.",
+    "operationId": "pause_person_api_v1_admin_people__person_id__pause_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Pause Person",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}/reset": {
+   "post": {
+    "description": "Clear the PIN, sign the person out everywhere, and issue a setup link, revoking any\nearlier one. For someone still waiting for setup this is simply a new link.",
+    "operationId": "reset_person_api_v1_admin_people__person_id__reset_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetupLinkIssuedResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Reset Person",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}/resume": {
+   "post": {
+    "description": "Their PIN works again. Someone paused while waiting for setup needs a new link.",
+    "operationId": "resume_person_api_v1_admin_people__person_id__resume_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PersonRow"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Resume Person",
+    "tags": [
+     "people"
+    ]
+   }
+  },
   "/api/v1/ai/ask": {
    "post": {
     "description": "§9.1 — ask one question. §9.7 — refuse gracefully once the cap is reached.\n\n**The cap is checked before the call, not after.** Checking afterwards would still\nhave spent the money, which is the only thing the cap exists to prevent.\n\n**A refusal is a 200, not a 429.** §9.7 asks for a \"graceful limit reached message\" and\nthe person needs to read it in the chat where they asked; an error status hands the\nfront end an exception to render instead of an answer. The body says `blocked` and\ncarries the sentence.",
@@ -20063,6 +20690,90 @@
      }
     },
     "summary": "Refresh",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/setup/check": {
+   "post": {
+    "description": "Whose account a link sets up, without spending it. A link that does not work, for\nwhatever reason, gets one refusal. Every call is charged to the address's durable limit.",
+    "operationId": "check_setup_link_api_v1_auth_setup_check_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetupLinkRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SetupLinkCheckResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Check Setup Link",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
+  "/api/v1/auth/setup/complete": {
+   "post": {
+    "description": "Spend the link, set the person's PIN and sign them in, in one transaction.\n\nThe link is spent by an update only a working link matches, so a second use, even one\nracing the first, is refused. The new session carries the person's current session\nversion, which a reset raised, so nothing from before the reset works alongside it.",
+    "operationId": "complete_setup_api_v1_auth_setup_complete_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SetupLinkCompleteRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TokenPair"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Complete Setup",
     "tags": [
      "auth"
     ]

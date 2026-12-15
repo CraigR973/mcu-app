@@ -12,7 +12,7 @@ from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.models.base import Base, UpdatedAtMixin, UUIDPrimaryKeyMixin
+from src.models.base import UTC_NOW, Base, UpdatedAtMixin, UUIDPrimaryKeyMixin
 
 #: Longest display name accepted at login. Also the width of the column, so a name that
 #: fits in one fits in the other and login cannot 500 on a `DataError`.
@@ -128,6 +128,12 @@ class Profile(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
     #: keeps the shelves.
     keeps_shelves: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
+    #: AJ3 (#411). Every access token carries the version it was issued under, and
+    #: ``get_current_user`` refuses one from an older version. Pausing a person or resetting
+    #: their PIN raises it, so they are signed out on every device at their next request,
+    #: not when a 24-hour token runs out. A token with no version counts as 0.
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
@@ -164,3 +170,41 @@ class RefreshToken(Base, UUIDPrimaryKeyMixin):
     revoked_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
 
     created_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)
+
+
+#: How long a setup link works once issued (#411).
+SETUP_LINK_TTL_HOURS = 48
+
+
+class SetupLink(Base, UUIDPrimaryKeyMixin):
+    """A one-time setup link (AJ3, #411): how a person the admin added chooses their PIN.
+
+    The house standard's single-use activation link. The raw token, 256 random bits, is shown
+    to the admin once and travels in the URL's fragment (``/setup#…``), so it reaches no
+    server log; only its SHA-256 digest is stored, so a database read cannot sign anyone in.
+    Used once, expiring after :data:`SETUP_LINK_TTL_HOURS`, and one live link per person: a
+    partial unique index (migration 086) holds it, so issuing a link revokes the last first.
+    **A credential:** granted to no database role and listed in ``CREDENTIAL_TABLES``.
+    """
+
+    __tablename__ = "setup_links"
+
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    #: SHA-256 hex digest of the raw token: 64 characters, fixed.
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    created_at_utc: Mapped[datetime] = mapped_column(
+        DateTime(timezone=False), nullable=False, server_default=UTC_NOW
+    )
+    expires_at_utc: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)
+    #: Set once, when the person chooses their PIN through it.
+    used_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    #: Set when a newer link replaces it, or the person is paused.
+    revoked_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )

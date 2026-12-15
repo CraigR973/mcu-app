@@ -124,6 +124,9 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/auth/me",
         "/api/v1/auth/pin",
         "/api/v1/auth/onboarding/complete",
+        # AJ3 (#411): a one-time setup link, the way in for everyone the admin adds.
+        "/api/v1/auth/setup/check",
+        "/api/v1/auth/setup/complete",
         # AA8. The personal MARKS collage is bearer-token protected rather than a public
         # web asset; the Home page turns its bytes into an in-memory object URL.
         "/api/v1/brand/heroes/{hero}",
@@ -160,6 +163,13 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/trash",
         "/api/v1/trash/{table}/{item_id}/restore",
         "/api/v1/admin/audit",
+        # AJ3 (#411): the People screen, the admin's alone.
+        "/api/v1/admin/people",
+        "/api/v1/admin/people/{person_id}",
+        "/api/v1/admin/people/{person_id}/pause",
+        "/api/v1/admin/people/{person_id}/resume",
+        "/api/v1/admin/people/{person_id}/reset",
+        "/api/v1/admin/people/{person_id}/assistant-limits",
         "/api/v1/tmdb/search",
         # Batch 12. Box sets read by either person and written by an admin; smart
         # collections read and written by their owner and nobody else.

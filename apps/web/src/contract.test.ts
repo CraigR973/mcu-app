@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import * as shared from '@mcu/shared'
+import * as people from '@mcu/shared/people'
 import { describe, expect, it } from 'vitest'
 import { z, type ZodTypeAny } from 'zod'
 
@@ -30,7 +31,8 @@ const SPLICE = '⟨⟩'
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const spec = JSON.parse(readFileSync(root('../../../packages/shared/openapi.json'), 'utf8')) as Json
-const source = readFileSync(root('./lib/api.ts'), 'utf8')
+// AJ3 (#411): the People screen's calls live in a module of their own, out of the entry chunk.
+const source = ['./lib/api.ts', './lib/people-api.ts'].map((file) => readFileSync(root(file), 'utf8')).join('\n')
 const components = ((spec.components as Json).schemas ?? {}) as Record<string, Json>
 const paths = spec.paths as Record<string, Record<string, Json>>
 
@@ -145,13 +147,13 @@ function calls(): Call[] {
   const fnPattern = /(?:export\s+)?async\s+function\s+(\w+)\s*(?:<[^>]*>)?\s*\(/g
   for (let match = fnPattern.exec(source); match; match = fnPattern.exec(source)) {
     const name = match[1]
-    if (name === 'parseResponse' || name === 'parseOrThrowApiError') continue
+    if (name === 'parseResponse' || name === 'parseOrThrowApiError' || name === 'publicFetch') continue
     const bodyStart = source.indexOf('{', fnPattern.lastIndex + balanced(source, fnPattern.lastIndex - 1).length - 1)
     const body = balanced(source, bodyStart)
     const parse = /\b(parseResponse|parseOrThrowApiError)\s*\(/.exec(body)
     if (!parse) continue
     const parsed = args(balanced(body, parse.index + parse[0].length - 1))
-    const fetchCall = /\b(authFetch|send)\s*\(/.exec(body)
+    const fetchCall = /\b(authFetch|send|publicFetch)\s*\(/.exec(body)
     let path: string | null = null
     let method = 'GET'
     if (fetchCall) {
@@ -166,8 +168,9 @@ function calls(): Call[] {
 }
 
 function schemaFor(expr: string): ZodTypeAny {
-  const names = Object.keys(shared).filter((key) => /^\w+$/.test(key))
-  const values = names.map((key) => (shared as Record<string, unknown>)[key])
+  const namespace: Record<string, unknown> = { ...shared, ...people }
+  const names = Object.keys(namespace).filter((key) => /^\w+$/.test(key))
+  const values = names.map((key) => namespace[key])
   // The expression is the source's own (`fooSchema`, `z.array(fooSchema)`,
   // `fooSchema.nullable()`), evaluated against the real schemas.
   return new Function('z', ...names, `return (${expr})`)(z, ...values) as ZodTypeAny

@@ -92,6 +92,11 @@ def login_key(request: Request) -> str:
 #: ``/auth/login``. The batch's acceptance criterion, expressed as a limit.
 LOGIN_LIMIT = "5/15 minutes"
 
+#: AJ3 (#411): a setup link's two calls, the page's look-up and the PIN, per address. An honest
+#: use is two; ten lets a person reload and retry. Guessing a 256-bit link is hopeless anyway:
+#: the limit stops a script hammering the endpoints.
+SETUP_LINK_LIMIT = "10/15 minutes"
+
 
 def durable_bucket_key(key: str) -> str:
     """Fold a limiter key into something a ``String(200)`` column and a btree can hold.

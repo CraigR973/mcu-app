@@ -34,6 +34,7 @@ from src.models.notification import (
     DEFERRED_QUIET_HOURS,
     SUPPRESSED_CATEGORY_DISABLED,
     SUPPRESSED_NO_SUBSCRIPTIONS,
+    SUPPRESSED_PAUSED,
     SUPPRESSED_TOO_LATE,
     Notification,
     NotificationCategory,
@@ -41,6 +42,7 @@ from src.models.notification import (
     NotificationStatus,
     PushSubscription,
 )
+from src.models.profile import Profile
 from src.services import webpush
 
 logger = structlog.get_logger(__name__)
@@ -305,6 +307,7 @@ async def queue_notification(
     """
     now = now or utcnow()
     preference = await get_or_create_preferences(db, user_id)
+    person = await db.get(Profile, user_id)
 
     notification = Notification(
         # **Assigned here, not left to the column default.** A `default=` is applied when
@@ -322,7 +325,12 @@ async def queue_notification(
     )
 
     column = _CATEGORY_COLUMNS.get(category)
-    if column is not None and not getattr(preference, column):
+    if person is None or not person.is_active or person.deleted_at is not None:
+        # AJ3 (#411): a paused person is sent nothing. Still a row, so "why did they not get
+        # that" has an answer.
+        notification.status = NotificationStatus.suppressed.value
+        notification.suppressed_reason = SUPPRESSED_PAUSED
+    elif column is not None and not getattr(preference, column):
         notification.status = NotificationStatus.suppressed.value
         notification.suppressed_reason = SUPPRESSED_CATEGORY_DISABLED
     else:
@@ -415,15 +423,19 @@ def notification_payload(notifications: list[Notification]) -> bytes:
 
 
 async def active_subscriptions(db: AsyncSession, user_id: object) -> list[PushSubscription]:
-    """This person's live devices, newest first."""
+    """This person's live devices, newest first. None for a paused person (AJ3, #411), so a
+    push queued before the pause, or a digest assembled after it, reaches nobody."""
     return list(
         (
             await db.execute(
                 select(PushSubscription)
+                .join(Profile, Profile.id == PushSubscription.user_id)
                 .where(
                     PushSubscription.user_id == user_id,
                     PushSubscription.revoked_at_utc.is_(None),
                     PushSubscription.failure_count < MAX_SUBSCRIPTION_FAILURES,
+                    Profile.is_active.is_(True),
+                    Profile.deleted_at.is_(None),
                 )
                 .order_by(PushSubscription.created_at.desc())
             )

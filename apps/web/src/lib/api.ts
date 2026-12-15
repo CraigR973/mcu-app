@@ -528,8 +528,9 @@ async function parseResponse<T>(response: Response, schema: ResponseSchema<T>): 
   return schema.parse(body)
 }
 
-/** As `parseResponse`, but a refused request raises a typed {@link ApiError}. */
-async function parseOrThrowApiError<T>(
+/** As `parseResponse`, but a refused request raises a typed {@link ApiError}. Exported for
+ *  `lib/people-api.ts` (AJ3), which keeps its calls out of the entry chunk. */
+export async function parseOrThrowApiError<T>(
   response: Response,
   schema: ResponseSchema<T>,
 ): Promise<T> {

@@ -14,7 +14,8 @@ credentials, which the backup role cannot read:
 
 | Not in the copy | So after a restore |
 |---|---|
-| PIN hashes | Both people are signed out. Craig sets each PIN with `set_pin` (step 6) |
+| PIN hashes | Everyone is signed out. Craig sets his own PIN with `set_pin`, then sends everyone else a setup link from People (step 6) |
+| Setup links (`setup_links`, AJ3) | A link not yet used stops working: People makes a new one |
 | Refresh tokens | Both phones ask to sign in again |
 | Push devices | Each phone asks for notifications again: Settings → turn them on |
 | Calendar-feed tokens | The calendar subscription link changes: Settings gives the new one |
@@ -92,14 +93,18 @@ empty clipboard says "does NOT match".
    if the console offers it, which keeps the address. Both are hosting changes, so Craig's.
    The next deploy runs any newer migrations against it.
 
-6. **Sign-in, then the rest.** Set each PIN against the restored database:
+6. **Sign-in, then the rest.** Set the admin's PIN against the restored database, with
+   `DATABASE_URL` exported the same way as in step 4:
 
    ```bash
    PYTHONPATH=/Users/craigrobinson/mcu_app/apps/api /Users/craigrobinson/mcu_app/apps/api/.venv/bin/python3.12 -m src.scripts.set_pin Craig
    ```
 
-   (and `Mark`), with `DATABASE_URL` exported the same way as in step 4. Then on each phone:
-   sign in, turn notifications on, and, for Craig, Connect eBay.
+   Then Craig signs in, opens Admin → People, where everyone else shows as Waiting for setup
+   (no PIN came back), and presses New setup link on each: each person gets a one-time link
+   to choose their own PIN, as when they were added (AJ3, #411). `set_pin` still works for
+   anyone, as the fallback: for someone with no phone to send a link to, say. Then on each
+   phone: sign in, turn notifications on, and, for Craig, Connect eBay.
 
 7. **Tidy up.** Delete the decrypted copy, and the branch once it is no longer needed:
 

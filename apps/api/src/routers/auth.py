@@ -43,7 +43,20 @@ from src.models.profile import (
     RefreshToken,
     UserRole,
 )
-from src.rate_limit import LOGIN_LIMIT, DurableLoginLimit, client_address, enforce_durable_limit
+from src.rate_limit import (
+    LOGIN_LIMIT,
+    SETUP_LINK_LIMIT,
+    DurableLoginLimit,
+    client_address,
+    enforce_durable_limit,
+)
+from src.services.audit import record_action
+from src.services.setup_links import (
+    SETUP_LINK_REFUSAL,
+    tidy_display_name,
+    use_link,
+    whose_link,
+)
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -78,7 +91,9 @@ class TokenPair(BaseModel):
     accessToken: str
     refreshToken: str
     tokenType: Literal["bearer"] = "bearer"
-    expiresIn: int
+    #: Seconds; always the access token's 24 hours. Bounded so the web's schema, which
+    #: refuses zero, is held to what the API says it sends (AJ3's contract check found it).
+    expiresIn: int = Field(gt=0)
 
 
 class RefreshRequest(BaseModel):
@@ -130,7 +145,7 @@ async def _issue_tokens(db: AsyncSession, profile: Profile) -> TokenPair:
     await db.commit()
 
     return TokenPair(
-        accessToken=create_access_token(profile.id, profile.role),
+        accessToken=create_access_token(profile.id, profile.role, profile.session_version),
         # Signed with the refresh secret and carrying the row id, so a token whose row
         # has been revoked is rejected even though its signature is still valid.
         refreshToken=create_refresh_token(profile.id, record.id) + "." + raw_refresh,
@@ -190,9 +205,11 @@ async def login(
     db: Annotated[AsyncSession, Depends(get_db)],
     limiter_db: Annotated[AsyncSession, Depends(get_limiter_db)],
 ) -> TokenPair:
+    # AJ3 (#411): the name as the People screen stores it, so "alex " finds Alex.
+    typed = tidy_display_name(payload.displayName)
     result = await db.execute(
         select(Profile).where(
-            func.lower(Profile.display_name) == payload.displayName.lower(),
+            func.lower(Profile.display_name) == typed.lower(),
             Profile.deleted_at.is_(None),
             Profile.is_active.is_(True),
         )
@@ -214,12 +231,13 @@ async def login(
         )
 
     if profile.pin_hash is None:
-        # Distinguished from a wrong PIN on purpose: with no sign-up flow, the seeded
-        # "no credential yet" state is otherwise indistinguishable from a broken login,
-        # and only two people can ever reach this message.
+        # Distinguished from a wrong PIN on purpose: with no sign-up flow, "no credential
+        # yet" is otherwise indistinguishable from a broken login. Since AJ3 (#411) it is
+        # everyone the admin has added who has not yet opened their setup link, or whose
+        # PIN was reset: the link is the way in, so the answer says so.
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="No PIN has been set for this profile yet.",
+            detail="No PIN yet. Open the setup link you were sent to choose one.",
         )
 
     if not verify_pin(payload.pin, profile.pin_hash):
@@ -404,3 +422,88 @@ async def set_pin(
 
     await db.commit()
     log.info("pin changed", profile_id=str(user.id))
+
+
+# ---------------------------------------------------------------------------
+# AJ3 (#411): one-time setup links. Public: whoever holds a working link is who it is for.
+# ---------------------------------------------------------------------------
+
+
+class SetupLinkRequest(BaseModel):
+    """The token from the link's fragment. Any length up to 256 is looked up, so a mangled
+    token gets the same refusal as a spent one rather than a validation error that tells
+    them apart."""
+
+    token: str = Field(min_length=1, max_length=256)
+
+
+class SetupLinkCheckResponse(BaseModel):
+    #: Whose account the link sets up, so the page can name them before asking for a PIN.
+    displayName: str
+
+
+class SetupLinkCompleteRequest(BaseModel):
+    token: str = Field(min_length=1, max_length=256)
+    #: The existing rules: 4 to 8 digits, and none from the weak list.
+    pin: str
+
+    @field_validator("pin")
+    @classmethod
+    def _check_pin(cls, value: str) -> str:
+        return _validate_pin(value)
+
+
+@router.post("/setup/check", response_model=SetupLinkCheckResponse)
+async def check_setup_link(
+    request: Request,
+    payload: SetupLinkRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limiter_db: Annotated[AsyncSession, Depends(get_limiter_db)],
+) -> SetupLinkCheckResponse:
+    """Whose account a link sets up, without spending it. A link that does not work, for
+    whatever reason, gets one refusal. Every call is charged to the address's durable limit.
+    """
+    await enforce_durable_limit(
+        request, limiter_db, f"setup:{client_address(request)}", SETUP_LINK_LIMIT
+    )
+    person = await whose_link(db, payload.token)
+    if person is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=SETUP_LINK_REFUSAL)
+    return SetupLinkCheckResponse(displayName=person.display_name)
+
+
+@router.post("/setup/complete", response_model=TokenPair)
+async def complete_setup(
+    request: Request,
+    payload: SetupLinkCompleteRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    limiter_db: Annotated[AsyncSession, Depends(get_limiter_db)],
+) -> TokenPair:
+    """Spend the link, set the person's PIN and sign them in, in one transaction.
+
+    The link is spent by an update only a working link matches, so a second use, even one
+    racing the first, is refused. The new session carries the person's current session
+    version, which a reset raised, so nothing from before the reset works alongside it.
+    """
+    await enforce_durable_limit(
+        request, limiter_db, f"setup:{client_address(request)}", SETUP_LINK_LIMIT
+    )
+    now = _utcnow()
+    person = await use_link(db, payload.token, now)
+    if person is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=SETUP_LINK_REFUSAL)
+    person.pin_hash = hash_pin(payload.pin)
+    person.failed_login_count = 0
+    person.locked_until_utc = None
+    person.last_login_at_utc = now
+    record_action(
+        db,
+        user_id=person.id,
+        action_type="update",
+        target_table="profiles",
+        target_id=person.id,
+        changes={"pin": "chosen through a setup link"},
+    )
+    tokens = await _issue_tokens(db, person)
+    log.info("setup link used", profile_id=str(person.id))
+    return tokens

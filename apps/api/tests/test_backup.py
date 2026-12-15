@@ -99,7 +99,8 @@ def test_a_policy_naming_a_table_that_is_gone_stops_the_copy() -> None:
 
 
 def test_the_policy_covers_what_mcu_readonly_was_refused() -> None:
-    """The eight tables production's read-only role cannot fully read (14 Oct, live)."""
+    """The eight tables production's read-only role could not fully read (14 Oct, live), and
+    AJ3's setup links (15 Dec), granted to no role from the start."""
     assert CREDENTIAL_TABLES | set(CREDENTIAL_COLUMNS) == {
         "calendar_feed_tokens",
         "ebay_accounts",
@@ -109,6 +110,8 @@ def test_the_policy_covers_what_mcu_readonly_was_refused() -> None:
         "push_subscriptions",
         "rate_limit_counters",
         "refresh_tokens",
+        # AJ3 (#411): never granted, so production's read-only role cannot read it either.
+        "setup_links",
     }
 
 

@@ -54,6 +54,7 @@ from src.routers import (
     needs_you,
     notifications,
     people,
+    people_admin,
     photos,
     profile_photos,
     scraping,
@@ -203,6 +204,7 @@ app.include_router(navigation.router)
 app.include_router(attention.router)
 app.include_router(needs_you.router)
 app.include_router(people.router)
+app.include_router(people_admin.router)
 app.include_router(assigned_reviews.router)
 app.include_router(watch_history.router)
 app.include_router(discovery.router)

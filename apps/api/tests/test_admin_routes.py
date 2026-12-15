@@ -107,6 +107,14 @@ ADMIN_ROUTES = frozenset(
         ("POST", "/api/v1/trash/{table}/{item_id}/restore"),
         ("DELETE", "/api/v1/trash/{table}/{row_id}/permanent"),
         ("POST", "/api/v1/trash/{table}/{row_id}/restore-row"),
+        # AJ3 (#411): the People screen.
+        ("GET", "/api/v1/admin/people"),
+        ("POST", "/api/v1/admin/people"),
+        ("PATCH", "/api/v1/admin/people/{person_id}"),
+        ("POST", "/api/v1/admin/people/{person_id}/pause"),
+        ("POST", "/api/v1/admin/people/{person_id}/resume"),
+        ("POST", "/api/v1/admin/people/{person_id}/reset"),
+        ("PUT", "/api/v1/admin/people/{person_id}/assistant-limits"),
     }
 )
 

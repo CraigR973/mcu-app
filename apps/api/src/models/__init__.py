@@ -112,7 +112,7 @@ from src.models.price_history import (
     PriceHistoryDaily,
     ScrapeRun,
 )
-from src.models.profile import Profile, RefreshToken, UserRole
+from src.models.profile import Profile, RefreshToken, SetupLink, UserRole
 from src.models.profile_photo import ProfilePhoto
 from src.models.rate_limit import RateLimitCounter
 from src.models.release_calendar import (
@@ -277,6 +277,7 @@ __all__ = [
     "RateLimitCounter",
     "ReleaseCalendarEntry",
     "RefreshToken",
+    "SetupLink",
     "SMART_COLLECTION_ICONS",
     "SMART_COLLECTION_ORDERS",
     "SMART_COLLECTION_SORTS",

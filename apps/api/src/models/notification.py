@@ -75,6 +75,8 @@ class NotificationStatus(StrEnum):
 #: that" has an answer — the failure mode Batch 9 refused to ship blind.
 SUPPRESSED_CATEGORY_DISABLED = "category_disabled"
 SUPPRESSED_NO_SUBSCRIPTIONS = "no_subscriptions"
+#: AJ3 (#411): the person is paused (or gone). A paused person is sent nothing until resumed.
+SUPPRESSED_PAUSED = "paused"
 #: AC5 (#345): a push only worth having by a time — a cinema trip's morning reminder — that
 #: quiet hours or digest mode would have held past it. Written down rather than delivered late.
 SUPPRESSED_TOO_LATE = "too_late"
