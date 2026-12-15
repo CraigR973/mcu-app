@@ -733,3 +733,23 @@ The import's job lives in the one API process's memory, one per person, for an h
 restart loses it, and uploading again is safe because each viewing's id (the export's short
 link decoded, the feed's guid) is written once. `httpx` and `httpcore` log at WARNING, so no
 searched title reaches a log. Nothing changes for logging by hand (#413).
+
+## AK1, shipped 15 Dec (PR 201, `9ca136b`) — the assistant's key, asked every morning
+
+```mermaid
+flowchart TB
+    Cron[08:00 daily check] --> Ask[Models API: is this model served to this key?]
+    Ask -->|200| Clear[Row cleared]
+    Ask -->|401 / 403 / 404| Row[Needs attention row]
+    Ask -->|anything else| NoAnswer[Said as no answer, asked again tomorrow]
+    Row --> Push[Push once per new problem]
+```
+
+The daily check's one call to an outside service: free, no tokens, nothing sent to the model. An
+assistant with no key stays the readiness check's. The model stays `claude-sonnet-5` (#419).
+
+## AK2, shipped 15 Dec (PR 202, `414e50b`) — a member's screens worded by access
+
+No structure moved. Six lines read by access through `useFullAccess` (the wizard's alerts step,
+Home's watched figure and phone notice, the assistant's opening, Wanted's and Loans' empty
+states), and the end-to-end member walk fails on any of seven full-access phrases (#420).

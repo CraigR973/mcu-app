@@ -2,6 +2,16 @@
 
 ## Now
 
+**15 Dec, 21:51 GMT: AK2 shipped, a member's screens worded by access (`414e50b`, PR 202, #420);
+Group AK is done.** The five lines the delta review saw, and a sixth of the same kind, now read
+by access: a member is promised loans, movie nights and cinema trips (not price drops), sees a
+share of the titles in the collection (not titles they own), is offered no addition to the
+wanted list, and is pointed to Ask to borrow. Full access reads what it read before. The member
+walk in the browser suite fails if any of seven full-access phrases reaches a member's screen.
+**Next:** the owner exports the diary from Letterboxd and uploads it once before adding the first
+person (D55-03, OWNER-ACTIONS); then the first member; then wave 3, the full review, in early
+January after that member's first fortnight ($0.50 cap).
+
 **15 Dec, 21:04 GMT: AK1 shipped, the assistant's key and model asked of Anthropic every morning
 (`9ca136b`, PR 201, #419).** The 08:00 check asks the Models API about the configured model (free,
 no tokens): a refused key, a key refused the model, or a model Anthropic no longer serves becomes a
@@ -943,12 +953,12 @@ remain unchanged.
 
 ## Next
 
-**Group AK, from the 15 Dec delta review (#418): AK1, then AK2.** AK1: the 08:00 check asks
-Anthropic about the assistant's key and model (free, no tokens), since a dead key or a retired
-model otherwise shows only when someone asks, as on 7 Dec; the model question (AI51-05) is
-settled in it, the canary run once on its branch. AK2: the five member lines worded by access.
-**Then wave 3, the full review, in early January,** once the first member has had a fortnight,
-so the UX lens sees real use; paid cap $0.50.
+**Group AK is done (15 Dec, #418–#420).** Before the first person is added, the owner exports
+the diary from Letterboxd and uploads it once (D55-03, `OWNER-ACTIONS.md`): only a January 2023
+export has ever been read. **Then wave 3, the full review, in early January,** once the first
+member has had a fortnight, so the UX lens sees real use; paid cap $0.50. D55-04 (a very large
+diary's films falling due for TMDB together) waits on its trigger: an import adding more than
+1,000 films.
 
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
@@ -1415,6 +1425,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **15 Dec, 21:51 GMT — AK2 shipped (`414e50b`, PR 202, #420): a member's screens worded by access, with a guard on the member walk; Group AK done.**
 - **15 Dec, 21:04 GMT — AK1 shipped (`9ca136b`, PR 201, #419): the assistant's key and model checked every morning; the model stays Sonnet 5; the canary passed 5 of 5 ($0.0812).**
 - **15 Dec, 18:24 GMT — the delta review merged (PR 200); the owner's four answers drafted as Group AK (#418).**
 - **15 Dec, 17:00 GMT — the monthly delta review (D55-01 to D55-04); its PR waits for the owner's word.**
