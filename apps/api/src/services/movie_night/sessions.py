@@ -243,9 +243,11 @@ async def _notify_match(
 ) -> None:
     """§8.4's "notification to both", through Batch 11's outbox.
 
-    **Both people, including whoever swiped last.** The person who completed the match sees
-    it on screen immediately, so a push to them looks redundant — but they may have swiped
-    and put the phone down, and the notification is what makes the match survive that.
+    **Everyone in the night, including whoever swiped last.** Since AJ2 (#411) the words say
+    "everyone" whatever the number, as the night's own match card does. The person who
+    completed the match sees it on screen immediately, so a push to them looks redundant —
+    but they may have swiped and put the phone down, and the notification is what makes the
+    match survive that.
     """
     for user_id in await participants(db, session.id):
         await queue_notification(
@@ -253,7 +255,7 @@ async def _notify_match(
             user_id=user_id,
             category=NotificationCategory.movie_night,
             title=f"It's a match — {match.title}",
-            body="You both liked it. That's tonight sorted.",
+            body="Everyone liked it. That's tonight sorted.",
             url=f"/movie-night/{session.id}",
             dedupe_key=f"movie-night-match:{session.id}:{match.movie_id}:{user_id}",
             now=now,

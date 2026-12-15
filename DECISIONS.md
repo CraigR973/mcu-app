@@ -9625,8 +9625,14 @@ contemporaneous.
        the API, shown only on the admin's AI settings page; Mark no longer sees the "Mark's
        additions" switch, which AJ1 made the admins' alone; the loans switch reads "Loans", and
        a member's says "A disc you borrowed is past its due date"; a night's match says "Logged
-       for everyone" whatever the number, and a film nobody in the night has logged reads "In
-       nobody's diary", where "neither" assumed two.
+       for everyone" whatever the number, and its push "Everyone liked it", where it said "You
+       both"; a film nobody in the night has logged reads "In nobody's diary", where "neither"
+       assumed two; Needs you says loans are for "anyone who keeps the shelves", where it said
+       "either of you".
+     - **Words for more than two stay that way:** a web test and an API test read every string
+       a person sees (comments and docstrings aside) and fail on a phrase that only makes sense
+       with two, such as "both of you" or "the other person". The one string excused is the
+       User-Agent the cinema fetcher sends, which no person reads.
      - **Kept as it was:** the admin's switch is still labelled "Mark's additions" (its approved
        wording), though a second full-access person's additions now reach the admin too.
      - **Changes:** #249's overdue reminder to everyone, now the keepers and the borrower, and the

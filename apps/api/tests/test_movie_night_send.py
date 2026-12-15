@@ -408,13 +408,16 @@ async def test_a_match_is_stored_on_the_session_and_shown_on_the_night(
         ).json()
     # The push and the answer name the film, not the snapshot.
     assert voted["match"]["title"] == "The Exorcist" and voted["match"]["year"] == 1973
-    titles = [
-        n.title
-        for n in (await db.execute(select(Notification).where(Notification.user_id == craig.id)))
+    sent = (
+        (await db.execute(select(Notification).where(Notification.user_id == craig.id)))
         .scalars()
         .all()
-    ]
+    )
+    titles = [n.title for n in sent]
     assert "It's a match — The Exorcist" in titles
+    # AJ2 (#411): "everyone", whatever the number, never "you both".
+    match = next(n for n in sent if n.title == "It's a match — The Exorcist")
+    assert match.body == "Everyone liked it. That's tonight sorted."
 
     # Opened later from the push: the night remembers it.
     async with _as(db, craig) as client:

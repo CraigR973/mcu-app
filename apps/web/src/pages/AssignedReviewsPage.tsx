@@ -192,8 +192,8 @@ export default function AssignedReviewsPage() {
     <div className="page-shell-narrow space-y-5">
       <PageHeader eyebrow={admin ? 'Catalogue review' : 'Your account'} title="Needs you"
         description={admin
-          ? 'Loans, cinema trips and reviews waiting, yours first, with the app’s problems. Only the person an item is for can act on it, except loans, which either of you can.'
-          : 'Loans, cinema trips and reviews waiting, yours first. Only the person an item is for can act on it, except loans, which either of you can.'} />
+          ? 'Loans, cinema trips and reviews waiting, yours first, with the app’s problems. Only the person an item is for can act on it, except loans, which anyone who keeps the shelves can.'
+          : 'Loans, cinema trips and reviews waiting, yours first. Only the person an item is for can act on it, except loans, which anyone who keeps the shelves can.'} />
       <nav aria-label="Other Needs you actions" className="flex gap-4 text-sm text-primary">
         {/* AG10 (UX54-04): 44 px tall, as every other target on the main screens. */}
         <Link to="/loans" className="inline-flex min-h-11 items-center">Loans</Link>
