@@ -2,6 +2,13 @@
 
 ## Now
 
+**16 Dec: a new person's Letterboxd history is fetched by hand, once, as the owner's and Mark's
+were (#421).** The owner chose it knowing Letterboxd's terms (updated December 2026) forbid
+scrapers, and accepts the risk. The app still never scrapes (#161): a session fetches the person's
+public diary pages in the built-in browser and brings them in through `import_watch_history`,
+`apply` at the owner's word (`docs/letterboxd-by-hand-runbook.md`). The owner's export upload
+(D55-03) is no longer needed before the first person.
+
 **15 Dec, 21:51 GMT: AK2 shipped, a member's screens worded by access (`414e50b`, PR 202, #420);
 Group AK is done.** The five lines the delta review saw, and a sixth of the same kind, now read
 by access: a member is promised loans, movie nights and cinema trips (not price drops), sees a
@@ -953,9 +960,9 @@ remain unchanged.
 
 ## Next
 
-**Group AK is done (15 Dec, #418–#420).** Before the first person is added, the owner exports
-the diary from Letterboxd and uploads it once (D55-03, `OWNER-ACTIONS.md`): only a January 2023
-export has ever been read. **Then wave 3, the full review, in early January,** once the first
+**Group AK is done (15 Dec, #418–#420).** Next is the owner's: add the first person, then say
+go for their Letterboxd history, fetched by hand (#421, `docs/letterboxd-by-hand-runbook.md`).
+**Then wave 3, the full review, in early January,** once the first
 member has had a fortnight, so the UX lens sees real use; paid cap $0.50. D55-04 (a very large
 diary's films falling due for TMDB together) waits on its trigger: an import adding more than
 1,000 films.
@@ -1425,6 +1432,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **16 Dec — a new person's Letterboxd history fetched by hand, the owner's choice (#421); the runbook written; D55-03's export upload no longer needed.**
 - **15 Dec, 21:51 GMT — AK2 shipped (`414e50b`, PR 202, #420): a member's screens worded by access, with a guard on the member walk; Group AK done.**
 - **15 Dec, 21:04 GMT — AK1 shipped (`9ca136b`, PR 201, #419): the assistant's key and model checked every morning; the model stays Sonnet 5; the canary passed 5 of 5 ($0.0812).**
 - **15 Dec, 18:24 GMT — the delta review merged (PR 200); the owner's four answers drafted as Group AK (#418).**

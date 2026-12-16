@@ -19,8 +19,9 @@ conversation still maps onto this file.*
       four", 15 Dec. AK1 and AK2 run one at a time, each closing out after a green gate, which
       deploys; the canary runs once inside AK1. Both shipped 15 Dec (PRs 201–202); the canary
       passed 5 of 5 for $0.0812. Wave 3, the full review, is early January.
-- [ ] **Before adding the first person: export your diary from Letterboxd and upload it once**
-      (Settings → Watch history). The app has only ever read a January 2023 export; a newer one
+- [x] ~~**Before adding the first person: export your diary from Letterboxd and upload it once**
+      (Settings → Watch history).~~ **Not needed (16 Dec, #421):** a new person's history is now
+      fetched by hand, as yours and Mark's were. Still worth doing if anyone uses the upload. The app has only ever read a January 2023 export; a newer one
       proves the reader still knows Letterboxd's format. The plan shows counts and writes nothing
       until you tap "Bring them in", and a viewing already in the app is never written twice. Five
       minutes. (D55-03)
@@ -38,6 +39,9 @@ Drafted from your answers; nothing runs until you say go. What is yours:
 - [ ] **AJ4 shipped 15 Dec: add the first person from your phone** (admin tools → People), send
       them the link, and check on their phone that they can start a movie night, cannot see Add a
       disc, and are asked whether they use Letterboxd. Only a real phone proves this.
+- [ ] **Once they have given their Letterboxd username, say go in a session** (#421): it fetches
+      their diary by hand (`docs/letterboxd-by-hand-runbook.md`, about 30 minutes) and shows you
+      the counts before anything is written. Nothing is written without your word.
 
 ## Group AI — 11 Dec (#406)
 

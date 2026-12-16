@@ -9799,3 +9799,31 @@ contemporaneous.
        finished the wizard.
      - **Choices made on the owner's behalf, open to overrule:** each member line's wording, above.
        Every changed screen loads on demand, so the entry chunk is unchanged.
+
+421. **A new person's Letterboxd history is fetched by hand, once, as the owner's and Mark's
+     were, and the owner accepts the risk (16 Dec).** Asked why he should upload his own export
+     (D55-03), the owner pointed out that his and Mark's histories came from their diary pages,
+     not an export, and asked to "just use the same method of scraping" for new people.
+     - **What he was told first:** Letterboxd's terms (last updated December 2026) forbid any
+       robot, spider, scraper or other automated tool to access or copy any part of the site,
+       except as they authorise; the site refuses plain automated fetches (a 403 on 16 Dec, as
+       curl's was on 14 Sep). Three choices: keep the export upload (recommended: built, and
+       within the terms); fetch each new person's diary by hand, as on 15 Sep (#160); or build
+       scraping into the app, refused, as working from the server means disguising it as a
+       browser to get past the site's bot protection.
+     - **Decided, the owner's word: "Fetch by hand".** For each new person who gives their
+       Letterboxd username, one session fetches their public diary pages in the built-in
+       browser, once, at least 350 ms apart, writes the September file shape to the gitignored
+       `.letterboxd-export/`, and brings it in through `import_watch_history`: `plan` first,
+       `apply` at the owner's word with plan's counts. `docs/letterboxd-by-hand-runbook.md` holds
+       the steps. **The risk accepted, as for Blu-ray.com (#110):** most likely nothing;
+       plausibly Letterboxd blocking the access; nobody signs in, so no account is at stake.
+     - **Rules that stand:** #161 (the app never scrapes: this is outside the product, never on
+       a schedule or from the server); only the diary of a person who gave their username; stop
+       at any challenge and never attempt it (#160).
+     - **Left as they are, on the owner's behalf:** the wizard and Settings still offer
+       Letterboxd's own export, for anyone who would rather bring it themselves. The owner's
+       upload of a current export (D55-03) is no longer needed before the first person is added,
+       since that history now arrives by hand; it stays worth doing if anyone uses the upload.
+     - **Changes:** #412's route for a Letterboxd user's history (their export is no longer the
+       way in, only an option) and #418's D55-03 owner action.
