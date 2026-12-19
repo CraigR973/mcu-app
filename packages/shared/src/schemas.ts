@@ -2081,14 +2081,6 @@ export const usedSalesStartSchema = z.object({
 /** What the owned discs add up to as used copies at current eBay **asking** prices — never
  *  what they would sell for (`DECISIONS.md` #16, #126, #256). `basis` and `valuedAs` carry
  *  the words to show. */
-export const collectionValueSummarySchema = z.object({
-  total: z.string().nullable(),
-  currency: z.string().min(1),
-  discs: z.number().int().nonnegative(),
-  pricedDiscs: z.number().int().nonnegative(),
-  salesBackedDiscs: z.number().int().nonnegative(),
-})
-
 export const collectionValueSchema = z.object({
   total: z.string().nullable(),
   currency: z.string().min(1),
@@ -2110,6 +2102,14 @@ export const collectionValueSchema = z.object({
   run: valuationRunSchema.nullable(),
   salesRun: usedSalesRunSchema.nullable().default(null),
   salesBudgetLeft: z.number().int().nonnegative().default(0),
+})
+
+export const collectionValueSummarySchema = collectionValueSchema.pick({
+  total: true,
+  currency: true,
+  discs: true,
+  pricedDiscs: true,
+  salesBackedDiscs: true,
 })
 
 export const valuationStartSchema = z.object({
