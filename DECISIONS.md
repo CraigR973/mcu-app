@@ -9827,3 +9827,32 @@ contemporaneous.
        since that history now arrives by hand; it stays worth doing if anyone uses the upload.
      - **Changes:** #412's route for a Letterboxd user's history (their export is no longer the
        way in, only an option) and #418's D55-03 owner action.
+
+422. **The movie night flow rebuilt in five batches, and three rules changed with it (19 Dec, the
+     owner's word).** The owner found the journey "a bit clunky" and asked for it to be reviewed as
+     a UX designer would, for the person who starts a night and the person invited.
+     `docs/reviews/movie-night-journey-review-2026-12-19.md` ranks what was found, with a
+     tap-through mock-up of each screen beside the one proposed: the steps are few and the ideas
+     good; what each screen puts first, and what it leaves unsaid, is what is clunky.
+     - **Decided:** "Build all five", answering a question that named the three rule changes. Group
+       AL (`docs/phase-batches.md`), one batch at a time, each closing out after a green gate.
+     - **Who a match needs** (#157: everyone in the night). Now everyone who is *in*: you are in
+       once you start a night, open it or pick a film, and out when you say you can't make it, with
+       at least two in. *Why:* one person who never opened it stopped a match two others had
+       reached on four films, and nothing said so. *The cost, accepted:* two people can settle a
+       film before a third looks.
+     - **Picks stay hidden until a match** (#157, #186) while anyone is choosing. Once everyone who
+       is in says they are done and nothing matches, the closest films show, with who picked them.
+       *Why:* otherwise the night ends with nothing to go on.
+     - **A film is logged the day after, not at the match** (#368). Home asks once whether it was
+       watched; if nobody answers, nothing is logged. *Why:* the match wrote a viewing into each
+       diary before anyone had watched anything.
+     - **Placement:** the tab leads with what is coming up, open nights and trips together, then
+       starting one (changes #341 and #346's order).
+     - **Stands as it was:** a pick is on a suggestion (#185); sending at once, quiet hours and who can
+       be sent to (#207); a list, not a swipe deck (#228); nobody ticked, members only, no reply
+       without signing in (#345); the ten dealt with their reasons, the filters on the start form,
+       and an untouched night closing after two days (#368).
+     - **Rejected:** building only the first three (about 5½ hours, against 11): it leaves one
+       silent person able to block a night. Keeping #157 and only nudging the silent one: it still
+       waits on someone who may never look.

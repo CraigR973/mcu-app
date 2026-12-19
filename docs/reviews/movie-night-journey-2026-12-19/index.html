@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movie night review</title>
+<meta name="claude:search" content="A UX review of the movie night flow in a private film-collection app. Step through phone screens as they are today beside a proposed redesign that responds to taps, for the person who starts a night or cinema trip and for the person invited, then read the ranked findings and the build plan. Dark phone mock-ups under a crimson header. Also called a UX walkthrough, before-and-after or clickable prototype.">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(hsl(40 31% 95%),hsl(24 15% 6%));--ink:light-dark(hsl(28 17% 11%),hsl(39 28% 91%));
+--card:light-dark(hsl(42 38% 99%),hsl(26 16% 10%));--mut:light-dark(hsl(31 12% 34%),hsl(33 13% 68%));
+--line:light-dark(hsl(35 20% 78%),hsl(29 16% 24%));--pri:light-dark(hsl(344 48% 31%),hsl(344 44% 70%));
+--fill:light-dark(hsl(344 48% 31%),hsl(344 40% 58%));--onfill:light-dark(hsl(42 45% 98%),hsl(24 20% 8%));
+--sunk:light-dark(hsl(38 25% 89%),hsl(27 14% 14%));
+--serif:"Iowan Old Style",Baskerville,"Palatino Linotype","Times New Roman",serif;
+--sans:ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:12px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.015em;line-height:1.12;margin:0;text-wrap:balance}
+p{margin:0}button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid hsl(41 47% 60%);outline-offset:3px}
+.in{max-width:1180px;margin:auto;padding-inline:max(16px,4vw)}
+header{background:radial-gradient(120% 150% at 50% 25%,hsl(344 42% 33%),hsl(344 55% 18%) 70%,hsl(344 60% 12%));color:hsl(40 33% 96%)}
+header .in{padding-block:clamp(26px,5vw,56px);display:grid;gap:clamp(22px,4vw,40px)}
+h1{font-size:clamp(34px,6vw,50px)}
+.lede{font-size:clamp(17px,2.2vw,20px);line-height:1.45;max-width:44ch;margin-top:12px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,40px)}
+.facts b{display:block;font:600 clamp(27px,7vw,46px)/1 var(--serif);color:hsl(41 55% 74%);white-space:nowrap;margin-bottom:8px}
+.facts p{font-size:clamp(14px,1.8vw,16px);line-height:1.35}
+@media(min-width:1120px){header .in{grid-template-columns:minmax(0,4fr) minmax(0,7fr);align-items:end}}
+section{padding-block:clamp(30px,5vw,60px)}
+h2{font-size:clamp(26px,4vw,36px)}
+.sub{color:var(--mut);margin-top:8px;max-width:60ch}
+
+.roles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:20px}
+.roles button{min-height:48px;width:100%;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:600;line-height:1.25;font-size:15px}
+.roles button[aria-pressed=true]{background:var(--fill);color:var(--onfill);border-color:var(--fill)}
+.roles>div>button{height:100%}.roles ol{display:none}
+.stage{margin-top:24px}
+.head h3{font-size:clamp(23px,3.4vw,30px)}.head p{color:var(--mut);font-size:15px;margin-bottom:4px}
+.pair{display:grid;gap:22px;margin-top:16px}
+figure{margin:0}
+figcaption b{display:block;font-size:15px;color:var(--pri)}
+figcaption{line-height:1.42}
+.hint{display:block;color:var(--mut);font-size:14px;margin-top:6px}
+.shot{display:block;width:100%;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}
+.shot img{display:block;width:100%;height:auto}
+.phone{position:relative;width:100%;max-width:390px;margin-inline:auto;aspect-ratio:390/844;overflow:hidden;border-radius:calc(var(--s,1)*30px);background:hsl(24 15% 6%);box-shadow:0 0 0 1px hsl(29 16% 32%),0 22px 44px -22px hsl(24 30% 5%/.7)}
+.new figcaption{margin-bottom:14px}
+.step{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(16px,4vw);margin:18px calc(-1*max(16px,4vw)) 0;background:var(--bg);border-top:1px solid var(--line)}
+.step button{min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.step #next{background:var(--fill);color:var(--onfill);border-color:var(--fill)}
+.step button:disabled{opacity:.35;cursor:default}.step span{color:var(--mut);font-size:14px}
+@media(max-width:699px){
+.now{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:start}.now .shot{order:-1}
+.now.big{grid-template-columns:minmax(0,1fr)}.now.big .shot{order:0;max-width:390px;margin-inline:auto}}
+@media(min-width:700px){
+.roles{grid-template-columns:repeat(4,minmax(0,1fr))}.roles>div>button{text-align:center}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}.pair{grid-column:1/-1;grid-row:2}.step{position:static;grid-row:1;grid-column:2;padding:0;margin:0;border:0}
+.pair{grid-template-columns:repeat(2,minmax(0,390px));justify-content:center;column-gap:clamp(20px,4vw,52px);row-gap:14px;grid-template-rows:auto auto}
+.now,.new{display:grid;grid-row:span 2;grid-template-rows:subgrid;align-content:start}.new figcaption{margin:0}
+.shot{border-radius:26px;align-self:start;cursor:default}.hint{display:none}}
+@media(min-width:1120px){
+.walk .in{display:grid;grid-template-columns:270px minmax(0,1fr);column-gap:56px}
+.intro{grid-column:1/-1}.roles{grid-template-columns:minmax(0,1fr);align-content:start;position:sticky;top:24px;align-self:start}
+.roles>div>button{text-align:start;height:auto}.roles ol{display:grid;gap:2px;margin:4px 0 10px;padding:0;list-style:none}
+.roles ol button{border:0;background:none;color:var(--mut);min-height:36px;padding:4px 14px;font-weight:400}
+.roles ol button[aria-current]{color:var(--ink);font-weight:600;background:var(--sunk)}}
+
+.finds{background:var(--card);border-block:1px solid var(--line)}
+.finds ol{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:0;column-gap:56px}
+.finds li{padding:16px 0;border-top:1px solid var(--line)}
+.finds h3{font-size:20px}.finds li p{margin-top:6px;color:var(--mut)}
+.finds .for{color:var(--pri);font-weight:600;font-size:14px;margin-bottom:4px}
+.finds ul{margin:14px 0 0;padding-left:20px;column-gap:56px}.finds ul li{border:0;padding:5px 0;break-inside:avoid}
+.finds h4{font:600 20px/1.2 var(--serif);margin:26px 0 0}
+@media(min-width:800px){.finds ol{grid-template-columns:1fr 1fr}.finds ul{columns:2}}
+.plan table{width:100%;border-collapse:collapse;margin-top:20px}
+.plan td,.plan th{padding:14px 12px 14px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.plan th{font:600 18px/1.25 var(--serif);width:30%}.plan td:last-child{white-space:nowrap;text-align:right;padding-right:0;font-variant-numeric:tabular-nums}
+.plan tfoot th,.plan tfoot td{border-top:2px solid var(--ink);font-weight:600}
+@media(max-width:599px){.plan tr{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:12px 0}.plan th,.plan td,.plan tfoot th,.plan tfoot td{border:0;padding:0;width:auto}.plan tr>:nth-child(2){grid-row:2;grid-column:1/-1;margin-top:5px;color:var(--mut)}.plan tfoot tr{border-top:2px solid var(--ink)}}
+.rules{background:light-dark(hsl(344 30% 92%),hsl(344 40% 12%))}
+.rules .g{display:grid;gap:24px 48px;margin-top:18px}
+@media(min-width:800px){.rules .g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.rules h3{font-size:20px;margin-bottom:6px}
+.foot{font-size:15px;color:var(--mut);max-width:74ch}
+
+/* The mock-up: the app's own dark colours, type and measures, at 390 by 844. */
+.app{--bg:hsl(24 15% 6%);--ink:hsl(39 28% 91%);--card:hsl(26 16% 9%);--raise:hsl(27 17% 12%);--sunk:hsl(28 15% 17%);--mut:hsl(33 13% 66%);--line:hsl(29 16% 22%);--inp:hsl(31 15% 38%);--fill:hsl(344 40% 58%);--onfill:hsl(24 20% 8%);--pri:hsl(344 40% 66%);--ok:hsl(151 38% 50%);--warn:hsl(38 73% 60%);--gold:hsl(41 47% 68%);
+color-scheme:dark;position:absolute;top:0;left:0;width:390px;height:844px;transform:scale(var(--s,1));transform-origin:0 0;background:var(--bg);color:var(--ink);font:15px/1.35 var(--sans);overflow:hidden}
+.app .i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app h2{font-size:24px}.app h3{font-size:20px;margin:18px 0 9px}.app small{display:block;font-size:13px;line-height:1.35;color:var(--mut)}
+.app label,.app .lb{display:block;font-weight:600;font-size:14px;margin:0 0 8px}
+.bar{height:56px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid var(--line)}
+.bar>b{font:600 18px/1 var(--serif);flex:1}.bar .ask{display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;margin-right:6px}.bar .i:first-child{margin:0 8px}
+.bar img{width:28px;height:28px}
+.av{width:30px;height:30px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;font:600 13px/1 var(--serif);flex:none;color:var(--ink)}
+.bar .av{width:44px;height:44px;font-size:14px}
+.bod{padding:14px 16px 0;height:712px;overflow:hidden;position:relative}
+.nav{position:absolute;inset:auto 0 0;height:76px;display:flex;background:hsl(27 17% 11%);border-top:1px solid var(--line);padding:6px 2px;z-index:2}
+.nav span{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);border-radius:10px;height:54px;white-space:nowrap}
+.nav .on{color:var(--pri);background:hsl(344 40% 58%/.14)}.nav .add .i{background:var(--fill);color:var(--onfill);border-radius:50%;width:28px;height:28px;padding:5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}.card.pad{padding:14px}
+.li{display:flex;gap:12px;align-items:center;padding:10px 12px}.li>div{flex:1}.li b{display:block;font-weight:600}
+.po{border-radius:5px;object-fit:cover;flex:none;background:var(--sunk);display:block}
+.app em{font-style:normal}.warn{color:var(--warn)!important}.ok{color:var(--ok)!important}.gold{color:var(--gold)!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border-radius:11px;padding:4px;gap:4px}
+.seg>*{display:flex;gap:8px;align-items:center;justify-content:center;min-height:40px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mut);text-align:center}
+.seg .on,.seg [aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 14px 0 7px;border:1px solid var(--inp);border-radius:22px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.chips.t button{border-radius:9px;padding:0 13px;font-variant-numeric:tabular-nums}
+.app [aria-pressed=true]:not(.seg *){background:hsl(344 40% 58%/.2);border-color:var(--fill)}
+.chips.t [aria-pressed=true]{background:var(--fill)!important;color:var(--onfill)}
+.b1,.b2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;border-radius:10px;font-weight:600;text-align:center}
+.b1{background:var(--fill);color:var(--onfill)}.b1:disabled{opacity:.4}.b2{border:1px solid var(--inp)}
+.line{display:flex;width:100%;align-items:center;min-height:50px;gap:10px;font-weight:600;font-size:14px;margin:4px 0}.line small{flex:1;text-align:right;font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}
+.who>*{display:grid;justify-items:center;align-content:start;gap:3px;text-align:center;font-size:13px;font-weight:600}
+.who .av{width:40px;height:40px;font-size:15px;margin-bottom:3px}.who small{font-size:12px;line-height:1.2;font-weight:400}
+.who .live .av{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ok)}.who .off .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--warn)}.who .pl .av{background:none;border:1px dashed var(--inp)}
+.why{font-size:13.5px;line-height:1.4;color:var(--mut)}
+.films{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.films li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.films li>div{flex:1}.films b{display:block;font-weight:600;line-height:1.25;margin-bottom:2px}
+.pick{min-height:44px;min-width:86px;border:1px solid var(--inp);border-radius:22px;font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px}.pick .i{width:16px;height:16px}
+.app .pick[aria-pressed=true]{background:hsl(151 38% 43%/.16);border-color:hsl(151 38% 43%);color:var(--ok)}
+.dock{position:absolute;inset:auto 0 76px;z-index:2;padding:9px 16px;background:var(--bg);border-top:1px solid var(--line)}
+.dim{position:absolute;inset:0;background:hsl(24 20% 3%/.74);z-index:3}
+.sheet{position:absolute;inset:auto 0 0;z-index:4;background:var(--raise);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 16px 20px}
+.sh{display:flex;align-items:flex-start;gap:12px}.sh>div{flex:1}.sh button{width:44px;height:44px;display:grid;place-items:center;margin:-8px -8px 0 0}
+.inp{display:flex;align-items:center;gap:10px;min-height:46px;border:1px solid var(--gold);border-radius:9px;padding:0 12px;background:var(--bg);font-size:16px;margin:14px 0 0}
+.mid{display:grid;justify-items:center;text-align:center;gap:6px}
+.note{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;width:100%;text-align:left}.note div{flex:1}.note button{color:var(--pri);font-weight:600;min-height:44px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;font-size:13px}.mini div{display:grid;justify-items:center;gap:5px;line-height:1.2}
+.okp{background:hsl(151 38% 43%/.13);border:1px solid hsl(151 38% 43%/.6);border-radius:12px;padding:13px 14px}
+.okp b{display:flex;gap:8px;align-items:center;font-size:16px}
+.ny{display:flex;gap:8px;align-items:center;font:600 18px/1 var(--serif);margin-bottom:12px}.ny .i{color:var(--pri)}.ny em{background:hsl(344 40% 58%/.22);color:var(--pri);font:600 13px/1 var(--sans);padding:5px 9px;border-radius:12px}
+.stars{display:flex;gap:2px;margin-top:8px}.stars button{width:44px;height:44px;display:grid;place-items:center;color:var(--gold)}.stars .i{width:28px;height:28px}.stars .f{fill:currentColor}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 10px}.days button{min-height:54px;border:1px solid var(--line);border-radius:10px;text-align:center;font-weight:600;font-size:16px;line-height:1.2}.days small{font-size:12px}.days [aria-pressed=true] small{color:var(--ink)}
+.cine{overflow-y:auto;margin:10px 0}.cine>div{padding:8px 0;border-bottom:1px solid var(--line)}.cine p{font-size:14px;font-weight:600;flex:1}.cine .one{display:flex;align-items:center}.cine .chips.t{margin-top:7px}.cine .one .chips.t{margin:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}.row:first-child{border:0}.row b{font-weight:600}.row span{color:var(--mut);text-align:right}
+.trip{display:flex;gap:14px}.trip h2{margin-bottom:7px}.trip b{display:block}
+.lnk{color:var(--pri);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="in">
+<div><h1>Movie night review</h1><p class="lede">There aren’t many steps, and the ideas are good. What’s clunky is what each screen puts first, and what it leaves unsaid.</p></div>
+<div class="facts">
+<p><b>0 of 10</b>films on screen when a night opens, for either of you</p>
+<p><b>949</b>times to scroll past to plan one cinema trip</p>
+<p><b>1 of 11</b>nights ever found a film</p>
+</div></div></header>
+<main>
+<section class="walk" id="walk"><div class="in">
+<div class="intro"><h2>Walk it yourself</h2><p class="sub">Every screen as it is now, beside the one I’d build. The new ones respond to taps.</p></div>
+<nav class="roles" id="roles" aria-label="Whose journey"></nav>
+<div class="stage" id="stage">
+<div class="head" aria-live="polite"><p id="of"></p><h3 id="ttl"></h3></div>
+<div class="pair">
+<figure class="now" id="now"><figcaption><b>Now</b><span id="nowt"></span><span class="hint">Tap the picture to enlarge it.</span></figcaption><button class="shot" id="shot" type="button" aria-label="Enlarge today’s screen"><img id="img" src="img/night-1.webp" width="390" height="844" alt="Today’s screen"></button></figure>
+<figure class="new"><figcaption><b>Instead</b><span id="newt"></span></figcaption><div class="phone" id="phone"><div class="app" id="app"></div></div></figure>
+</div>
+<div class="step"><button type="button" id="prev">Back</button><span id="cnt"></span><button type="button" id="next">Next</button></div>
+</div></div></section>
+
+<section class="finds"><div class="in">
+<h2>What’s clunky, worst first</h2>
+<ol>
+<li><p class="for">Both people</p><h3>A night opens with no film on screen</h3><p>The first starts 895 px down an 844 px phone for whoever starts the night, and 806 px down for the guest, behind the tab bar.</p></li>
+<li><p class="for">Both people</p><h3>One person who never looks stops everyone’s match</h3><p>Three were asked and two agreed on four films. The app said nothing, because the third hadn’t opened it.</p></li>
+<li><p class="for">Starting it</p><h3>“Sent” doesn’t mean it arrived</h3><p>The only invitation to a night ever pushed, on 11 Oct, never reached a phone. Someone asked to the 28 Dec cinema trip wasn’t told either, and shows as “No reply yet”.</p></li>
+<li><p class="for">Both people</p><h3>Choosing a cinema time means passing every showing</h3><p>949 for Avengers: Doomsday, about 22 screens of them, with the people and the Send button after the last. “Another time” and “Move” open the same list.</p></li>
+<li><p class="for">Invited</p><h3>The person invited is barely asked</h3><p>Home says nothing about an open night, the tab offers a form to start their own, and there is no way to say no.</p></li>
+<li><p class="for">Both people</p><h3>A match is easy to miss and hard to settle</h3><p>Opened from the push, only the card’s top edge shows. One agreed film is remembered, even when there are four. The push says “That’s tonight sorted”, but the night stays open.</p></li>
+<li><p class="for">Both people</p><h3>Your own idea isn’t your pick</h3><p>Craig puts three films forward. Mark reads “Craig hasn’t added any yet”.</p></li>
+<li><p class="for">Both people</p><h3>The tab opens on a form</h3><p>A night or trip you already have starts 1,000 px or more down, off the screen.</p></li>
+</ol>
+<h4>Smaller things</h4>
+<ul>
+<li>On a trip, Check tickets is the loudest button before the guest has answered.</li>
+<li>“Log it for everyone” comes before anyone has watched the film.</li>
+<li>Anyone on a night can end it for everyone, with one tap and no question.</li>
+<li>A planned night can’t be moved and nobody is reminded. A cinema trip has both.</li>
+<li>A film’s page offers movie night only when a night is already open.</li>
+<li>Past nights show a date and names, never the film.</li>
+<li>Movie night, screening, session and tonight are four names for one thing, and Add means two things.</li>
+<li>Six of ten titles are cut short, and one instruction is printed twice, once over an empty box.</li>
+<li>A link opened signed out never mentions the invitation. Once the night ends it says “That invite is not valid”.</li>
+</ul>
+<h4>What stays</h4>
+<p class="sub">The reason under each film, picks hidden until you match, “choosing now”, nobody ticked for you, the shelf on the match, and the trip card on Home.</p>
+</div></section>
+
+<section class="plan"><div class="in">
+<h2>What I’d build, in this order</h2>
+<table><tbody>
+<tr><th scope="row">Trip times</th><td>Day, evening, cinema: one picker for proposing, another time and moving. The guest’s answer comes first.</td><td>1½ h</td></tr>
+<tr><th scope="row">Films first</th><td>The night and the match as drawn. One way to add a film, and your idea counts as your pick.</td><td>2 h</td></tr>
+<tr><th scope="row">Honest asking</th><td>Told, held until 07:00 or not told, on nights and trips, with the link to hand. Invitations sit on Home until answered.</td><td>2 h</td></tr>
+<tr><th scope="row">Who’s in</th><td>Can’t make it, I’m done, and matching among the people who are in. Adds to the database; nothing stored changes.</td><td>3 h</td></tr>
+<tr><th scope="row">Before and after</th><td>The tab as drawn, starting from a film’s page, “Did you watch it?”, and reminders and a new time for planned nights.</td><td>2½ h</td></tr>
+</tbody><tfoot><tr><th scope="row">All five</th><td>Each ships on its own. About an hour of each is waiting for checks.</td><td>11 h</td></tr></tfoot></table>
+</div></section>
+
+<section class="rules"><div class="in">
+<h2>Three rules would change</h2>
+<div class="g">
+<div><h3>Who a match needs</h3><p>Everyone who’s in, not everyone who was asked. Two of you could settle it before a third looks.</p></div>
+<div><h3>When nothing matches</h3><p>Once everyone says they’re done, the closest films show with who picked them. Until then picks stay private.</p></div>
+<div><h3>When it’s logged</h3><p>The next day, when the app asks if you watched it, instead of at the match.</p></div>
+</div></div></section>
+
+<section><div class="in"><p class="foot">Walked on 19 Dec at 390 × 844 in a throwaway copy of the app, with made-up people, real films and the real cinema programme. How it has been used was read from the live database without changing it: 11 nights, the last on 6 Nov, so nobody has used the version rebuilt on 11 Nov. Not tried on a real iPhone. Times are running time, going by the last five batches.</p></div></section>
+</main>
+<script>
+{
+const I={"back":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","bot":"<path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/>","home":"<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>","film":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 3v18\"/><path d=\"M3 7.5h4\"/><path d=\"M3 12h18\"/><path d=\"M3 16.5h4\"/><path d=\"M17 3v18\"/><path d=\"M17 7.5h4\"/><path d=\"M17 16.5h4\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","corn":"<path d=\"M18 8a2 2 0 0 0 0-4 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0-4 0 2 2 0 0 0 0 4\"/><path d=\"M10 22 9 8\"/><path d=\"m14 22 1-14\"/><path d=\"M20 8c.5 0 .9.4.8 1l-2.6 12c-.1.5-.7 1-1.2 1H7c-.6 0-1.1-.4-1.2-1L3.2 9c-.1-.6.3-1 .8-1Z\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","next":"<path d=\"m9 18 6-6-6-6\"/>","down":"<path d=\"m6 9 6 6 6-6\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","link":"<path d=\"M9 17H7A5 5 0 0 1 7 7h2\"/><path d=\"M15 7h2a5 5 0 1 1 0 10h-2\"/><line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\"/>","bell":"<path d=\"M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5\"/><path d=\"M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7\"/><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"/><path d=\"m2 2 20 20\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/>","pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/>","dice":"<path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\"/><path d=\"m18 2 4 4-4 4\"/><path d=\"M2 6h1.9c1.5 0 2.9.9 3.6 2.2\"/><path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\"/><path d=\"m18 14 4 4-4 4\"/>","ticket":"<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>","cal":"<path d=\"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5\"/><path d=\"M16 2v4\"/><path d=\"M8 2v4\"/><path d=\"M3 10h5\"/><path d=\"M17.5 17.5 16 16.3V14\"/><circle cx=\"16\" cy=\"16\" r=\"6\"/>","sofa":"<path d=\"M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3\"/><path d=\"M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/><path d=\"M4 18v2\"/><path d=\"M20 18v2\"/><path d=\"M12 4v9\"/>","clap":"<path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"/><path d=\"m6.2 5.3 3.1 3.9\"/><path d=\"m12.4 3.4 3.1 4\"/><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","star":"<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/>","list":"<path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/><path d=\"M13 6h8\"/><path d=\"M13 12h8\"/><path d=\"M13 18h8\"/>","addp":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>"};
+const T={"26":[["Cineworld Silverburn",["10:20","11:00","11:30","12:30","13:00","14:10","14:50","15:20","15:50 3D","16:20","16:50","18:00","18:40","19:10","19:40 3D","20:10","20:40"]],["Everyman Princes Square",["12:45","16:15","19:45"]],["ODEON East Kilbride",["13:30 iSense","17:00 iSense","20:30 iSense"]],["ODEON Kilmarnock",["12:10","15:50","19:30"]],["ODEON Quay",["13:30 iSense","17:00 iSense","20:30 iSense"]]],"27":[["Cineworld Silverburn",["08:40","09:10","10:20","11:00","11:30","12:30","13:00","14:10","14:50","15:20","15:50 3D","16:20","16:50","18:00","18:40","19:10","19:40 3D","20:10","20:40"]],["Everyman Princes Square",["12:45","16:15","19:45"]],["ODEON East Kilbride",["13:10 iSense","16:50 iSense","20:30 iSense"]],["ODEON Kilmarnock",["12:10","15:50","19:30"]],["ODEON Quay",["13:10 iSense","16:50 iSense","20:30 iSense"]]],"28":[["Cineworld Silverburn",["08:40","09:10","10:20","11:00","11:30","12:30","13:00","14:10","14:50","15:20","15:50 3D","16:20","16:50","18:00","18:40","19:10","19:40 3D","20:10","20:40"]],["Everyman Princes Square",["12:30","16:00","19:30"]],["ODEON East Kilbride",["13:10 iSense","16:50 iSense","20:30 iSense"]],["ODEON Kilmarnock",["12:10","15:50","19:30"]],["ODEON Quay",["13:10 iSense","16:50 iSense","20:30 iSense"]]],"29":[["Cineworld Silverburn",["08:40","09:10","10:20","11:00","11:30","12:30","13:00","14:10","14:50","15:20","15:50 3D","16:20","16:50","18:00","18:40","19:10","19:40 3D","20:10","20:40"]],["Everyman Princes Square",["16:15","19:45"]]],"30":[["Cineworld Silverburn",["08:40","09:10","10:20","11:00","11:30","12:30","13:00","14:10","14:50","15:20","15:50 3D","16:20","16:50","18:00","18:40","19:10","19:40 3D","20:10","20:40"]],["Everyman Princes Square",["16:00","19:30"]]]};
+const $=id=>document.getElementById(id);
+const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const po=(k,w=40)=>`<img class="po" src="img/p-${k}.webp" alt="" width="${w}" height="${Math.round(w*1.5)}">`;
+const names=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const av=l=>`<span class="av">${l}</span>`;
+const on=b=>`aria-pressed="${b?'true':'false'}"`;
+const F={duchess:['The Duchess and the Dirtwater Fox','1976 · 1h 43m','Worth a rewatch, Craig 4.5/5'],criss:['Criss Cross','1949 · 1h 28m','Worth a rewatch, Sam 4.5/5'],inxs:['INXS: Live Baby Live','1991 · 1h 34m','Worth a rewatch, Craig 4.5/5'],thumb:['Tom Thumb','1958 · 1h 38m','Worth a rewatch, Craig 4.5/5'],sugarland:['The Sugarland Express','1974 · 1h 50m','In nobody’s diary'],number:['The Night My Number Came Up','1955 · 1h 34m','In nobody’s diary'],mule:['The Mule','2018 · 1h 56m','In nobody’s diary'],n1917:['1917','2019 · 1h 59m','On the Front 1st shelf'],guns:['2 Guns','2013 · 1h 49m',''],lao:['7 Faces of Dr. Lao','1964 · 1h 40m',''],easy:['Easy Living','1937 · 1h 28m','Worth a rewatch, Craig 4.5/5'],arsenic:['Arsenic and Old Lace','1944 · 1h 58m','Worth a rewatch, Craig 4.5/5'],friday:['His Girl Friday','1940 · 1h 32m','In nobody’s diary'],green:['Green Zone'],casablanca:['Casablanca','1943 · 1h 42m','In nobody’s diary']};
+const S={who:new Set(['Mark','Sam']),narrow:0,mine:new Set(),sam:0,added:0,sur:0,guest:new Set(),no:0,done6:0,star:0,day:'28',all:0,time:'19:10|Cineworld Silverburn',ask:new Set(['Robin','Sam']),reply:'',day2:'28',all2:0,time2:'20:10|Cineworld Silverburn'};
+
+const bar=(t,w,back=1)=>`<div class="bar">${back?ic('back'):'<img src="img/logo.webp" alt="">'}<b>${t}</b><span class="ask">${ic('bot')}Ask</span>${av(w)}</div>`;
+const nav=(a,add=1)=>`<div class="nav">${[['Home','home'],['Archive','film'],...(add?[['Add','plus']]:[]),['Movie night','corn'],['Search','search']].map(([n,i])=>`<span class="${n===a?'on':''} ${n==='Add'?'add':''}">${ic(i)}${n}</span>`).join('')}</div>`;
+const who=l=>`<div class="who">${l.map(([a,n,s,c,act])=>act?`<button type="button" class="${c}" data-a="${act}">${av(a)}${n}<small class="${c==='off'?'warn':''}">${s}</small></button>`:`<div class="${c}">${av(a)}${n}<small>${s}</small></div>`).join('')}<div class="pl"><span class="av">${ic('plus')}</span>Ask<small>someone</small></div></div>`;
+const film=(k,set,tag)=>{const p=S[set].has(k),f=F[k];return `<li>${po(k)}<div><b>${f[0]}</b><small>${f[1]}</small><small class="${tag?'gold':''}">${tag||f[2]}</small></div><button type="button" class="pick" ${on(p)} data-a="tog:${set}:${k}" aria-label="${p?'Picked':'Pick'} ${f[0]}">${p?ic('check')+'Picked':'Pick'}</button></li>`};
+const list=(ks,set,tags={})=>`<ul class="films">${ks.map(k=>film(k,set,tags[k])).join('')}</ul>`;
+const D10=['duchess','criss','inxs','thumb','sugarland','number','mule'];
+const night=extra=>{const n=S.mine.size;return bar('Movie night','C')+`<div class="bod"><h2>Tonight with Mark and Sam</h2>${who([['C','You',n+' picked',''],['M','Mark','Told just now',''],['S','Sam','Not told yet','off','set:sam:1']])}<p class="why">Ten from the shelf, under two hours. Pick every one you’d happily watch. Picks stay private until you match.</p>${list((S.added?['n1917']:[]).concat(D10),'mine',{n1917:'Your idea'})}</div><div class="dock two"><button type="button" class="b2" data-a="go:night-3">${ic('plus')}Add a film</button><button type="button" class="b1" data-a="go:night-4">I’m done${n?' · '+n:''}</button></div>`+nav('Movie night')+(extra||'')};
+const home=(w,card)=>bar('Home',w,0)+`<div class="bod" style="padding-top:24px"><img src="img/banner.webp" alt="" width="358" height="152" style="display:block;border-radius:12px">${card}<img src="img/home-rest.webp" alt="" width="358" style="display:block;margin-top:20px"></div>`+nav('Home');
+const needs=h=>`<div class="card pad" style="margin-top:20px"><div class="ny">${ic('list')}Needs you <em>1</em></div>${h}</div>`;
+const ev=(d,all)=>T[d].map(([c,ts])=>[c,all?ts:ts.filter(t=>t>='17')]).filter(x=>x[1].length);
+const count=(d,all)=>ev(d,all).reduce((n,x)=>n+x[1].length,0);
+const dow={26:'Sat',27:'Sun',28:'Mon',29:'Tue',30:'Wed'};
+const picker=(dk,ak,tk,not)=>{const d=S[dk],all=S[ak];return `<div class="days">${Object.keys(T).map(x=>`<button type="button" ${on(x===d)} data-a="day:${dk}:${tk}:${x}"><small>${dow[x]}</small>${x}</button>`).join('')}</div><div class="seg"><button type="button" ${on(!all)} data-a="set:${ak}:">Evening · ${count(d,0)-(not&&d==='28'?1:0)}</button><button type="button" ${on(all)} data-a="set:${ak}:1">All day · ${count(d,1)-(not&&d==='28'?1:0)}</button></div><div class="cine">${ev(d,all).map(([c,ts])=>{const b=ts.filter(t=>!(not&&d==='28'&&c+t==='Cineworld Silverburn19:10')).map(t=>`<button type="button" ${on(S[tk]===t+'|'+c)} data-a="set:${tk}:${t}|${c}">${t}</button>`).join('');return `<div class="${ts.length<2?'one':''}"><p>${c}</p><div class="chips t">${b}</div></div>`}).join('')}</div>`};
+const chosen=(dk,tk)=>{const [t,c]=S[tk].split('|');return t?[`${dow[S[dk]]} ${S[dk]} Dec, ${t}`,c]:null};
+const tripHead=s=>`<div class="trip">${po('avengers',92)}<div><h2>Avengers: Doomsday</h2><b>Mon 28 Dec, 19:10</b><small>Cineworld Silverburn · Screen 1</small>${s||''}</div></div>`;
+
+const M={
+'night-1':()=>{const n=[...S.who].sort();return bar('Movie night','C',0)+`<div class="bod"><div class="seg"><span class="on">${ic('sofa')}At home</span><span>${ic('clap')}At the cinema</span></div>
+<h3>Coming up</h3><div class="card li">${po('avengers')}<div><b>Avengers: Doomsday</b><small>Mon 28 Dec, 19:10 · Cineworld Silverburn</small><small>2 going · <em class="warn">Robin not told yet</em></small></div>${ic('next')}</div>
+<h3>Start a movie night</h3><div class="card pad"><span class="lb">Who’s in?</span><div class="chips">${['Mark','Robin','Sam'].map(p=>`<button type="button" ${on(S.who.has(p))} data-a="tog:who:${p}">${av(p[0])}${p}</button>`).join('')}</div>
+<button type="button" class="line" aria-expanded="${!!S.narrow}" data-a="set:narrow:${S.narrow?'':1}">Narrow it down<small>Under two hours</small>${ic('down')}</button>
+${S.narrow?`<div class="chips t" style="margin-bottom:14px"><button type="button" ${on(1)}>Under two hours</button><button type="button" ${on(0)}>In nobody’s diary</button><button type="button" ${on(0)}>4K</button><button type="button" ${on(0)}>Any genre</button></div>`:''}
+<span class="lb">When?</span><div class="seg" style="margin-bottom:14px"><span class="on">Tonight</span><span>Pick a date</span></div>
+<button type="button" class="b1" data-a="go:night-2" ${n.length?'':'disabled'}>${n.length?'Start and ask '+names(n):'Choose who’s in'}</button></div>
+<h3>Past nights</h3><div class="card li">${po('exorcist')}<div><b>The Exorcist</b><small>11 Oct, with Mark</small></div>${ic('next')}</div></div>`+nav('Movie night')},
+'night-2':()=>night(S.sam?`<div class="dim"></div><div class="sheet"><div class="sh"><div><h2>Sam hasn’t been told</h2></div><button type="button" data-a="set:sam:" aria-label="Close">${ic('x')}</button></div><p style="margin:10px 0 16px;color:var(--mut)">Sam has no phone set up for notifications, so the app can’t reach them. Send the link yourself and they’ll land on this night.</p><button type="button" class="b1" data-a="set:sam:">${ic('link')}Share the link</button></div>`:''),
+'night-3':()=>S.added?night():night(`<div class="dim"></div><div class="sheet"><div class="sh"><div><h2>Add a film</h2></div><button type="button" data-a="go:night-2" aria-label="Close">${ic('x')}</button></div>
+<div class="inp">${ic('search')}1917</div><ul class="films" style="border:0"><li>${po('n1917')}<div><b>1917</b><small>2019 · 1h 59m</small><small>On the Front 1st shelf</small></div><button type="button" class="pick" data-a="add1917">Add</button></li></ul>
+<h3>Can’t think of one?</h3><ul class="films" style="margin:0"><li>${po(S.sur?'casablanca':'friday')}<div><b>${F[S.sur?'casablanca':'friday'][0]}</b><small>${F[S.sur?'casablanca':'friday'][1]}</small><small>In nobody’s diary</small></div><button type="button" class="pick" data-a="set:sur:${S.sur?'':1}" style="border:0;min-width:70px">Another</button><button type="button" class="pick" style="min-width:64px" data-a="add1917">Add</button></li></ul>
+<p class="why" style="margin-top:14px">Your idea goes to the top of everyone’s list and counts as your pick.</p></div>`),
+'night-4':()=>bar('Movie night','C')+`<div class="bod"><div class="mid">${po('n1917',150)}<h2 class="ok" style="margin-top:8px;font-size:28px">It’s a match</h2><p style="font-size:17px">You and Mark both picked <b>1917</b></p><p class="why" style="display:flex;gap:6px;align-items:center">1h 59m · ${ic('pin')}Front 1st shelf</p>
+<div class="note" style="margin:8px 0 4px">${av('S')}<div>Sam hasn’t opened it yet.</div><button type="button">Share the link</button></div>
+<button type="button" class="b1" data-a="go:night-5">Watch this tonight</button><button type="button" class="b2" data-a="go:night-2">Keep picking</button>
+<p class="lb" style="margin:14px 0 6px;justify-self:start">You both picked these too</p><div class="mini"><div>${po('mule',54)}The Mule</div><div>${po('green',54)}Green Zone</div><div>${po('criss',54)}Criss Cross</div></div></div></div>`+nav('Movie night'),
+'night-5':()=>bar('Movie night','C')+`<div class="bod"><h2 style="margin:6px 0 14px">Tonight’s film</h2><div class="card pad"><div class="trip">${po('n1917',120)}<div><h2 style="font-size:30px">1917</h2><b>2019 · 1h 59m</b><p class="why" style="display:flex;gap:6px;margin-top:8px">${ic('pin')}Front 1st shelf</p><button type="button" class="lnk" style="margin-top:8px">About the film</button></div></div></div>
+<h3>Who’s in</h3><div class="card"><div class="row"><b>You and Mark</b><span class="ok">In</span></div><div class="row"><b>Sam</b><span class="warn">Not told yet</span></div></div>
+<button type="button" class="b2" style="margin-top:14px">${ic('link')}Share the link with Sam</button>
+<p class="why" style="margin:18px 0">Mark has been told. Picking is closed, and tomorrow the app asks if you watched it.</p><button type="button" class="lnk" data-a="go:night-4">Choose another film</button></div>`+nav('Movie night'),
+'night-6':()=>home('C',needs(S.done6===1||S.done6==='1'?`<div class="okp"><b class="ok">${ic('check')}Logged for you and Mark</b></div><p class="lb" style="margin:14px 0 0">What did you think?</p><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-a="set:star:${n}" aria-label="${n} stars">${ic('star',n<=S.star?'f':'')}</button>`).join('')}</div>`:S.done6==='2'?`<p>No problem. 1917 is back on the list for next time.</p><button type="button" class="lnk" data-a="set:done6:">Undo</button>`:`<div style="display:flex;gap:12px;align-items:center">${po('n1917',44)}<div><b>Did you watch 1917 last night?</b><small>With Mark</small></div></div><button type="button" class="b1" style="margin:14px 0 8px" data-a="set:done6:1">Yes, log it for us both</button><div class="two"><button type="button" class="b2" data-a="set:done6:1">Just me</button><button type="button" class="b2" data-a="set:done6:2">We didn’t</button></div>`)),
+'invited-1':()=>home('M',needs(S.no==='1'?`<p>Craig’s been told you can’t make it tonight.</p><button type="button" class="lnk" data-a="set:no:">Undo</button>`:`<div style="display:flex;gap:12px;align-items:center"><span style="display:flex">${po('n1917',40)}<span style="margin-left:-22px">${po('guns',40)}</span><span style="margin-left:-22px">${po('lao',40)}</span></span><div><b>Craig asked you to a movie night</b><small>Tonight, with Sam. 13 films to pick from.</small></div></div><button type="button" class="b1" style="margin:14px 0 8px" data-a="go:invited-2">Pick films</button><button type="button" class="b2" data-a="set:no:1">Can’t make it</button>`)),
+'invited-2':()=>{const n=S.guest.size;return bar('Movie night','M')+`<div class="bod"><h2>Craig wants a film for tonight</h2><p class="why" style="margin-top:8px">Pick every film you’d happily watch. When you all pick the same one, that’s tonight’s film.</p>${who([['M','You',n+' picked',''],['C','Craig','3 picked, choosing now','live'],['S','Sam','Not told yet','']])}${list(['n1917','guns','lao','inxs','easy','arsenic'],'guest',{n1917:'Craig’s idea',guns:'Craig’s idea',lao:'Craig’s idea'})}</div><div class="dock two"><button type="button" class="b2" data-a="go:invited-1">Can’t make it</button><button type="button" class="b1" data-a="go:invited-3">I’m done${n?' · '+n:''}</button></div>`+nav('Movie night')},
+'invited-3':()=>{const p=S.guest.size?[...S.guest]:['guns','easy','arsenic'];return bar('Movie night','M')+`<div class="bod"><div class="okp" style="margin-top:4px"><b class="ok">${ic('check')}That’s you done</b><p style="margin-top:5px">You picked ${p.length}. You’ll be told the moment there’s a match.</p></div>${who([['M','You',p.length+' picked',''],['C','Craig','3 picked, choosing now','live'],['S','Sam','Can’t make it','']])}<h3>Your picks</h3><ul class="films" style="margin:0">${p.map(k=>`<li>${po(k)}<div><b>${F[k][0]}</b><small>${F[k][1]}</small></div></li>`).join('')}</ul><button type="button" class="lnk" style="margin-top:8px" data-a="go:invited-2">${ic('plus')}Pick more</button></div>`+nav('Movie night')},
+'trip-1':()=>{const c=chosen('day','time'),a=[...S.ask].sort();return bar('At the cinema','C')+`<div class="bod"></div><div class="dim"></div><div class="sheet" style="top:34px;display:flex;flex-direction:column;padding-bottom:16px"><div class="sh"><div><h2>Propose a trip</h2><small>Avengers: Doomsday · 2h 31m</small></div><button type="button" data-a="go:trip-1" aria-label="Close">${ic('x')}</button></div>${picker('day','all','time')}<div style="margin-top:auto"><span class="lb">Who to ask</span><div class="chips">${['Mark','Robin','Sam'].map(p=>`<button type="button" ${on(S.ask.has(p))} data-a="tog:ask:${p}">${av(p[0])}${p}</button>`).join('')}</div>
+<div style="border-top:1px solid var(--line);margin:14px -16px 0;padding:12px 16px 0"><div style="display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;min-height:20px">${c?`<b>${c[0]}</b><span style="color:var(--mut)">${c[1]}</span>`:'<span style="color:var(--mut)">Choose a time</span>'}</div><button type="button" class="b1" data-a="go:trip-2" ${c&&a.length?'':'disabled'}>${a.length?'Ask '+names(a):'Choose who to ask'}</button></div></div></div>`},
+'trip-2':()=>bar('Cinema trip','C')+`<div class="bod" style="padding-top:20px">${tripHead()}<button type="button" class="b1" style="margin-top:20px">${ic('ticket')}Check tickets</button><h3>Who’s going</h3><div class="card"><div class="row"><b>You</b><span>Organising</span></div><div class="row"><b>Sam</b><span class="ok">Going</span></div><div class="row"><b>Robin</b><span class="warn">Not told yet</span></div><div style="padding:0 14px 14px"><small style="margin-bottom:10px">Robin has no phone set up for notifications, so send the link yourself.</small><button type="button" class="b2">${ic('link')}Share the link</button></div></div>
+<h3>Change it</h3><div class="two"><button type="button" class="b2">${ic('cal')}Move</button><button type="button" class="b2">${ic('addp')}Ask more</button></div><button type="button" class="lnk" style="margin-top:8px;color:var(--mut)">Cancel the trip</button></div>`+nav('Movie night'),
+'asked-1':()=>bar('Cinema trip','S')+`<div class="bod" style="padding-top:20px">${tripHead()}<div style="margin-top:22px">${S.reply==='going'?`<div class="okp"><b class="ok">${ic('check')}You’re going</b><p style="margin-top:5px">Craig’s been told.</p></div><button type="button" class="b1" style="margin-top:12px">${ic('ticket')}Check tickets</button><button type="button" class="lnk" data-a="set:reply:">Change my answer</button>`:S.reply==='no'?`<div class="card pad"><b>You can’t make it</b><small style="margin-top:4px">Craig’s been told.</small></div><button type="button" class="lnk" data-a="set:reply:">Change my answer</button>`:`<h2 style="margin-bottom:14px">Can you make it?</h2><button type="button" class="b1" data-a="set:reply:going">I’m going</button><div class="two" style="margin-top:8px"><button type="button" class="b2" data-a="set:reply:no">Can’t make it</button><button type="button" class="b2" data-a="go:asked-2">Another time</button></div>`}</div>
+<h3 style="margin-top:22px">Who’s going</h3><div class="card"><div class="row"><b>Craig</b><span>Organising</span></div><div class="row"><b>Robin</b><span>No reply yet</span></div><div class="row"><b>You</b><span class="${S.reply==='going'?'ok':''}">${S.reply==='going'?'Going':S.reply==='no'?'Can’t make it':'No reply yet'}</span></div></div>${S.reply?'':`<button type="button" class="lnk" style="margin-top:10px">${ic('ticket')}See tickets first</button>`}</div>`+nav('Movie night',0),
+'asked-2':()=>{const c=chosen('day2','time2');return bar('Cinema trip','S')+`<div class="bod" style="display:flex;flex-direction:column;padding-bottom:78px"><h2 style="margin-top:4px">What would suit you?</h2><p class="why" style="margin-top:5px">Avengers: Doomsday. Craig asked for Mon 28 Dec, 19:10.</p>${picker('day2','all2','time2',1)}</div><div class="dock"><button type="button" class="b1" data-a="go:asked-1" ${c?'':'disabled'}>${c?'Suggest '+c[0]:'Choose a time'}</button></div>`+nav('Movie night',0)}
+};
+const J=[
+['night','Craig starts a night',[
+['The tab','It opens on a form. A night or trip you already have is below it, off the screen.','What’s on comes first. Starting one is who, when and Start, with the filters behind “Narrow it down”.'],
+['The night opens','Not one film on screen. The first starts 895 px down an 844 px phone, under three panels of tools.','The same ten films, now with five on the first screen and their titles in full. Tap Sam to see what “not told” offers.'],
+['You have a film in mind','It joins a list you can’t see from here, and it isn’t counted as your pick. Mark still reads “Craig hasn’t added any yet”.','One sheet: search, or be given one. Tap Add and it lands at the top, counted as your pick.'],
+['Sam never opens it','You and Mark agree on four films. Nothing says so, because Sam hasn’t looked.','A match needs everyone who’s in, not everyone who was asked. All four are here, and Sam can still join.'],
+['The film is settled','Opened from the “It’s a match” push, only the top edge of the match shows. The night stays open.','One screen: what’s on, which shelf it’s on and who’s in. Choosing it closes the picking.'],
+['The morning after','“Log it for everyone” is the main button before anyone has watched it, and a finished night still offers “Keep going”.','Home asks once, the next day. One tap still logs it for both of you.']]],
+['invited','Mark is invited',[
+['Mark is asked','Home says nothing about the night. Miss the push and he has missed the night.','The invitation stays at the top of Home until he answers, and he can say no.'],
+['He opens it','Search, Feeling lucky and a form to invite other people come first. The films start behind the tab bar.','Who’s asking, what to do, then the films, with Craig’s ideas first.'],
+['He has picked','The list just carries on. Nothing says he’s finished, or what happens next.','“I’m done” ends his part, and the app takes it from there.']]],
+['trip','Craig plans a trip',[
+['Pick a time','949 times in one list, about 22 screens long. The people and the Send button come after the last one.','Pick a day and the evenings show first: Mon 28 Dec has ten. Your choice and the button stay in view.'],
+['The trip','“No reply yet” looks the same for someone who hasn’t answered and someone who was never told.','“Not told yet” says so, with the link ready to send.']]],
+['asked','Sam is asked along',[
+['Sam opens it','The loudest button is Check tickets. Sam’s answer is the last thing on the page.','The question comes first. Once Sam says yes, tickets become the main button.'],
+['Another time','The same list again: 947 times, starting from today.','The same short picker, opened on the day Craig asked for.']]]
+];
+let j=0,k=0;
+const id=()=>J[j][0]+'-'+(k+1);
+const draw=()=>{const a=document.activeElement,key=a&&a.closest&&a.closest('#app')?a.dataset.a:null;$('app').innerHTML=M[id()]();if(key){const b=[...$('app').querySelectorAll('[data-a]')].find(x=>x.dataset.a===key);if(b)b.focus({preventScroll:true})}};
+const show=jump=>{
+const [,name,steps]=J[j],[t,n,w]=steps[k];
+$('roles').innerHTML=J.map(([r,l,s],i)=>`<div><button type="button" ${on(i===j)} data-r="${i}">${l}</button>${i===j?`<ol>${s.map((x,q)=>`<li><button type="button" data-r="${i}" data-k="${q}" ${q===k?'aria-current="step"':''}>${x[0]}</button></li>`).join('')}</ol>`:''}</div>`).join('');
+$('of').textContent=`${name}, screen ${k+1} of ${steps.length}`;$('ttl').textContent=t;$('nowt').textContent=n;$('newt').textContent=w;
+$('img').src=`img/${id()}.webp`;$('img').alt=`Today’s screen: ${n}`;$('now').classList.remove('big');
+const last=k===steps.length-1,nj=J[(j+1)%J.length];
+$('prev').disabled=!j&&!k;$('next').textContent=last?(j===J.length-1?'Start again':nj[1]):'Next';$('cnt').textContent=`${k+1} of ${steps.length}`;
+draw();
+const nx=new Image();nx.src=`img/${J[last?(j+1)%J.length:j][0]}-${last?1:k+2}.webp`;
+if(jump)$('stage').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})};
+const at=(h,jump)=>{const m=/^([a-z]+)-(\d)$/.exec(h||''),a=m?J.findIndex(x=>x[0]===m[1]):-1;if(a<0||!J[a][2][m[2]-1])return false;j=a;k=m[2]-1;show(jump);return true};
+const go=h=>{if('#'+h!==location.hash){try{history.replaceState(null,'','#'+h)}catch{}}at(h,true)};
+$('roles').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(J[+b.dataset.r][0]+'-'+(+(b.dataset.k||0)+1))});
+$('next').addEventListener('click',()=>{const s=J[j][2].length;go(k<s-1?J[j][0]+'-'+(k+2):J[(j+1)%J.length][0]+'-1')});
+$('prev').addEventListener('click',()=>go(k?J[j][0]+'-'+k:J[j-1][0]+'-'+J[j-1][2].length));
+$('shot').addEventListener('click',()=>$('now').classList.toggle('big'));
+$('app').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [c,x,...r]=b.dataset.a.split(':');
+if(c==='go')return go(x);
+if(c==='tog'){S[x].has(r[0])?S[x].delete(r[0]):S[x].add(r[0])}
+if(c==='set')S[x]=r.join(':');
+if(c==='day'){S[x]=r[1];S[r[0]]='|'}
+if(c==='add1917'){S.added=1;S.mine.add('n1917')}
+draw()});
+addEventListener('hashchange',()=>at(location.hash.slice(1),true));
+const ro=new ResizeObserver(()=>$('phone').style.setProperty('--s',$('phone').clientWidth/390));ro.observe($('phone'));
+if(!at(location.hash.slice(1),false))show(false);
+}
+</script>
+</body>
+</html>

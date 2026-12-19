@@ -5520,6 +5520,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
+| **AL** | AL1 → AL2 → AL3 → AL4 → AL5 | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6939,3 +6940,102 @@ D55-02 (Low). Five lines offer a member what a member cannot do, seen on 15 Dec 
 - The entry chunk stays inside its budget (under 1 kB left on 15 Dec); raising it is the owner's
   call, not a fix.
 - Full gate and E2E.
+
+## Group AL — the movie night flow, drafted 19 Dec
+
+**Drafted 19 Dec from a UX review of movie night and cinema trips, as the person who starts one and
+as the person invited (`docs/reviews/movie-night-journey-review-2026-12-19.md`, with its tap-through
+mock-up). The owner said "Build all five" the same day, to a question that named the three rule
+changes (#422).** The batches run one at a time, in this order, each closing out automatically after
+a green gate (#24). Criteria authored 19 Dec, so `DECISIONS.md` #54 does not apply. The mock-up is
+the design; where it and a criterion differ, the criterion wins.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AL1 | Trip times: one day, evening and cinema picker; the guest's reply first | 🟢 ~1½ hours | Opus 5.5 `high` | - |
+| AL2 | Films first: the night and the match, one way to add a film, an idea is a pick | 🟡 ~2 hours | Opus 5.5 `high` | - |
+| AL3 | Honest asking: told, held or not told; invitations on Home | 🟡 ~2 hours | Opus 5.5 `high` | - |
+| AL4 | Who's in: can't make it, I'm done, the film settled on (**migration, additive**) | 🔴 ~3 hours | Opus 5.5 `high` | - |
+| AL5 | Before and after: the tab, starting from a film, "Did you watch it?", planned nights | 🟡 ~2½ hours | Opus 5.5 `high` | - |
+
+*Why those settings.* AL4 changes what a match is, under concurrent picks, and adds columns to live
+tables. AL2 and AL3 change what a push and a pick mean. AL1 and AL5 are mostly screens.
+
+**Time:** about 11 hours of running time, about an hour of each batch waiting for CI and the deploy
+check, going by the last five batches.
+
+**For every batch.** Full gate and E2E. The wording tests (`movie-night.spec.ts`, `ae10.spec.ts`,
+`ac5.spec.ts`, the two page tests, `NeedsYouRow.test.tsx`, `test_movie_night*.py`) change with the
+words the owner approved, never to reach green. The entry chunk stays inside its budget (under 400
+bytes left on 19 Dec), so a new sheet or screen loads on demand. Each screen is looked at at
+390 × 844 before its batch closes.
+
+### AL1 — trip times 🟢
+
+Finding 4, and the first of the smaller ones. Screens, and the invitation push's one question.
+
+- **One picker** for proposing, suggesting another time and moving: a day, then Evening (from 17:00,
+  the cinema's own time) or All day, each with its count, then the times by cinema. It opens on the
+  day picked on the film's page, or on the trip's own day. A day with no evening time shows the
+  whole day.
+- **A day with many times folds** to one row a cinema, with its count; a tap opens one.
+- **When proposing, the choice and Send stay in view** while the times scroll.
+- **A guest is asked "Can you make it?" first.** Check tickets is a plain link until they are going,
+  then the main button. The organiser's page keeps it as the main button.
+- "Can't make it" replaces "Not going", as the nights will say it, and the push asks what the page
+  asks.
+- Measured on the real programme at 390 × 844: the largest film's busiest evening, before and after.
+
+### AL2 — films first 🟡
+
+Findings 1 and 7, the layout half of 6, and the smaller ones about words and cut titles.
+
+- **An opened night starts with its films:** its people in one strip (presence, how many each has
+  picked, inviting), one line of what to do, then the list, with at least four whole films on a
+  390 × 844 screen and every title in full.
+- **One "Add a film" sheet** holds the search and Feeling lucky. A film added goes to the top of
+  everyone's list, marked as that person's idea.
+- **Your idea is your pick**, written with it by the API, so it can complete a match. Ideas put
+  forward before this batch are left as they are.
+- **A match is the first thing on the page**, whole, however the page was opened.
+- **One set of words** on every screen, push and the assistant: movie night (not screening or
+  session), pick, add a film.
+
+### AL3 — honest asking 🟡
+
+Findings 3 and 5, and the smaller one about links.
+
+- **Each person on a night or a trip reads as told, held until their quiet hours end, or not told
+  yet**, from the notification rows already kept; nothing new is stored. "Not told yet" carries the
+  link to share, and why.
+- **An open night you were asked to is on Home**, in Needs you, with who asked, who else and how many
+  films, until you have opened it; then as a night in progress until it ends.
+- **A link opened signed out says what it is** before the sign-in form, naming nobody. A link to a
+  night that is over says so.
+
+### AL4 — who's in 🔴
+
+Finding 2 and the rest of 6. Rules changed by #422.
+
+- **Migration, additive:** a "can't make it" time and a "done" time per person, and the film settled
+  on per night. No existing row changes; downgrade drops the columns. Guarded grants (#268).
+- **"Can't make it" and "I'm done"**, each undone with a tap; the others see both.
+- **A match is a film picked by everyone who is in, at least two of them.** You are in once you start
+  a night, open it or pick, and out when you can't make it. Every film agreed on is listed, and a
+  pick taken back takes its film out.
+- **"Watch this tonight" settles it:** picking closes, everyone in is told once, and it can be undone.
+- **Once everyone in is done with no match**, the closest films show, with who picked them. Before
+  that the API never sends another person's picks (#186).
+- Two people picking, settling, leaving or finishing at once leave one answer (tested on Postgres).
+
+### AL5 — before and after 🟡
+
+Finding 8 and the rest of the smaller ones.
+
+- **The tab leads with what is coming up** (open nights, then the next trips), then starting one (who,
+  when, and the filters behind "Narrow it down"), then past nights by their film.
+- **A film's page starts a night** with that film as the first idea, or adds it to an open one.
+- **"Did you watch it?"** on Home the day after a settled night, once: both, just me, or we didn't.
+  Nothing is logged unless someone says so, and the match no longer logs.
+- **A planned night** is reminded about on the day, can be given a new time by whoever started it, with
+  everyone told, and asks before it is ended for everyone.

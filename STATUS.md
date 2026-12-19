@@ -2,6 +2,17 @@
 
 ## Now
 
+**19 Dec, 11:50 GMT: the movie night flow reviewed end to end, and its fixes are Group AL, at the
+owner's go (#422).** He found the journey clunky; the review walked it on a phone-sized screen as
+the person who starts a night or a cinema trip and as the person invited
+(`docs/reviews/movie-night-journey-review-2026-12-19.md`, with a tap-through mock-up). The worst: a
+night opens with none of its ten films on screen; one person who never opens it blocks everyone's
+match; "Sent" shows when nothing arrived; planning a trip to *Avengers: Doomsday* means passing 949
+times. He said "Build all five", with three rules changed. **Seen on the way:** the first real
+cinema trip (28 Dec) told only one of the two people asked; the other has no phone registered, and
+the app says only "No reply yet" (AL3 fixes the wording; the owner is telling them himself).
+**Next:** AL1, trip times.
+
 **19 Dec — the second member's onboarding is complete.** All 42 Letterboxd viewings are in MCU,
 verified through the read-only role after importing 42 watches and adding 5 films. The owner
 confirmed on the member's phone that they can start a movie night, Add a disc and prices are
@@ -966,6 +977,10 @@ remain unchanged.
 
 ## Next
 
+**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times → AL2 films first → AL3 honest
+asking → AL4 who's in (an additive migration) → AL5 before and after, one at a time, each closing
+out after a green gate.
+
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
 after the first member joined, so the UX lens sees real use. Paid cap $0.50. D55-04 (a very large
@@ -1436,6 +1451,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **19 Dec, 11:50 GMT — the movie night flow reviewed for both people; its fixes drafted as Group AL at the owner's go, with three rules changed (#422).**
 - **19 Dec — the second member completed onboarding.** Read-only verification found all 42
   Letterboxd viewings in MCU after the approved import, with 5 films added. The owner confirmed
   the phone checks.
