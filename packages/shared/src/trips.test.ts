@@ -32,9 +32,12 @@ const trip = {
     { profileId: other, displayName: 'Mark', isYou: true, reply: 'anotherTime', replyRevision: 3,
       repliedAtUtc: '2026-11-09T08:00:00Z',
       suggestion: { showingId: null, venueName: 'Cineworld Glasgow Silverburn', startsAtUtc: '2026-11-10T20:00:00Z',
-        formats: ['IMAX'], flag: 'withdrawn' } },
+        formats: ['IMAX'], flag: 'withdrawn' }, told: null },
+    // AL3 (#422): asked, with nothing to tell them on.
+    { profileId: '7c0f4c0e-2f0e-4f0b-8f43-5f1c1e9b6c0b', displayName: 'Robin', isYou: false, reply: 'invited',
+      replyRevision: 0, repliedAtUtc: null, suggestion: null, told: { state: 'notTold', at: null, why: 'noPhone' } },
   ],
-  counts: { going: 1, notGoing: 0, anotherTime: 1, invited: 0 },
+  counts: { going: 1, notGoing: 0, anotherTime: 1, invited: 1 },
   yourReply: 'anotherTime', createdAtUtc: '2026-11-08T18:00:00Z', movedAtUtc: '2026-11-09T07:30:00Z',
   cancelledAtUtc: null,
 }
@@ -43,6 +46,11 @@ describe('a cinema trip', () => {
   it('reads every reply, the suggestion and the live showing as the API sends them', () => {
     expect(cinemaTripSchema.parse(trip)).toEqual(trip)
     expect(cinemaTripListSchema.parse({ upcoming: [trip], past: [] }).upcoming).toHaveLength(1)
+  })
+
+  it('reads a trip from before AL3 as not knowing who has been told (#422)', () => {
+    const before = { ...trip, invitees: trip.invitees.map(({ told: _told, ...person }) => person) }
+    expect(cinemaTripSchema.parse(before).invitees.map((person) => person.told)).toEqual([null, null])
   })
 
   it('reads a showing the programme no longer lists: no live row, no venue', () => {
@@ -97,8 +105,9 @@ describe('Needs you, with trips (AC5)', () => {
       nextTrip: { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay',
         venueTimezone: 'Europe/London', startsAtUtc: '2026-11-09T20:10:00Z', withNames: ['Mark'] },
     })
-    // AE8 (#355): an item from before AE8 has no owner, and reads as the reader's own.
-    expect(parsed.trips[0]).toEqual({ ...item, fromName: null, flag: null, owner: null })
+    // AE8 (#355): an item from before AE8 has no owner, and reads as the reader's own. One from
+    // before AL3 (#422) does not say whether they have been told.
+    expect(parsed.trips[0]).toEqual({ ...item, fromName: null, flag: null, owner: null, told: null })
     expect(parsed.nextTrip?.withNames).toEqual(['Mark'])
     expect(needsYouSchema.safeParse({ items: [], trips: [{ ...item, kind: 'tripMaybe' }] }).success).toBe(false)
   })

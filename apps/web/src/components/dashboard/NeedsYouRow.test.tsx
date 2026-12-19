@@ -143,6 +143,40 @@ describe('NeedsYouRow', () => {
     expect(within(row).getByRole('link', { name: 'See all 7 on Needs you' }).getAttribute('href')).toBe('/needs-you')
   })
 
+  it('asks you to a movie night, first, with the way in (AL3, #422)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({
+      items: [BASE],
+      nightInvites: [{ sessionId: 'n1', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: ['/a.jpg', '/b.jpg', '/c.jpg'], plannedStart: null, createdAt: new Date().toISOString() }],
+    })
+    renderRow()
+    const row = await screen.findByRole('region', { name: /Needs you/ })
+    const [invite, disc] = within(row).getAllByRole('listitem')
+    expect(within(invite).getByText('Craig asked you to a movie night')).toBeTruthy()
+    expect(within(invite).getByText('Tonight, with Sam. 13 films to pick from.')).toBeTruthy()
+    expect(within(invite).getByRole('link', { name: 'Pick films' }).getAttribute('href')).toBe('/movie-night/n1')
+    // The posters are decoration: nothing for a screen reader to read three times over.
+    expect(within(invite).queryAllByRole('img')).toEqual([])
+    expect(invite.querySelectorAll('img')).toHaveLength(3)
+    expect(disc.textContent).toContain('Put back Pulp Fiction')
+  })
+
+  it('keeps a night in progress in reach once you have opened it, above what is next (AL3)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({
+      items: [],
+      nextScreening: { sessionId: 'n3', plannedStart: '2027-01-09T20:00:00Z', withNames: ['Mark'], matchTitle: null },
+      nightInProgress: { sessionId: 'n1', withNames: ['Craig'], films: 13, yourPicks: 3, matchTitle: null, plannedStart: null, createdAt: new Date().toISOString(), others: 1 },
+    })
+    renderRow()
+    const night = await screen.findByRole('link', { name: /Movie night in progress/ })
+    expect(night.getAttribute('href')).toBe('/movie-night/n1')
+    expect(night.textContent).toContain('Tonight with Craig')
+    expect(night.textContent).toContain('13 films · you’ve picked 3')
+    expect(screen.getByRole('link', { name: 'One more is in progress' }).getAttribute('href')).toBe('/movie-night')
+    const next = screen.getAllByRole('link').find((link) => link.getAttribute('href') === '/movie-night/n3')
+    expect(next && night.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull()
+  })
+
   it('says so when the read fails, rather than looking like nothing to do', async () => {
     api.fetchNeedsYou.mockRejectedValue(new Error('Server error'))
     renderRow()

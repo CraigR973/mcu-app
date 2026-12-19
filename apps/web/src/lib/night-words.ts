@@ -1,7 +1,8 @@
-import type { MovieNightCandidate, MovieNightMatch, MovieNightParticipant, MovieNightSession } from '@mcu/shared'
+import type { NightInProgress, NightInvite } from '@mcu/shared'
+import type { MovieNightCandidate, MovieNightMatch, MovieNightParticipant, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { listNames } from './people'
-import { formatWeekdayDate, londonDate } from './utils'
+import { formatLondonClock, formatWeekdayDate, londonDate } from './utils'
 
 /**
  * What a movie night says about itself — AL2 (#422). One set of words on every screen: a movie
@@ -10,15 +11,20 @@ import { formatWeekdayDate, londonDate } from './utils'
 
 const HOUR = 3_600_000
 
-/** When it is, or was: its planned time, or when it was started. */
-function nightAt(night: MovieNightSession): number {
-  return Date.parse(night.plannedStart ?? night.createdAt)
+type NightTime = Pick<MovieNightSession, 'plannedStart' | 'createdAt'>
+
+/** "Tonight", or the day it is or was, by its planned time or when it was started: "Sat 26 Dec".
+ *  Tonight is today's, or one that began in the last 12 hours: a night runs past midnight. */
+function nightDay(night: NightTime, now: number): string {
+  const at = Date.parse(night.plannedStart ?? night.createdAt)
+  const day = londonDate(at)
+  if (day === londonDate(now) || (at <= now && now - at < 12 * HOUR)) return 'Tonight'
+  const year = day.slice(0, 4)
+  return `${formatWeekdayDate(day)}${year === londonDate(now).slice(0, 4) ? '' : ` ${year}`}`
 }
 
-/** Tonight is today's, or one that began in the last 12 hours: a night runs past midnight. */
-function isTonight(night: MovieNightSession, now: number): boolean {
-  const at = nightAt(night)
-  return londonDate(at) === londonDate(now) || (at <= now && now - at < 12 * HOUR)
+function withWhom(night: NightTime, others: string[], now: number): string {
+  return others.length > 0 ? `${nightDay(night, now)} with ${listNames(others)}` : `${nightDay(night, now)}, just you so far`
 }
 
 /** Everyone but the reader, in the order they joined. */
@@ -28,11 +34,34 @@ export function othersIn(night: MovieNightSession, you: string | undefined): Mov
 
 /** "Tonight with Mark and Sam"; "Sat 26 Dec with Mark"; "Tonight, just you so far". */
 export function nightTitle(night: MovieNightSession, you: string | undefined, now = Date.now()): string {
-  const day = londonDate(nightAt(night))
-  const year = day.slice(0, 4)
-  const when = isTonight(night, now) ? 'Tonight' : `${formatWeekdayDate(day)}${year === londonDate(now).slice(0, 4) ? '' : ` ${year}`}`
-  const others = othersIn(night, you)
-  return others.length > 0 ? `${when} with ${listNames(others.map((person) => person.displayName))}` : `${when}, just you so far`
+  return withWhom(night, othersIn(night, you).map((person) => person.displayName), now)
+}
+
+function filmCount(count: number): string {
+  return `${String(count)} film${count === 1 ? '' : 's'}`
+}
+
+/** On Home, a night you were asked to (AL3, #422): who asked, when, who else and how many films. */
+export function inviteWords(invite: NightInvite, now = Date.now()): { title: string; detail: string } {
+  const at = invite.plannedStart ? ` at ${formatLondonClock(invite.plannedStart)}` : ''
+  const company = invite.withNames.length > 0 ? `, with ${listNames(invite.withNames)}` : ''
+  const films = invite.films > 0 ? ` ${filmCount(invite.films)} to pick from.` : ''
+  return {
+    title: `${invite.fromName} asked you to a movie night`,
+    detail: `${nightDay(invite, now)}${at}${company}.${films}`,
+  }
+}
+
+/** On Home, a night in progress (AL3): when and who with, and how far you have got. */
+export function progressWords(night: NightInProgress, now = Date.now()): { title: string; detail: string } {
+  return {
+    title: withWhom(night, night.withNames, now),
+    detail: night.matchTitle
+      ? `It’s a match: ${night.matchTitle}`
+      : night.films === 0
+        ? 'No films yet'
+        : `${filmCount(night.films)} · ${night.yourPicks > 0 ? `you’ve picked ${String(night.yourPicks)}` : 'nothing picked yet'}`,
+  }
 }
 
 const NUMBERS = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']

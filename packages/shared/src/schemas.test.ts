@@ -42,10 +42,6 @@ import {
   highlightsSchema,
   recentlyAddedFilmSchema,
   rewatchedFilmSchema,
-  movieNightCandidateSchema,
-  movieNightSessionListSchema,
-  movieNightSessionSchema,
-  movieNightVoteResultSchema,
   notificationPreferenceSchema,
   notificationSchema,
   pushSubscriptionSchema,
@@ -99,6 +95,12 @@ import {
   calendarMonthSchema,
   calendarSubscriptionSchema,
 } from './schemas'
+import {
+  movieNightCandidateSchema,
+  movieNightSessionListSchema,
+  movieNightSessionSchema,
+  movieNightVoteResultSchema,
+} from './movie-night'
 
 describe('healthResponseSchema', () => {
   it('parses the health response', () => {
@@ -1447,6 +1449,15 @@ describe('movie night schemas', () => {
     expect(movieNightSessionSchema.safeParse({ ...session, people: [{ ...mark, added: -1 }] }).success).toBe(false)
   })
 
+  it('reads whether somebody has been told, and an API from before AL3 as not knowing (#422)', () => {
+    const mark = { id: UUID_A, displayName: 'Mark', invited: true }
+    const read = (told?: object) => movieNightSessionSchema.parse({ ...session, people: [{ ...mark, ...(told ? { told } : {}) }] }).people[0]?.told
+    expect(read()).toBeNull()
+    expect(read({ state: 'held', at: '2026-12-20T07:00:00Z', why: 'quietHours' })).toEqual({ state: 'held', at: '2026-12-20T07:00:00Z', why: 'quietHours' })
+    expect(read({ state: 'notTold' })).toEqual({ state: 'notTold', at: null, why: null })
+    expect(movieNightSessionSchema.safeParse({ ...session, people: [{ ...mark, told: { state: 'sent' } }] }).success).toBe(false)
+  })
+
   it('reads why a dealt film is on the list, and refuses a reason it does not know — AE10', () => {
     const card = {
       suggestionId: UUID_A, movieId: UUID_A, tmdbId: null, title: 'Alien', year: 1979, posterPath: null,
@@ -2738,6 +2749,19 @@ describe('needsYouSchema — AC1 (#335)', () => {
     expect(next?.withNames).toEqual(['Craig'])
     expect(next?.matchTitle).toBeNull()
     expect(needsYouSchema.safeParse({ items: [], nextScreening: { sessionId: UUID_A, plannedStart: '7 Nov', withNames: [] } }).success).toBe(false)
+  })
+
+  it('carries the nights you were asked to and the one in progress, and reads an API from before AL3 as none (#422)', () => {
+    expect(needsYouSchema.parse({ items: [] })).toMatchObject({ nightInvites: [], nightInProgress: null })
+    const at = { plannedStart: null, createdAt: '2026-12-19T19:00:00Z' }
+    const parsed = needsYouSchema.parse({
+      items: [],
+      nightInvites: [{ sessionId: UUID_A, fromName: 'Craig', withNames: ['Sam'], films: 13, posters: ['/a.jpg'], ...at }],
+      nightInProgress: { sessionId: UUID_B, withNames: ['Mark'], films: 10, yourPicks: 3, ...at },
+    })
+    expect(parsed.nightInvites[0]).toMatchObject({ fromName: 'Craig', films: 13 })
+    expect(parsed.nightInProgress).toMatchObject({ yourPicks: 3, matchTitle: null, others: 0 })
+    expect(needsYouSchema.safeParse({ items: [], nightInProgress: { sessionId: UUID_B, withNames: [], films: 10, yourPicks: -1, ...at } }).success).toBe(false)
   })
 
   it('refuses a kind or a date it cannot honestly show', () => {

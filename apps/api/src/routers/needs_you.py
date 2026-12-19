@@ -30,7 +30,8 @@ Only each copy's current loan counts, as on Loans: returned history never makes 
 row only reads; every action is Loans' own, so there is no second write path.
 
 Since AC2 the same read carries the reader's next planned screening, so Home's top slot is one
-request.
+request. Since AL3 (#422) it carries the movie nights they were asked to and the one they have in
+progress (`services/movie_night/home.py`), which are only ever the reader's own.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ from src.clock import utc_today, utcnow
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.loan import Loan, loan_state
 from src.models.movie import Movie
-from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
+from src.models.movie_night import MovieNightSession
 from src.models.profile import Profile
 from src.routers.movies import Database, location_label
 from src.schemas.needs_you import (
@@ -60,7 +61,14 @@ from src.schemas.needs_you import (
 from src.services.assigned_reviews import list_reviews
 from src.services.audiences import keeps_the_shelves, puts_discs_back, shelf_keepers
 from src.services.cinema_trips import trips
-from src.services.movie_night.sessions import film_face
+from src.services.movie_night.home import (
+    night_in_progress,
+    night_invites,
+    night_match,
+    not_opened,
+    open_nights,
+    others_on,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["needs-you"])
 
@@ -181,39 +189,22 @@ async def needs_you_items(
     return [entry for _, entry in sorted(found, key=lambda pair: pair[0])]
 
 
-async def next_screening(db: AsyncSession, person: Profile) -> NextScreening | None:
-    """The soonest open screening ``person`` is in with a planned start still ahead (AC2)."""
+async def next_screening(db: AsyncSession, person: Profile, now: datetime) -> NextScreening | None:
+    """The soonest open night ``person`` is in with a planned start still ahead (AC2). One they
+    were asked to and have not opened is an invitation instead (AL3), so it is not here twice."""
     session = await db.scalar(
-        select(MovieNightSession)
-        .join(MovieNightParticipant, MovieNightParticipant.session_id == MovieNightSession.id)
-        .where(
-            MovieNightParticipant.user_id == person.id,
-            MovieNightSession.status == "open",
-            MovieNightSession.planned_start_utc > utcnow(),
-        )
+        open_nights(person, now)
+        .where(MovieNightSession.planned_start_utc > now, ~not_opened(person))
         .order_by(MovieNightSession.planned_start_utc, MovieNightSession.id)
         .limit(1)
     )
     if session is None or session.planned_start_utc is None:
         return None
-    names = (
-        await db.scalars(
-            select(Profile.display_name)
-            .join(MovieNightParticipant, MovieNightParticipant.user_id == Profile.id)
-            .where(MovieNightParticipant.session_id == session.id, Profile.id != person.id)
-            .order_by(MovieNightParticipant.joined_at_utc)
-        )
-    ).all()
-    match = None
-    if session.matched_suggestion_id is not None:
-        suggestion = await db.get(MovieNightSuggestion, session.matched_suggestion_id)
-        if suggestion is not None:
-            match, _, _ = await film_face(db, suggestion)
     return NextScreening(
         sessionId=session.id,
         plannedStart=session.planned_start_utc,
-        withNames=list(names),
-        matchTitle=match,
+        withNames=await others_on(db, session.id, person),
+        matchTitle=await night_match(db, session),
     )
 
 
@@ -234,7 +225,7 @@ async def shared_trips(
             continue
         items += [
             item.model_copy(update={"owner": owner(other)})
-            for item in await trips.needs_you_trips(db, other, now)
+            for item in await trips.needs_you_trips(db, other, now, to_another=True)
             if item.tripId in on
         ]
     return items
@@ -255,7 +246,9 @@ async def needs_you(user: CurrentUser, db: Database) -> NeedsYouResponse:
             if review.status not in ("resolved", "closed")
         ],
         items=await needs_you_items(db, user, today=utc_today(), keepers=keepers),
-        nextScreening=await next_screening(db, user),
+        nextScreening=await next_screening(db, user, now),
         trips=await shared_trips(db, user, keepers, now),
         nextTrip=await trips.next_trip(db, user, now),
+        nightInvites=await night_invites(db, user, now),
+        nightInProgress=await night_in_progress(db, user, now),
     )

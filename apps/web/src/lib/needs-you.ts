@@ -1,6 +1,7 @@
-import type { AssignedReview, NeedsYou, NeedsYouItem } from '@mcu/shared'
+import type { AssignedReview, NeedsYou, NeedsYouItem, NightInvite } from '@mcu/shared'
 
 import { othersTripCopy, tripNeedsYouCopy } from './cinema-trips'
+import { inviteWords } from './night-words'
 import { formatDayMonth } from './utils'
 
 function days(count: number): string {
@@ -63,8 +64,9 @@ function adminsMove(status: string): boolean {
 /** One row on Home's Needs you and on the Needs you page (AE8, #355). */
 export interface NeedsYouRowData {
   key: string
-  /** AF1 (#372): `app` is a problem the daily check found, `note` a line sent to Craig. */
-  kind: 'trip' | 'loan' | 'review' | 'app' | 'note'
+  /** AF1 (#372): `app` is a problem the daily check found, `note` a line sent to Craig. AL3
+   *  (#422): `night` is a movie night the reader was asked to. */
+  kind: 'night' | 'trip' | 'loan' | 'review' | 'app' | 'note'
   title: string
   detail: string
   /** Where the row opens; null for an App row with nowhere to open, and for a line to Craig. */
@@ -78,6 +80,8 @@ export interface NeedsYouRowData {
   ownerId: string | null
   /** AF1: a line to Craig, which he clears from the row. */
   noteId?: string | null
+  /** AL3: the posters of the first few films on a night, in place of one film's. */
+  posters?: string[]
 }
 
 type Review = Pick<AssignedReview, 'id' | 'title' | 'question' | 'status'> & Partial<Pick<AssignedReview, 'assignedTo' | 'assigneeName'>>
@@ -90,14 +94,20 @@ type Reader = { id: string; displayName?: string; role?: string }
  *
  * AF1 (#372): Craig's app problems and the lines sent to him (`attentionRows`) come after his own
  * items and before Mark's.
+ *
+ * AL3 (#422): a movie night somebody is waiting on them for is first. It is only ever their own.
  */
 export function needsYouRows(
-  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[] },
+  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: NightInvite[] },
   reader: Reader | null | undefined,
   app: NeedsYouRowData[] = [],
 ): NeedsYouRowData[] {
   const mine = (id: string | null | undefined) => !id || id === reader?.id
   const rows: NeedsYouRowData[] = [
+    ...(data.nightInvites ?? []).map((invite) => ({
+      ...inviteWords(invite), key: `night:${invite.sessionId}`, kind: 'night' as const, to: `/movie-night/${invite.sessionId}`,
+      poster: null, film: '', posters: invite.posters, label: 'You', own: true, ownerId: reader?.id ?? null,
+    })),
     ...(data.trips ?? []).map((trip) => {
       const own = mine(trip.owner?.profileId)
       const copy = own || !trip.owner ? tripNeedsYouCopy(trip) : othersTripCopy(trip, trip.owner.name, reader?.displayName)

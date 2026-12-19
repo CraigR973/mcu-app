@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.models.cinema_trip import FILM_KEY_PATTERN
 from src.schemas.cinemas import ProgrammeShowing, ProgrammeVenue
+from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime
 
 TripReply = Literal["invited", "going", "notGoing", "anotherTime"]
@@ -65,6 +66,9 @@ class TripInvitee(TripPerson):
     replyRevision: int = Field(ge=0)
     repliedAtUtc: UtcDatetime | None
     suggestion: TripSuggestion | None
+    #: AL3 (#422): what became of asking them about the time the trip now has, while their reply
+    #: is awaited. Null once they reply, on a trip that is over, and on the reader's own row.
+    told: Told | None = None
 
 
 class TripCounts(BaseModel):

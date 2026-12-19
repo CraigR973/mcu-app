@@ -54,6 +54,7 @@ from src.schemas.movie_night import (
     VoteResponse,
     WatchedByResponse,
 )
+from src.schemas.told import Told
 from src.services.movie_night.closing import close_untouched
 from src.services.movie_night.deal import WORTH_A_REWATCH, DealtAs
 from src.services.movie_night.details import (
@@ -73,6 +74,7 @@ from src.services.movie_night.sessions import (
     ensure_seeded,
     film_face,
     invite_key,
+    invite_title,
     participants,
     publish,
     put_forward,
@@ -80,6 +82,7 @@ from src.services.movie_night.sessions import (
     session_suggestions,
 )
 from src.services.notifications import queue_notification
+from src.services.told import what_became_of
 
 logger = structlog.get_logger(__name__)
 
@@ -143,17 +146,18 @@ async def _response(db: Database, session: MovieNightSession) -> MovieNightSessi
         )
     ).all()
     present = [person_id for person_id, _ in people]
-    sent = set(
-        (
+    asks = {
+        ask.user_id: ask
+        for ask in (
             await db.execute(
-                select(Notification.dedupe_key).where(
+                select(Notification).where(
                     Notification.dedupe_key.in_(
                         [invite_key(session.id, person_id) for person_id in present]
                     )
                 )
             )
         ).scalars()
-    )
+    }
     others = (
         (
             await db.execute(
@@ -171,6 +175,14 @@ async def _response(db: Database, session: MovieNightSession) -> MovieNightSessi
     match = await _match_response(db, session)
     how_far = await progress(db, session.id)
     now = utcnow()
+
+    def told(person_id: uuid.UUID) -> Told | None:
+        """Until they have opened it: after that, what they have picked says more (AL3)."""
+        ask, seen = asks.get(person_id), how_far.get(person_id)
+        if ask is None or session.status != "open" or (seen and seen.last_seen is not None):
+            return None
+        return what_became_of(ask, now)
+
     return MovieNightSessionResponse(
         id=session.id,
         status="open" if session.status == "open" else "ended",
@@ -188,7 +200,8 @@ async def _response(db: Database, session: MovieNightSession) -> MovieNightSessi
             ParticipantResponse(
                 id=person_id,
                 displayName=name,
-                invited=invite_key(session.id, person_id) in sent,
+                invited=person_id in asks,
+                told=told(person_id),
                 added=how_far[person_id].added if person_id in how_far else 0,
                 lastSeen=how_far[person_id].last_seen if person_id in how_far else None,
                 choosingNow=how_far[person_id].choosing_now(now) if person_id in how_far else False,
@@ -354,7 +367,7 @@ async def _send_to(
             db,
             user_id=person.id,
             category=NotificationCategory.movie_night,
-            title=f"{user.display_name} started a movie night",
+            title=invite_title(user.display_name),
             body=await _planned_invite_body(db, person.id, films, session.planned_start_utc),
             url=f"/movie-night/{session.id}",
             dedupe_key=invite_key(session.id, person.id),
@@ -409,21 +422,18 @@ async def join_session(
     **Authenticated, unlike Batch 17's feed and Batch 27's gift page.** Those are read-only
     surfaces for people with no account; this one votes, and a vote has to belong to
     somebody. The token says *which session*, not *who*.
+
+    The link to a night that is over still opens it for the people who were on it (AL3, #422).
     """
     # A night nobody touched that is due to close is closed first, so its link stops working
     # on time (AE10's proposal E).
     await close_untouched(db)
     session = (
         await db.execute(
-            select(MovieNightSession).where(
-                MovieNightSession.invite_token == invite_token,
-                MovieNightSession.status == "open",
-            )
+            select(MovieNightSession).where(MovieNightSession.invite_token == invite_token)
         )
     ).scalar_one_or_none()
     if session is None:
-        # One answer for "no such token" and "that night is over", so a wrong link cannot
-        # be used to find out which tokens exist.
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="That invite is not valid"
         )
@@ -436,6 +446,13 @@ async def join_session(
             )
         )
     ).scalar_one_or_none()
+    if already is None and session.status != "open":
+        # AL3 (#422): a link to a night that is over says so, where it used to say what it says
+        # of a link that never was. That was to keep a wrong link from finding out which links
+        # exist: nobody finds one of 2^128 by asking, and only people who are signed in can ask.
+        # The night closed above, if it was due to, is closed for good.
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_410_GONE, detail="That movie night is over")
     if already is None:
         db.add(
             MovieNightParticipant(
@@ -466,7 +483,7 @@ async def read_session(
 async def end_session(
     session_id: uuid.UUID, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
-    """Close it. The invite stops working and the votes stay."""
+    """Close it. Nobody new can join, and the votes stay."""
     session = await _session_for(db, session_id, user)
     if session.status == "open":
         session.status = "ended"

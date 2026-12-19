@@ -4,7 +4,7 @@ import { Popcorn } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { fetchMovieNights } from '@/lib/api'
+import { fetchMovieNights } from '@/lib/movie-night-api'
 import { addFilmToNight, nightForFilm } from '@/lib/movie-nights'
 import { queryErrorMessage } from '@/lib/query-state'
 import { formatDateTime } from '@/lib/utils'

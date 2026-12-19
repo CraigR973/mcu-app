@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { MovieNightCandidateList, MovieNightSession, MovieNightSessionList } from '@mcu/shared'
+import type { MovieNightCandidateList, MovieNightSession, MovieNightSessionList } from '@mcu/shared/movie-night'
 
-import { fetchMovieNights, suggestMovieNightFilm } from './api'
+import { fetchMovieNights, suggestMovieNightFilm } from './movie-night-api'
 import { shareLink } from './share'
 
 /** A film as a night takes it: by its page here, or by its TMDB id with what to show for it. */

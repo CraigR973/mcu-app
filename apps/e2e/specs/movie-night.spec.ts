@@ -20,15 +20,16 @@ test.describe('movie night', () => {
     await craig.page.getByRole('button', { name: 'Start and ask Mark' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     const nightUrl = new URL(craig.page.url()).pathname
-    // AL2 (#422): the night opens on its films, with who is in above them. Mark is in it already.
+    // AL2 (#422): the night opens on its films, with who is in above them. Mark is in it already,
+    // and his phone has taken it (AL3).
     const whoIn = craig.page.getByRole('list', { name: 'Who’s in' })
-    await expect(whoIn.getByRole('listitem').filter({ hasText: 'Mark' })).toContainText('Not opened yet')
+    await expect(whoIn.getByRole('listitem').filter({ hasText: 'Mark' })).toContainText('Told just now')
     await expect(craig.page.getByRole('heading', { level: 1 })).toContainText(`1 Dec ${String(year)} with Mark`)
 
     // What reached Mark's phone says which night to open.
     await expect.poll(() => pushesTo(markPhone).length, { message: 'a push to Mark' }).toBeGreaterThan(0)
     const [invite] = pushesTo(markPhone)
-    expect(invite.title).toBe('Craig started a movie night')
+    expect(invite.title).toBe('Craig asked you to a movie night')
     expect(invite.url).toBe(nightUrl)
     expect(invite.body).toContain(`Planned for 1 Dec ${String(year)} at 20:30 GMT`)
 

@@ -266,7 +266,8 @@ async def test_starting_a_night_for_mark_puts_him_in_it_and_pushes_it_once(
     night = await db.get(MovieNightSession, uuid.UUID(body["id"]))
     assert night is not None
     (invite,) = await _invites(db, night, mark)
-    assert invite.title == f"{craig.display_name} started a movie night"
+    # AL3 (#422): in the words Home uses for it.
+    assert invite.title == f"{craig.display_name} asked you to a movie night"
 
 
 async def test_starting_a_night_for_nobody_sends_nothing(
@@ -678,7 +679,9 @@ async def test_a_closed_nights_invite_and_votes_stop_working(db: AsyncSession) -
     other = await _person(db, "Alex")
     async with _as(db, other) as client:
         joined = await client.post(f"/api/v1/movie-night/join/{night.invite_token}")
-    assert joined.status_code == 404, joined.text
+    # AL3 (#422): the link says the night is over, rather than that there is no such link.
+    assert joined.status_code == 410, joined.text
+    assert joined.json()["detail"] == "That movie night is over"
 
 
 async def test_a_match_is_announced_with_a_notification_still(db: AsyncSession) -> None:

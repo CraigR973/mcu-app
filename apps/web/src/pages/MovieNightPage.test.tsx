@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => mocks)
+vi.mock('@/lib/movie-night-api', () => mocks)
 
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({ profile: { id: 'p', displayName: 'Craig', role: 'admin', hasPin: true, onboardingCompleted: true } }),
@@ -142,6 +143,18 @@ describe('MovieNightPage — AC5 cinema trips (#345)', () => {
     expect(within(upcoming).getByText('Tue 3 Nov · 21:00 · ODEON Kilmarnock')).toBeTruthy()
     const fold = within(trips).getByText('Past trips (1)').closest('details')
     expect(fold?.hasAttribute('open')).toBe(false)
+  })
+
+  it('names on a trip’s card anybody the app has not told (AL3, #422)', async () => {
+    mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0 })
+    const { tripFixture } = await import('./cinema-trip-fixture')
+    const trip = tripFixture()
+    mocks.fetchCinemaTrips.mockResolvedValueOnce({
+      upcoming: [tripFixture({ invitees: trip.invitees.map((person) => (person.isYou ? person : { ...person, told: { state: 'notTold', at: null, why: 'noPhone' } })) })], past: [],
+    })
+    renderPage()
+    const card = await screen.findByRole('link', { name: /A returning favourite/ })
+    expect(card.textContent).toContain('1 going · 1 no reply yet · Alex not told yet')
   })
 
   it('draws no Cinema trips section with no trips', async () => {

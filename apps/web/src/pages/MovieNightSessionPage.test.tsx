@@ -25,6 +25,7 @@ const mocks = vi.hoisted(() => ({
 }))
 const auth = vi.hoisted(() => ({ id: '11111111-1111-4111-8111-111111111111', displayName: 'Craig' }))
 
+vi.mock('@/lib/movie-night-api', () => mocks)
 vi.mock('@/lib/api', () => ({
   ...mocks,
   posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg',
@@ -400,6 +401,51 @@ describe('MovieNightSessionPage — who’s in', () => {
     renderPage()
     expect(await screen.findByText('Not opened yet')).not.toBeNull()
     expect(screen.queryByText('choosing now')).toBeNull()
+  })
+
+  it('says who the app has told, and opens why not with the link to send (AL3, #422)', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, share })
+    const asked = { invited: true, added: 0, lastSeen: null, choosingNow: false }
+    const night = {
+      ...NIGHT, participantCount: 3,
+      people: [
+        ...NIGHT.people,
+        { ...asked, id: MARK, displayName: 'Mark', told: { state: 'told', at: new Date().toISOString(), why: null } },
+        { ...asked, id: SAM, displayName: 'Sam', told: { state: 'notTold', at: null, why: 'noPhone' } },
+      ],
+    }
+    mocks.fetchMovieNight.mockResolvedValue(night)
+    renderPage()
+    const strip = within(await screen.findByRole('list', { name: 'Who’s in' }))
+    expect(strip.getAllByRole('listitem')[1].textContent).toContain('Told just now')
+    expect(strip.queryByRole('button', { name: /Mark/ })).toBeNull()
+
+    fireEvent.click(strip.getByRole('button', { name: /Sam/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Sam hasn’t been told' }))
+    expect(sheet.getByText('Sam has no phone set up for notifications, so the app can’t reach them. Send the link yourself and they’ll land on this night.')).not.toBeNull()
+    fireEvent.click(sheet.getByRole('button', { name: 'Share the link' }))
+    await waitFor(() =>
+      expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}${NIGHT.invitePath}` })),
+    )
+    expect(await sheet.findByText('Link shared.')).not.toBeNull()
+  })
+
+  it('puts the sheet away once they have opened the night from the link', async () => {
+    const sam = { id: SAM, displayName: 'Sam', invited: true, added: 0, lastSeen: null as string | null, choosingNow: false, told: { state: 'held', at: new Date(Date.now() + 3_600_000).toISOString(), why: 'quietHours' } as object | null }
+    mocks.fetchMovieNight.mockResolvedValue({ ...NIGHT, participantCount: 2, people: [...NIGHT.people, sam] })
+    let say: (event: unknown) => void = () => undefined
+    mocks.streamMovieNightEvents.mockImplementation(async function* () {
+      for (;;) yield await new Promise((resolve) => { say = resolve })
+    })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Sam.*Held until/ }))
+    expect(await screen.findByRole('dialog', { name: 'Sam hasn’t been told yet' })).not.toBeNull()
+
+    mocks.fetchMovieNight.mockResolvedValue({ ...NIGHT, participantCount: 2, people: [...NIGHT.people, { ...sam, lastSeen: new Date().toISOString(), choosingNow: true, told: null }] })
+    await act(async () => { say({ kind: 'presence' }) })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByText('choosing now')).not.toBeNull()
   })
 
   it('asks only the people ticked, with nobody ticked to begin with (AJ2, #411)', async () => {

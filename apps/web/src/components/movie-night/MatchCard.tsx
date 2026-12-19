@@ -1,5 +1,5 @@
 import { BookCheck, MapPin } from 'lucide-react'
-import type { MovieNightMatch } from '@mcu/shared'
+import type { MovieNightMatch } from '@mcu/shared/movie-night'
 
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'

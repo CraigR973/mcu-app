@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared'
+import type { NightInProgress, NightInvite } from '@mcu/shared'
+import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared/movie-night'
 
-import { matchKey, nightTitle, pickedLine, whatToDo, whoPicked, whyHere, yearAndRuntime } from './night-words'
+import { inviteWords, matchKey, nightTitle, pickedLine, progressWords, whatToDo, whoPicked, whyHere, yearAndRuntime } from './night-words'
 
 const CRAIG = '11111111-1111-4111-8111-111111111111'
-const person = (id: string, displayName: string, changes = {}) => ({ id, displayName, invited: false, added: 0, lastSeen: null, choosingNow: false, ...changes })
+const person = (id: string, displayName: string, changes = {}) => ({ id, displayName, invited: false, added: 0, lastSeen: null, choosingNow: false, told: null, ...changes })
 const YOU = person(CRAIG, 'Craig')
 const MARK = person('mark', 'Mark')
 const SAM = person('sam', 'Sam')
@@ -36,6 +37,31 @@ describe('nightTitle', () => {
     expect(nightTitle(planned, CRAIG, Date.parse('2026-12-26T09:00:00Z'))).toBe('Tonight with Mark')
     // Half past midnight on the 2nd, UK summer time, is still the 1st in UTC.
     expect(nightTitle(night({ plannedStart: '2027-07-01T23:30:00Z' }), CRAIG, now)).toBe('Fri 2 Jul 2027 with Mark')
+  })
+})
+
+describe('a night on Home (AL3, #422)', () => {
+  const invite = (changes: Partial<NightInvite> = {}): NightInvite => ({
+    sessionId: 'n', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: [], plannedStart: null, createdAt: '2026-12-19T19:00:00Z', ...changes,
+  })
+  const going = (changes: Partial<NightInProgress> = {}): NightInProgress => ({
+    sessionId: 'n', withNames: ['Mark'], films: 13, yourPicks: 3, matchTitle: null, plannedStart: null, createdAt: '2026-12-19T19:00:00Z', others: 0, ...changes,
+  })
+
+  it('says who asked, when, who else and how many films', () => {
+    expect(inviteWords(invite(), now)).toEqual({ title: 'Craig asked you to a movie night', detail: 'Tonight, with Sam. 13 films to pick from.' })
+    expect(inviteWords(invite({ withNames: [], films: 1 }), now).detail).toBe('Tonight. 1 film to pick from.')
+    expect(inviteWords(invite({ withNames: ['Sam', 'Robin'], films: 0 }), now).detail).toBe('Tonight, with Sam and Robin.')
+    // A planned night has its day and its time, in UK time.
+    expect(inviteWords(invite({ plannedStart: '2026-12-26T20:00:00Z' }), now).detail).toBe('Sat 26 Dec at 20:00, with Sam. 13 films to pick from.')
+    expect(inviteWords(invite({ plannedStart: '2026-12-19T21:00:00Z' }), now).detail).toBe('Tonight at 21:00, with Sam. 13 films to pick from.')
+  })
+
+  it('says how far you have got once you have opened it, or what it matched on', () => {
+    expect(progressWords(going(), now)).toEqual({ title: 'Tonight with Mark', detail: '13 films · you’ve picked 3' })
+    expect(progressWords(going({ yourPicks: 0 }), now).detail).toBe('13 films · nothing picked yet')
+    expect(progressWords(going({ matchTitle: 'Heat' }), now).detail).toBe('It’s a match: Heat')
+    expect(progressWords(going({ withNames: [], films: 0, yourPicks: 0 }), now)).toEqual({ title: 'Tonight, just you so far', detail: 'No films yet' })
   })
 })
 

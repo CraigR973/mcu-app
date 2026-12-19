@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { AddToMovieNight } from './AddToMovieNight'
 
 const mocks = vi.hoisted(() => ({ fetchMovieNights: vi.fn(), suggestMovieNightFilm: vi.fn() }))
-vi.mock('@/lib/api', () => mocks)
+vi.mock('@/lib/movie-night-api', () => mocks)
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 function show(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(<QueryClientProvider client={client}>

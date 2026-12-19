@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from src.schemas.assigned_reviews import AssignedReviewResponse
 from src.schemas.cinema_trips import ShowingFlag
+from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime
 
 #: A count of whole days, never negative.
@@ -88,6 +89,8 @@ class NeedsYouTripItem(BaseModel):
     #: AE8: whose item it is: the invitee's reply, or the proposer's to deal with. Another
     #: keeper's item shows only on a trip the reader is on, and only its owner can act on it.
     owner: NeedsYouOwner | None = None
+    #: AL3 (#422): on another keeper's ``tripInvite``, whether they have been told of it.
+    told: Told | None = None
 
 
 class NextTrip(BaseModel):
@@ -100,6 +103,39 @@ class NextTrip(BaseModel):
     startsAtUtc: UtcDatetime
     #: Everyone else going, the proposer first.
     withNames: list[str]
+
+
+class NightInvite(BaseModel):
+    """An open movie night the reader was asked to and has not opened yet (AL3, #422). Only ever
+    the reader's own."""
+
+    sessionId: uuid.UUID
+    #: Who asked them.
+    fromName: str
+    #: Everyone else on it, by name, in the order they joined.
+    withNames: list[str]
+    #: How many films there are to pick from, and the posters of the first three that have one.
+    films: int = Field(ge=0)
+    posters: list[str] = Field(default_factory=list, max_length=3)
+    #: When it is planned for; null for one started for that day.
+    plannedStart: UtcDatetime | None = None
+    createdAt: UtcDatetime
+
+
+class NightInProgress(BaseModel):
+    """The newest open night the reader started or has opened, from its time on (AL3, #422).
+    One planned for later is ``nextScreening``'s."""
+
+    sessionId: uuid.UUID
+    withNames: list[str]
+    films: int = Field(ge=0)
+    #: How many of them the reader has picked.
+    yourPicks: int = Field(ge=0)
+    matchTitle: str | None = None
+    plannedStart: UtcDatetime | None = None
+    createdAt: UtcDatetime
+    #: How many more of the reader's nights are in progress.
+    others: int = Field(default=0, ge=0)
 
 
 class NeedsYouResponse(BaseModel):
@@ -116,3 +152,7 @@ class NeedsYouResponse(BaseModel):
     trips: list[NeedsYouTripItem] = Field(default_factory=list)
     #: AC5: the reader's next trip, for Home's top slot when it is sooner than the screening.
     nextTrip: NextTrip | None = None
+    #: AL3 (#422): movie nights the reader was asked to, until they open them: tonight's first,
+    #: then the soonest planned.
+    nightInvites: list[NightInvite] = Field(default_factory=list)
+    nightInProgress: NightInProgress | None = None

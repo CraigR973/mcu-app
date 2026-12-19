@@ -476,19 +476,24 @@ async def test_nothing_to_do_is_an_empty_row_for_anyone(
 ) -> None:
     response = await client_as("third").get("/api/v1/needs-you")
     assert response.status_code == 200
-    # AC5 added `trips` and `nextTrip` (#345): nothing to do is empty in them too.
+    # AC5 added `trips` and `nextTrip` (#345), and AL3 the two about movie nights (#422):
+    # nothing to do is empty in them too.
     assert response.json() == {
         "items": [],
         "nextScreening": None,
         "trips": [],
         "nextTrip": None,
         "reviews": [],
+        "nightInvites": [],
+        "nightInProgress": None,
     }
 
 
 async def _night(
     session: AsyncSession, people: list[Profile], *, in_hours: float | None, status: str = "open"
 ) -> MovieNightSession:
+    """A night everybody on it has opened. One somebody was asked to and has not opened is an
+    invitation since AL3 (#422), in `test_movie_night_al3.py`."""
     night = MovieNightSession(
         id=uuid.uuid4(),
         created_by=people[0].id,
@@ -504,6 +509,7 @@ async def _night(
                 session_id=night.id,
                 user_id=person.id,
                 joined_at_utc=utcnow() + timedelta(seconds=offset),
+                last_seen_utc=utcnow(),
             )
         )
     await session.flush()
@@ -536,13 +542,16 @@ async def test_no_planned_screening_reads_as_null_not_a_guess_ac2(
     client_as: Callable[[str], AsyncClient],
 ) -> None:
     body = (await client_as("third").get("/api/v1/needs-you")).json()
-    # AC5's two additive fields (#345) are empty too: no trip is no guess either.
+    # AC5's two additive fields (#345) and AL3's (#422) are empty too: no trip and no night is no
+    # guess either.
     assert body == {
         "items": [],
         "nextScreening": None,
         "trips": [],
         "nextTrip": None,
         "reviews": [],
+        "nightInvites": [],
+        "nightInProgress": None,
     }
 
 

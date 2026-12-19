@@ -2,6 +2,9 @@ import type { CinemaFilmDetail, CinemaTrip, NeedsYouTripItem, NextScreening, Nex
 
 import { showingFormats, type ProgrammeShowing, type ProgrammeVenue } from './cinemas'
 import { describeError, classifyError } from './describe-error'
+import { listNames } from './people'
+import { shareLink } from './share'
+import { untold } from './told'
 import { formatLondonClock, formatWeekdayDate, londonDate } from './utils'
 
 /**
@@ -47,14 +50,37 @@ export const REPLY_LABELS: Record<TripReply, string> = {
   anotherTime: 'Another time',
 }
 
-/** "1 going · 1 no reply yet": the proposer counts as going. */
-export function tripTally(counts: CinemaTrip['counts']): string {
+/** The people asked to a trip whom nothing has reached yet (AL3, #422). */
+export function untoldOn(trip: Pick<CinemaTrip, 'invitees'>): CinemaTrip['invitees'] {
+  return trip.invitees.filter((person) => untold(person.told))
+}
+
+/** "1 going · 1 no reply yet": the proposer counts as going. Since AL3 somebody who has not been
+ *  told is not somebody who has not replied: they are counted apart, by {@link notToldYet}. */
+export function tripTally({ counts, invitees }: Pick<CinemaTrip, 'counts' | 'invitees'>): string {
+  const silent = counts.invited - untoldOn({ invitees }).length
   return [
     `${String(counts.going)} going`,
     counts.notGoing ? `${String(counts.notGoing)} can’t make it` : null,
     counts.anotherTime ? `${String(counts.anotherTime)} another time` : null,
-    counts.invited ? `${String(counts.invited)} no reply yet` : null,
+    silent > 0 ? `${String(silent)} no reply yet` : null,
   ].filter(Boolean).join(' · ')
+}
+
+/** "Robin not told yet"; past two people, how many. */
+export function notToldYet(trip: Pick<CinemaTrip, 'invitees'>): string | null {
+  const names = untoldOn(trip).map((person) => person.displayName)
+  if (names.length === 0) return null
+  return `${names.length > 2 ? String(names.length) : listNames(names)} not told yet`
+}
+
+/** A trip's own link, through the phone's share sheet (AL3). It opens for the people on it. */
+export function shareTrip(trip: Pick<CinemaTrip, 'id' | 'filmTitle' | 'showing'>) {
+  return shareLink({
+    title: 'Cinema trip',
+    text: `${trip.filmTitle}, ${tripWhen(trip.showing.startsAtUtc)}. Can you make it?`,
+    url: `${window.location.origin}${tripPath(trip.id)}`,
+  })
 }
 
 /** What the live programme says about the trip's time (#345 §3), and what the proposer is
@@ -84,7 +110,8 @@ export function othersTripCopy(item: NeedsYouTripItem, owner: string, you: strin
   const to = tripPath(item.tripId)
   const when = tripWhen(item.startsAtUtc)
   if (item.kind === 'tripInvite') {
-    return { title: `${owner} hasn’t replied: ${item.filmTitle}, ${when}`, detail: item.venueName, to }
+    const waiting = untold(item.told) ? 'hasn’t been told yet' : 'hasn’t replied'
+    return { title: `${owner} ${waiting}: ${item.filmTitle}, ${when}`, detail: item.venueName, to }
   }
   if (item.kind === 'tripSuggestion') {
     const who = item.fromName && item.fromName === you ? 'You suggest' : `${item.fromName ?? 'Someone'} suggests`

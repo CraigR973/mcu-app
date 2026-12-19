@@ -2,21 +2,22 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import type { MovieNightCandidateList, MovieNightSession } from '@mcu/shared'
+import type { MovieNightCandidateList, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { AddFilmSheet, type FilmToAdd } from '@/components/movie-night/AddFilmSheet'
 import { MatchCard } from '@/components/movie-night/MatchCard'
 import { NightFilms } from '@/components/movie-night/NightFilms'
-import { AskSheet, NightPeople } from '@/components/movie-night/NightPeople'
+import { AskSheet, NightPeople, UntoldSheet } from '@/components/movie-night/NightPeople'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
-import { castMovieNightVote, logMovieNight } from '@/lib/api'
+import { castMovieNightVote, logMovieNight } from '@/lib/movie-night-api'
 import { useLuckyDeck } from '@/lib/lucky-deck'
 import { addFilmToNight } from '@/lib/movie-nights'
 import { useNight } from '@/lib/night-live'
 import { filmRowId, matchKey, nightTitle, whatToDo, whoPicked } from '@/lib/night-words'
 import { listState, queryErrorMessage } from '@/lib/query-state'
+import { untold } from '@/lib/told'
 import { formatLondonClock } from '@/lib/utils'
 
 interface PickTap {
@@ -43,7 +44,7 @@ export default function MovieNightSessionPage() {
 function Night({ id, you }: { id: string; you: string | undefined }) {
   const queryClient = useQueryClient()
   const top = useRef<HTMLDivElement>(null)
-  const [sheet, setSheet] = useState<'add' | 'ask' | null>(null)
+  const [sheet, setSheet] = useState<'add' | 'ask' | { untold: string } | null>(null)
   // "Keep picking" sets this match aside, until a different one arrives.
   const [setAside, setSetAside] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
@@ -155,6 +156,8 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
   const open = night?.status === 'open'
   // Once there is a list it stays, whatever becomes of reading it again.
   const filmsState = films.data ? (cards.length > 0 ? 'ready' : 'empty') : listState(films, true)
+  // Read from the night each time: it goes by itself once they have been told, or have opened it.
+  const missed = typeof sheet === 'object' ? night?.people.find((person) => person.id === sheet?.untold && untold(person.told)) : undefined
 
   function openAdd() {
     add.reset()
@@ -204,6 +207,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
                   you={you}
                   yourPicks={films.data ? cards.filter((card) => card.myVote === true).length : (night.people.find((person) => person.id === you)?.added ?? 0)}
                   onAsk={() => setSheet('ask')}
+                  onUntold={(person) => setSheet({ untold: person.id })}
                 />
               </div>
               {open && filmsState === 'ready' ? <p className="mt-2 text-sm leading-5 text-muted-foreground">{whatToDo(night, cards)}</p> : null}
@@ -241,6 +245,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
       )}
 
       {night && sheet === 'ask' ? <AskSheet night={night} onClose={() => setSheet(null)} /> : null}
+      {night && missed ? <UntoldSheet night={night} person={missed} onClose={() => setSheet(null)} /> : null}
       {sheet === 'add' ? (
         <AddFilmSheet
           deck={deck}

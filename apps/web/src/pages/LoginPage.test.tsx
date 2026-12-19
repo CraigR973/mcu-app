@@ -92,3 +92,30 @@ describe("eBay's return address reached while signed out — Batch T8b", () => {
     expect(screen.getByText('Finishing')).not.toBeNull()
   })
 })
+
+describe('what the link is for, before signing in — AL3 (#422)', () => {
+  const NIGHT = '3f2504e0-4f89-41d3-9a0c-0305e82c3401'
+  const signIn = (from?: string) => {
+    auth.isAuthenticated = false
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={[{ pathname: '/login', state: from ? { from } : null }]}><LoginPage /></MemoryRouter>
+      </ThemeProvider>,
+    )
+    return screen.getByRole('heading', { level: 1 }).textContent
+  }
+
+  it.each([
+    [INVITE, 'You’re invited to a movie night', 'Sign in with the name and PIN assigned to you and you’ll land on it, ready to pick films.'],
+    [`/movie-night/${NIGHT}`, 'This link is for a movie night', 'Sign in with the name and PIN assigned to you and you’ll land on it.'],
+    [`/movie-night/trips/${NIGHT}`, 'This link is for a cinema trip', 'Sign in with the name and PIN assigned to you and you’ll land on it.'],
+  ])('says what %s is', (from, title, detail) => {
+    expect(signIn(from)).toBe(title)
+    expect(screen.getByText(detail)).not.toBeNull()
+  })
+
+  it.each([undefined, '/movies', '/movie-night', '/movie-night/cinema', '/movie-night/cinema/tmdb-603'])('is the ordinary welcome from %s', (from) => {
+    expect(signIn(from)).toBe('Welcome back')
+    expect(screen.getByText('Sign in with the name and PIN assigned to you.')).not.toBeNull()
+  })
+})

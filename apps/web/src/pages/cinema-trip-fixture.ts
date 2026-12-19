@@ -29,8 +29,8 @@ export function tripFixture({ asCraig = false, ...changes }: Partial<CinemaTrip>
       live: live ?? null, venue,
     },
     invitees: [
-      { profileId: ALEX, displayName: 'Alex', isYou: false, reply: 'invited', replyRevision: 0, repliedAtUtc: null, suggestion: null },
-      { profileId: MARK, displayName: 'Mark', isYou: !asCraig, reply: 'invited', replyRevision: 0, repliedAtUtc: null, suggestion: null },
+      { profileId: ALEX, displayName: 'Alex', isYou: false, reply: 'invited', replyRevision: 0, repliedAtUtc: null, suggestion: null, told: null },
+      { profileId: MARK, displayName: 'Mark', isYou: !asCraig, reply: 'invited', replyRevision: 0, repliedAtUtc: null, suggestion: null, told: null },
     ],
     counts: { going: 1, notGoing: 0, anotherTime: 0, invited: 2 },
     yourReply: asCraig ? null : 'invited',

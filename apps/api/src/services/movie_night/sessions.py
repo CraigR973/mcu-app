@@ -267,6 +267,25 @@ def invite_key(session_id: uuid.UUID, user_id: uuid.UUID) -> str:
     return f"movie-night-invite:{session_id}:{user_id}"
 
 
+#: What the push that asks somebody to a night is headed, after the name of whoever asked. Since
+#: AL3 (#422) it says what they did: it used to say they had started the night, whoever had.
+_ASKED_YOU = " asked you to a movie night"
+_STARTED = " started a movie night"
+
+
+def invite_title(name: str) -> str:
+    return f"{name}{_ASKED_YOU}"
+
+
+def asked_by(title: str) -> str | None:
+    """Who asked, read back from the notification that asked, so Home can name them without
+    anything more being kept. Null for words that are neither."""
+    for words in (_ASKED_YOU, _STARTED):
+        if title.endswith(words):
+            return title.removesuffix(words)
+    return None
+
+
 async def deliver_now(db: AsyncSession, user_ids: Iterable[uuid.UUID]) -> None:
     """Send what was just queued for these people now, not at the next scheduled pass.
 

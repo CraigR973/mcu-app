@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime, UtcDatetimeIn
 
 
@@ -30,9 +31,12 @@ class PersonResponse(BaseModel):
 
 
 class ParticipantResponse(PersonResponse):
-    #: Batch T4 — whether tonight was sent to this person as a push, so the page can say
-    #: "Sent to Mark" rather than offering to send it again.
+    #: Batch T4 — whether this person was asked: a notification was written for them, which is
+    #: not the same as one reaching them (``told``).
     invited: bool = False
+    #: AL3 (#422): what became of asking them, until they have opened the night. Null for
+    #: whoever started it, for somebody who came by the link, and once a night has ended.
+    told: Told | None = None
     #: AE10 (#355), proposal C: how many films this person has added, never which, and
     #: whether they have the night open now ("choosing now": seen in the last five minutes).
     added: int = Field(default=0, ge=0)

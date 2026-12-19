@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), fetchMovieNightCandidates: vi.fn(), streamMovieNightEvents: vi.fn() }))
-vi.mock('./api', () => api)
+vi.mock('./movie-night-api', () => api)
 
 import { useNight } from './night-live'
 
@@ -96,4 +96,13 @@ it('keeps the list it has, and says so, when reading it again fails', async () =
   await act(async () => { await client.invalidateQueries({ queryKey: ['movie-night-candidates', 'n'] }) })
   await waitFor(() => expect(result.current.outOfTouch).toBe(true))
   expect(result.current.films.data).toEqual(LIST)
+})
+
+it('has Home read again once the page is left: the invitation has been opened (AL3, #422)', async () => {
+  const { client, unmount } = setup()
+  client.setQueryData(['needs-you', 'mark'], { items: [] })
+  await waitFor(() => expect(client.getQueryData(['movie-night', 'n'])).toEqual(NIGHT))
+  expect(client.getQueryState(['needs-you', 'mark'])?.isInvalidated).toBe(false)
+  unmount()
+  expect(client.getQueryState(['needs-you', 'mark'])?.isInvalidated).toBe(true)
 })

@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link2, Plus } from 'lucide-react'
-import type { MovieNightSession } from '@mcu/shared'
+import { Plus } from 'lucide-react'
+import type { MovieNightParticipant, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { PeoplePicker } from '@/components/cinemas/TripPickers'
 import { NightSheet } from '@/components/movie-night/NightSheet'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
+import { ShareTheLink } from '@/components/ShareTheLink'
 import { Button } from '@/components/ui/button'
-import { sendMovieNight } from '@/lib/api'
+import { sendMovieNight } from '@/lib/movie-night-api'
 import { shareNight } from '@/lib/movie-nights'
 import { othersIn, pickedLine } from '@/lib/night-words'
 import { listNames } from '@/lib/people'
 import { queryErrorMessage } from '@/lib/query-state'
+import { toldLine, untold, untoldOnNight } from '@/lib/told'
 import { cn } from '@/lib/utils'
 
 const PLACE = 'flex flex-col items-center gap-1 px-0.5 text-center'
@@ -21,13 +23,17 @@ const PLACE = 'flex flex-col items-center gap-1 px-0.5 text-center'
  * a way to ask somebody else. It replaces a line of names, a list of how far each had got and the
  * invite panel, which came to three blocks above the first film. Past four places it scrolls
  * sideways, narrow enough that the next one shows.
+ *
+ * Until somebody opens it, it says whether they have been told (AL3, #422). Nothing having reached
+ * them, their place opens why, with the link to send.
  */
-export function NightPeople({ night, you, yourPicks, onAsk }: {
+export function NightPeople({ night, you, yourPicks, onAsk, onUntold }: {
   night: MovieNightSession
   you: string | undefined
   /** The reader's own count, from the list on screen, so it moves with the tap. */
   yourPicks: number
   onAsk: () => void
+  onUntold: (person: MovieNightParticipant) => void
 }) {
   const open = night.status === 'open'
   const me = night.people.find((person) => person.id === you)
@@ -37,16 +43,25 @@ export function NightPeople({ night, you, yourPicks, onAsk }: {
     <ul aria-label="Who’s in" className="-mx-4 flex overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6">
       {people.map((person) => {
         const here = open && person.id !== you && person.choosingNow === true
-        return (
-          <li key={person.id} className={cn(PLACE, width)}>
-            <ProfileAvatar profileId={person.id} name={person.displayName} className={cn('h-10 w-10', here && 'ring-2 ring-success ring-offset-2 ring-offset-background')} />
+        const told = open && person.id !== you ? (person.told ?? null) : null
+        const missed = untold(told)
+        const place = (
+          <>
+            <ProfileAvatar profileId={person.id} name={person.displayName} className={cn('h-10 w-10', here && 'ring-2 ring-success ring-offset-2 ring-offset-background', missed && 'opacity-60')} />
             <span className="w-full leading-tight">
               <span className="block truncate text-sm font-semibold">{person.id === you ? 'You' : person.displayName}</span>
-              <span className="block text-xs text-muted-foreground">{pickedLine(person, person.id === you, !open)}</span>
+              <span className={cn('block text-xs', told?.state === 'notTold' ? 'font-semibold text-warning' : 'text-muted-foreground', missed && 'underline underline-offset-2')}>
+                {told ? toldLine(told) : pickedLine(person, person.id === you, !open)}
+              </span>
               {here ? <span className="block text-xs font-semibold text-success">choosing now</span> : null}
             </span>
-          </li>
+          </>
         )
+        return missed ? (
+          <li key={person.id} className={width}>
+            <button type="button" aria-haspopup="dialog" onClick={() => onUntold(person)} className={cn(PLACE, 'w-full rounded-md hover:bg-muted')}>{place}</button>
+          </li>
+        ) : <li key={person.id} className={cn(PLACE, width)}>{place}</li>
       })}
       {open ? (
         <li className={width}>
@@ -76,7 +91,6 @@ export function AskSheet({ night, onClose }: { night: MovieNightSession; onClose
       onClose()
     },
   })
-  const share = useMutation({ mutationFn: () => shareNight(night) })
   return (
     <NightSheet title="Ask someone" detail="They get a notification that opens this night. The link does the same." onClose={onClose}>
       {night.invitable.length > 0 ? (
@@ -95,13 +109,21 @@ export function AskSheet({ night, onClose }: { night: MovieNightSession; onClose
         <p className="text-sm text-muted-foreground">Everyone who uses the app is already in this night.</p>
       )}
       {ask.isError ? <p role="alert" className="mt-2 text-sm text-destructive">{queryErrorMessage(ask.error, 'They could not be asked. Try again.')}</p> : null}
-      <Button type="button" variant="outline" className="mt-2 w-full" onClick={() => share.mutate()} disabled={share.isPending}>
-        <Link2 aria-hidden /> Share the link
-      </Button>
-      {share.data === 'copied' || share.data === 'shared' ? (
-        <p role="status" className="mt-2 text-center text-sm text-muted-foreground">{share.data === 'copied' ? 'Link copied.' : 'Link shared.'}</p>
-      ) : null}
-      {share.isError ? <p role="alert" className="mt-2 text-sm text-destructive">{queryErrorMessage(share.error, 'The link could not be shared.')}</p> : null}
+      <div className="mt-2"><ShareTheLink share={() => shareNight(night)} /></div>
+    </NightSheet>
+  )
+}
+
+/** Why nothing has reached somebody asked to a night, and the link to send instead — AL3 (#422). */
+export function UntoldSheet({ night, person, onClose }: { night: MovieNightSession; person: MovieNightParticipant; onClose: () => void }) {
+  if (!person.told) return null
+  return (
+    <NightSheet
+      title={`${person.displayName} hasn’t been told${person.told.state === 'held' ? ' yet' : ''}`}
+      detail={untoldOnNight(person.told, person.displayName)}
+      onClose={onClose}
+    >
+      <ShareTheLink variant="default" share={() => shareNight(night)} />
     </NightSheet>
   )
 }

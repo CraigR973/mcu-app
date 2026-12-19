@@ -203,6 +203,40 @@ describe('a cinema trip, as an invitee reads it (AC5)', () => {
   })
 })
 
+describe('who has been told of a cinema trip (AL3, #422)', () => {
+  const told = { state: 'told' as const, at: '2026-11-03T15:20:00Z', why: null }
+  const missed = { state: 'notTold' as const, at: null, why: 'noPhone' as const }
+  const asked = (asCraig: boolean) => {
+    const trip = tripFixture({ asCraig })
+    return tripFixture({ asCraig, invitees: trip.invitees.map((person) => (person.profileId === ALEX ? { ...person, told: missed } : asCraig ? { ...person, told } : person)) })
+  }
+
+  it('tells the organiser who has been told, and why not, with the link to send', async () => {
+    const share = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { ...navigator, share })
+    api.fetchCinemaTrip.mockResolvedValue(asked(true))
+    setup()
+    const going = within(await screen.findByRole('region', { name: 'Who’s going' }))
+    expect(going.getByText(/^1 going · 1 no reply yet/).textContent).toBe('1 going · 1 no reply yet · Alex not told yet')
+    expect(going.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Craig (you)Organising', 'AlexNot told yet', 'MarkTold 15:20, no reply yet'])
+    expect(going.getByText('Alex has no phone set up for notifications, so send the link yourself.')).toBeTruthy()
+
+    fireEvent.click(going.getByRole('button', { name: 'Share the link' }))
+    await waitFor(() => expect(share).toHaveBeenCalledWith({
+      title: 'Cinema trip', text: 'A returning favourite, Tue 3 Nov 21:00. Can you make it?', url: `${window.location.origin}/movie-night/trips/${TRIP}`,
+    }))
+    vi.unstubAllGlobals()
+  })
+
+  it('tells everyone else who has not been told, and leaves the link to the organiser', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(asked(false))
+    setup()
+    const going = within(await screen.findByRole('region', { name: 'Who’s going' }))
+    expect(going.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['CraigOrganising', 'AlexNot told yet', 'Mark (you)No reply yet'])
+    expect(going.queryByRole('button', { name: 'Share the link' })).toBeNull()
+  })
+})
+
 describe('a cinema trip, as its organiser reads it (AC5)', () => {
   const suggesting = () => {
     const trip = tripFixture({ asCraig: true })

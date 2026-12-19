@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { MovieNightSessionList } from '@mcu/shared'
+import type { MovieNightSessionList } from '@mcu/shared/movie-night'
 import { shareNight, withNewNight } from '@/lib/movie-nights'
 import { cn, formatDateTime, londonDate } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,18 +15,18 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatePanel } from '@/components/ui/state-panel'
+import { ApiError, TMDB_GENRES } from '@/lib/api'
 import {
   createMovieNight,
   endMovieNight,
   fetchMovieNights,
   joinMovieNight,
-  TMDB_GENRES,
   type MovieNightFilters,
-} from '@/lib/api'
+} from '@/lib/movie-night-api'
 import { CINEMA_VIEW_PATH } from '@/lib/cinemas'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { useAuth } from '@/context/auth'
-import type { MovieNightSession } from '@mcu/shared'
+import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 type Session = MovieNightSession
 
@@ -357,10 +357,21 @@ export function MovieNightJoinPage() {
     retry: false,
   })
 
+  // Somebody on it opens it as it ended. To anybody else the link did work, once (AL3, #422).
+  const over = join.error instanceof ApiError && join.error.status === 410
+
   return (
     <div className="page-shell-narrow flex min-h-[60dvh] items-center justify-center">
       {join.isPending ? (
         <StatePanel compact tone="loading" title="Joining the movie night" />
+      ) : over ? (
+        <StatePanel
+          compact
+          tone="empty"
+          title="That movie night is over"
+          description="The link worked until it ended. You can start one of your own."
+          action={<Button asChild><Link to="/movie-night">Start a movie night</Link></Button>}
+        />
       ) : join.isError ? (
         <StatePanel
           compact

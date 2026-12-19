@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./people": "./src/people.ts",
-    "./diary-import": "./src/diary-import.ts"
+    "./diary-import": "./src/diary-import.ts",
+    "./movie-night": "./src/movie-night.ts"
   },
   "scripts": {
     "build": "tsc",

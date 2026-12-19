@@ -9894,6 +9894,23 @@
        }
       ]
      },
+     "nightInProgress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NightInProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "nightInvites": {
+      "items": {
+       "$ref": "#/components/schemas/NightInvite"
+      },
+      "title": "Nightinvites",
+      "type": "array"
+     },
      "reviews": {
       "items": {
        "$ref": "#/components/schemas/AssignedReviewResponse"
@@ -9986,6 +10003,16 @@
      "startsAtUtc": {
       "title": "Startsatutc",
       "type": "string"
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "tripId": {
       "format": "uuid",
@@ -10197,6 +10224,132 @@
      "withNames"
     ],
     "title": "NextTrip",
+    "type": "object"
+   },
+   "NightInProgress": {
+    "description": "The newest open night the reader started or has opened, from its time on (AL3, #422).\nOne planned for later is ``nextScreening``'s.",
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "matchTitle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matchtitle"
+     },
+     "others": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Others",
+      "type": "integer"
+     },
+     "plannedStart": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     },
+     "sessionId": {
+      "format": "uuid",
+      "title": "Sessionid",
+      "type": "string"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     },
+     "yourPicks": {
+      "minimum": 0.0,
+      "title": "Yourpicks",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sessionId",
+     "withNames",
+     "films",
+     "yourPicks",
+     "createdAt"
+    ],
+    "title": "NightInProgress",
+    "type": "object"
+   },
+   "NightInvite": {
+    "description": "An open movie night the reader was asked to and has not opened yet (AL3, #422). Only ever\nthe reader's own.",
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "fromName": {
+      "title": "Fromname",
+      "type": "string"
+     },
+     "plannedStart": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     },
+     "posters": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Posters",
+      "type": "array"
+     },
+     "sessionId": {
+      "format": "uuid",
+      "title": "Sessionid",
+      "type": "string"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sessionId",
+     "fromName",
+     "withNames",
+     "films",
+     "createdAt"
+    ],
+    "title": "NightInvite",
     "type": "object"
    },
    "NoteRequest": {
@@ -10746,6 +10899,16 @@
        }
       ],
       "title": "Lastseen"
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -16550,6 +16713,54 @@
     "title": "TokenPair",
     "type": "object"
    },
+   "Told": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "state": {
+      "enum": [
+       "told",
+       "held",
+       "notTold"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "enum": [
+         "quietHours",
+         "dailyRoundUp",
+         "noPhone",
+         "switchedOff",
+         "cannotReach",
+         "waiting"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "Told",
+    "type": "object"
+   },
    "ToolCallResolveRequest": {
     "description": "`confirm: false` is a real answer, not an absence of one.",
     "properties": {
@@ -17405,6 +17616,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/TripSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
        },
        {
         "type": "null"
@@ -25635,7 +25856,7 @@
   },
   "/api/v1/movie-night/join/{invite_token}": {
    "post": {
-    "description": "§8.3's acceptance — *\"second user joins via URL\"*.\n\n**Authenticated, unlike Batch 17's feed and Batch 27's gift page.** Those are read-only\nsurfaces for people with no account; this one votes, and a vote has to belong to\nsomebody. The token says *which session*, not *who*.",
+    "description": "§8.3's acceptance — *\"second user joins via URL\"*.\n\n**Authenticated, unlike Batch 17's feed and Batch 27's gift page.** Those are read-only\nsurfaces for people with no account; this one votes, and a vote has to belong to\nsomebody. The token says *which session*, not *who*.\n\nThe link to a night that is over still opens it for the people who were on it (AL3, #422).",
     "operationId": "join_session_api_v1_movie_night_join__invite_token__post",
     "parameters": [
      {
@@ -25781,7 +26002,7 @@
   },
   "/api/v1/movie-night/{session_id}/end": {
    "post": {
-    "description": "Close it. The invite stops working and the votes stay.",
+    "description": "Close it. Nobody new can join, and the votes stay.",
     "operationId": "end_session_api_v1_movie_night__session_id__end_post",
     "parameters": [
      {

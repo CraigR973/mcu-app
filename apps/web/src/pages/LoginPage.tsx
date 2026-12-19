@@ -9,6 +9,15 @@ import { Input } from '@/components/ui/input'
 import { useAuth } from '@/context/auth'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 
+/** What the link that led here is for — AL3 (#422). Read from its address alone: somebody not
+ *  signed in is told nobody's name, and asks the API nothing. */
+function linkedTo(from: string): { title: string; then: string } | null {
+  if (from.startsWith('/movie-night/join/')) return { title: 'You’re invited to a movie night', then: 'you’ll land on it, ready to pick films' }
+  if (from.startsWith('/movie-night/trips/')) return { title: 'This link is for a cinema trip', then: 'you’ll land on it' }
+  if (/^\/movie-night\/[0-9a-f-]{36}$/.test(from)) return { title: 'This link is for a movie night', then: 'you’ll land on it' }
+  return null
+}
+
 /**
  * The private front door to the archive.
  */
@@ -18,6 +27,7 @@ export default function LoginPage() {
   const location = useLocation()
   const isOnline = useOnlineStatus()
   const from = (location.state as { from?: string })?.from ?? '/'
+  const link = linkedTo(from)
 
   const [displayName, setDisplayName] = useState('')
   const [pin, setPin] = useState('')
@@ -92,10 +102,10 @@ export default function LoginPage() {
             <div className="mb-8">
               <p className="page-kicker eyebrow-rule">Archive access</p>
               <h1 className="font-display text-4xl font-semibold tracking-[-0.03em] text-foreground">
-                Welcome back
+                {link?.title ?? 'Welcome back'}
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Sign in with the name and PIN assigned to you.
+                Sign in with the name and PIN assigned to you{link ? ` and ${link.then}` : ''}.
               </p>
             </div>
 

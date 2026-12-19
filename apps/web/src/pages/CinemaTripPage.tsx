@@ -4,6 +4,7 @@ import type { CinemaTrip, CinemaTripInvitee } from '@mcu/shared'
 import { AlertTriangle, ArrowLeft, CalendarClock, Check, Loader2, Ticket, UserPlus, X } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
+import { ShareTheLink } from '@/components/ShareTheLink'
 import { PeoplePicker } from '@/components/cinemas/TripPickers'
 import { TripSheet } from '@/components/cinemas/TripSheet'
 import { Poster } from '@/components/movies/Poster'
@@ -29,16 +30,20 @@ import { cinemaFilmPath, londonDate, showingBooking, showingScreen } from '@/lib
 import {
   aroundShowing,
   flagWords,
+  notToldYet,
   pickableTimes,
   REPLY_LABELS,
+  shareTrip,
   TRIP_OFFLINE,
   tripErrorMessage,
   tripLine,
   tripTally,
   tripWhen,
   tripFormats,
+  untoldOn,
 } from '@/lib/cinema-trips'
 import { queryErrorMessage } from '@/lib/query-state'
+import { toldLine, untoldOnTrip } from '@/lib/told'
 import { cn } from '@/lib/utils'
 
 type Picker = 'anotherTime' | 'move' | 'invite' | 'cancel' | null
@@ -129,6 +134,7 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
   const { live, venue, flag } = trip.showing
   const booking = upcoming && live && venue ? showingBooking(live, venue, now, online) : null
   const flagged = upcoming && flag ? flagWords(flag, trip.showing.venueName) : null
+  const missed = notToldYet(trip)
   const details = [tripFormats(trip.showing.formats), trip.showing.screen ? showingScreen(trip.showing.screen) : null].filter(Boolean).join(' · ')
   // A row the cinema moved to another time is the proposer's to follow: leave it pickable.
   const exclude = flag === 'withdrawn' ? null : trip.showing.showingId
@@ -155,7 +161,8 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
           }
         }}
       >
-        <Ticket aria-hidden />Check tickets at {trip.showing.venueName}
+        {/* The cinema is named just above. Its whole name ran off both ends of the button (AL3). */}
+        <Ticket aria-hidden />Check tickets<span className="sr-only"> at {trip.showing.venueName}</span>
       </a>
     </Button>
   ) : null)
@@ -210,8 +217,12 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
 
       <section aria-labelledby="whos-going" className="space-y-2">
         <h2 id="whos-going" className="section-heading text-lg">Who’s going</h2>
-        <p className="text-sm text-muted-foreground">{tripTally(trip.counts)}</p>
-        <ul className="archive-panel divide-y divide-border overflow-hidden">
+        <p className="text-sm text-muted-foreground">
+          {tripTally(trip)}
+          {missed ? <span className="font-semibold text-warning"> · {missed}</span> : null}
+        </p>
+        <div className="archive-panel overflow-hidden">
+        <ul className="divide-y divide-border">
           <li className="flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm">
             {/* AE9 (#355): a name opens its person's page; your own opens You. */}
             <Link to={personPath(trip.proposer.profileId, trip.proposer.isYou ? trip.proposer.profileId : null)} className="font-semibold hover:text-primary hover:underline">{trip.proposer.displayName}{trip.proposer.isYou ? ' (you)' : ''}</Link>
@@ -251,6 +262,14 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
             />
           ))}
         </ul>
+        {/* AL3 (#422): nobody is waiting for a reply from somebody who was never asked. */}
+        {organiser && missed ? (
+          <div className="space-y-2 px-4 pb-4 text-xs text-muted-foreground">
+            {untoldOn(trip).map((person) => person.told ? <p key={person.profileId}>{untoldOnTrip(person.told, person.displayName)}</p> : null)}
+            <ShareTheLink share={() => shareTrip(trip)} />
+          </div>
+        ) : null}
+        </div>
       </section>
 
       {me && upcoming && (me.reply === 'invited' || me.reply === 'anotherTime') ? tickets('link') : null}
@@ -343,11 +362,19 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
 
 function Invitee({ person, now, actions }: { person: CinemaTripInvitee; now: number; actions: ReactNode }) {
   const suggestion = person.reply === 'anotherTime' ? person.suggestion : null
+  const told = person.told ?? null
+  const label = told === null ? REPLY_LABELS[person.reply] : told.state === 'told' ? `${toldLine(told, now)}, no reply yet` : toldLine(told, now)
   return (
     <li className="px-4 py-2 text-sm">
       <div className="flex min-h-8 items-center justify-between gap-3">
         <Link to={personPath(person.profileId, person.isYou ? person.profileId : null)} className="font-semibold hover:text-primary hover:underline">{person.displayName}{person.isYou ? ' (you)' : ''}</Link>
-        <span className={cn(person.reply === 'going' ? 'font-semibold text-success' : 'text-muted-foreground')}>{REPLY_LABELS[person.reply]}</span>
+        <span className={cn(
+          'text-right',
+          person.reply === 'going' ? 'font-semibold text-success' : told?.state === 'notTold' ? 'font-semibold text-warning' : 'text-muted-foreground',
+        )}
+        >
+          {label}
+        </span>
       </div>
       {suggestion ? (
         <p className="text-xs text-muted-foreground">

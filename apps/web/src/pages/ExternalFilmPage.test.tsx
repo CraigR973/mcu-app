@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   addWanted: vi.fn(),
   suggestMovieNightFilm: vi.fn(),
 }))
+vi.mock('@/lib/movie-night-api', () => mocks)
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   ...mocks,

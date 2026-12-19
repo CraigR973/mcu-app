@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { posters } from '../support/cinema-view.ts'
+import { registerDevice } from '../support/push.ts'
 import { test as base, expect } from '../support/test.ts'
 
 const sql = (value: unknown) => `'${String(value).replaceAll("'", "''")}'`
@@ -66,7 +67,8 @@ test('AJ1 a member starts a movie night and proposes a cinema trip, is offered n
   await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
   const night = new URL(page.url()).pathname.split('/').pop() ?? ''
 
-  // A cinema trip, proposed by the member to Mark.
+  // A cinema trip, proposed by the member to Mark, who has a phone to be told on (AL3).
+  await registerDevice(await api('Mark'), 'aj1-mark')
   await page.goto(`/movie-night/cinema/${KEY}`)
   await expect(page.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
   await page.getByRole('button', { name: 'Propose a trip' }).click()

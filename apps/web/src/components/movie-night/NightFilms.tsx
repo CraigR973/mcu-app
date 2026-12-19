@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Check, ChevronDown, Eye } from 'lucide-react'
 import { Link } from 'react-router'
-import type { MovieNightCandidate } from '@mcu/shared'
+import type { MovieNightCandidate } from '@mcu/shared/movie-night'
 
 import { Poster } from '@/components/movies/Poster'
 import { ProfileAvatar } from '@/components/ProfileAvatar'

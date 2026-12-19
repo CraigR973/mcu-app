@@ -11,12 +11,12 @@ import { StatePanel } from '@/components/ui/state-panel'
 import {
   addWanted,
   fetchExternalFilm,
-  fetchMovieNights,
   OFFER_KIND_LABELS,
   providerLogoUrl,
   type ExternalFilm,
   type OfferKind,
 } from '@/lib/api'
+import { fetchMovieNights } from '@/lib/movie-night-api'
 import { useFullAccess } from '@/lib/access'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 

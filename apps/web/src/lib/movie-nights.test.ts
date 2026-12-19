@@ -2,7 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ fetchMovieNights: vi.fn() }))
-vi.mock('./api', () => api)
+vi.mock('./movie-night-api', () => api)
 
 import { nightForFilm, withNewNight } from './movie-nights'
 

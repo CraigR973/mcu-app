@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { MovieNightMatch, MovieNightSession } from '@mcu/shared'
+import type { MovieNightMatch, MovieNightSession } from '@mcu/shared/movie-night'
 
-import { fetchMovieNight, fetchMovieNightCandidates, streamMovieNightEvents } from './api'
+import { fetchMovieNight, fetchMovieNightCandidates, streamMovieNightEvents } from './movie-night-api'
 
 /** How long before a dropped stream is opened again, doubling while nothing is heard. */
 const FIRST_WAIT = 2_000
@@ -89,6 +89,10 @@ export function useNight(id: string) {
       clearTimeout(again)
     }
   }, [id, queryClient])
+
+  // Opening a night takes its invitation off Home, and what Home says of one in progress moves
+  // with it (AL3, #422): read again by whoever goes back there.
+  useEffect(() => () => void queryClient.invalidateQueries({ queryKey: ['needs-you'] }), [id, queryClient])
 
   // What is on screen may be behind: the stream is down, or the last read of either failed.
   return { session, films, outOfTouch: streamDown || session.isError || films.isError }
