@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { CollectionValue, CollectionValueSummary } from '@mcu/shared'
+import type { CollectionValue } from '@mcu/shared'
+import type { CollectionValueSummary } from '@mcu/shared/collection-value'
 import { CalendarHeart, Pin } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -27,7 +28,6 @@ import {
   fetchAttention,
   fetchCalendar,
   fetchCollectionValue,
-  fetchCollectionValueSummary,
   fetchHighlights,
   fetchNeedsYou,
   fetchStats,
@@ -35,6 +35,7 @@ import {
   fetchRewatchSuggestions,
   fetchSmartCollections,
 } from '@/lib/api'
+import { fetchCollectionValueSummary } from '@/lib/collection-value-api'
 import { homeLineup } from '@/lib/home-films'
 import { queryErrorMessage } from '@/lib/query-state'
 import { DISC_WINDOW_DAYS } from '@/lib/releases'

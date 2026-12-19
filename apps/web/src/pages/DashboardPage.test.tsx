@@ -39,6 +39,7 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   ...api,
 }))
+vi.mock('@/lib/collection-value-api', () => ({ fetchCollectionValueSummary: api.fetchCollectionValueSummary }))
 vi.mock('@/components/brand/HomeBanner', () => ({
   HomeBanner: () => <div data-testid="home-banner" role="img" aria-label="MARK'S Cinematic Universe" />,
 }))

@@ -41,7 +41,6 @@ import {
   bidTrialSchema,
   bidTrialStartSchema,
   collectionValueSchema,
-  collectionValueSummarySchema,
   completionInsightsSchema,
   completionRefreshSchema,
   completionSetDetailSchema,
@@ -146,7 +145,6 @@ import {
   type BidTrial,
   type BidTrialStart,
   type CollectionValue,
-  type CollectionValueSummary,
   type ValuationStart,
   type UsedSalesStart,
   type SpecBackfill,
@@ -1371,10 +1369,6 @@ export async function fetchNavSections(): Promise<NavSections> {
  */
 export async function fetchCollectionValue(): Promise<CollectionValue> {
   return parseResponse(await authFetch('/collection/value'), collectionValueSchema)
-}
-
-export async function fetchCollectionValueSummary(): Promise<CollectionValueSummary> {
-  return parseResponse(await authFetch('/collection/value/summary'), collectionValueSummarySchema)
 }
 
 /**

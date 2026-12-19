@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
-import type { CollectionValue, CollectionValueSummary, CountSlice, Stats } from '@mcu/shared'
+import type { CollectionValue, CountSlice, Stats } from '@mcu/shared'
+import type { CollectionValueSummary } from '@mcu/shared/collection-value'
 
 import { ShelfLink } from '@/components/dashboard/Shelf'
 import { StatePanel } from '@/components/ui/state-panel'

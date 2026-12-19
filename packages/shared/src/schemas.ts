@@ -2104,14 +2104,6 @@ export const collectionValueSchema = z.object({
   salesBudgetLeft: z.number().int().nonnegative().default(0),
 })
 
-export const collectionValueSummarySchema = collectionValueSchema.pick({
-  total: true,
-  currency: true,
-  discs: true,
-  pricedDiscs: true,
-  salesBackedDiscs: true,
-})
-
 export const valuationStartSchema = z.object({
   outcome: z.enum(['started', 'running', 'budget_spent', 'nothing_due']),
   run: valuationRunSchema.nullable(),
@@ -2527,7 +2519,6 @@ export type ValuationRun = z.infer<typeof valuationRunSchema>
 export type UsedSalesRun = z.infer<typeof usedSalesRunSchema>
 export type UsedSalesStart = z.infer<typeof usedSalesStartSchema>
 export type CollectionValue = z.infer<typeof collectionValueSchema>
-export type CollectionValueSummary = z.infer<typeof collectionValueSummarySchema>
 export type ValuationStart = z.infer<typeof valuationStartSchema>
 export type TrialFilm = z.infer<typeof trialFilmSchema>
 export type TrialSummary = z.infer<typeof trialSummarySchema>
