@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import type { CountSlice, Stats } from '@mcu/shared'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
+import type { CollectionValue, CollectionValueSummary, CountSlice, Stats } from '@mcu/shared'
 
 import { ShelfLink } from '@/components/dashboard/Shelf'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { useFullAccess } from '@/lib/access'
-import { fetchCollectionValue, fetchStats, poundsFromCents, type CollectionValue } from '@/lib/api'
+import { fetchStats, poundsFromCents } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatMonth } from '@/lib/utils'
 
@@ -136,7 +136,7 @@ function Figure({ label, value, detail }: { label: string; value: ReactNode; det
  * "Update values" and the bid trial stay in Admin's Collection value (W2, #249). Both people
  * see an explicit no-value state; only an admin sees where to start one.
  */
-function Worth({ value, isAdmin, pending, error, offline }: { value: CollectionValue | undefined; isAdmin: boolean; pending: boolean; error: boolean; offline: boolean }) {
+function Worth({ value, isAdmin, pending, error, offline }: { value: CollectionValue | CollectionValueSummary | undefined; isAdmin: boolean; pending: boolean; error: boolean; offline: boolean }) {
   if (!value) {
     return (
       <Figure
@@ -146,7 +146,7 @@ function Worth({ value, isAdmin, pending, error, offline }: { value: CollectionV
       />
     )
   }
-  const running = value.run?.status === 'running'
+  const running = 'run' in value && value.run?.status === 'running'
   if (value.total === null) {
     return (
       <Figure
@@ -272,19 +272,11 @@ function copiesLine(stats: Stats): ReactNode {
  * made them: offline, failed, an older API without the split or the watched count, and an
  * empty collection, each said plainly rather than guessed.
  */
-export function CollectionLedger() {
+export function CollectionLedger({ valueQuery }: { valueQuery: UseQueryResult<CollectionValue | CollectionValueSummary> }) {
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'admin'
-  // AJ2 (#411): a member sees no money, so no worth, no spending and no value asked for.
   const fullAccess = useFullAccess()
   const statsQuery = useQuery({ queryKey: ['stats', profile?.id], queryFn: fetchStats })
-  const valueQuery = useQuery({
-    queryKey: ['collection-value'],
-    queryFn: fetchCollectionValue,
-    enabled: fullAccess,
-    // Poll while a run is pricing, as the full panel in Admin does.
-    refetchInterval: (current) => (current.state.data?.run?.status === 'running' ? 5_000 : false),
-  })
   const stats = statsQuery.data
   const state = listState(statsQuery, false)
 
@@ -327,10 +319,8 @@ export function CollectionLedger() {
             <p className="mt-1.5 text-sm text-muted-foreground">{copiesLine(stats)}</p>
           </li>
           <li className="border-t border-border pt-4">
-            <div className={cn('grid gap-3', fullAccess ? 'grid-cols-2' : 'grid-cols-1')}>
-              {fullAccess ? (
-                <Worth value={valueQuery.data} isAdmin={isAdmin} pending={valueQuery.isPending} error={valueQuery.isError} offline={listState(valueQuery, false) === 'offline'} />
-              ) : null}
+            <div className="grid grid-cols-2 gap-3">
+              <Worth value={valueQuery.data} isAdmin={isAdmin} pending={valueQuery.isPending} error={valueQuery.isError} offline={listState(valueQuery, false) === 'offline'} />
               <Watched stats={stats} fullAccess={fullAccess} />
             </div>
             {share !== null ? (

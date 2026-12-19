@@ -268,7 +268,7 @@ async def get_current_user(
         # Deliberately the same 401 as a bad signature: a valid token for a
         # deactivated profile must not be distinguishable from a forged one.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
-    # AJ2 (#411): a member's answers leave the API with no money in them (`src/member_view.py`).
+    # The response filter applies the member's financial privacy settings (src/member_view.py).
     request.state.member_view = user.role not in FULL_ACCESS_ROLES
     return user
 

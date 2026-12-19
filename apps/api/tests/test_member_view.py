@@ -1,11 +1,8 @@
-"""AJ2 (#411): a member sees no money.
+"""Members can read the approved collection figures. Other financial fields stay private.
 
-A sentinel price, value, limit, shop price and deal are planted, then every read route a member
-may call is walked with a real member token: none of the sentinels may appear in any answer. Full
-access is walked over the same scene to prove each sentinel is reachable, so its absence for the
-member is the filter's work and not an empty scene. Every read route is in :data:`MEMBER_READS`
-or :data:`FULL_ACCESS_READS`: a new route fails :func:`test_every_read_route_is_mapped` until it
-is placed, so whether a member may see it is decided rather than assumed.
+Plant a price, value, limit, shop price and deal, then walk every read route with a member token.
+The test permits the approved prices on their intended routes only. A full-access token shows
+that the other sentinels exist. Every read route is mapped so a new one needs an access decision.
 """
 
 from __future__ import annotations
@@ -42,7 +39,7 @@ from src.models.movie import Movie
 from src.models.price_check import PriceCheck
 from src.models.profile import Profile, UserRole
 from src.models.smart_collection import SmartCollection
-from src.models.valuation import DiscValuation
+from src.models.valuation import DiscValuation, ValuationRun
 from src.models.wanted import Retailer, WantedItem
 from src.routers.movies import get_tmdb_client
 from src.services.ai.tools import execute_tool
@@ -103,7 +100,7 @@ STREAM = Skip(
 #: priced copy, ``{wanted_movie}`` the wanted film, ``{box}`` a box set holding the copy,
 #: ``{smart}`` the member's smart collection, ``{mark}`` the full-access person and ``{nobody}``
 #: an id nothing has, for detail routes whose answer models hold no money (checked by
-#: :func:`test_no_member_answer_model_names_money`).
+#: :func:`test_only_the_member_price_views_name_collection_money`).
 MEMBER_READS: dict[str, tuple[str, int] | Skip] = {
     "/api/v1/activity": ("/api/v1/activity", 200),
     "/api/v1/ai/conversations": ("/api/v1/ai/conversations", 200),
@@ -115,6 +112,7 @@ MEMBER_READS: dict[str, tuple[str, int] | Skip] = {
     "/api/v1/ai/usage": ("/api/v1/ai/usage", 200),
     "/api/v1/attention/mine": ("/api/v1/attention/mine", 200),
     "/api/v1/auth/me": ("/api/v1/auth/me", 200),
+    "/api/v1/collection/value/summary": ("/api/v1/collection/value/summary", 200),
     "/api/v1/box-sets": ("/api/v1/box-sets", 200),
     "/api/v1/box-sets/{box_set_id}": ("/api/v1/box-sets/{box}", 200),
     "/api/v1/brand/heroes/{hero}": BINARY,
@@ -193,7 +191,7 @@ PUBLIC_READS: dict[str, tuple[str, int] | Skip] = {
 
 #: Field names in a member's answers that look like money and are not, or are money that is
 #: not the collection's. Each is pinned with its reason; anything else that looks like money
-#: fails :func:`test_no_member_answer_model_names_money` until it is hidden or placed here.
+#: fails :func:`test_only_the_member_price_views_name_collection_money` until it is classified.
 NOT_THE_COLLECTIONS_MONEY = {
     "value": "a review's answer choice (Needs you), not an amount",
     "dealsEnabled": "a notification switch; the member's settings screen does not show it",
@@ -279,7 +277,12 @@ def _models(annotation: Any) -> list[type[BaseModel]]:
     return []
 
 
-def _money_fields(model: type[BaseModel], path: str, seen: frozenset[type]) -> list[str]:
+def _money_fields(
+    model: type[BaseModel],
+    path: str,
+    seen: frozenset[type],
+    allowed: frozenset[str] = frozenset(),
+) -> list[str]:
     if model in seen:
         return []
     found: list[str] = []
@@ -287,10 +290,15 @@ def _money_fields(model: type[BaseModel], path: str, seen: frozenset[type]) -> l
         key = field.alias or name
         if key in MEMBER_HIDDEN_KEYS:
             continue
-        if _words(key) & _MONEY_WORDS and key not in NOT_THE_COLLECTIONS_MONEY:
-            found.append(f"{path}.{key}")
+        field_path = f"{path}.{key}"
+        if (
+            _words(key) & _MONEY_WORDS
+            and key not in NOT_THE_COLLECTIONS_MONEY
+            and field_path not in allowed
+        ):
+            found.append(field_path)
         for inner in _models(field.annotation):
-            found += _money_fields(inner, f"{path}.{key}", seen | {model})
+            found += _money_fields(inner, field_path, seen | {model}, allowed)
     return found
 
 
@@ -313,17 +321,26 @@ def test_every_read_route_is_mapped() -> None:
     )
     assert public == set(PUBLIC_READS)
     assert full == FULL_ACCESS_READS
-    assert (len(member), len(public), len(full)) == (64, 4, 11)  # AJ4 added its import's read
+    assert (len(member), len(public), len(full)) == (65, 4, 11)
 
 
-def test_no_member_answer_model_names_money() -> None:
+def test_only_the_member_price_views_name_collection_money() -> None:
+    allowed_by_route = {
+        "/api/v1/movies/{movie_id}/copies": frozenset(
+            {".memberPrices", ".memberPrices.paid", ".memberPrices.estimatedValue"}
+        ),
+        "/api/v1/collection/value/summary": frozenset({".pricedDiscs"}),
+    }
     leaks: list[str] = []
     for context in iter_route_contexts(app.routes):
         route = context.original_route
         if not isinstance(route, APIRoute) or context.path not in {**MEMBER_READS, **PUBLIC_READS}:
             continue
         for model in _models(route.response_model):
-            leaks += [f"{context.path} {field}" for field in _money_fields(model, "", frozenset())]
+            found = _money_fields(
+                model, "", frozenset(), allowed_by_route.get(context.path, frozenset())
+            )
+            leaks += [f"{context.path} {field}" for field in found]
     assert leaks == [], (
         "a member could read these money fields: add the key to MEMBER_HIDDEN_KEYS "
         f"(src/member_view.py) or, if it is not the collection's money, to "
@@ -579,15 +596,24 @@ def _asked(reads: dict[str, tuple[str, int] | Skip], ids: dict[str, str]) -> lis
     ]
 
 
-async def test_a_member_reads_no_money_on_any_route(scene: Scene) -> None:
+async def test_a_member_reads_only_approved_money_on_each_route(scene: Scene) -> None:
     wrong_status: list[str] = []
     leaks: list[str] = []
+    allowed_by_url = {
+        f"/api/v1/movies/{scene.ids['movie']}/copies": {PAID, WORTH},
+        "/api/v1/collection/value/summary": {WORTH},
+    }
     async with scene.client(scene.member) as client:
         for url, expected in _asked({**MEMBER_READS, **PUBLIC_READS}, scene.ids):
             response = await client.get(url)
             if response.status_code != expected:
                 wrong_status.append(f"{url}: {response.status_code} (expected {expected})")
-            found = [sentinel for sentinel in SENTINELS if sentinel in response.text]
+            allowed = allowed_by_url.get(url, set())
+            found = [
+                sentinel
+                for sentinel in SENTINELS
+                if sentinel in response.text and sentinel not in allowed
+            ]
             if found:
                 leaks.append(f"{url}: {found}")
     assert leaks == [], f"a member was shown money: {leaks}"
@@ -621,6 +647,7 @@ async def test_a_members_answers_keep_their_shape_with_the_money_emptied(scene: 
     assert [(c["purchasePrice"], c["listingPrice"], c["valuation"]) for c in copies] == [
         (None, None, None)
     ]
+    assert copies[0]["memberPrices"] == {"paid": PAID, "estimatedValue": WORTH, "currency": "GBP"}
     assert copies[0]["formats"] == ["blu_ray"]  # the rest of the copy is still there
     sentinel_want = [w for w in wanted["items"] if w["movieId"] == scene.ids["wanted_movie"]]
     assert [(w["maxPrice"], w["shopPrices"]) for w in sentinel_want] == [(None, [])]
@@ -628,6 +655,48 @@ async def test_a_members_answers_keep_their_shape_with_the_money_emptied(scene: 
     assert (stats["itemsWithPrice"], stats["spendOverTime"]) == (0, [])
     assert stats["totalItems"] >= 1
     assert highlights["mostValuable"] == []
+
+
+async def test_member_collection_value_is_a_signed_in_read_without_run_controls(
+    scene: Scene,
+) -> None:
+    now = utcnow()
+    run = ValuationRun(
+        trigger="job",
+        status="running",
+        started_utc=now - timedelta(days=1),
+        heartbeat_utc=now - timedelta(days=1),
+        budget=1,
+    )
+    scene.db.add(run)
+    await scene.db.flush()
+    path = "/api/v1/collection/value"
+    async with scene.client(scene.member) as member:
+        summary = await member.get(f"{path}/summary")
+        assert summary.status_code == 200
+        assert (await member.post(f"{path}/refresh")).status_code == 403
+        assert (await member.post(f"{path}/sales/refresh")).status_code == 403
+        copy = await member.put(
+            f"/api/v1/collection/{scene.ids['copy']}",
+            json={"formats": ["blu_ray"], "purchasePrice": "10.00"},
+        )
+        assert copy.status_code == 403
+    await scene.db.refresh(run)
+    assert run.status == "running"
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as anonymous:
+        assert (await anonymous.get(f"{path}/summary")).status_code == 401
+        assert (
+            await anonymous.get(f"/api/v1/movies/{scene.ids['movie']}/copies")
+        ).status_code == 401
+    async with scene.client(scene.mark) as full:
+        response = await full.get(path)
+    assert response.status_code == 200
+    full_value = response.json()
+    assert summary.json() == {
+        key: full_value[key]
+        for key in ("total", "currency", "discs", "pricedDiscs", "salesBackedDiscs")
+    }
+    assert Decimal(summary.json()["total"]) >= Decimal(WORTH)
 
 
 async def test_a_member_is_refused_every_page_of_money(scene: Scene) -> None:

@@ -18,6 +18,7 @@ vi.mock('@/context/auth', () => ({
 const api = vi.hoisted(() => ({
   fetchStats: vi.fn(),
   fetchCollectionValue: vi.fn(),
+  fetchCollectionValueSummary: vi.fn(),
   fetchCalendar: vi.fn(),
   fetchHighlights: vi.fn(),
   fetchOnThisDayMemories: vi.fn(),
@@ -144,6 +145,10 @@ function fill() {
   api.fetchNeedsYou.mockResolvedValue({ items: [] })
   api.fetchStats.mockResolvedValue(STATS)
   api.fetchCollectionValue.mockResolvedValue(VALUE)
+  api.fetchCollectionValueSummary.mockResolvedValue({
+    total: VALUE.total, currency: VALUE.currency, discs: VALUE.discs,
+    pricedDiscs: VALUE.pricedDiscs, salesBackedDiscs: VALUE.salesBackedDiscs,
+  })
   api.fetchCalendar.mockResolvedValue({ items: [RELEASE], total: 1, refreshedAt: null })
   api.fetchHighlights.mockResolvedValue(HIGHLIGHTS)
   api.fetchOnThisDayMemories.mockResolvedValue([
@@ -328,8 +333,7 @@ describe('Home as one ledger and varied modules — AC2, Craig\'s pick A (#337)'
     expect(numbers.queryByRole('link', { name: 'Value it in Admin' })).toBeNull()
   })
 
-  // AJ2 (#411): a member sees no money, so Home neither asks for the value nor shows a worth.
-  it("asks a member's Home for no value and shows no worth or spending", async () => {
+  it("shows a member the stored total and leaves spending and valuation controls out", async () => {
     auth.role = 'member'
     // What the API sends a member: the same answers with the money emptied (src/member_view.py).
     api.fetchStats.mockResolvedValue({ ...STATS, spendOverTime: [], itemsWithPrice: 0 })
@@ -337,9 +341,11 @@ describe('Home as one ledger and varied modules — AC2, Craig\'s pick A (#337)'
     renderHome()
     const numbers = within(await screen.findByRole('list', { name: 'The collection in numbers' }))
     expect(numbers.getByText('1,888')).not.toBeNull()
+    expect(await numbers.findByText('≈ £1,903')).not.toBeNull()
+    expect(api.fetchCollectionValueSummary).toHaveBeenCalledTimes(1)
     expect(api.fetchCollectionValue).not.toHaveBeenCalled()
-    expect(numbers.queryByText('Estimated used value')).toBeNull()
-    expect(screen.queryByText(/£/)).toBeNull()
+    expect(numbers.getByText('Estimated used value')).not.toBeNull()
+    expect(numbers.queryByRole('link', { name: 'Value it in Admin' })).toBeNull()
     expect(screen.queryByText(/Spend over time/)).toBeNull()
   })
 

@@ -5521,6 +5521,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → AL2 → AL3 → AL4 → AL5 | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
+| **AM** | AM1 | ~½ day | Opus 5.5 `high` | Approved 19 Dec. Separate batch for read-only collection prices and valuations. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7039,3 +7040,19 @@ Finding 8 and the rest of the smaller ones.
   Nothing is logged unless someone says so, and the match no longer logs.
 - **A planned night** is reminded about on the day, can be given a new time by whoever started it, with
   everyone told, and asks before it is ended for everyone.
+
+## Group AM — read-only collection prices and values, 19 Dec
+
+| Batch | Outcome | Size | Model | Result |
+|---|---|---|---|---|
+| AM1 | Members can see prices paid, individual estimates and the collection estimate | 🟡 ~½ day | Opus 5.5 `high` | - |
+
+### AM1 — collection figures for signed-in members
+
+- On a film's page, a member can see each owned copy's recorded purchase price and stored
+  estimated used value. Home shows the stored collection estimate and its coverage.
+- The signed-out API refuses those reads. Member accounts still cannot add or edit discs,
+  set prices or start a valuation. Market alerts, shop prices and resale tools retain their
+  existing access rules.
+- The member's collection summary reads stored values. It never starts a run, changes a run's
+  state or calls eBay. The phone-width browser check uses a signed-in member.

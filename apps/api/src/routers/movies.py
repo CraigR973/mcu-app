@@ -23,6 +23,7 @@ from src.database import get_db
 from src.models.collection_item import (
     LOUNGE,
     LOUNGE_SIDES,
+    OWNED_LISTING_STATUSES,
     SECTIONS,
     SHELVED_SECTIONS,
     CollectionItem,
@@ -32,6 +33,7 @@ from src.models.collection_item import (
 )
 from src.models.identify import IdentifyLookup
 from src.models.movie import Movie, MovieCredit
+from src.models.profile import UserRole
 from src.models.valuation import DiscValuation
 from src.models.watch_log import WatchLog
 from src.routers.valuation import copy_valuation
@@ -48,6 +50,7 @@ from src.schemas.movies import (
     GenreResponse,
     IdentifyMovieRequest,
     LocationResponse,
+    MemberCopyPricesResponse,
     MovieDetailResponse,
     MovieListItemResponse,
     MoviePageResponse,
@@ -63,7 +66,7 @@ from src.services.identify.matcher import Identifier, find_series, match_score
 from src.services.identify.titles import parse_title
 from src.services.identify.waiting import still_to_identify
 from src.services.reviews.read import review_response, reviews_by_movie
-from src.services.valuation import valuations_for_movie, valued_format
+from src.services.valuation import CURRENCY, valuations_for_movie, valued_format
 from src.tmdb import TMDBClient
 from src.tmdb.client import TMDBRefused
 from src.tmdb.models import Movie as TmdbMovie
@@ -867,7 +870,7 @@ async def get_movie(movie_id: uuid.UUID, _user: CurrentUser, db: Database) -> Mo
 @router.get("/movies/{movie_id}/copies", response_model=list[CollectionCopyResponse])
 async def get_movie_copies(
     movie_id: uuid.UUID,
-    _user: CurrentUser,
+    user: CurrentUser,
     db: Database,
     include_sold: Annotated[bool, Query(alias="includeSold")] = False,
 ) -> list[CollectionCopyResponse]:
@@ -896,36 +899,51 @@ async def get_movie_copies(
         .all()
     )
     prices = await valuations_for_movie(db, movie_id)
-    return [
-        CollectionCopyResponse(
-            id=copy.id,
-            formats=copy.formats,
-            location=copy.location,
-            section=copy.section,
-            shelf=copy.shelf,
-            subCategory=copy.sub_category,
-            edition=copy.edition,
-            editionSource=cast(EditionSource, copy.edition_source),
-            notes=copy.notes,
-            purchasePrice=(str(copy.purchase_price) if copy.purchase_price is not None else None),
-            purchaseSource=copy.purchase_source,
-            purchaseDate=copy.purchase_date,
-            condition=copy.condition,
-            hasPlaybackIssues=copy.has_playback_issues,
-            playbackNotes=copy.playback_notes,
-            videoSpecs=copy.video_specs,
-            audioSpecs=copy.audio_specs,
-            specialFeatures=copy.special_features,
-            regionCode=copy.region_code,
-            releaseLabel=copy.release_label,
-            listingStatus=copy.listing_status,
-            ebayListingUrl=copy.ebay_listing_url,
-            listingPrice=(str(copy.listing_price) if copy.listing_price is not None else None),
-            updatedAt=copy.updated_at,
-            valuation=_copy_valuation(prices, copy.formats),
+    member = user.role == UserRole.member
+    results: list[CollectionCopyResponse] = []
+    for copy in copies:
+        paid = str(copy.purchase_price) if copy.purchase_price is not None else None
+        valuation = _copy_valuation(prices, copy.formats)
+        member_prices = (
+            MemberCopyPricesResponse(
+                paid=paid,
+                estimatedValue=valuation.price if valuation else None,
+                currency=valuation.currency if valuation else CURRENCY,
+            )
+            if member and copy.listing_status in OWNED_LISTING_STATUSES
+            else None
         )
-        for copy in copies
-    ]
+        results.append(
+            CollectionCopyResponse(
+                id=copy.id,
+                formats=copy.formats,
+                location=copy.location,
+                section=copy.section,
+                shelf=copy.shelf,
+                subCategory=copy.sub_category,
+                edition=copy.edition,
+                editionSource=cast(EditionSource, copy.edition_source),
+                notes=copy.notes,
+                purchasePrice=None if member else paid,
+                purchaseSource=copy.purchase_source,
+                purchaseDate=copy.purchase_date,
+                condition=copy.condition,
+                hasPlaybackIssues=copy.has_playback_issues,
+                playbackNotes=copy.playback_notes,
+                videoSpecs=copy.video_specs,
+                audioSpecs=copy.audio_specs,
+                specialFeatures=copy.special_features,
+                regionCode=copy.region_code,
+                releaseLabel=copy.release_label,
+                listingStatus=copy.listing_status,
+                ebayListingUrl=copy.ebay_listing_url,
+                listingPrice=(str(copy.listing_price) if copy.listing_price is not None else None),
+                updatedAt=copy.updated_at,
+                valuation=None if member else valuation,
+                memberPrices=member_prices,
+            )
+        )
+    return results
 
 
 def _copy_valuation(

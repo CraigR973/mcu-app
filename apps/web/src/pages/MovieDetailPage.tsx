@@ -128,6 +128,9 @@ function CopyCard({
 }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const paid = item.memberPrices?.paid ?? item.purchasePrice
+  const prices = item.memberPrices
+  const estimated = prices?.estimatedValue ?? null
 
   // §3.11's "mark as damaged" quick action. It is the ordinary update with one field
   // changed — the client already holds the whole copy — so there is only one path that
@@ -240,10 +243,10 @@ function CopyCard({
             <dd className="metadata-value text-right"><time dateTime={item.purchaseDate}>{item.purchaseDate}</time></dd>
           </>
         ) : null}
-        {item.purchasePrice ? (
+        {paid !== null ? (
           <>
             <dt className="metadata-label">Paid</dt>
-            <dd className="metadata-value text-right">£{item.purchasePrice}</dd>
+            <dd className="metadata-value text-right">£{paid}</dd>
           </>
         ) : null}
       </dl>
@@ -319,10 +322,18 @@ function CopyCard({
 
       {/* Batch T6: the stored value is for both people and costs nothing to show; the live
           check beside it spends an eBay lookup, so it stays with the admin's tools. */}
-      {(isAdmin || item.valuation) && (
+      {(isAdmin || item.valuation || estimated !== null) && (
         <div className="space-y-3 border-t border-border pt-3">
           <h3 className="metadata-label">{isAdmin ? 'Value and resale' : 'Value'}</h3>
           {item.valuation ? <StoredValue valuation={item.valuation} /> : null}
+          {prices && estimated !== null ? (
+            <div>
+              <p className="metadata-label">Estimated used value</p>
+              <p className="mt-0.5 font-display text-xl font-semibold text-foreground">
+                {new Intl.NumberFormat('en-GB', { style: 'currency', currency: prices.currency }).format(Number(estimated))}
+              </p>
+            </div>
+          ) : null}
           {isAdmin && (
             <>
               <ValuePanel

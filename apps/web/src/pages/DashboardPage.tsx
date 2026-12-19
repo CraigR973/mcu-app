@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import type { CollectionValue, CollectionValueSummary } from '@mcu/shared'
 import { CalendarHeart, Pin } from 'lucide-react'
 import { Link } from 'react-router'
 
@@ -26,6 +27,7 @@ import {
   fetchAttention,
   fetchCalendar,
   fetchCollectionValue,
+  fetchCollectionValueSummary,
   fetchHighlights,
   fetchNeedsYou,
   fetchStats,
@@ -61,8 +63,14 @@ export default function DashboardPage() {
   // must not accept a tap while the first archive/attention layout is still arriving (AB7).
   const fullAccess = useFullAccess()
   const homeStats = useQuery({ queryKey: ['stats', profile?.id], queryFn: fetchStats })
-  // AJ2 (#411): the collection's value is full access only; a member never asks for it.
-  const homeValue = useQuery({ queryKey: ['collection-value'], queryFn: fetchCollectionValue, enabled: fullAccess })
+  const homeValue = useQuery<CollectionValue | CollectionValueSummary>({
+    queryKey: fullAccess ? ['collection-value'] : ['collection-value', 'summary'],
+    queryFn: fullAccess ? fetchCollectionValue : fetchCollectionValueSummary,
+    enabled: Boolean(profile),
+    refetchInterval: ({ state: { data } }) => (
+      data && 'run' in data && data.run?.status === 'running' ? 5_000 : false
+    ),
+  })
   const homeAttention = useQuery({ queryKey: ['attention'], queryFn: fetchAttention, enabled: profile?.role === 'admin' })
   // AC1: "Needs you" arrives above everything, so it is part of the first layout too.
   const homeNeedsYou = useQuery({ queryKey: ['needs-you', profile?.id], queryFn: fetchNeedsYou, enabled: Boolean(profile) })
@@ -132,7 +140,7 @@ export default function DashboardPage() {
         {/* AG3 (UX54-02): their own phone not getting notifications, said to its owner. */}
         <PhoneNotice />
 
-        <CollectionLedger />
+        <CollectionLedger valueQuery={homeValue} />
 
         {lineupSettled ? (
           <FeaturedFilm pick={lineup.featured} homeLayoutPending={homeLayoutPending} />

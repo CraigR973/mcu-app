@@ -884,8 +884,7 @@ async def _run_write(
 
 
 def _for(user: Profile, text: str) -> str:
-    """A read tool's answer as ``user`` may see it: a member's carries no money, as their API
-    answers carry none (AJ2, #411, ``src/member_view.py``)."""
+    """Keep financial fields out of the assistant's read tools for members."""
     if user.role in FULL_ACCESS_ROLES:
         return text
     try:

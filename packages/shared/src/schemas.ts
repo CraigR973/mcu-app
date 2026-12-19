@@ -265,6 +265,11 @@ export const collectionCopySchema = z.object({
       copyValuationSchema.nullable(),
     )
     .default(null),
+  memberPrices: z.object({
+    paid: z.string().nullable(),
+    estimatedValue: z.string().nullable(),
+    currency: z.string().min(1),
+  }).nullable().optional(),
 })
 
 export const collectionCopiesSchema = z.array(collectionCopySchema)
@@ -2076,6 +2081,14 @@ export const usedSalesStartSchema = z.object({
 /** What the owned discs add up to as used copies at current eBay **asking** prices — never
  *  what they would sell for (`DECISIONS.md` #16, #126, #256). `basis` and `valuedAs` carry
  *  the words to show. */
+export const collectionValueSummarySchema = z.object({
+  total: z.string().nullable(),
+  currency: z.string().min(1),
+  discs: z.number().int().nonnegative(),
+  pricedDiscs: z.number().int().nonnegative(),
+  salesBackedDiscs: z.number().int().nonnegative(),
+})
+
 export const collectionValueSchema = z.object({
   total: z.string().nullable(),
   currency: z.string().min(1),
@@ -2514,6 +2527,7 @@ export type ValuationRun = z.infer<typeof valuationRunSchema>
 export type UsedSalesRun = z.infer<typeof usedSalesRunSchema>
 export type UsedSalesStart = z.infer<typeof usedSalesStartSchema>
 export type CollectionValue = z.infer<typeof collectionValueSchema>
+export type CollectionValueSummary = z.infer<typeof collectionValueSummarySchema>
 export type ValuationStart = z.infer<typeof valuationStartSchema>
 export type TrialFilm = z.infer<typeof trialFilmSchema>
 export type TrialSummary = z.infer<typeof trialSummarySchema>
