@@ -69,13 +69,13 @@ from src.services.movie_night.presence import progress, stamp_seen
 from src.services.movie_night.realtime import broadcaster
 from src.services.movie_night.sessions import (
     SuggestionRefused,
-    add_suggestion,
     deliver_now,
     ensure_seeded,
     film_face,
     invite_key,
     participants,
     publish,
+    put_forward,
     record_vote,
     session_suggestions,
 )
@@ -113,7 +113,9 @@ async def _session_for(
         )
     ).scalar_one_or_none()
     if session is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="That movie night could not be found"
+        )
     if must_be_open and session.status != "open":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="That movie night has ended"
@@ -320,7 +322,7 @@ async def _recipients(db: Database, user: Profile, user_ids: list[uuid.UUID]) ->
     if len(recipients) != len(wanted):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Not everyone named can be sent a movie night",
+            detail="Not everyone named can be asked to a movie night",
         )
     return recipients
 
@@ -476,14 +478,11 @@ async def end_session(
 
 
 def _invite_body(films: int) -> str:
-    """What the push that sends a night says — Batch V3.
-
-    A night is its shortlist since V3 (#228), with no deck to swipe, so the push names the
-    list. It used to say "N films to swipe", and "1 films" for one.
-    """
+    """What the push that sends a night says — Batch V3; in the app's one word for it, pick,
+    since AL2 (#422)."""
     if films == 0:
         return "Tap to open it."
-    return f"{films} film{'' if films == 1 else 's'} on the shortlist. Tap to open it."
+    return f"{films} film{'' if films == 1 else 's'} to pick from. Tap to open it."
 
 
 async def _planned_invite_body(
@@ -615,6 +614,7 @@ async def list_candidates(
                 genres=_genre_names(movie),
                 cast=_top_cast(movie),
                 suggestedBy=names.get(suggestion.suggested_by) if suggestion.suggested_by else None,
+                suggestedById=suggestion.suggested_by,
                 suggestedAt=suggestion.created_at_utc,
                 streamingOn=streaming,
                 watchedBy=[
@@ -679,10 +679,13 @@ async def suggest_film(
     **Anyone in the session, and any film.** Not admin-gated and not restricted to the
     Archive: a movie night where one person may not name a film is not one, and the point
     of allowing films nobody owns is that "shall we rent something" is a real answer.
+
+    **It is their pick as well** (AL2, #422), so it can complete a match, which is then told
+    to everyone as any other is.
     """
     session = await _session_for(db, session_id, user, must_be_open=True)
     try:
-        await add_suggestion(
+        added, match = await put_forward(
             db,
             session=session,
             user=user,
@@ -697,7 +700,11 @@ async def suggest_film(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     await stamp_seen(db, session_id=session.id, user_id=user.id)
     await db.commit()
-    return await list_candidates(session_id, user, db, tmdb)
+    if match is not None:
+        await deliver_now(db, await participants(db, session.id))
+    answer = await list_candidates(session_id, user, db, tmdb)
+    answer.addedId = added.id
+    return answer
 
 
 @router.post("/movie-night/{session_id}/votes", response_model=VoteResponse)

@@ -1879,6 +1879,9 @@ export const movieNightCandidateSchema = z.object({
   cast: z.array(z.string()),
   /** Null for the films the session was seeded with — nobody suggested those. */
   suggestedBy: z.string().nullable(),
+  /** AL2 (#422): whose idea it is, so the list says "Your idea" to them. Defaulted for an
+   *  answer from before AL2. */
+  suggestedById: z.string().uuid().nullable().default(null),
   suggestedAt: z.string().nullable().default(null),
   people: z.array(z.object({
     personId: z.string().uuid(),
@@ -1905,6 +1908,8 @@ export const movieNightCandidateSchema = z.object({
 export const movieNightCandidateListSchema = z.object({
   items: z.array(movieNightCandidateSchema),
   total: z.number().int().nonnegative(),
+  /** AL2 (#422): the card of the film just added; null when the list is only read. */
+  addedId: z.string().uuid().nullable().default(null),
 })
 
 export const movieNightVoteResultSchema = z.object({

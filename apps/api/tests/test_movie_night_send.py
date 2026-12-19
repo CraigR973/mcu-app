@@ -202,12 +202,12 @@ async def test_the_invite_names_the_shortlist_not_a_deck_to_swipe(
 
     assert response.status_code == 200, response.text
     (invite,) = await _invites(db, night, mark)
-    assert invite.body == "2 films on the shortlist. Tap to open it."
+    assert invite.body == "2 films to pick from. Tap to open it."
     assert "swipe" not in invite.body
 
 
 async def test_the_invite_says_one_film_not_one_films() -> None:
-    assert _invite_body(1) == "1 film on the shortlist. Tap to open it."
+    assert _invite_body(1) == "1 film to pick from. Tap to open it."
     assert _invite_body(0) == "Tap to open it."
 
 
@@ -417,7 +417,7 @@ async def test_a_match_is_stored_on_the_session_and_shown_on_the_night(
     assert "It's a match — The Exorcist" in titles
     # AJ2 (#411): "everyone", whatever the number, never "you both".
     match = next(n for n in sent if n.title == "It's a match — The Exorcist")
-    assert match.body == "Everyone liked it. That's tonight sorted."
+    assert match.body == "Everyone picked it. That's tonight sorted."
 
     # Opened later from the push: the night remembers it.
     async with _as(db, craig) as client:

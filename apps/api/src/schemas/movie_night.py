@@ -144,6 +144,8 @@ class CandidateResponse(BaseModel):
     #: Who put it forward. Null for the films the session was seeded with — nobody
     #: suggested those.
     suggestedBy: str | None = None
+    #: AL2 (#422): and who that is, so the list can say "Your idea" to the person whose it is.
+    suggestedById: uuid.UUID | None = None
     suggestedAt: UtcDatetime | None = None
     #: Where it can be streamed, for a film nobody owns. #157: `get_watch_providers`
     #: already exists, so the streaming half needed no new integration.
@@ -169,6 +171,9 @@ class CandidateResponse(BaseModel):
 class CandidateListResponse(BaseModel):
     items: list[CandidateResponse]
     total: int = Field(ge=0)
+    #: AL2 (#422): the card of the film just added, for the page to show where it went. It may
+    #: have been somebody's idea already. Null when the list is only read.
+    addedId: uuid.UUID | None = None
 
 
 class SuggestionRequest(BaseModel):

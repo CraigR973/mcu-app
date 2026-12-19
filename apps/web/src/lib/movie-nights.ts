@@ -1,7 +1,22 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { MovieNightSession, MovieNightSessionList } from '@mcu/shared'
+import type { MovieNightCandidateList, MovieNightSession, MovieNightSessionList } from '@mcu/shared'
 
-import { fetchMovieNights } from './api'
+import { fetchMovieNights, suggestMovieNightFilm } from './api'
+import { shareLink } from './share'
+
+/** A film as a night takes it: by its page here, or by its TMDB id with what to show for it. */
+export type FilmForNight = Parameters<typeof suggestMovieNightFilm>[1]
+
+/**
+ * Add a film to a night, from the night or from the film's own page. It is your pick too (AL2,
+ * #422), so it can have made a match: the night is read again, not only its list.
+ */
+export async function addFilmToNight(queryClient: QueryClient, night: string, film: FilmForNight): Promise<MovieNightCandidateList> {
+  const list = await suggestMovieNightFilm(night, film)
+  queryClient.setQueryData(['movie-night-candidates', night], list)
+  void queryClient.invalidateQueries({ queryKey: ['movie-night', night] })
+  return list
+}
 
 /**
  * The night a film page adds a film to: the one the person picked, or else the newest open
@@ -24,4 +39,10 @@ export async function nightForFilm(queryClient: QueryClient, picked: string): Pr
  *  it (newest first), so nothing reads the list without it while it is read again. */
 export function withNewNight(list: MovieNightSessionList | undefined, night: MovieNightSession): MovieNightSessionList | undefined {
   return list ? { ...list, items: [night, ...list.items.filter((item) => item.id !== night.id)] } : list
+}
+
+/** A night's own link, through the phone's share sheet, or copied where there is none (Batch T4).
+ *  It does not say "tonight": the night may be planned for next week. */
+export function shareNight(night: Pick<MovieNightSession, 'invitePath'>) {
+  return shareLink({ title: 'Movie night', text: 'Help pick the film.', url: `${window.location.origin}${night.invitePath}` })
 }

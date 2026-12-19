@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared'
+
+import { matchKey, nightTitle, pickedLine, whatToDo, whoPicked, whyHere, yearAndRuntime } from './night-words'
+
+const CRAIG = '11111111-1111-4111-8111-111111111111'
+const person = (id: string, displayName: string, changes = {}) => ({ id, displayName, invited: false, added: 0, lastSeen: null, choosingNow: false, ...changes })
+const YOU = person(CRAIG, 'Craig')
+const MARK = person('mark', 'Mark')
+const SAM = person('sam', 'Sam')
+const night = (changes: Partial<MovieNightSession> = {}) => ({
+  id: 'n', status: 'open', filters: {}, plannedStart: null, createdAt: '2026-12-19T19:00:00Z', endedAt: null, people: [YOU, MARK], ...changes,
+}) as unknown as MovieNightSession
+const card = (changes: Partial<MovieNightCandidate> = {}) => ({
+  suggestionId: 's', movieId: 'm', title: 'Heat', suggestedBy: null, suggestedById: null, streamingOn: [], people: [], dealtAs: null, ...changes,
+}) as unknown as MovieNightCandidate
+const now = Date.parse('2026-12-19T20:00:00Z')
+
+describe('nightTitle', () => {
+  it('names the evening and who else is in', () => {
+    expect(nightTitle(night(), CRAIG, now)).toBe('Tonight with Mark')
+    expect(nightTitle(night({ people: [YOU, MARK, SAM] }), CRAIG, now)).toBe('Tonight with Mark and Sam')
+    expect(nightTitle(night({ people: [YOU] }), CRAIG, now)).toBe('Tonight, just you so far')
+    // To Mark it is a night with Craig.
+    expect(nightTitle(night(), 'mark', now)).toBe('Tonight with Craig')
+  })
+
+  it('is still tonight past midnight, and has its date once the evening has gone', () => {
+    expect(nightTitle(night(), CRAIG, Date.parse('2026-12-20T01:30:00Z'))).toBe('Tonight with Mark')
+    expect(nightTitle(night(), CRAIG, Date.parse('2026-12-20T18:00:00Z'))).toBe('Sat 19 Dec with Mark')
+  })
+
+  it('has the date of a planned night until the day comes, in UK time', () => {
+    const planned = night({ plannedStart: '2026-12-26T20:30:00Z' })
+    expect(nightTitle(planned, CRAIG, now)).toBe('Sat 26 Dec with Mark')
+    expect(nightTitle(planned, CRAIG, Date.parse('2026-12-26T09:00:00Z'))).toBe('Tonight with Mark')
+    // Half past midnight on the 2nd, UK summer time, is still the 1st in UTC.
+    expect(nightTitle(night({ plannedStart: '2027-07-01T23:30:00Z' }), CRAIG, now)).toBe('Fri 2 Jul 2027 with Mark')
+  })
+})
+
+describe('whatToDo', () => {
+  const dealt = (count: number) => Array.from({ length: count }, (_, n) => card({ suggestionId: String(n) }))
+
+  it('says where the films came from, then how a night works', () => {
+    expect(whatToDo(night({ filters: { underTwoHours: true } }), [card({ suggestedBy: 'Mark' }), ...dealt(10)]))
+      .toBe('Ten from the shelf, under two hours. Pick every one you’d happily watch. Picks stay private until you match.')
+    expect(whatToDo(night({ filters: { genre: 'Science Fiction', fourK: true, inNeitherDiary: true } }), dealt(4)))
+      .toBe('Four science fiction films from the shelf, in 4K, in nobody’s diary. Pick every one you’d happily watch. Picks stay private until you match.')
+  })
+
+  it('counts past ten in figures, as an older night dealt thirty, and leaves the shelf out with nothing dealt', () => {
+    expect(whatToDo(night(), dealt(30))).toMatch(/^30 from the shelf\./)
+    expect(whatToDo(night(), [card({ suggestedBy: 'Mark' })])).toBe('Pick every one you’d happily watch. Picks stay private until you match.')
+  })
+})
+
+describe('pickedLine', () => {
+  it('is a count, and says when somebody has not opened it', () => {
+    expect(pickedLine({ ...MARK, added: 3 }, false, false)).toBe('3 picked')
+    expect(pickedLine({ ...MARK, lastSeen: '2026-12-19T19:30:00Z' }, false, false)).toBe('No picks yet')
+    expect(pickedLine(MARK, false, false)).toBe('Not opened yet')
+    expect(pickedLine(YOU, true, false)).toBe('No picks yet')
+    expect(pickedLine(MARK, false, true)).toBe('Never opened it')
+    expect(pickedLine({ ...MARK, lastSeen: '2026-12-19T19:30:00Z' }, false, true)).toBe('No picks')
+  })
+
+  it('reads a night cached before AE10, which carries none of it', () => {
+    expect(pickedLine({ id: 'mark', displayName: 'Mark', invited: true } as never, false, false)).toBe('Not opened yet')
+  })
+})
+
+describe('whyHere', () => {
+  it('says whose idea a film is, to them as theirs', () => {
+    expect(whyHere(card({ suggestedBy: 'Craig', suggestedById: CRAIG }), CRAIG)).toBe('Your idea')
+    expect(whyHere(card({ suggestedBy: 'Craig', suggestedById: CRAIG }), 'mark')).toBe('Craig’s idea')
+    // A list cached before AL2 has a name and no id: a name is still right.
+    expect(whyHere({ ...card({ suggestedBy: 'Craig' }), suggestedById: undefined } as never, CRAIG)).toBe('Craig’s idea')
+  })
+
+  it('says where a film nobody owns can be watched', () => {
+    expect(whyHere(card({ movieId: null, suggestedBy: 'Mark', streamingOn: ['MUBI', 'Now'] }), CRAIG)).toBe('Mark’s idea · on MUBI, Now')
+    expect(whyHere(card({ movieId: null, suggestedBy: 'Mark' }), CRAIG)).toBe('Mark’s idea · not on the shelf')
+  })
+
+  it('says why the night dealt the rest', () => {
+    const seenBy = (rating: number | null) => ({ personId: 'mark', personName: 'Mark', lastWatchedAt: null, personalRating: rating })
+    expect(whyHere(card({ dealtAs: 'worthARewatch', people: [seenBy(4.5), seenBy(3)] }), CRAIG)).toBe('Worth a rewatch · Mark 4.5/5')
+    expect(whyHere(card({ dealtAs: 'inNeitherDiary', people: [seenBy(null), seenBy(null)] }), CRAIG)).toBe('In nobody’s diary')
+    expect(whyHere(card({ dealtAs: 'inNeitherDiary', people: [seenBy(null)] }), CRAIG)).toBe('Not in your diary')
+    expect(whyHere(card(), CRAIG)).toBe('From the shelf')
+  })
+})
+
+it('names everyone who picked a match, to each person as themselves', () => {
+  expect(whoPicked(night(), CRAIG)).toBe('You and Mark both picked')
+  expect(whoPicked(night({ people: [YOU, MARK, SAM] }), 'sam')).toBe('You, Craig and Mark all picked')
+})
+
+it('tells one match from another, with or without a page here', () => {
+  const match = (changes: object) => ({ movieId: null, title: 'Heat', year: 1995, ...changes }) as never
+  expect(matchKey(match({ movieId: 'm' }))).toBe('m')
+  expect(matchKey(match({}))).not.toBe(matchKey(match({ year: 1986 })))
+})
+
+it('writes a year and a running time, or whichever is known', () => {
+  expect(yearAndRuntime({ year: 1973, runtimeMinutes: 122 })).toBe('1973 · 2h 2m')
+  expect(yearAndRuntime({ year: null, runtimeMinutes: 45 })).toBe('0h 45m')
+  expect(yearAndRuntime({ year: 1973, runtimeMinutes: null })).toBe('1973')
+})

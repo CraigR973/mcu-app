@@ -4,8 +4,8 @@ import { Popcorn } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
-import { fetchMovieNights, suggestMovieNightFilm } from '@/lib/api'
-import { nightForFilm } from '@/lib/movie-nights'
+import { fetchMovieNights } from '@/lib/api'
+import { addFilmToNight, nightForFilm } from '@/lib/movie-nights'
 import { queryErrorMessage } from '@/lib/query-state'
 import { formatDateTime } from '@/lib/utils'
 
@@ -21,12 +21,10 @@ export function AddToMovieNight({ movieId }: { movieId: string }) {
     // The night picked, or the newest open night as it is now, never one from an older list.
     mutationFn: async () => {
       const night = await nightForFilm(queryClient, openNights.some((open) => open.id === nightId) ? nightId : '')
-      return { night, list: await suggestMovieNightFilm(night, { movieId }) }
+      await addFilmToNight(queryClient, night, { movieId })
+      return night
     },
-    onSuccess: ({ night, list }) => {
-      queryClient.setQueryData(['movie-night-candidates', night], list)
-      navigate(`/movie-night/${night}`)
-    },
+    onSuccess: (night) => navigate(`/movie-night/${night}`),
   })
   return (
     <div>

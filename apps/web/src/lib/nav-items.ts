@@ -129,7 +129,7 @@ export const navGroups: NavGroup[] = [
     items: [byPath('/movies'), byPath('/collection/move'), byPath('/wanted'), byPath('/box-sets'), byPath('/collections')],
   },
   {
-    label: 'Plan a screening',
+    label: 'Plan a movie night',
     items: [byPath('/movie-night'), byPath('/movie-night/cinema'), byPath('/calendar')],
   },
   {

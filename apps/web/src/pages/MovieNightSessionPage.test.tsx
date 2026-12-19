@@ -1,22 +1,29 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MovieNightSessionPage from './MovieNightSessionPage'
 
 const CRAIG = '11111111-1111-4111-8111-111111111111'
 const MARK = '22222222-2222-4222-8222-222222222222'
+const SAM = '33333333-3333-4333-8333-333333333333'
 
 const mocks = vi.hoisted(() => ({
   castMovieNightVote: vi.fn(),
+  dealLuckyFilm: vi.fn(),
   fetchMovieNight: vi.fn(),
   fetchMovieNightCandidates: vi.fn(),
+  fetchMovieNights: vi.fn(),
+  fetchSearch: vi.fn(),
+  fetchSearchBeyond: vi.fn(),
   logMovieNight: vi.fn(),
   sendMovieNight: vi.fn(),
   streamMovieNightEvents: vi.fn(),
+  suggestMovieNightFilm: vi.fn(),
 }))
+const auth = vi.hoisted(() => ({ id: '11111111-1111-4111-8111-111111111111', displayName: 'Craig' }))
 
 vi.mock('@/lib/api', () => ({
   ...mocks,
@@ -24,15 +31,19 @@ vi.mock('@/lib/api', () => ({
 }))
 
 vi.mock('@/context/auth', () => ({
-  useAuth: () => ({ profile: { id: CRAIG, displayName: 'Craig', role: 'admin', hasPin: true, onboardingCompleted: true } }),
+  useAuth: () => ({ profile: { id: auth.id, displayName: auth.displayName, role: 'admin', hasPin: true, onboardingCompleted: true } }),
 }))
 
 const SESSION_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3401'
+const OTHER_NIGHT = '3f2504e0-4f89-41d3-9a0c-0305e82c3499'
 const MOVIE_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3402'
 const SUGGESTION_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f04'
-const VOTED_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f05'
+const PICKED_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f05'
+const NEW_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f06'
 
-async function* noEvents() {
+/** A live stream that stays open and says nothing, as a quiet night's does. */
+async function* quiet() {
+  await new Promise(() => undefined)
   yield* []
 }
 
@@ -43,134 +54,268 @@ const NIGHT = {
   inviteToken: 'long-private-invite-token',
   invitePath: '/movie-night/join/long-private-invite-token',
   participantCount: 1,
-  createdAt: '2026-09-23T18:00:00Z',
-  endedAt: null,
-  people: [{ id: CRAIG, displayName: 'Craig', invited: false }],
+  plannedStart: null as string | null,
+  createdAt: new Date().toISOString(),
+  endedAt: null as string | null,
+  people: [{ id: CRAIG, displayName: 'Craig', invited: false, added: 1, lastSeen: '2026-11-11T19:58:00Z', choosingNow: true }],
   invitable: [{ id: MARK, displayName: 'Mark' }],
+  match: null as unknown,
 }
+const MARK_IN = { id: MARK, displayName: 'Mark', invited: true, added: 3, lastSeen: '2026-11-11T19:59:00Z', choosingNow: true }
+const WITH_MARK = { ...NIGHT, participantCount: 2, people: [...NIGHT.people, MARK_IN], invitable: [] }
 
 const RED_SHOES = {
   suggestionId: SUGGESTION_ID,
-  movieId: MOVIE_ID,
-  tmdbId: null,
+  movieId: MOVIE_ID as string | null,
+  tmdbId: null as number | null,
   title: 'The Red Shoes',
   year: 1948,
   posterPath: null,
   overview: 'A ballerina is torn between art and life.',
-  runtimeMinutes: 135,
+  runtimeMinutes: 135 as number | null,
   genres: ['Drama'],
   cast: ['Moira Shearer'],
-  suggestedBy: null,
-  streamingOn: [],
-  watchedBy: [],
-  myVote: null,
+  suggestedBy: null as string | null,
+  suggestedById: null as string | null,
+  streamingOn: [] as string[],
+  watchedBy: [] as { personName: string; watchedAt: string }[],
+  myVote: null as boolean | null,
+}
+/** Mark's idea, which Craig has picked: a film nobody owns. The API puts ideas first. */
+const CARD_PLAYER = {
+  ...RED_SHOES,
+  suggestionId: PICKED_ID,
+  movieId: null,
+  tmdbId: 11050,
+  title: 'The Card Player',
+  suggestedBy: 'Mark',
+  suggestedById: MARK,
+  streamingOn: ['MUBI'],
+  watchedBy: [{ personName: 'Mark', watchedAt: '2026-08-14' }],
+  myVote: true,
+}
+const LIST = { items: [CARD_PLAYER, RED_SHOES], total: 2, addedId: null as string | null }
+
+const MATCH = {
+  movieId: MOVIE_ID, title: 'The Exorcist', year: 1973, posterPath: '/exorcist.jpg', runtimeMinutes: 122,
+  places: [{ location: 'Lounge', section: 'Lounge', shelf: 'Left' }], loggedAt: null as string | null,
 }
 
-function renderPage(withNearbyInput = false) {
+const lucky = (id: string, title: string) => ({
+  id, title, year: 1994, posterPath: null, runtimeMinutes: 100, lastWatchedAt: null,
+  locations: [{ section: 'Front', shelf: '2nd', label: 'Front 2nd' }],
+})
+
+function renderPage() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   })
-  render(
+  const page = () => (
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/movie-night/${SESSION_ID}`]}>
-        {withNearbyInput ? <input aria-label="Nearby editor" /> : null}
+        <Link to={`/movie-night/${OTHER_NIGHT}`}>Another night</Link>
         <Routes>
           <Route path="/movie-night/:id" element={<MovieNightSessionPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
+  const view = render(page())
+  return { client, again: () => view.rerender(page()) }
+}
+
+const films = async () => within(await screen.findByRole('list', { name: 'Films to pick from' }))
+const pickOf = (title: string) => screen.findByRole('button', { name: `Pick ${title}` })
+
+/** Open "Add a film", with the film it deals as it opens. */
+async function openAdd() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a film' }))
+  return within(await screen.findByRole('dialog', { name: 'Add a film' }))
+}
+
+async function searchFor(sheet: Awaited<ReturnType<typeof openAdd>>, value: string) {
+  fireEvent.change(sheet.getByRole('combobox', { name: 'Search for a film to add' }), { target: { value } })
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)) })
 }
 
 beforeEach(() => {
+  auth.id = CRAIG
+  auth.displayName = 'Craig'
   mocks.fetchMovieNight.mockReset().mockResolvedValue(NIGHT)
-  mocks.fetchMovieNightCandidates.mockReset().mockResolvedValue({
-    // Batch S7: a card is a *suggestion*, and `myVote: null` is "not voted yet". Since V3
-    // there is no deck: every film is on the one list, with its own Add / Added control.
-    items: [
-      RED_SHOES,
-      {
-        ...RED_SHOES,
-        suggestionId: VOTED_ID,
-        movieId: null,
-        tmdbId: 11050,
-        title: 'The Card Player',
-        suggestedBy: 'Mark',
-        streamingOn: ['MUBI'],
-        watchedBy: [{ personName: 'Mark', watchedAt: '2026-08-14' }],
-        myVote: true,
-      },
-    ],
-    total: 2,
-  })
+  mocks.fetchMovieNightCandidates.mockReset().mockResolvedValue(LIST)
   mocks.castMovieNightVote.mockReset().mockResolvedValue({ recorded: true, match: null })
-  mocks.sendMovieNight.mockReset().mockResolvedValue({
-    ...NIGHT,
-    participantCount: 2,
-    people: [...NIGHT.people, { id: MARK, displayName: 'Mark', invited: true }],
-    invitable: [],
-  })
-  mocks.streamMovieNightEvents.mockReset().mockImplementation(() => noEvents())
+  mocks.dealLuckyFilm.mockReset().mockResolvedValue({ film: lucky('a', 'First film') })
+  mocks.fetchSearch.mockReset().mockResolvedValue({ items: [], total: 0 })
+  mocks.fetchSearchBeyond.mockReset().mockResolvedValue({ query: '', items: [], unavailable: false })
+  mocks.logMovieNight.mockReset()
+  mocks.sendMovieNight.mockReset().mockResolvedValue({ ...WITH_MARK, people: [NIGHT.people[0], { ...MARK_IN, added: 0, lastSeen: null, choosingNow: false }] })
+  mocks.suggestMovieNightFilm.mockReset()
+  mocks.streamMovieNightEvents.mockReset().mockImplementation(() => quiet())
 })
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
-describe('MovieNightSessionPage', () => {
-  it('renders a failed shortlist request as an error rather than an empty list', async () => {
-    mocks.fetchMovieNightCandidates.mockRejectedValueOnce(new Error('The shortlist service is unavailable.'))
+describe('MovieNightSessionPage — films first (AL2, #422)', () => {
+  it('opens on its films in one list, each with one Pick, under who is in and one line of what to do', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, filters: { underTwoHours: true, genre: 'Horror' } })
     renderPage()
 
-    expect(await screen.findByText('The shortlist service is unavailable.')).not.toBeNull()
-    expect(screen.queryByText('No films on the list yet')).toBeNull()
+    const list = await films()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tonight with Mark')
+    // In the API's order, which is everyone's: people's ideas, then the films the night dealt.
+    expect(list.getAllByRole('button', { name: /^Pick(ed)? / }).map((button) => button.textContent)).toEqual([
+      'Picked The Card Player', 'Pick The Red Shoes',
+    ])
+    expect(screen.getByText(/^One horror film from the shelf, under two hours\. Pick every one you’d happily watch\. Picks stay private until you match\.$/)).not.toBeNull()
+    // Searching, asking somebody and Feeling lucky are each a tap away, not above the films.
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(mocks.dealLuckyFilm).not.toHaveBeenCalled()
   })
 
-  it('opens on the shortlist, one Add / Added control per film — Batch V3 (#228)', async () => {
+  it('says whose idea each film is, and why the night dealt the rest (AE10)', async () => {
+    const people = [
+      { personId: CRAIG, personName: 'Craig', lastWatchedAt: '2020-10-31', personalRating: 5 },
+      { personId: MARK, personName: 'Mark', lastWatchedAt: null, personalRating: null },
+    ]
+    mocks.fetchMovieNightCandidates.mockResolvedValue({
+      items: [
+        { ...RED_SHOES, suggestionId: NEW_ID, title: 'Heat', suggestedBy: 'Craig', suggestedById: CRAIG },
+        CARD_PLAYER,
+        { ...RED_SHOES, dealtAs: 'worthARewatch', people },
+        { ...RED_SHOES, suggestionId: 'x', title: 'Alien', dealtAs: 'inNeitherDiary', people: people.map((p) => ({ ...p, lastWatchedAt: null, personalRating: null })) },
+      ],
+      total: 4,
+    })
     renderPage()
 
-    const list = within(await screen.findByRole('region', { name: /From the shelf/ }))
-    expect(list.getByRole('button', { name: /The Red Shoes 1948/, expanded: false })).not.toBeNull()
-    const suggested = within(screen.getByRole('region', { name: /^Suggested/ }))
-    expect(suggested.getByText(/Suggested by Mark · on MUBI/)).not.toBeNull()
-    // Your own vote, and only yours (#157): the film you added reads "Added", pressed.
-    const add = list.getByRole('button', { name: 'Add The Red Shoes' })
-    const added = suggested.getByRole('button', { name: 'Added The Card Player' })
-    expect(add.getAttribute('aria-pressed')).toBe('false')
-    expect(added.getAttribute('aria-pressed')).toBe('true')
-    expect(list.getAllByRole('button', { name: /^Add(ed)? / })).toHaveLength(1)
-    expect(suggested.getAllByRole('button', { name: /^Add(ed)? / })).toHaveLength(1)
+    const list = await films()
+    expect(list.getByText('Your idea')).not.toBeNull()
+    expect(list.getByText('Mark’s idea · on MUBI')).not.toBeNull()
+    expect(list.getByText('Worth a rewatch · Craig 5/5')).not.toBeNull()
+    expect(list.getByText('In nobody’s diary')).not.toBeNull()
   })
 
-  it('has no deck: no "Start swiping", no Skip, no "N of M" count (#228)', async () => {
-    // Retired with the deck: Phase 8.4's swipe-like UI and #207's arrow-key rule.
+  it('renders a failed read as an error rather than an empty list', async () => {
+    mocks.fetchMovieNightCandidates.mockRejectedValue(new Error('The film service is unavailable.'))
     renderPage()
-    await screen.findByRole('region', { name: /From the shelf/ })
+
+    expect(await screen.findByText('The film service is unavailable.')).not.toBeNull()
+    expect(screen.queryByText('No films yet')).toBeNull()
+  })
+
+  it('has no deck: no "Start swiping", no Skip, no "N of M" count (#228), and no arrow-key picks', async () => {
+    renderPage()
+    await films()
 
     expect(screen.queryByRole('button', { name: /Start swiping/ })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull()
-    expect(screen.queryByRole('group', { name: /Swipe right/ })).toBeNull()
     expect(screen.queryByText(/^\d+ of \d+$/)).toBeNull()
+    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    expect(mocks.castMovieNightVote).not.toHaveBeenCalled()
   })
 
-  it('votes for a film with Add, and takes the vote back with Added', async () => {
+  it('shows an ended night read-only: nothing to pick, add or ask', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, status: 'ended', createdAt: '2026-09-23T18:00:00Z', endedAt: '2026-09-23T22:00:00Z' })
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add The Red Shoes' }))
 
+    expect((await pickOf('The Red Shoes') as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Movie night · this one has ended')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'Add a film' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Ask/ })).toBeNull()
+  })
+})
+
+describe('MovieNightSessionPage — picking', () => {
+  it('picks a film the moment it is tapped, and takes it back with Picked', async () => {
+    let answer!: (value: unknown) => void
+    mocks.castMovieNightVote.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    renderPage()
+    fireEvent.click(await pickOf('The Red Shoes'))
+
+    // Shown before the API has answered.
+    const picked = await screen.findByRole('button', { name: 'Picked The Red Shoes' })
+    expect(picked.getAttribute('aria-pressed')).toBe('true')
+    expect(within(screen.getByRole('list', { name: 'Who’s in' })).getByText('2 picked')).not.toBeNull()
     await waitFor(() => expect(mocks.castMovieNightVote).toHaveBeenCalledWith(SESSION_ID, SUGGESTION_ID, true))
-    const added = await screen.findByRole('button', { name: 'Added The Red Shoes' })
-    expect(added.getAttribute('aria-pressed')).toBe('true')
+    answer({ recorded: true, match: null })
 
-    // The API replaces a vote (`record_vote`), so taking it back is a vote of false.
-    fireEvent.click(added)
+    // The API replaces a pick (`record_vote`), so taking it back is a vote of false.
+    fireEvent.click(picked)
     await waitFor(() => expect(mocks.castMovieNightVote).toHaveBeenLastCalledWith(SESSION_ID, SUGGESTION_ID, false))
-    expect(await screen.findByRole('button', { name: 'Add The Red Shoes' })).not.toBeNull()
+    expect((await pickOf('The Red Shoes')).getAttribute('aria-pressed')).toBe('false')
     expect(mocks.castMovieNightVote).toHaveBeenCalledTimes(2)
   })
 
-  it("opens a film's details in its row when the film is tapped", async () => {
+  it('sends picks one at a time, in the order they were tapped', async () => {
+    const answers: ((value: unknown) => void)[] = []
+    mocks.castMovieNightVote.mockImplementation(() => new Promise((resolve) => { answers.push(resolve) }))
+    renderPage()
+    fireEvent.click(await pickOf('The Red Shoes'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Picked The Red Shoes' }))
+    await pickOf('The Red Shoes')
+
+    await waitFor(() => expect(mocks.castMovieNightVote).toHaveBeenCalledTimes(1))
+    answers[0]({ recorded: true, match: null })
+    await waitFor(() => expect(mocks.castMovieNightVote).toHaveBeenCalledTimes(2))
+    // The first answer does not undo the second tap on the screen.
+    expect(screen.getByRole('button', { name: 'Pick The Red Shoes' }).getAttribute('aria-pressed')).toBe('false')
+    answers[1]({ recorded: true, match: null })
+    await waitFor(() => expect(mocks.castMovieNightVote.mock.calls.map((call) => call[2] as boolean)).toEqual([true, false]))
+    expect(screen.getByRole('button', { name: 'Pick The Red Shoes' })).not.toBeNull()
+  })
+
+  it('keeps a pick when a list read before it arrives after it', async () => {
+    let late!: (value: unknown) => void
+    const { client } = renderPage()
+    await pickOf('The Red Shoes')
+    mocks.fetchMovieNightCandidates
+      .mockImplementationOnce(() => new Promise((resolve) => { late = resolve }))
+      .mockResolvedValue({ ...LIST, items: [CARD_PLAYER, { ...RED_SHOES, myVote: true }] })
+    void client.invalidateQueries({ queryKey: ['movie-night-candidates', SESSION_ID] })
+
+    fireEvent.click(await pickOf('The Red Shoes'))
+    await waitFor(() => expect(mocks.fetchMovieNightCandidates).toHaveBeenCalledTimes(3))
+    late(LIST)
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+
+    expect(screen.getByRole('button', { name: 'Picked The Red Shoes' })).not.toBeNull()
+  })
+
+  it('says beside the button when a pick is not saved, and leaves the film as it was', async () => {
+    mocks.castMovieNightVote.mockRejectedValueOnce(new Error('The vote service is unavailable.'))
+    renderPage()
+    fireEvent.click(await pickOf('The Red Shoes'))
+
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toBe('The vote service is unavailable.')
+    // In the bar that stays on the screen, not at the foot of the page where it used to be.
+    expect(alert.parentElement?.contains(screen.getByRole('button', { name: 'Add a film' }))).toBe(true)
+    expect((await pickOf('The Red Shoes')).getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it("keeps the other person's picks hidden when one arrives live (#157)", async () => {
+    // The stream says only that *a* pick happened. Nothing on the list may move for it.
+    mocks.streamMovieNightEvents.mockImplementation(async function* () {
+      yield { kind: 'vote', suggestionId: SUGGESTION_ID }
+      yield* quiet()
+    })
+    renderPage()
+    await pickOf('The Red Shoes')
+    await waitFor(() => expect(mocks.fetchMovieNight.mock.calls.length).toBeGreaterThan(1))
+
+    expect(screen.getByRole('button', { name: 'Pick The Red Shoes' }).getAttribute('aria-pressed')).toBe('false')
+    expect(mocks.fetchMovieNightCandidates).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('MovieNightSessionPage — a film’s details, in its row (#228)', () => {
+  it('opens them when the film is tapped, which is not a pick', async () => {
     renderPage()
     const film = await screen.findByRole('button', { name: /The Red Shoes/, expanded: false })
     expect(screen.queryByText('A ballerina is torn between art and life.')).toBeNull()
@@ -183,11 +328,10 @@ describe('MovieNightSessionPage', () => {
     expect(details.getByText('2h 15m · Drama')).not.toBeNull()
     expect(details.getByText('Moira Shearer')).not.toBeNull()
     expect(details.getByRole('link', { name: 'Open its page' }).getAttribute('href')).toBe(`/movies/${MOVIE_ID}`)
-    // Opening a film is not a vote.
     expect(mocks.castMovieNightVote).not.toHaveBeenCalled()
   })
 
-  it('says in the row who else has seen a film, when, and where it streams', async () => {
+  it('says who else has seen a film, when, and where it streams', async () => {
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: /The Card Player/, expanded: false }))
 
@@ -196,237 +340,164 @@ describe('MovieNightSessionPage', () => {
     expect(screen.getByRole('link', { name: 'Open its page' }).getAttribute('href')).toBe('/films/tmdb/11050')
   })
 
-  it('announces a match from the list, once the vote completes one', async () => {
-    mocks.castMovieNightVote.mockResolvedValueOnce({
-      recorded: true,
-      match: { movieId: MOVIE_ID, title: 'The Red Shoes', posterPath: null },
-    })
+  it('shows both people’s own watch and rating, shelf first, IMDb and a Letterboxd link', async () => {
+    mocks.fetchMovieNightCandidates.mockResolvedValue({ items: [{
+      ...RED_SHOES,
+      people: [
+        { personId: CRAIG, personName: 'Craig', lastWatchedAt: '2026-10-20', personalRating: 4.5 },
+        { personId: MARK, personName: 'Mark', lastWatchedAt: null, personalRating: null },
+      ],
+      locations: [{ location: 'Front 2nd shelf', section: 'Front', shelf: '2nd' }],
+      imdbId: 'tt0040725', imdbRating: 8.2, imdbVotes: 1234, imdbCheckedAt: '2026-10-25T02:00:00Z',
+      streamingOn: ['Should be hidden'],
+    }], total: 1 })
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add The Red Shoes' }))
-
-    const banner = await screen.findByRole('status')
-    expect(within(banner).getByText("It's a match")).not.toBeNull()
-    expect(within(banner).getByText('The Red Shoes')).not.toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: /The Red Shoes/, expanded: false }))
+    const people = within(screen.getByRole('list', { name: 'Watch history and personal ratings' }))
+    expect(people.getByText(/last watched 20 Oct 2026 · 4.5\/5/)).not.toBeNull()
+    expect(people.getByText(/no watch logged · not rated/)).not.toBeNull()
+    // AE9: a face and name open that person's page; the reader's own opens You.
+    expect(people.getByRole('link', { name: /Mark/ }).getAttribute('href')).toBe(`/people/${MARK}`)
+    expect(people.getByRole('link', { name: /Craig/ }).getAttribute('href')).toBe('/you')
+    expect(screen.getByText('Front 2nd shelf')).not.toBeNull()
+    expect(screen.queryByText('Should be hidden', { exact: false })).toBeNull()
+    expect(screen.getAllByRole('link', { name: /^IMDb$/ }).map((link) => link.getAttribute('href'))).toContain('https://www.imdb.com/title/tt0040725/')
+    expect(screen.getByText(/8.2\/10 · 1234 votes/)).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Letterboxd' }).getAttribute('href')).toBe('https://letterboxd.com/imdb/tt0040725/')
+    expect(screen.getByText(/Information courtesy of/)).not.toBeNull()
   })
 
-  it('says so when a vote does not register, and leaves the film as it was', async () => {
-    mocks.castMovieNightVote.mockRejectedValueOnce(new Error('The vote service is unavailable.'))
+  it('says when a score and runtime are unavailable and keeps a Letterboxd search link', async () => {
+    mocks.fetchMovieNightCandidates.mockResolvedValue({ items: [{ ...RED_SHOES, runtimeMinutes: null }], total: 1 })
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add The Red Shoes' }))
+    fireEvent.click(await screen.findByRole('button', { name: /The Red Shoes/, expanded: false }))
+    expect(screen.getByText('Runtime unavailable.')).not.toBeNull()
+    expect(screen.getByText(/score unavailable/)).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Letterboxd' }).getAttribute('href')).toBe('https://letterboxd.com/search/The%20Red%20Shoes/')
+  })
+})
 
-    expect(await screen.findByRole('alert')).not.toBeNull()
-    expect(screen.getByText('The vote service is unavailable.')).not.toBeNull()
-    expect(screen.getByRole('button', { name: 'Add The Red Shoes' }).getAttribute('aria-pressed')).toBe('false')
+describe('MovieNightSessionPage — who’s in', () => {
+  it('says how many each has picked and who is choosing now, never which films (AE10, C)', async () => {
+    mocks.fetchMovieNight.mockResolvedValue(WITH_MARK)
+    renderPage()
+    await films()
+
+    const strip = within(screen.getByRole('list', { name: 'Who’s in' }))
+    const [you, mark, ask] = strip.getAllByRole('listitem')
+    expect(you.textContent).toContain('You')
+    expect(you.textContent).toContain('1 picked')
+    // You are not told that you are choosing.
+    expect(you.textContent).not.toContain('choosing now')
+    expect(mark.textContent).toContain('Mark')
+    expect(mark.textContent).toContain('3 picked')
+    expect(mark.textContent).toContain('choosing now')
+    expect(within(ask).getByRole('button', { name: /Ask someone/ })).not.toBeNull()
   })
 
-  it("keeps the other person's votes hidden when one arrives live (#157)", async () => {
-    // The stream says only that *a* vote happened. Nothing on the list may move for it.
-    mocks.streamMovieNightEvents.mockImplementation(async function* () {
-      yield { kind: 'vote', suggestionId: SUGGESTION_ID }
-    })
+  it('says when somebody has not opened it', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, people: [NIGHT.people[0], { ...MARK_IN, added: 0, lastSeen: null, choosingNow: false }] })
     renderPage()
-    expect(await screen.findByRole('button', { name: 'Add The Red Shoes' })).not.toBeNull()
-    await new Promise((resolve) => setTimeout(resolve, 20))
-
-    expect(screen.getByRole('button', { name: 'Add The Red Shoes' }).getAttribute('aria-pressed')).toBe('false')
-    expect(mocks.fetchMovieNightCandidates).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText('Not opened yet')).not.toBeNull()
+    expect(screen.queryByText('choosing now')).toBeNull()
   })
 
-  it('shows an ended night read-only', async () => {
-    mocks.fetchMovieNight.mockResolvedValue({ ...NIGHT, status: 'ended', endedAt: '2026-09-23T22:00:00Z' })
+  it('asks only the people ticked, with nobody ticked to begin with (AJ2, #411)', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...NIGHT, invitable: [{ id: MARK, displayName: 'Mark' }, { id: SAM, displayName: 'Sam' }] })
     renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Ask someone/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Ask someone' }))
+    expect((sheet.getByRole('button', { name: 'Choose who to ask' }) as HTMLButtonElement).disabled).toBe(true)
 
-    const add = await screen.findByRole('button', { name: 'Add The Red Shoes' })
-    await waitFor(() => expect((add as HTMLButtonElement).disabled).toBe(true))
-  })
-
-  it('does not vote from the list with an arrow key', async () => {
-    renderPage()
-    await screen.findByRole('region', { name: /From the shelf/ })
-
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
-
-    expect(mocks.castMovieNightVote).not.toHaveBeenCalled()
-  })
-
-  it('sends tonight only to the people ticked, with nobody ticked to begin with (AJ2, #411)', async () => {
-    renderPage()
-    const unticked = await screen.findByRole('button', { name: 'Send tonight' })
-    expect((unticked as HTMLButtonElement).disabled).toBe(true)
-    expect((screen.getByRole('checkbox', { name: 'Mark' }) as HTMLInputElement).checked).toBe(false)
-
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Send to Mark' }))
+    fireEvent.click(sheet.getByRole('checkbox', { name: 'Mark', checked: false }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Ask Mark' }))
 
     await waitFor(() => expect(mocks.sendMovieNight).toHaveBeenCalledWith(SESSION_ID, [MARK]))
-    expect(await screen.findByText('Sent to Mark')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Send to Mark' })).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tonight with Mark')
   })
 
-  it('shares the link through the phone’s share sheet', async () => {
+  it('says why asking failed, and keeps who was chosen', async () => {
+    mocks.sendMovieNight.mockRejectedValue(new Error('That movie night has ended'))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /Ask someone/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Ask someone' }))
+    fireEvent.click(sheet.getByRole('checkbox', { name: 'Mark', checked: false }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Ask Mark' }))
+
+    expect((await sheet.findByRole('alert')).textContent).toBe('That movie night has ended')
+    expect(sheet.getByRole('button', { name: 'Ask Mark' })).not.toBeNull()
+  })
+
+  it('shares the link through the phone’s share sheet, with everyone already in too', async () => {
     const share = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { ...navigator, share })
+    mocks.fetchMovieNight.mockResolvedValue(WITH_MARK)
     renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: 'Share link' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Ask someone/ }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Ask someone' }))
+    expect(sheet.getByText('Everyone who uses the app is already in this night.')).not.toBeNull()
+    fireEvent.click(sheet.getByRole('button', { name: 'Share the link' }))
 
     await waitFor(() =>
       expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: `${window.location.origin}${NIGHT.invitePath}` })),
     )
+    expect(await sheet.findByText('Link shared.')).not.toBeNull()
+  })
+})
+
+describe('MovieNightSessionPage — a match comes first', () => {
+  it('is all there is on the page when a pick completes it', async () => {
+    mocks.fetchMovieNight.mockResolvedValue(WITH_MARK)
+    mocks.castMovieNightVote.mockResolvedValueOnce({ recorded: true, match: { ...MATCH, title: 'The Red Shoes' } })
+    renderPage()
+    fireEvent.click(await pickOf('The Red Shoes'))
+
+    const card = within((await screen.findByRole('heading', { level: 1, name: "It's a match" })).closest('[role="status"]') as HTMLElement)
+    expect(card.getByText('You and Mark both picked')).not.toBeNull()
+    expect(card.getByText('The Red Shoes')).not.toBeNull()
+    expect(screen.queryByRole('list', { name: 'Films to pick from' })).toBeNull()
   })
 
-  it('shows the match the session remembers, from the film, and hides it on Keep going — Batch X12a', async () => {
-    mocks.fetchMovieNight.mockResolvedValue({
-      ...NIGHT,
-      match: { movieId: MOVIE_ID, title: 'The Exorcist', year: 1973, posterPath: '/exorcist.jpg' },
-    })
+  it('is there when the night is opened, and one line away after Keep picking', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, people: [...WITH_MARK.people, { ...MARK_IN, id: SAM, displayName: 'Sam' }], match: MATCH })
     renderPage()
+
+    expect(await screen.findByText('You, Mark and Sam all picked')).not.toBeNull()
+    expect(screen.queryByRole('list', { name: 'Films to pick from' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep picking' }))
+
+    await films()
+    expect(screen.queryByText("It's a match")).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /You matched on The Exorcist/ }))
+    expect(await screen.findByText("It's a match")).not.toBeNull()
+  })
+
+  it('arrives live over whatever was open, and a new one shows after one was set aside', async () => {
+    let say!: (event: unknown) => void
+    mocks.streamMovieNightEvents.mockImplementation(async function* () {
+      for (;;) yield await new Promise((resolve) => { say = resolve })
+    })
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: MATCH })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep picking' }))
+    await openAdd()
+
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...MATCH, movieId: null, title: 'The Card Player', year: 2004 } })
+    await act(async () => { say({ kind: 'match', title: 'The Card Player', year: 2004, movieId: null }) })
 
     expect(await screen.findByText("It's a match")).not.toBeNull()
-    expect(screen.getByText('The Exorcist (1973)')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Keep going' }))
-    await waitFor(() => expect(screen.queryByText("It's a match")).toBeNull())
+    expect(screen.getByText('The Card Player')).not.toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('shows no match banner when the session has none', async () => {
-    renderPage()
-    await screen.findByRole('region', { name: /From the shelf/ })
-    expect(screen.queryByText("It's a match")).toBeNull()
-  })
-})
-
-
-it('opens with Suggest a film, then people’s picks, then the films the night dealt — AE10', async () => {
-  renderPage()
-  await screen.findByRole('region', { name: /From the shelf/ })
-  const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-  expect(headings[0]).toBe('Suggest a film')
-  expect(headings[1]).toMatch(/^Suggested/)
-  expect(headings[2]).toMatch(/^From the shelf/)
-})
-
-
-it('shows both people’s own watch and rating, shelf first, IMDb and a Letterboxd link', async () => {
-  mocks.fetchMovieNightCandidates.mockResolvedValue({ items: [{
-    ...RED_SHOES,
-    people: [
-      { personId: CRAIG, personName: 'Craig', lastWatchedAt: '2026-10-20', personalRating: 4.5 },
-      { personId: MARK, personName: 'Mark', lastWatchedAt: null, personalRating: null },
-    ],
-    locations: [{ location: 'Front 2nd shelf', section: 'Front', shelf: '2nd' }],
-    imdbId: 'tt0040725', imdbRating: 8.2, imdbVotes: 1234, imdbCheckedAt: '2026-10-25T02:00:00Z',
-    streamingOn: ['Should be hidden'],
-  }], total: 1 })
-  renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: /The Red Shoes/, expanded: false }))
-  const people = within(screen.getByRole('list', { name: 'Watch history and personal ratings' }))
-  expect(people.getByText(/last watched 20 Oct 2026 · 4.5\/5/)).not.toBeNull()
-  expect(people.getByText(/no watch logged · not rated/)).not.toBeNull()
-  expect(screen.getByText('Front 2nd shelf')).not.toBeNull()
-  expect(screen.queryByText('Should be hidden', { exact: false })).toBeNull()
-  expect(screen.getAllByRole('link', { name: /^IMDb$/ }).map((link) => link.getAttribute('href'))).toContain('https://www.imdb.com/title/tt0040725/')
-  expect(screen.getByText(/8.2\/10 · 1234 votes/)).not.toBeNull()
-  expect(screen.getByRole('link', { name: 'Letterboxd' }).getAttribute('href')).toBe('https://letterboxd.com/imdb/tt0040725/')
-  expect(screen.getByText(/Information courtesy of/)).not.toBeNull()
-})
-
-it('opens each person’s page from their face and name, and You from the reader’s own — AE9', async () => {
-  mocks.fetchMovieNightCandidates.mockResolvedValue({ items: [{
-    ...RED_SHOES,
-    people: [
-      { personId: CRAIG, personName: 'Craig', lastWatchedAt: '2026-10-20', personalRating: 4.5 },
-      { personId: MARK, personName: 'Mark', lastWatchedAt: null, personalRating: null },
-    ],
-  }], total: 1 })
-  renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: /The Red Shoes/, expanded: false }))
-  const people = within(screen.getByRole('list', { name: 'Watch history and personal ratings' }))
-  // Craig is reading: Mark's face and name open Mark's page; Craig's own open You.
-  expect(people.getByRole('link', { name: /Mark/ }).getAttribute('href')).toBe(`/people/${MARK}`)
-  expect(people.getByRole('link', { name: /Craig/ }).getAttribute('href')).toBe('/you')
-})
-
-it('says when a score and runtime are unavailable and keeps a Letterboxd search link', async () => {
-  mocks.fetchMovieNightCandidates.mockResolvedValue({ items: [{ ...RED_SHOES, runtimeMinutes: null }], total: 1 })
-  renderPage()
-  fireEvent.click(await screen.findByRole('button', { name: /The Red Shoes/, expanded: false }))
-  expect(screen.getByText('Runtime unavailable.')).not.toBeNull()
-  expect(screen.getByText(/score unavailable/)).not.toBeNull()
-  expect(screen.getByRole('link', { name: 'Letterboxd' }).getAttribute('href')).toBe('https://letterboxd.com/search/The%20Red%20Shoes/')
-})
-
-describe('MovieNightSessionPage — AE10 (#355)', () => {
-  const WITH_MARK = {
-    ...NIGHT,
-    participantCount: 2,
-    people: [
-      { id: CRAIG, displayName: 'Craig', invited: false, added: 1, lastSeen: '2026-11-11T19:58:00Z', choosingNow: true },
-      { id: MARK, displayName: 'Mark', invited: true, added: 3, lastSeen: '2026-11-11T19:59:00Z', choosingNow: true },
-    ],
-    invitable: [],
-  }
-
-  it('says how far Mark has got, never which films (C)', async () => {
-    mocks.fetchMovieNight.mockResolvedValue(WITH_MARK)
-    renderPage()
-
-    const progress = within(await screen.findByRole('list', { name: 'How far everyone has got' }))
-    expect(progress.getByText('Mark has added 3 · choosing now')).not.toBeNull()
-    // Your own line is not drawn: "You've added 1" is the shortlist's.
-    expect(progress.queryByText(/Craig/)).toBeNull()
-  })
-
-  it('says when Mark has not opened it, and when he is not there now (C)', async () => {
-    mocks.fetchMovieNight.mockResolvedValue({
-      ...WITH_MARK,
-      people: [WITH_MARK.people[0], { ...WITH_MARK.people[1], added: 0, lastSeen: null, choosingNow: false }],
-    })
-    renderPage()
-    expect(await screen.findByText('Mark hasn’t opened it yet')).not.toBeNull()
-  })
-
-  it('reads the night again when a vote arrives, which names no film (C)', async () => {
-    mocks.fetchMovieNight.mockResolvedValue(WITH_MARK)
-    mocks.streamMovieNightEvents.mockImplementation(async function* () {
-      yield { kind: 'vote' }
-    })
-    renderPage()
-    await waitFor(() => expect(mocks.fetchMovieNight.mock.calls.length).toBeGreaterThan(1))
-    expect(mocks.fetchMovieNightCandidates).toHaveBeenCalledTimes(1)
-  })
-
-  it('says why each dealt film is on the list, under the filters it started with (B)', async () => {
-    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, filters: { underTwoHours: true, genre: 'Horror' } })
-    const people = [
-      { personId: CRAIG, personName: 'Craig', lastWatchedAt: '2020-10-31', personalRating: 5 },
-      { personId: MARK, personName: 'Mark', lastWatchedAt: null, personalRating: null },
-    ]
-    mocks.fetchMovieNightCandidates.mockResolvedValue({
-      items: [
-        { ...RED_SHOES, dealtAs: 'worthARewatch', people },
-        { ...RED_SHOES, suggestionId: VOTED_ID, title: 'Alien', dealtAs: 'inNeitherDiary', people: people.map((p) => ({ ...p, lastWatchedAt: null, personalRating: null })) },
-      ],
-      total: 2,
-    })
-    renderPage()
-
-    const shelf = within(await screen.findByRole('region', { name: /From the shelf/ }))
-    expect(shelf.getByText('Worth a rewatch · Craig 5/5')).not.toBeNull()
-    expect(shelf.getByText('In nobody’s diary')).not.toBeNull()
-    const chips = within(shelf.getByRole('list', { name: 'Started with' }))
-    expect(chips.getAllByRole('listitem').map((chip) => chip.textContent)).toEqual(['Under two hours', 'Horror'])
-  })
-
-  it('says at the match which shelf and how long, and logs it for both once (D)', async () => {
-    const match = {
-      movieId: MOVIE_ID, title: 'The Exorcist', year: 1973, posterPath: null, runtimeMinutes: 122,
-      places: [{ location: 'Lounge', section: 'Lounge', shelf: 'Left' }], loggedAt: null,
-    }
-    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match })
-    mocks.logMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...match, loggedAt: '2026-11-11T22:10:00Z' } })
+  it('says which shelf and how long, and logs it for everyone once (AE10, D)', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: MATCH })
+    mocks.logMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...MATCH, loggedAt: '2026-11-11T22:10:00Z' } })
     renderPage()
 
     const card = within((await screen.findByText("It's a match")).closest('[role="status"]') as HTMLElement)
-    expect(card.getByText('2h 2m')).not.toBeNull()
+    expect(card.getByText('1973 · 2h 2m')).not.toBeNull()
     expect(card.getByRole('list', { name: 'Where the disc is' }).textContent).toContain('Lounge')
     fireEvent.click(card.getByRole('button', { name: 'Log it for everyone' }))
 
@@ -435,16 +506,177 @@ describe('MovieNightSessionPage — AE10 (#355)', () => {
     expect(screen.queryByRole('button', { name: 'Log it for everyone' })).toBeNull()
   })
 
-  it('says a film nobody owns is not on the shelf, and says why logging failed (D)', async () => {
-    mocks.fetchMovieNight.mockResolvedValue({
-      ...WITH_MARK,
-      match: { movieId: null, title: 'Rented Film', year: 1999, posterPath: null, runtimeMinutes: null, places: [], loggedAt: null },
-    })
+  it('says a film nobody owns is not on the shelf, and says why logging failed (AE10, D)', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...MATCH, movieId: null, title: 'Rented Film', runtimeMinutes: null, places: [] } })
     mocks.logMovieNight.mockRejectedValue(new Error('That film is in the Trash'))
     renderPage()
 
     expect(await screen.findByText('Not on the shelf')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Log it for everyone' }))
     expect(await screen.findByText('That film is in the Trash')).not.toBeNull()
+  })
+
+  it('stays above the films on a night that has ended, with nothing left to pick', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, status: 'ended', endedAt: '2026-11-11T23:00:00Z', match: MATCH })
+    renderPage()
+
+    expect((await screen.findByText("It's a match")).tagName).toBe('H2')
+    await films()
+    expect(screen.queryByRole('button', { name: 'Keep picking' })).toBeNull()
+  })
+})
+
+describe('MovieNightSessionPage — Add a film', () => {
+  const added = (card: Partial<typeof RED_SHOES>) => {
+    const item = { ...RED_SHOES, suggestionId: NEW_ID, suggestedBy: 'Craig', suggestedById: CRAIG, myVote: true, ...card }
+    return { items: [item, ...LIST.items], total: 3, addedId: NEW_ID }
+  }
+
+  it('adds a film found by searching, which is then at the top and picked', async () => {
+    mocks.fetchSearch.mockResolvedValue({ items: [{ ...lucky('heat', 'Heat'), bestFormatOwned: null, copyCount: 1 }], total: 1 })
+    mocks.suggestMovieNightFilm.mockResolvedValue(added({ movieId: 'heat', title: 'Heat' }))
+    renderPage()
+    const sheet = await openAdd()
+    await searchFor(sheet, 'heat')
+    fireEvent.click(await sheet.findByRole('option', { name: /Heat/ }))
+
+    await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith(SESSION_ID, { movieId: 'heat' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('status').textContent).toBe('Heat is at the top of everyone’s list.')
+    expect((await films()).getAllByRole('listitem')[0].textContent).toContain('Your idea')
+    expect(screen.getByRole('button', { name: 'Picked Heat' })).not.toBeNull()
+  })
+
+  it('adds a film with no page here by its TMDB id, with what to show for it', async () => {
+    mocks.fetchSearchBeyond.mockResolvedValue({
+      query: 'heat', unavailable: false,
+      items: [{ tmdbId: 10001, title: 'Heat Wave', year: 1990, posterPath: '/wave.jpg', overview: '', movieId: null, lastWatchedAt: null, streamingOn: [], streamingChecked: true, maybeOwned: null }],
+    })
+    mocks.suggestMovieNightFilm.mockResolvedValue(added({ movieId: null, tmdbId: 10001, title: 'Heat Wave' }))
+    renderPage()
+    const sheet = await openAdd()
+    await searchFor(sheet, 'heat')
+    fireEvent.click(await sheet.findByRole('option', { name: /Heat Wave/ }))
+
+    await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith(SESSION_ID, { tmdbId: 10001, title: 'Heat Wave', year: 1990, posterPath: '/wave.jpg' }))
+  })
+
+  it('says so when the film was already somebody’s idea, and shows the match that makes', async () => {
+    mocks.suggestMovieNightFilm.mockResolvedValue({ ...LIST, items: [{ ...CARD_PLAYER, title: 'First film' }, RED_SHOES], addedId: PICKED_ID })
+    renderPage()
+    const sheet = await openAdd()
+    fireEvent.click(await sheet.findByRole('button', { name: 'Add First film' }))
+    expect((await screen.findByText(/already/)).textContent).toBe('First film was already Mark’s idea. It’s your pick now too.')
+
+    // Adding is picking, so the night is read again and any match it made is shown.
+    expect(mocks.fetchMovieNight.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('keeps the sheet and says why when a film could not be added', async () => {
+    mocks.suggestMovieNightFilm.mockRejectedValue(new Error('That movie night has ended'))
+    renderPage()
+    const sheet = await openAdd()
+    fireEvent.click(await sheet.findByRole('button', { name: 'Add First film' }))
+
+    expect((await sheet.findByRole('alert')).textContent).toBe('That movie night has ended')
+    expect(sheet.getByRole('heading', { name: 'First film' })).not.toBeNull()
+  })
+})
+
+describe('MovieNightSessionPage — Can’t think of one? (AA6)', () => {
+  it('deals one as the sheet opens, never the same film twice in a run, and says when they have run out', async () => {
+    mocks.dealLuckyFilm
+      .mockResolvedValueOnce({ film: lucky('a', 'First film') })
+      .mockResolvedValueOnce({ film: lucky('b', 'Second film') })
+      .mockResolvedValueOnce({ film: null })
+      .mockResolvedValueOnce({ film: lucky('a', 'First film') })
+    renderPage()
+    const sheet = await openAdd()
+    await sheet.findByRole('heading', { name: 'First film' })
+    expect(sheet.getByText('Not in your diary · Front 2nd')).not.toBeNull()
+    // Within the night's own filters: the API reads them from the night.
+    expect(mocks.dealLuckyFilm).toHaveBeenNthCalledWith(1, { excludedIds: [], unwatchedOnly: false, sessionId: SESSION_ID })
+
+    fireEvent.click(sheet.getByRole('button', { name: 'Another' }))
+    await sheet.findByRole('heading', { name: 'Second film' })
+    expect(mocks.dealLuckyFilm).toHaveBeenNthCalledWith(2, { excludedIds: ['a'], unwatchedOnly: false, sessionId: SESSION_ID })
+
+    fireEvent.click(sheet.getByRole('button', { name: 'Another' }))
+    await sheet.findByText('That’s every film on the shelf that fits this night.')
+    expect(mocks.dealLuckyFilm).toHaveBeenNthCalledWith(3, { excludedIds: ['a', 'b'], unwatchedOnly: false, sessionId: SESSION_ID })
+    expect(sheet.queryByRole('button', { name: /^Add / })).toBeNull()
+
+    fireEvent.click(sheet.getByRole('button', { name: 'Start again' }))
+    await sheet.findByRole('heading', { name: 'First film' })
+    expect(mocks.dealLuckyFilm).toHaveBeenLastCalledWith({ excludedIds: [], unwatchedOnly: false, sessionId: SESSION_ID })
+    // Dealing is not adding.
+    expect(mocks.suggestMovieNightFilm).not.toHaveBeenCalled()
+  })
+
+  it('keeps the run when the sheet is closed, and moves on from a film that was added', async () => {
+    mocks.dealLuckyFilm.mockResolvedValueOnce({ film: lucky('a', 'First film') }).mockResolvedValueOnce({ film: lucky('b', 'Second film') })
+    mocks.suggestMovieNightFilm.mockResolvedValue({ ...LIST, addedId: SUGGESTION_ID })
+    renderPage()
+    let sheet = await openAdd()
+    await sheet.findByRole('heading', { name: 'First film' })
+    fireEvent.click(sheet.getByRole('button', { name: 'Close' }))
+    sheet = await openAdd()
+    expect(sheet.getByRole('heading', { name: 'First film' })).not.toBeNull()
+    expect(mocks.dealLuckyFilm).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(sheet.getByRole('button', { name: 'Add First film' }))
+    await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith(SESSION_ID, { movieId: 'a' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    sheet = await openAdd()
+    await sheet.findByRole('heading', { name: 'Second film' })
+    expect(mocks.dealLuckyFilm).toHaveBeenLastCalledWith({ excludedIds: ['a'], unwatchedOnly: false, sessionId: SESSION_ID })
+  })
+
+  it('keeps the film on the screen when the next one fails to arrive', async () => {
+    mocks.dealLuckyFilm
+      .mockResolvedValueOnce({ film: lucky('a', 'First film') })
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce({ film: lucky('b', 'Second film') })
+    renderPage()
+    const sheet = await openAdd()
+    await sheet.findByRole('heading', { name: 'First film' })
+    fireEvent.click(sheet.getByRole('button', { name: 'Another' }))
+    await sheet.findByText('Network down')
+    expect(sheet.getByRole('heading', { name: 'First film' })).not.toBeNull()
+    fireEvent.click(sheet.getByRole('button', { name: 'Try again' }))
+    await sheet.findByRole('heading', { name: 'Second film' })
+    expect(mocks.dealLuckyFilm).toHaveBeenLastCalledWith({ excludedIds: ['a'], unwatchedOnly: false, sessionId: SESSION_ID })
+  })
+
+  it('takes no second deal and no add while a film is arriving', async () => {
+    let arrive!: (value: unknown) => void
+    mocks.dealLuckyFilm.mockResolvedValueOnce({ film: lucky('a', 'First film') })
+    renderPage()
+    const sheet = await openAdd()
+    await sheet.findByRole('heading', { name: 'First film' })
+    mocks.dealLuckyFilm.mockImplementationOnce(() => new Promise((resolve) => { arrive = resolve }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Another' }))
+
+    expect((await sheet.findByRole('button', { name: 'Looking…' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((sheet.getByRole('button', { name: 'Add First film' }) as HTMLButtonElement).disabled).toBe(true)
+    arrive({ film: lucky('b', 'Second film') })
+    await sheet.findByRole('heading', { name: 'Second film' })
+  })
+
+  it('starts afresh on another night and for another person', async () => {
+    const { again } = renderPage()
+    await (await openAdd()).findByRole('heading', { name: 'First film' })
+    fireEvent.click(screen.getByRole('link', { name: 'Another night' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await (await openAdd()).findByRole('heading', { name: 'First film' })
+    expect(mocks.dealLuckyFilm).toHaveBeenLastCalledWith({ excludedIds: [], unwatchedOnly: false, sessionId: OTHER_NIGHT })
+
+    auth.id = MARK
+    auth.displayName = 'Mark'
+    again()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await openAdd()
+    await waitFor(() => expect(mocks.dealLuckyFilm).toHaveBeenCalledTimes(3))
+    expect(mocks.dealLuckyFilm).toHaveBeenLastCalledWith({ excludedIds: [], unwatchedOnly: false, sessionId: OTHER_NIGHT })
   })
 })

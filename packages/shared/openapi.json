@@ -18967,6 +18967,18 @@
    },
    "src__schemas__movie_night__CandidateListResponse": {
     "properties": {
+     "addedId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addedid"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/src__schemas__movie_night__CandidateResponse"
@@ -19175,6 +19187,18 @@
        }
       ],
       "title": "Suggestedby"
+     },
+     "suggestedById": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggestedbyid"
      },
      "suggestionId": {
       "format": "uuid",
@@ -25961,7 +25985,7 @@
   },
   "/api/v1/movie-night/{session_id}/suggestions": {
    "post": {
-    "description": "Put a film forward — `DECISIONS.md` #157's first and second points.\n\n**Anyone in the session, and any film.** Not admin-gated and not restricted to the\nArchive: a movie night where one person may not name a film is not one, and the point\nof allowing films nobody owns is that \"shall we rent something\" is a real answer.",
+    "description": "Put a film forward — `DECISIONS.md` #157's first and second points.\n\n**Anyone in the session, and any film.** Not admin-gated and not restricted to the\nArchive: a movie night where one person may not name a film is not one, and the point\nof allowing films nobody owns is that \"shall we rent something\" is a real answer.\n\n**It is their pick as well** (AL2, #422), so it can complete a match, which is then told\nto everyone as any other is.",
     "operationId": "suggest_film_api_v1_movie_night__session_id__suggestions_post",
     "parameters": [
      {

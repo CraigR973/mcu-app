@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { nightForFilm } from '@/lib/movie-nights'
+import { addFilmToNight, nightForFilm } from '@/lib/movie-nights'
 import { formatDateTime } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2, Popcorn } from 'lucide-react'
@@ -14,7 +14,6 @@ import {
   fetchMovieNights,
   OFFER_KIND_LABELS,
   providerLogoUrl,
-  suggestMovieNightFilm,
   type ExternalFilm,
   type OfferKind,
 } from '@/lib/api'
@@ -113,7 +112,8 @@ export default function ExternalFilmPage() {
     mutationFn: async (picked: string) => {
       if (!film) throw new Error('The film has not loaded yet.')
       const night = await nightForFilm(queryClient, picked)
-      await suggestMovieNightFilm(
+      await addFilmToNight(
+        queryClient,
         night,
         film.movieId
           ? { movieId: film.movieId }
@@ -211,7 +211,7 @@ export default function ExternalFilmPage() {
           </section>
 
           {want.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(want.error, 'It could not be added to Wanted.')}</p> : null}
-          {suggest.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(suggest.error, 'It could not be suggested.')}</p> : null}
+          {suggest.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(suggest.error, 'That film could not be added.')}</p> : null}
         </article>
       ) : null}
     </div>

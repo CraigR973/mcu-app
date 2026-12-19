@@ -43,7 +43,7 @@ function NextScreeningCard({ screening }: { screening: NextScreening }) {
         <CalendarHeart className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="metadata-label block">Next screening</span>
+        <span className="metadata-label block">Next movie night</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{formatLondonDateTime(screening.plannedStart)}</span>
         <span className="block text-xs text-muted-foreground">
           {company}{screening.matchTitle ? ` · it's a match: ${screening.matchTitle}` : ''}

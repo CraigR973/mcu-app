@@ -14,6 +14,9 @@ Every night is cast twice at once, many times over. Half the nights widen the wi
 pause between the vote's write and the match check, the gap the race lives in. Without the
 lock those nights end with no match at all, which is how this test was shown to bite.
 
+AL2 (#422) made adding a film a pick too, so two people adding one film, or one adding it as
+the other picks it, are the same race and are run the same way.
+
 Skipped when ``DATABASE_URL`` is unset. CI always sets it and applies migrations first.
 """
 
@@ -268,6 +271,101 @@ async def test_two_people_promoting_one_random_pick_keep_the_first_credit_and_vo
         await asyncio.gather(
             first, *([second] if second is not None else []), return_exceptions=True
         )
+
+
+async def _add(
+    sessionmaker: async_sessionmaker[AsyncSession], session_id: uuid.UUID, person: uuid.UUID
+) -> tuple[uuid.UUID, night.Match | None]:
+    """One phone adding a film by name, as the endpoint does: its own session, then commit."""
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        user = await db.get(Profile, person)
+        assert session is not None and user is not None
+        added, match = await night.put_forward(
+            db, session=session, user=user, tmdb_id=1201, title="Rooftop Opera", year=2014
+        )
+        await db.commit()
+        return added.id, match
+
+
+@pytest.mark.parametrize("other", ["adds it too", "picks it"])
+async def test_adding_a_film_as_somebody_else_adds_or_picks_it_makes_one_match(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+    other: str,
+) -> None:
+    """AL2 (#422): adding a film is picking it, so two people can complete a match between them
+    in the same instant: both adding one film, or one adding it as the other picks it. Each way
+    leaves one card, two picks and one match told once, and neither waits on the other for ever:
+    both take the night's row before any film's.
+
+    Half the nights hold the first writer mid-way, as the two-likes test above does."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    real_publish = night.publish
+    widen = False
+    announced: list[uuid.UUID] = []
+
+    async def publish(db: AsyncSession, session_id: uuid.UUID, kind: str, data: dict) -> None:
+        await real_publish(db, session_id, kind, data)
+        if kind == "match":
+            announced.append(session_id)
+        if kind in ("suggestion", "vote") and widen:
+            await asyncio.sleep(PAUSE_SECONDS)
+
+    monkeypatch.setattr(night, "publish", publish)
+
+    for round_ in range(NIGHTS):
+        widen = round_ >= NIGHTS // 2
+        session_id, card_id = await _night(sessionmaker, people)
+        async with sessionmaker() as db:
+            card = await db.get(MovieNightSuggestion, card_id)
+            assert card is not None
+            if other == "picks it":
+                # A film the night dealt, which one person adds by name as the other picks it.
+                card.suggested_by = None
+            else:
+                await db.delete(card)
+            await db.commit()
+
+        async def second(session_id: uuid.UUID = session_id, card_id: uuid.UUID = card_id) -> None:
+            if other == "picks it":
+                await _like(sessionmaker, session_id, card_id, people[1])
+            else:
+                await _add(sessionmaker, session_id, people[1])
+
+        # Either can get there first; a deadlock would be refused by Postgres after a second.
+        pair = [_add(sessionmaker, session_id, people[0]), second()]
+        await asyncio.wait_for(
+            asyncio.gather(*(pair if round_ % 2 else reversed(pair))), timeout=10
+        )
+
+        async with sessionmaker() as db:
+            stored = await db.get(MovieNightSession, session_id)
+            films = list(
+                await db.scalars(
+                    select(MovieNightSuggestion).where(
+                        MovieNightSuggestion.session_id == session_id,
+                        MovieNightSuggestion.tmdb_id == 1201,
+                    )
+                )
+            )
+            votes = list(
+                await db.scalars(
+                    select(MovieNightVote).where(MovieNightVote.session_id == session_id)
+                )
+            )
+            pushes = await db.scalar(
+                select(func.count())
+                .select_from(Notification)
+                .where(Notification.dedupe_key.like(f"movie-night-match:{session_id}:%"))
+            )
+        assert len(films) == 1, f"night {round_}: one film, one card"
+        assert {vote.user_id for vote in votes} == set(people)
+        assert all(vote.liked and vote.suggestion_id == films[0].id for vote in votes)
+        assert stored is not None and stored.matched_suggestion_id == films[0].id
+        assert announced.count(session_id) == 1, f"night {round_}: told once"
+        assert pushes == 2
 
 
 @pytest.mark.parametrize("rollback_first", [False, True], ids=["commit", "rollback"])

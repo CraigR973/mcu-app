@@ -168,7 +168,7 @@ describe('NeedsYouRow', () => {
   })
 })
 
-describe('Next screening beside Needs you — AC2 (#337)', () => {
+describe('Next movie night beside Needs you — AC2 (#337)', () => {
   const SCREENING = {
     sessionId: '3f2504e0-4f89-41d3-9a0c-0305e82c3901',
     plannedStart: '2026-11-07T20:00:00Z',
@@ -183,7 +183,7 @@ describe('Next screening beside Needs you — AC2 (#337)', () => {
   it('shows the next screening from the same read, with nothing else to do', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: SCREENING })
     renderRow()
-    const link = await screen.findByRole('link', { name: /Next screening/ })
+    const link = await screen.findByRole('link', { name: /Next movie night/ })
     expect(link.getAttribute('href')).toBe(`/movie-night/${SCREENING.sessionId}`)
     expect(link.textContent).toContain('7 Nov, 20:00')
     expect(link.textContent).toContain("with Craig · it's a match: The Thing")
@@ -195,7 +195,7 @@ describe('Next screening beside Needs you — AC2 (#337)', () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [BASE], nextScreening: { ...SCREENING, withNames: [], matchTitle: null } })
     renderRow()
     const row = await screen.findByRole('region', { name: /Needs you/ })
-    const screening = screen.getByRole('link', { name: /Next screening/ })
+    const screening = screen.getByRole('link', { name: /Next movie night/ })
     expect(row.compareDocumentPosition(screening)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screening.textContent).toContain('just you so far')
   })
@@ -226,13 +226,13 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     renderRow()
     const card = await screen.findByRole('link', { name: 'Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Craig' })
     expect(card.getAttribute('href')).toBe(`/movie-night/trips/${TRIP}`)
-    expect(screen.queryByText(/Next screening/)).toBeNull()
+    expect(screen.queryByText(/Next movie night/)).toBeNull()
   })
 
   it('keeps the screening in the slot when the screening is sooner', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: screening('2026-11-08T19:00:00Z'), trips: [], nextTrip })
     renderRow()
-    expect(await screen.findByText('Next screening')).toBeTruthy()
+    expect(await screen.findByText('Next movie night')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /^Next: Wild Horse Nine/ })).toBeNull()
   })
 })

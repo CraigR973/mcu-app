@@ -8,8 +8,8 @@ import { AddToMovieNight } from './AddToMovieNight'
 const mocks = vi.hoisted(() => ({ fetchMovieNights: vi.fn(), suggestMovieNightFilm: vi.fn() }))
 vi.mock('@/lib/api', () => mocks)
 afterEach(() => { cleanup(); vi.clearAllMocks() })
-function show() {
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+function show(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
+  render(<QueryClientProvider client={client}>
     <MemoryRouter><Routes><Route path="/" element={<AddToMovieNight movieId="film" />} /><Route path="/movie-night/:id" element={<p>Opened the night</p>} /></Routes></MemoryRouter>
   </QueryClientProvider>)
 }
@@ -43,4 +43,16 @@ it('adds to the night just started, not an older one from a list read before it 
   fireEvent.click(await screen.findByRole('button', { name: 'Add to movie night' }))
   await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith('started', { movieId: 'film' }))
   expect(await screen.findByText('Opened the night')).not.toBeNull()
+})
+it('leaves nothing behind that the film may have changed: its list is the new one and the night is read again (AL2)', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } })
+  client.setQueryData(['movie-night', 'one'], { id: 'one', match: null })
+  mocks.fetchMovieNights.mockResolvedValue({ items: [{ id: 'one', status: 'open', createdAt: '2026-10-25T18:00:00Z', plannedStart: null }] })
+  mocks.suggestMovieNightFilm.mockResolvedValue({ items: [{ suggestionId: 's' }], total: 1 })
+  show(client)
+  fireEvent.click(await screen.findByRole('button', { name: 'Add to movie night' }))
+  expect(await screen.findByText('Opened the night')).not.toBeNull()
+  expect(client.getQueryData(['movie-night-candidates', 'one'])).toEqual({ items: [{ suggestionId: 's' }], total: 1 })
+  // Adding a film is picking it, which can complete a match.
+  expect(client.getQueryState(['movie-night', 'one'])?.isInvalidated).toBe(true)
 })

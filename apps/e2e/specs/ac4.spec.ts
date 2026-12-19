@@ -90,7 +90,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** "Fri 6 Nov", as the app writes a day. */
 const dayLabel = (day: string) => `${WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`
 
-test('Movie night folds past screenings, keeps open and planned ones on top, and plans a cinema trip', async ({ signedIn, api }, testInfo) => {
+test('Movie night folds past nights, keeps open and planned ones on top, and plans a cinema trip', async ({ signedIn, api }, testInfo) => {
   const craig = await api('Craig')
   const planned = await craig.post<{ id: string }>('/movie-night', { filters: {}, plannedStart: new Date(Date.now() + 2 * 86400000).toISOString() })
   const ended = await craig.post<{ id: string }>('/movie-night', { filters: {} })
@@ -103,13 +103,13 @@ test('Movie night folds past screenings, keeps open and planned ones on top, and
       const views = page.getByRole('navigation', { name: 'Movie night views' })
       await expect(views.getByRole('link', { name: 'At home' })).toHaveAttribute('aria-current', 'page')
       if (person === 'Craig') {
-        await expect(page.getByRole('list', { name: 'Open and planned screenings' }).locator(`a[href="/movie-night/${planned.id}"]`)).toBeVisible()
-        const fold = page.locator('details').filter({ hasText: /^Past screenings \(\d+\)/ })
+        await expect(page.getByRole('list', { name: 'Open and planned movie nights' }).locator(`a[href="/movie-night/${planned.id}"]`)).toBeVisible()
+        const fold = page.locator('details').filter({ hasText: /^Past nights \(\d+\)/ })
         await expect(fold).not.toHaveAttribute('open', '')
         await expect(fold.locator(`a[href="/movie-night/${ended.id}"]`)).toBeHidden()
-        await fold.getByText(/^Past screenings/).click()
+        await fold.getByText(/^Past nights/).click()
         await expect(fold.locator(`a[href="/movie-night/${ended.id}"]`)).toBeVisible()
-        await fold.getByText(/^Past screenings/).click()
+        await fold.getByText(/^Past nights/).click()
       }
       const plan = page.getByRole('region', { name: 'Plan a cinema trip' })
       await expect(plan).toBeVisible()

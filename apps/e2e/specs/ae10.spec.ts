@@ -28,32 +28,31 @@ test('AE10 a night started for Mark reaches a match that says the shelf and logs
     await craig.page.getByRole('combobox', { name: 'Genre' }).selectOption('Horror')
     expect(await noSidewaysScroll(craig.page)).toBe(true)
     await craig.page.screenshot({ path: testInfo.outputPath('ae10-start-craig-light-375.png'), fullPage: true })
-    await craig.page.getByRole('button', { name: 'Start and send to Mark' }).click()
+    await craig.page.getByRole('button', { name: 'Start and ask Mark' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     nightId = new URL(craig.page.url()).pathname.split('/').pop() ?? null
-    await expect(craig.page.getByText('Sent to Mark')).toBeVisible()
+    await expect(craig.page.getByRole('heading', { level: 1 })).toHaveText('Tonight with Mark')
 
     // B: ten at most, each saying why, under the filters it started with.
-    const shelf = craig.page.getByRole('region', { name: /From the shelf/ })
-    await expect(shelf.getByRole('list', { name: 'Started with' })).toContainText('Under two hours')
-    await expect(shelf.getByRole('list', { name: 'Started with' })).toContainText('Horror')
-    expect(await shelf.getByRole('button', { name: /^Add / }).count()).toBeLessThanOrEqual(10)
+    const shelf = craig.page.getByRole('list', { name: 'Films to pick from' })
+    await expect(craig.page.getByText(/^\w+ horror films? from the shelf, under two hours, in 4K\./)).toBeVisible()
+    expect(await shelf.getByRole('button', { name: /^Pick / }).count()).toBeLessThanOrEqual(10)
     const row = shelf.getByRole('listitem').filter({ hasText: film.title })
     await expect(row).toContainText('In nobody’s diary')
-    await row.getByRole('button', { name: `Add ${film.title}` }).click()
-    await expect(shelf.getByText("You've added 1")).toBeVisible()
+    await row.getByRole('button', { name: `Pick ${film.title}` }).click()
+    await expect(craig.page.getByRole('list', { name: 'Who’s in' }).getByRole('listitem').first()).toContainText('1 picked')
 
     // C: Mark sees how far Craig has got, never which film.
     const mark = await signedIn('Mark')
     await mark.page.setViewportSize({ width: 375, height: 812 })
     await mark.page.goto(`/movie-night/${String(nightId)}`)
-    await expect(mark.page.getByRole('list', { name: 'How far everyone has got' })).toContainText('Craig has added 1')
-    await expect(mark.page.getByRole('button', { name: `Add ${film.title}` })).toHaveAttribute('aria-pressed', 'false')
+    await expect(mark.page.getByRole('list', { name: 'Who’s in' }).getByRole('listitem').filter({ hasText: 'Craig' })).toContainText('1 picked')
+    await expect(mark.page.getByRole('button', { name: `Pick ${film.title}` })).toHaveAttribute('aria-pressed', 'false')
     expect(await noSidewaysScroll(mark.page)).toBe(true)
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-progress-mark-light-375.png') })
 
     // D: the match says where the disc is and how long, and logs it for both, once.
-    await mark.page.getByRole('button', { name: `Add ${film.title}` }).click()
+    await mark.page.getByRole('button', { name: `Pick ${film.title}` }).click()
     const card = mark.page.getByRole('status').filter({ hasText: "It's a match" })
     await expect(card).toBeVisible()
     await expect(card).toContainText('1h 38m')

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { MovieNightSessionList } from '@mcu/shared'
-import { withNewNight } from '@/lib/movie-nights'
+import { shareNight, withNewNight } from '@/lib/movie-nights'
 import { cn, formatDateTime, londonDate } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, Clapperboard, Link2, Loader2, Popcorn, Sofa, Square } from 'lucide-react'
@@ -25,13 +25,12 @@ import {
 } from '@/lib/api'
 import { CINEMA_VIEW_PATH } from '@/lib/cinemas'
 import { listState, queryErrorMessage } from '@/lib/query-state'
-import { shareLink } from '@/lib/share'
 import { useAuth } from '@/context/auth'
 import type { MovieNightSession } from '@mcu/shared'
 
 type Session = MovieNightSession
 
-/** Ended, or planned for a day already gone: Past screenings (AC4). An open night with no
+/** Ended, or planned for a day already gone: Past nights (AC4). An open night with no
  *  planned day, or planned for today or later, stays on top. */
 function isPast(session: Session, today: string): boolean {
   return session.status === 'ended' || (session.plannedStart !== null && londonDate(Date.parse(session.plannedStart)) < today)
@@ -63,11 +62,11 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
   return (
     <div className="page-shell-narrow space-y-6">
       <PageHeader
-        eyebrow="Screening room"
+        eyebrow="Pick a film together"
         title="Movie night"
         description={view === 'cinema'
           ? 'What is on at your cinemas, film by film, with every showing a tap away.'
-          : 'Everyone works through the same shortlist. When you all add the same film, tonight is sorted.'}
+          : 'Everyone picks from the same films. When you all pick the same one, that is the night’s film.'}
       />
       <Views />
       {view === 'cinema' ? <AtTheCinema /> : <AtHome />}
@@ -148,11 +147,7 @@ function AtHome() {
   async function shareInvite(invitePath: string, sessionId: string) {
     setCopyError(null)
     try {
-      const outcome = await shareLink({
-        title: 'Movie night',
-        text: 'Help pick tonight’s film.',
-        url: `${window.location.origin}${invitePath}`,
-      })
+      const outcome = await shareNight({ invitePath })
       setCopied(outcome === 'cancelled' ? null : sessionId)
     } catch (cause) {
       setCopyError(queryErrorMessage(cause, 'The invite link could not be shared.'))
@@ -201,7 +196,7 @@ function AtHome() {
     <>
       <div className="grid gap-4 md:grid-cols-2">
         <section className="archive-panel p-4 sm:p-5">
-          <h2 className="section-heading">Start a screening</h2>
+          <h2 className="section-heading">Start a movie night</h2>
           <form
             className="mt-3 space-y-4"
             onSubmit={(event) => {
@@ -219,8 +214,8 @@ function AtHome() {
                 // as they arrived used to land on the space the button had just left (CI, 11 Nov).
                 // With three or more the list is taller, so Start also waits for them (AJ1, #411;
                 // CI again on 15 Dec, the first run with a third person).
-                <ul className="rounded-md border border-border" aria-label="Who can be sent it">
-                  <li className="flex min-h-12 items-center pl-3 text-sm text-muted-foreground">Finding who can be sent it…</li>
+                <ul className="rounded-md border border-border" aria-label="Who you can ask">
+                  <li className="flex min-h-12 items-center pl-3 text-sm text-muted-foreground">Finding who you can ask…</li>
                 </ul>
               ) : (
                 <PeoplePicker
@@ -233,7 +228,7 @@ function AtHome() {
             </fieldset>
             {/* Proposal B: the filters that matter on the night, in place of the year box. */}
             <fieldset className="space-y-2">
-              <legend className="field-label">Tonight’s shortlist</legend>
+              <legend className="field-label">Narrow it down (optional)</legend>
               <div className="flex flex-wrap gap-2">
                 {SHORTLIST_FILTERS.map((filter) => (
                   <label key={filter.key} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-input px-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
@@ -260,9 +255,8 @@ function AtHome() {
               ) : (
                 <Popcorn className="mr-2 h-4 w-4" aria-hidden />
               )}
-              {/* Batch V3: a night is the shortlist now, with no deck to swipe (#228). AE10:
-                  the button says who it goes to, since starting it sends it. */}
-              {sendTo.length > 0 ? `Start and send to ${listNames(sendTo.map((person) => person.displayName))}` : 'Start movie night'}
+              {/* AE10: the button says who is asked, since starting it asks them. */}
+              {sendTo.length > 0 ? `Start and ask ${listNames(sendTo.map((person) => person.displayName))}` : 'Start movie night'}
             </Button>
           </form>
           {start.isError ? (
@@ -272,7 +266,7 @@ function AtHome() {
           ) : null}
         </section>
 
-        {/* AC4: beside "Start a screening". AC5's "Propose a trip" is on a film's page there. */}
+        {/* AC4: beside "Start a movie night". AC5's "Propose a trip" is on a film's page there. */}
         <section className="archive-panel flex flex-col p-4 sm:p-5" aria-labelledby="plan-cinema-trip">
           <h2 id="plan-cinema-trip" className="section-heading">Plan a cinema trip</h2>
           <p className="mt-1 flex-1 text-sm text-muted-foreground">What is on at your cinemas this week and coming up, with every showing of each film.</p>
@@ -283,17 +277,17 @@ function AtHome() {
       </div>
 
       <section className="archive-panel p-4 sm:p-5">
-        <h2 className="section-heading">Your screenings</h2>
+        <h2 className="section-heading">Your movie nights</h2>
         {state === 'loading' ? (
-          <StatePanel compact className="mt-3" tone="loading" title="Loading screenings" />
+          <StatePanel compact className="mt-3" tone="loading" title="Loading your movie nights" />
         ) : null}
         {state === 'offline' ? (
           <StatePanel
             compact
             className="mt-3"
             tone="offline"
-            title="Screenings need the network"
-            description="Reconnect to load your shared sessions."
+            title="Your movie nights need the network"
+            description="Reconnect to see them."
           />
         ) : null}
         {state === 'error' ? (
@@ -301,8 +295,8 @@ function AtHome() {
             compact
             className="mt-3"
             tone="error"
-            title="Screenings unavailable"
-            description={queryErrorMessage(sessions.error, 'Could not load your movie nights.')}
+            title="Your movie nights could not be loaded"
+            description={queryErrorMessage(sessions.error, 'Try again in a moment.')}
           />
         ) : null}
         {state === 'empty' ? (
@@ -310,20 +304,20 @@ function AtHome() {
             compact
             className="mt-3"
             tone="empty"
-            title="No screenings yet"
-            description="Start one above. Whoever you tick is sent it as it starts."
+            title="No movie nights yet"
+            description="Start one above. Whoever you tick is asked as it starts."
           />
         ) : null}
         {finish.isError ? (
           <p role="alert" className="mt-3 text-sm text-destructive">
-            {queryErrorMessage(finish.error, 'That screening could not be ended.')}
+            {queryErrorMessage(finish.error, 'That movie night could not be ended.')}
           </p>
         ) : null}
         {copyError ? <p role="alert" className="mt-3 text-sm text-destructive">{copyError}</p> : null}
         {state === 'ready' ? (
           <>
             {upcoming.length > 0 ? (
-              <ul aria-label="Open and planned screenings" className="mt-2 divide-y divide-border">{upcoming.map(row)}</ul>
+              <ul aria-label="Open and planned movie nights" className="mt-2 divide-y divide-border">{upcoming.map(row)}</ul>
             ) : (
               <p className="mt-2 text-sm text-muted-foreground">Nothing open or planned. Start one, or plan a cinema trip.</p>
             )}
@@ -331,10 +325,10 @@ function AtHome() {
               // AC4: closed by default; the night itself still opens from here.
               <details className="group mt-3 border-t border-border pt-1">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
-                  Past screenings ({past.length})
+                  Past nights ({past.length})
                   <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
-                <ul aria-label="Past screenings" className="divide-y divide-border">{past.map(row)}</ul>
+                <ul aria-label="Past nights" className="divide-y divide-border">{past.map(row)}</ul>
               </details>
             ) : null}
           </>
@@ -366,7 +360,7 @@ export function MovieNightJoinPage() {
   return (
     <div className="page-shell-narrow flex min-h-[60dvh] items-center justify-center">
       {join.isPending ? (
-        <StatePanel compact tone="loading" title="Joining the screening" />
+        <StatePanel compact tone="loading" title="Joining the movie night" />
       ) : join.isError ? (
         <StatePanel
           compact

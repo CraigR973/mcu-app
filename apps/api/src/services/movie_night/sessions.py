@@ -16,10 +16,10 @@ from __future__ import annotations
 import uuid
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import structlog
-from sqlalchemy import func, select, text
+from sqlalchemy import ColumnElement, case, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
@@ -158,7 +158,7 @@ async def record_vote(
     liked: bool,
     now: datetime | None = None,
 ) -> Match | None:
-    """Store one swipe, tell the room, and announce a match if this completed one.
+    """Store one pick, tell the room, and announce a match if this completed one.
 
     **Votes are cast on a suggestion, not on a film** (Batch S7). That is what lets
     everyone vote on anyone's suggestion, and what lets a film outside the Archive be
@@ -255,7 +255,7 @@ async def _notify_match(
             user_id=user_id,
             category=NotificationCategory.movie_night,
             title=f"It's a match — {match.title}",
-            body="Everyone liked it. That's tonight sorted.",
+            body="Everyone picked it. That's tonight sorted.",
             url=f"/movie-night/{session.id}",
             dedupe_key=f"movie-night-match:{session.id}:{match.movie_id}:{user_id}",
             now=now,
@@ -276,7 +276,10 @@ async def deliver_now(db: AsyncSession, user_ids: Iterable[uuid.UUID]) -> None:
     hold: a notification deferred by them is not due yet and waits for the morning pass.
 
     **A failed push never fails the request.** The vote, the invite and the rows are
-    already committed; the notification stays queued for the next pass to retry.
+    already committed; the notification stays queued for the next pass to retry. The caller
+    still has its answer to write from rows it has read, and a rollback expires every one of
+    them, so they are read again here: an async session cannot do it by itself (AL2, where a
+    push that fell over answered the person who had just made the match with an error).
     """
     try:
         async with push_sender() as sender:
@@ -285,7 +288,11 @@ async def deliver_now(db: AsyncSession, user_ids: Iterable[uuid.UUID]) -> None:
         await db.commit()
     except Exception:  # noqa: BLE001 - see the docstring
         logger.warning("movie_night_push_failed", exc_info=True)
+        held = list(db.identity_map.values())
         await db.rollback()
+        for row in held:
+            if row in db:
+                await db.refresh(row)
 
 
 async def seeded_candidates(
@@ -333,7 +340,8 @@ async def ensure_seeded(
     )
     if already:
         return
-    for movie in await seeded_candidates(db, session=session, limit=limit):
+    dealt_at = utcnow()
+    for place, movie in enumerate(await seeded_candidates(db, session=session, limit=limit)):
         db.add(
             MovieNightSuggestion(
                 id=uuid.uuid4(),
@@ -344,6 +352,10 @@ async def ensure_seeded(
                 year=movie.year,
                 poster_path=movie.poster_path,
                 overview=movie.overview,
+                # A microsecond apart, so the list keeps the order they were dealt in, best
+                # reasons first (AL2). The column's own default is the transaction's start,
+                # which is one time for all ten.
+                created_at_utc=dealt_at + timedelta(microseconds=place),
             )
         )
     await db.flush()
@@ -351,6 +363,14 @@ async def ensure_seeded(
 
 class SuggestionRefused(Exception):
     """The film cannot be suggested — already on the list, or not identifiable."""
+
+
+class AlreadyPutForward(SuggestionRefused):
+    """Somebody has already put this film forward tonight. Carries their suggestion."""
+
+    def __init__(self, suggestion: MovieNightSuggestion) -> None:
+        super().__init__("That film is already on tonight's list")
+        self.suggestion = suggestion
 
 
 async def add_suggestion(
@@ -377,6 +397,9 @@ async def add_suggestion(
     if (movie_id is None) == (tmdb_id is None):
         raise SuggestionRefused("Name exactly one of a collection film or a TMDB film")
 
+    # One film is one card, however it was named (AL2): a film put forward by its TMDB id may
+    # have been given a page here since, and two cards for it could never match.
+    same_film: ColumnElement[bool]
     if movie_id is not None:
         movie = await db.get(Movie, movie_id)
         if movie is None or movie.deleted_at is not None:
@@ -387,17 +410,21 @@ async def add_suggestion(
             movie.poster_path,
             movie.overview,
         )
+        same_film = MovieNightSuggestion.movie_id == movie_id
+        if movie.tmdb_id is not None:
+            same_film = or_(same_film, MovieNightSuggestion.tmdb_id == movie.tmdb_id)
     elif not title:
         raise SuggestionRefused("A film outside the collection needs a title")
+    else:
+        same_film = or_(
+            MovieNightSuggestion.tmdb_id == tmdb_id,
+            MovieNightSuggestion.movie_id.in_(select(Movie.id).where(Movie.tmdb_id == tmdb_id)),
+        )
 
     clash = await db.scalar(
         select(MovieNightSuggestion)
-        .where(
-            MovieNightSuggestion.session_id == session.id,
-            (MovieNightSuggestion.movie_id == movie_id)
-            if movie_id is not None
-            else (MovieNightSuggestion.tmdb_id == tmdb_id),
-        )
+        .where(MovieNightSuggestion.session_id == session.id, same_film)
+        .order_by(MovieNightSuggestion.created_at_utc, MovieNightSuggestion.id)
         .with_for_update()
     )
     if clash is not None and clash.suggested_by is None:
@@ -408,7 +435,7 @@ async def add_suggestion(
         await publish(db, session.id, "suggestion", {"suggestionId": str(clash.id)})
         return clash
     if clash is not None:
-        raise SuggestionRefused("That film is already on tonight's list")
+        raise AlreadyPutForward(clash)
 
     suggestion = MovieNightSuggestion(
         id=uuid.uuid4(),
@@ -420,6 +447,7 @@ async def add_suggestion(
         year=year,
         poster_path=poster_path,
         overview=overview,
+        created_at_utc=utcnow(),
     )
     db.add(suggestion)
     await db.flush()
@@ -428,15 +456,71 @@ async def add_suggestion(
     return suggestion
 
 
+async def put_forward(
+    db: AsyncSession,
+    *,
+    session: MovieNightSession,
+    user: Profile,
+    movie_id: uuid.UUID | None = None,
+    tmdb_id: int | None = None,
+    title: str | None = None,
+    year: int | None = None,
+    poster_path: str | None = None,
+    overview: str | None = None,
+) -> tuple[MovieNightSuggestion, Match | None]:
+    """Somebody adds a film: it goes on the list, and **it is their pick** (AL2, #422).
+
+    Until AL2 the two were separate taps, so a film its own owner had not picked could never
+    match, and nothing said so. Written together, adding a film everyone else has already
+    picked completes the match there and then. Returns the film's card, and that match if it
+    made one, as ``record_vote`` does.
+
+    A film somebody has already put forward stays their idea, and adding it again is agreeing
+    with them: it becomes this person's pick too, where they used to be told it was on the list
+    and left to find it.
+
+    ``ensure_seeded`` comes first. It takes the night's row before any other, as ``record_vote``
+    does, so adding and picking always lock in the same order; and a night given a film before
+    anyone opens it is still dealt its ten.
+    """
+    await ensure_seeded(db, session=session)
+    try:
+        suggestion = await add_suggestion(
+            db,
+            session=session,
+            user=user,
+            movie_id=movie_id,
+            tmdb_id=tmdb_id,
+            title=title,
+            year=year,
+            poster_path=poster_path,
+            overview=overview,
+        )
+    except AlreadyPutForward as already:
+        suggestion = already.suggestion
+    match = await record_vote(db, session=session, user=user, suggestion=suggestion, liked=True)
+    return suggestion, match
+
+
 async def session_suggestions(
     db: AsyncSession, *, session: MovieNightSession
 ) -> list[MovieNightSuggestion]:
+    """Tonight's list, in the order everyone sees it: people's ideas, the newest at the top,
+    then the films the night dealt, in the order it dealt them (AL2)."""
+    put_forward_at = case(
+        (MovieNightSuggestion.suggested_by.is_not(None), MovieNightSuggestion.created_at_utc)
+    )
     return list(
         (
             await db.execute(
                 select(MovieNightSuggestion)
                 .where(MovieNightSuggestion.session_id == session.id)
-                .order_by(MovieNightSuggestion.created_at_utc)
+                .order_by(
+                    put_forward_at.desc().nulls_last(),
+                    MovieNightSuggestion.created_at_utc,
+                    # A night dealt before AL2 gave its ten one time between them.
+                    MovieNightSuggestion.id,
+                )
             )
         )
         .scalars()
