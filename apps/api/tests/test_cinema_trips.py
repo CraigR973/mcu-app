@@ -467,7 +467,7 @@ async def test_proposing_keeps_the_showing_and_invites_each_person_once(
         f"/movie-night/trips/{trip['id']}",
     )
     assert invite.title == f"{craig.display_name} invited you to the cinema"
-    assert invite.body == f"{LINE} Going, not going, or another time?"
+    assert invite.body == f"{LINE} Can you make it?"
     assert invite.dedupe_key == f"cinema-trip-invite:{trip['id']}:{mark.id}"
 
     # A send whose answer was lost: the same trip, nobody invited twice.
@@ -659,7 +659,7 @@ async def test_two_suggested_times_at_once_then_one_accepted(
     assert pushed(rows, alex, "change") == [
         (
             "Cinema trip moved: Wild Horse Nine",
-            f"Now {MOVED_TO}, {mark.display_name}'s suggestion. Going or not?",
+            f"Now {MOVED_TO}, {mark.display_name}'s suggestion. Can you make it?",
         )
     ]
     assert pushed(rows, craig, "change") == []
@@ -751,7 +751,7 @@ async def test_keep_this_time_turns_a_suggestion_down_and_tells_its_suggester(
     assert invitee(kept.json(), mark)["suggestion"] is None
     assert kept.json()["revision"] == 1
     assert pushed(await outbox(db, trip), mark, "keep") == [
-        (f"{craig.display_name} is keeping the original time", f"{LINE} Going or not?")
+        (f"{craig.display_name} is keeping the original time", f"{LINE} Can you make it?")
     ]
     # Pressed again, its answer lost: no change, no second push.
     count = len(await outbox(db, trip))
@@ -792,7 +792,7 @@ async def test_the_proposer_moves_the_trip_to_a_time_of_their_own(
         assert pushed(rows, who, "change") == [
             (
                 "Cinema trip moved: Wild Horse Nine",
-                f"{craig.display_name} moved it to {MOVED_TO}. Going or not?",
+                f"{craig.display_name} moved it to {MOVED_TO}. Can you make it?",
             )
         ]
     assert to(rows, craig) == [(f"{mark.display_name} is going", f"{LINE} 2 of 3 going.")]

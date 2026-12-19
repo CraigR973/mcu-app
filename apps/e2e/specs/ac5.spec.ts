@@ -111,6 +111,12 @@ const noSidewaysScroll = (page: Page) => page.evaluate(() => document.documentEl
 const timeChip = (scope: Page | ReturnType<Page['getByRole']>, time: Time, venue: string) =>
   scope.getByRole('button', { name: new RegExp(`^${time.clock} at ${venue}, (Today · |Tomorrow · )?${time.day}$`) })
 
+/** AL1 (#422): pick the time's day, then the time. Every time of the fortnight is no longer listed. */
+async function pickTime(scope: Page | ReturnType<Page['getByRole']>, time: Time, venue: string) {
+  await scope.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: time.day, exact: true }).click()
+  await timeChip(scope, time, venue).click()
+}
+
 /** The one push to this device with this title, once it has arrived. */
 async function pushed(device: Device, title: string) {
   await expect.poll(() => pushesTo(device).map(p => p.title), { message: `a push "${title}"` }).toContain(title)
@@ -138,7 +144,7 @@ for (const theme of ['light', 'dark'] as const) {
       await craig.goto('/movie-night')
       await craig.getByRole('region', { name: 'Plan a cinema trip' }).getByRole('link', { name: 'See what’s on' }).click()
       // AF3 (#372): the view opens on All days; picking the day of the film's first time opens the film on it.
-      await craig.getByRole('group', { name: 'Day' }).getByRole('button', { name: quay.day, exact: true }).click()
+      await craig.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: quay.day, exact: true }).click()
       await craig.getByRole('link', { name: TITLE, exact: true }).click()
     } else {
       await craig.goto(`/movie-night/cinema/${KEY}`)
@@ -146,12 +152,16 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(craig.getByRole('heading', { level: 1, name: TITLE })).toBeVisible()
     await craig.getByRole('button', { name: 'Propose a trip' }).click()
     const sheet = craig.getByRole('dialog', { name: 'Propose a trip' })
-    await timeChip(sheet, quay, 'ODEON Glasgow Quay').click()
+    // AL1: it opens on the day picked on the film's page.
+    await expect(sheet.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: quay.day, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await pickTime(sheet, quay, 'ODEON Glasgow Quay')
     const markBox = sheet.getByRole('checkbox', { name: 'Mark' })
     await expect(markBox).not.toBeChecked()
     await markBox.check()
     await shot(craig, 'craig-propose')
-    await sheet.getByRole('button', { name: 'Send invitations' }).click()
+    // AL1: the button stays in view however many times the film has, and says who is asked.
+    await expect(sheet.getByRole('button', { name: 'Ask Mark' })).toBeInViewport()
+    await sheet.getByRole('button', { name: 'Ask Mark' }).click()
     await expect(craig).toHaveURL(/\/movie-night\/trips\/[0-9a-f-]{36}$/)
     const tripPath = new URL(craig.url()).pathname
     await expect(craig.getByText(`${quay.day} · ${quay.clock} · ODEON Glasgow Quay`)).toBeVisible()
@@ -161,7 +171,7 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Mark is told by push, and Home's Needs you asks him until he replies.
     const invite = await pushed(markPhone, 'Craig invited you to the cinema')
-    expect(invite.body).toBe(`${TITLE}, ${quay.day} at ${quay.clock}, ODEON Glasgow Quay. Going, not going, or another time?`)
+    expect(invite.body).toBe(`${TITLE}, ${quay.day} at ${quay.clock}, ODEON Glasgow Quay. Can you make it?`)
     expect(invite.url).toBe(tripPath)
     await mark.goto('/')
     const needs = mark.getByRole('region', { name: /Needs you/ })
@@ -175,8 +185,11 @@ for (const theme of ['light', 'dark'] as const) {
 
     // Mark suggests another time; only Craig is told.
     await mark.getByRole('region', { name: 'Your reply' }).getByRole('button', { name: 'Another time' }).click()
-    await timeChip(mark, silverburn, 'Cineworld Glasgow Silverburn').click()
-    await mark.getByRole('button', { name: 'Suggest this time' }).click()
+    const other = mark.getByRole('dialog', { name: 'What would suit you?' })
+    await pickTime(other, silverburn, 'Cineworld Glasgow Silverburn')
+    await shot(mark, 'mark-another-time')
+    await other.getByRole('button', { name: 'Suggest this time' }).click()
+    await expect(other).toHaveCount(0)
     await expect(mark.getByRole('region', { name: 'Who’s going' })).toContainText(`Suggests ${silverburn.day} ${silverburn.clock} · Cineworld Glasgow Silverburn`)
     const suggestion = await pushed(craigPhone, 'Mark suggests another time')
     expect(suggestion.body).toBe(`${TITLE}: ${silverburn.day} at ${silverburn.clock}, Cineworld Glasgow Silverburn, instead of ${quay.day} at ${quay.clock}. Open it to accept or keep your time.`)
@@ -195,7 +208,8 @@ for (const theme of ['light', 'dark'] as const) {
     // Mark sees the move and that he is going; Home's top slot holds the trip.
     await mark.reload()
     await expect(mark.getByText(`${silverburn.day} · ${silverburn.clock} · Cineworld Glasgow Silverburn`)).toBeVisible()
-    await expect(mark.getByRole('region', { name: 'Your reply' }).getByRole('button', { name: 'Going', exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await expect(mark.getByRole('region', { name: 'Your reply' }).getByRole('heading', { name: 'You’re going' })).toBeVisible()
+    await expect(mark.getByRole('region', { name: 'Your reply' }).getByRole('link', { name: 'Check tickets at Cineworld Glasgow Silverburn' })).toBeVisible()
     await expect(mark.getByRole('region', { name: 'Who’s going' })).toContainText('2 going')
     await shot(mark, 'mark-trip-going')
     await mark.goto('/')

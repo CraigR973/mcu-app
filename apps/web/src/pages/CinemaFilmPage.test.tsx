@@ -18,7 +18,7 @@ vi.mock('@/lib/api', () => {
   // AC5 reads the reader's trips beside the showings; none here unless a case says so.
   return {
     ApiError, fetchCinemaFilm: state.fetch, fetchCinemaTrips: state.trips, fetchInvitablePeople: state.people,
-    proposeCinemaTrip: state.propose, posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg',
+    proposeCinemaTrip: state.propose, fetchProfilePhoto: () => Promise.resolve(null), posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg',
   }
 })
 import { ApiError } from '@/lib/api'
@@ -245,12 +245,14 @@ describe('a trip from a film’s page (AC5, #345)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Propose a trip' })
     const mark = await within(sheet).findByRole('checkbox', { name: 'Mark' })
     expect(within(sheet).getAllByRole('checkbox').every((box) => !(box as HTMLInputElement).checked)).toBe(true)
-    const send = within(sheet).getByRole('button', { name: 'Send invitations' })
-    expect(send.hasAttribute('disabled')).toBe(true)
+    expect(within(sheet).getByRole('button', { name: 'Choose who to ask' }).hasAttribute('disabled')).toBe(true)
+    expect(within(sheet).getByText('No time picked yet')).toBeTruthy()
     fireEvent.click(within(sheet).getByRole('button', { name: /^21:00 at ODEON Kilmarnock/ }))
-    expect(send.hasAttribute('disabled')).toBe(true)
+    // AL1 (#422): the choice stays in view beside the button, and the button names who is asked.
+    expect(within(sheet).getByText('Tue 3 Nov · 21:00')).toBeTruthy()
+    expect(within(sheet).getByRole('button', { name: 'Choose who to ask' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(mark)
-    fireEvent.click(send)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Ask Mark' }))
     await waitFor(() => expect(state.propose).toHaveBeenCalledTimes(1))
     const [sent] = state.propose.mock.calls[0] as [{ clientRequestId: string; filmKey: string; showingId: string; inviteeIds: string[] }]
     expect(sent).toMatchObject({ filmKey: 'tmdb-1417', showingId: detailFixture().showings[1]?.id, inviteeIds: [MARK] })
@@ -265,12 +267,24 @@ describe('a trip from a film’s page (AC5, #345)', () => {
     const sheet = await screen.findByRole('dialog', { name: 'Propose a trip' })
     fireEvent.click(await within(sheet).findByRole('checkbox', { name: 'Alex' }))
     fireEvent.click(within(sheet).getByRole('button', { name: /^20:00 IMAX at Vue Glasgow St Enoch/ }))
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Send invitations' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Ask Alex' }))
     await within(sheet).findByRole('alert')
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Send invitations' }))
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Ask Alex' }))
     await waitFor(() => expect(state.propose).toHaveBeenCalledTimes(2))
     const ids = state.propose.mock.calls.map(([input]) => (input as { clientRequestId: string }).clientRequestId)
     expect(ids[0]).toBe(ids[1])
+  })
+
+  it('opens on the day picked on the page, and names everyone asked (AL1)', async () => {
+    setup('tmdb-1417', '?day=2026-11-04')
+    fireEvent.click(await screen.findByRole('button', { name: 'Propose a trip' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Propose a trip' }))
+    expect(sheet.getByRole('button', { name: 'Wed 4 Nov' }).getAttribute('aria-pressed')).toBe('true')
+    expect(sheet.getByRole('button', { name: /^18:30 at ODEON Kilmarnock/ })).toBeTruthy()
+    expect(sheet.queryByRole('button', { name: /^21:00 at ODEON Kilmarnock/ })).toBeNull()
+    fireEvent.click(await sheet.findByRole('checkbox', { name: 'Mark' }))
+    fireEvent.click(sheet.getByRole('checkbox', { name: 'Alex' }))
+    expect(sheet.getByRole('button', { name: 'Ask Alex and Mark' }).hasAttribute('disabled')).toBe(true)
   })
 
   it('says beside each person whether they have seen a matched film (AE6)', async () => {

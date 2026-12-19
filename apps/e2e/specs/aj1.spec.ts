@@ -73,7 +73,7 @@ test('AJ1 a member starts a movie night and proposes a cinema trip, is offered n
   const sheet = page.getByRole('dialog', { name: 'Propose a trip' })
   await sheet.getByRole('button', { name: /^19:30 at Cineworld Glasgow Silverburn, / }).click()
   await sheet.getByRole('checkbox', { name: 'Mark', exact: true }).check()
-  await sheet.getByRole('button', { name: 'Send invitations' }).click()
+  await sheet.getByRole('button', { name: 'Ask Mark' }).click()
   await expect(page).toHaveURL(/\/movie-night\/trips\/[0-9a-f-]{36}$/)
   await expect(page.getByRole('region', { name: 'Who’s going' })).toContainText('1 going · 1 no reply yet')
   await page.screenshot({ path: testInfo.outputPath('aj1-member-trip-375.png') })

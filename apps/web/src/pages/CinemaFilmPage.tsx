@@ -344,7 +344,7 @@ function FilmShowings({ detail, now, today, online, connected, onLapsed, isAdmin
       <FilmLinks film={film} />
 
       {/* AC5 (#345): a trip from this page's times, and the reader's trips to this film. */}
-      <ProposeTrip detail={detail} now={now} today={today} online={online} />
+      <ProposeTrip detail={detail} now={now} today={today} day={picked} online={online} />
       <YourTrips detail={detail} />
 
       {!next ? (

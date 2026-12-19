@@ -76,9 +76,54 @@ describe('a cinema trip, as an invitee reads it (AC5)', () => {
     api.replyToCinemaTrip.mockResolvedValue(tripFixture({ revision: 3, yourReply: 'going', counts: { going: 2, notGoing: 0, anotherTime: 0, invited: 1 } }))
     setup()
     const reply = within(await screen.findByRole('region', { name: 'Your reply' }))
-    fireEvent.click(reply.getByRole('button', { name: 'Going' }))
+    fireEvent.click(reply.getByRole('button', { name: 'I’m going' }))
     await waitFor(() => expect(api.replyToCinemaTrip).toHaveBeenCalledWith(TRIP, { revision: 3, reply: 'going' }))
     expect(await screen.findByText('2 going · 1 no reply yet')).toBeTruthy()
+  })
+
+  it('asks first, with the tickets a plain link after who is going, until the reader is going (AL1)', async () => {
+    const asked = tripFixture()
+    const going = (reply: 'going' | 'notGoing') => tripFixture({
+      yourReply: reply, invitees: asked.invitees.map((person) => (person.isYou ? { ...person, reply, replyRevision: 1 } : person)),
+    })
+    api.fetchCinemaTrip.mockResolvedValue(asked)
+    api.replyToCinemaTrip.mockResolvedValueOnce(going('going')).mockResolvedValueOnce(going('notGoing'))
+    setup()
+    const question = await screen.findByRole('heading', { name: 'Can you make it?' })
+    const before = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const whos = screen.getByRole('region', { name: 'Who’s going' })
+    const link = screen.getByRole('link', { name: /Check tickets/ })
+    expect(before(question, whos)).toBe(true)
+    expect(before(whos, link)).toBe(true)
+    expect(link.className).not.toContain('bg-primary')
+
+    fireEvent.click(screen.getByRole('button', { name: 'I’m going' }))
+    const said = await screen.findByRole('heading', { name: 'You’re going' })
+    expect(document.activeElement).toBe(said)
+    const main = screen.getByRole('link', { name: /Check tickets/ })
+    expect(before(main, screen.getByRole('region', { name: 'Who’s going' }))).toBe(true)
+    expect(main.className).toContain('bg-primary')
+    expect(screen.queryByRole('button', { name: 'I’m going' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Change my answer' }))
+    expect(screen.getByRole('button', { name: 'I’m going' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Can’t make it' }))
+    expect(await screen.findByRole('heading', { name: 'You can’t make it' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Check tickets/ })).toBeNull()
+  })
+
+  it('says the time the reader suggested, and that the organiser decides (AL1)', async () => {
+    const asked = tripFixture()
+    const suggestion = { showingId: detailFixture().showings[2]?.id ?? null, venueName: 'ODEON Kilmarnock', startsAtUtc: '2026-11-04T18:30:00Z', formats: [], flag: null }
+    api.fetchCinemaTrip.mockResolvedValue(tripFixture({
+      yourReply: 'anotherTime', invitees: asked.invitees.map((person) => (person.isYou ? { ...person, reply: 'anotherTime' as const, replyRevision: 1, suggestion } : person)),
+    }))
+    setup()
+    expect(await screen.findByRole('heading', { name: 'You suggested Wed 4 Nov 18:30' })).toBeTruthy()
+    expect(screen.getByText('ODEON Kilmarnock. Craig can accept it or keep the time.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Change my answer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my answer' }))
+    expect(screen.getByRole('heading', { name: 'You suggested Wed 4 Nov 18:30' })).toBeTruthy()
   })
 
   it('suggests another of the film’s confirmed times, never the trip’s own', async () => {
@@ -87,7 +132,11 @@ describe('a cinema trip, as an invitee reads it (AC5)', () => {
     setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Another time' }))
     const own = detailFixture().showings[1]
+    // AL1 (#422): the same sheet as proposing, open on the trip's own day.
+    expect(await screen.findByRole('dialog', { name: 'What would suit you?' })).toBeTruthy()
+    expect(screen.getByText('Craig asked for Tue 3 Nov 21:00.')).toBeTruthy()
     const pick = await screen.findByRole('button', { name: /^20:00 IMAX at Vue Glasgow St Enoch/ })
+    expect(screen.getByRole('button', { name: 'Tue 3 Nov' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByRole('button', { name: /^21:00 at ODEON Kilmarnock/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Suggest this time' }).hasAttribute('disabled')).toBe(true)
     fireEvent.click(pick)
@@ -96,13 +145,26 @@ describe('a cinema trip, as an invitee reads it (AC5)', () => {
       revision: 1, reply: 'anotherTime', showingId: detailFixture().showings[0]?.id,
     }))
     expect(own).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('keeps a refused suggestion’s sheet open, and says why in it (AL1)', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(tripFixture())
+    api.replyToCinemaTrip.mockRejectedValue(new ApiError('The trip has moved. Check the new time and reply again.', 409))
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Another time' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'What would suit you?' }))
+    fireEvent.click(await sheet.findByRole('button', { name: /^20:00 IMAX at Vue Glasgow St Enoch/ }))
+    fireEvent.click(sheet.getByRole('button', { name: 'Suggest this time' }))
+    expect((await sheet.findByRole('alert')).textContent).toBe('The trip has moved. Check the new time and reply again.')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('says a refusal in the API’s words, and reads the trip again', async () => {
     api.fetchCinemaTrip.mockResolvedValue(tripFixture())
     api.replyToCinemaTrip.mockRejectedValue(new ApiError('The trip has moved. Check the new time and reply again.', 409))
     setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'Not going' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Can’t make it' }))
     expect((await screen.findByRole('alert')).textContent).toBe('The trip has moved. Check the new time and reply again.')
     await waitFor(() => expect(api.fetchCinemaTrip).toHaveBeenCalledTimes(2))
   })
@@ -112,7 +174,7 @@ describe('a cinema trip, as an invitee reads it (AC5)', () => {
     api.fetchCinemaTrip.mockResolvedValue(tripFixture())
     setup()
     const reply = within(await screen.findByRole('region', { name: 'Your reply' }))
-    expect(reply.getByRole('button', { name: 'Going' }).hasAttribute('disabled')).toBe(true)
+    expect(reply.getByRole('button', { name: 'I’m going' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByText('You’re offline. Reply when you have signal.')).toBeTruthy()
     // Ticket links pause offline, as on the film page.
     expect(screen.queryByRole('link', { name: /Check tickets/ })).toBeNull()
@@ -194,6 +256,8 @@ describe('a cinema trip, as its organiser reads it (AC5)', () => {
     api.moveCinemaTrip.mockResolvedValue(tripFixture({ asCraig: true, revision: 2 }))
     setup()
     fireEvent.click(await screen.findByRole('button', { name: 'Move to another time' }))
+    expect(await screen.findByText('Now Tue 3 Nov 21:00. Everyone is asked again.')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Wed 4 Nov' }))
     fireEvent.click(await screen.findByRole('button', { name: /^18:30 at ODEON Kilmarnock/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Move the trip' }))
     await waitFor(() => expect(api.moveCinemaTrip).toHaveBeenCalledWith(TRIP, { revision: 1, showingId: detailFixture().showings[2]?.id }))

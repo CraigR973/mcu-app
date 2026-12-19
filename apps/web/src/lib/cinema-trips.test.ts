@@ -3,7 +3,7 @@ import type { CinemaTrip, NeedsYouTripItem } from '@mcu/shared'
 
 import { detailFixture, ODEON, showingFixture, VUE } from '../pages/cinema-films-fixture'
 import { ApiError, NetworkError } from './api'
-import { flagWords, nextTripWords, othersTripCopy, pickableTimes, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
+import { aroundShowing, countTimes, eveningTimes, flagWords, nextTripWords, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
 
 // AC5 (#345): the worked example, Wild Horse Nine on Mon 9 Nov at 20:10 at ODEON Glasgow Quay.
 const MONDAY = '2026-11-09T20:10:00Z'
@@ -23,7 +23,7 @@ describe('a trip in words', () => {
   it('says each reply, and counts the proposer as going', () => {
     expect(REPLY_LABELS.invited).toBe('No reply yet')
     expect(tripTally({ going: 1, notGoing: 0, anotherTime: 0, invited: 1 })).toBe('1 going · 1 no reply yet')
-    expect(tripTally({ going: 2, notGoing: 1, anotherTime: 1, invited: 0 })).toBe('2 going · 1 not going · 1 another time')
+    expect(tripTally({ going: 2, notGoing: 1, anotherTime: 1, invited: 0 })).toBe('2 going · 1 can’t make it · 1 another time')
   })
 
   it('says what the live programme says about the time, and asks the proposer to act only when it is gone', () => {
@@ -79,6 +79,29 @@ describe('the times a trip can take', () => {
       ['2026-11-03', [[VUE, [detail.showings[0]?.id]]]],
       ['2026-11-04', [[ODEON, [detail.showings[2]?.id]]]],
     ])
+  })
+
+  it('an evening starts at five on the cinema’s own clock, summer time included (AL1)', () => {
+    const at = (...times: string[]) => pickableTimes({ ...detailFixture(), showings: times.map((time, n) => showingFixture(n + 10, n % 2 ? VUE : ODEON, time)) }, 0)
+    const winter = at('2026-11-04T16:59:00Z', '2026-11-04T17:00:00Z', '2026-11-04T21:15:00Z')[0]?.cinemas ?? []
+    expect(countTimes(winter)).toBe(3)
+    expect(eveningTimes(winter).map(({ venue, showings }) => [venue.id, showings.map((s) => s.startsAtUtc)])).toEqual([[VUE, ['2026-11-04T17:00:00Z']], [ODEON, ['2026-11-04T21:15:00Z']]]
+      .sort((a, b) => Number(a[0] === VUE) - Number(b[0] === VUE)))
+    // 16:30 UTC in July is 17:30 at the cinema.
+    expect(countTimes(eveningTimes(at('2026-07-01T15:30:00Z', '2026-07-01T16:30:00Z')[0]?.cinemas ?? []))).toBe(1)
+  })
+
+  it('a time being changed opens on its own day and cinema, and on the whole day for a matinée (AL1)', () => {
+    expect(aroundShowing({ startsAtUtc: MONDAY, venueId: ODEON })).toEqual({ day: '2026-11-09', venueId: ODEON, whole: false })
+    expect(aroundShowing({ startsAtUtc: '2026-11-09T14:00:00Z', venueId: null })).toEqual({ day: '2026-11-09', venueId: null, whole: true })
+  })
+
+  it('says the time picked and its cinema, and nothing once the film no longer has it (AL1)', () => {
+    const detail = detailFixture()
+    const days = pickableTimes(detail, 0)
+    expect(pickedTime(days, detail.showings[0]?.id ?? '')).toEqual({ when: 'Tue 3 Nov · 20:00 IMAX', venue: 'Vue Glasgow St Enoch' })
+    expect(pickedTime(days, null)).toBeNull()
+    expect(pickedTime(pickableTimes(detail, Date.parse('2026-11-03T20:30:00Z')), detail.showings[0]?.id ?? '')).toBeNull()
   })
 
   it('a film page lists the trips proposed on it, or at one of its showings', () => {

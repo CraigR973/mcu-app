@@ -38,11 +38,12 @@ export function tripLine(showing: Pick<CinemaTrip['showing'], 'startsAtUtc' | 'f
   return `${day} · ${tripClock(showing.startsAtUtc, showing.formats)} · ${showing.venueName}`
 }
 
-/** A reply as the trip page and the cards say it. Invited reads "No reply yet". */
+/** A reply as the trip page and the cards say it. Invited reads "No reply yet"; since AL1 (#422)
+ *  no reads "Can’t make it", as the push to the organiser always has. */
 export const REPLY_LABELS: Record<TripReply, string> = {
   invited: 'No reply yet',
   going: 'Going',
-  notGoing: 'Not going',
+  notGoing: 'Can’t make it',
   anotherTime: 'Another time',
 }
 
@@ -50,7 +51,7 @@ export const REPLY_LABELS: Record<TripReply, string> = {
 export function tripTally(counts: CinemaTrip['counts']): string {
   return [
     `${String(counts.going)} going`,
-    counts.notGoing ? `${String(counts.notGoing)} not going` : null,
+    counts.notGoing ? `${String(counts.notGoing)} can’t make it` : null,
     counts.anotherTime ? `${String(counts.anotherTime)} another time` : null,
     counts.invited ? `${String(counts.invited)} no reply yet` : null,
   ].filter(Boolean).join(' · ')
@@ -138,4 +139,45 @@ export function pickableTimes(detail: CinemaFilmDetail, now: number, exclude?: s
     days.set(day, cinemas)
   }
   return [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, cinemas]) => ({ day, cinemas: [...cinemas.values()] }))
+}
+
+/** An evening, when picking a time: from five o'clock on the cinema's own clock (AL1, #422). */
+const EVENING_FROM = '17:00'
+
+/** Past this many times on show, a day folds to one row a cinema. The largest release of December
+ *  2026 had 97 times on one evening, at eight cinemas. */
+export const FOLD_OVER = 20
+
+export function countTimes(cinemas: TripDay['cinemas']): number {
+  return cinemas.reduce((count, { showings }) => count + showings.length, 0)
+}
+
+/** A day's cinemas with their evening times only; a cinema with none is left out. */
+export function eveningTimes(cinemas: TripDay['cinemas']): TripDay['cinemas'] {
+  return cinemas
+    .map(({ venue, showings }) => ({ venue, showings: showings.filter((showing) => formatLondonClock(showing.startsAtUtc) >= EVENING_FROM) }))
+    .filter(({ showings }) => showings.length > 0)
+}
+
+/** Where the picker opens. A time being changed opens on its own day with its own cinema first, and
+ *  on the whole day when the trip is a matinée, as the evening alone would hide the times near it. */
+export interface TripTimesStart { day: string | null; venueId?: string | null; whole?: boolean }
+
+export function aroundShowing(showing: Pick<CinemaTrip['showing'], 'startsAtUtc' | 'venueId'>): TripTimesStart {
+  return {
+    day: londonDate(Date.parse(showing.startsAtUtc)),
+    venueId: showing.venueId,
+    whole: formatLondonClock(showing.startsAtUtc) < EVENING_FROM,
+  }
+}
+
+/** The time picked, in two parts: "Mon 28 Dec · 19:10", and the cinema. */
+export function pickedTime(days: TripDay[], showingId: string | null): { when: string; venue: string } | null {
+  for (const { day, cinemas } of days) {
+    for (const { venue, showings } of cinemas) {
+      const showing = showings.find((item) => item.id === showingId)
+      if (showing) return { when: `${formatWeekdayDate(day)} · ${tripClock(showing.startsAtUtc, showing.formats)}`, venue: venue.name }
+    }
+  }
+  return null
 }

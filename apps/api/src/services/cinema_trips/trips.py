@@ -554,7 +554,7 @@ async def _invite(
                 trip,
                 person,
                 f"{proposer.display_name} invited you to the cinema",
-                f"{_line(trip)} Going, not going, or another time?",
+                f"{_line(trip)} Can you make it?",
                 f"cinema-trip-invite:{trip.id}:{person}",
                 now,
             )
@@ -813,11 +813,11 @@ async def move(
             heading = f"Cinema trip moved: {trip.film_title}"
             body = (
                 f"Now {at}, {trip.venue_name}, {words.possessive(suggester[1].display_name)} "
-                "suggestion. Going or not?"
+                "suggestion. Can you make it?"
             )
         else:
             heading = f"Cinema trip moved: {trip.film_title}"
-            body = f"{proposer.display_name} moved it to {at}, {trip.venue_name}. Going or not?"
+            body = f"{proposer.display_name} moved it to {at}, {trip.venue_name}. Can you make it?"
         key = f"cinema-trip-change:{trip.id}:{trip.revision}:{person.id}"
         await _push(db, trip, person.id, heading, body, key, now)
     return trip, [p.id for _, p in rows if p.id in told]
@@ -852,7 +852,7 @@ async def keep(
             trip,
             person.id,
             f"{proposer.display_name} is keeping the original time",
-            f"{_line(trip)} Going or not?",
+            f"{_line(trip)} Can you make it?",
             f"cinema-trip-keep:{trip.id}:{person.id}:{row.reply_revision}",
             now,
         )
