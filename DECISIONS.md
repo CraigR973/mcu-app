@@ -9856,3 +9856,25 @@ contemporaneous.
      - **Rejected:** building only the first three (about 5½ hours, against 11): it leaves one
        silent person able to block a night. Keeping #157 and only nudging the silent one: it still
        waits on someone who may never look.
+
+423. **AL1 as built: one picker for a trip's time, and the guest asked first (19 Dec, PR 203).**
+     Proposing, suggesting another time and moving share one sheet: a day, then its evening (from
+     17:00 on the cinema's own clock) or the whole day, each with its count, then the times by
+     cinema. Only the times scroll; what is picked, who is asked and the one button stay in view.
+     - **Measured at 390 × 844 on the real programme** (*Avengers: Doomsday*, 959 times that day):
+       proposing was 21.6 screens of times with the people and Send after the last one; its
+       busiest evening, 97 times at 8 cinemas, is now 1.4, and 28 Dec, the day of the first real
+       trip, 1.2. The button was in sight on every screen looked at (360 × 640 to 1280 × 800, light
+       and dark).
+     - **The guest's page** opens with "Can you make it?": I'm going, Can't make it, Another time.
+       Check tickets is a plain link under who is going until they say yes, then the main button,
+       and is gone if they can't make it. An answer given reads as a sentence, with "Change my
+       answer" beside it. The organiser's page leads with Check tickets, as before.
+     - **Words:** "Can't make it" replaces "Not going", and the three pushes that ask for an answer
+       ask "Can you make it?", as the page does.
+     - **Choices made on the owner's behalf, open to overrule:** a day folds to one row a cinema
+       past 20 times on show; a time being changed opens with its own cinema first, and on the
+       whole day when the trip is before 17:00; the button names up to three people, then says how
+       many; and people are chips wherever they are ticked, so the movie night screens changed with
+       this one.
+     - **Not proven:** a real iPhone. CI runs WebKit, not Safari.

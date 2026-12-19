@@ -5520,7 +5520,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
-| **AL** | AL1 → AL2 → AL3 → AL4 → AL5 | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
+| **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → AL2 → AL3 → AL4 → AL5 | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -6952,7 +6952,7 @@ the design; where it and a criterion differ, the criterion wins.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AL1 | Trip times: one day, evening and cinema picker; the guest's reply first | 🟢 ~1½ hours | Opus 5.5 `high` | - |
+| ~~AL1~~ | ~~Trip times: one day, evening and cinema picker; the guest's reply first~~ | ~~🟢 ~1½ hours~~ | ~~Opus 5.5 `high`~~ | **shipped** 19 Dec: PR 203, merge `4eb8f8b3aa0d4c467935f8ac9ba6bf40390c03b7` |
 | AL2 | Films first: the night and the match, one way to add a film, an idea is a pick | 🟡 ~2 hours | Opus 5.5 `high` | - |
 | AL3 | Honest asking: told, held or not told; invitations on Home | 🟡 ~2 hours | Opus 5.5 `high` | - |
 | AL4 | Who's in: can't make it, I'm done, the film settled on (**migration, additive**) | 🔴 ~3 hours | Opus 5.5 `high` | - |
@@ -6970,7 +6970,7 @@ words the owner approved, never to reach green. The entry chunk stays inside its
 bytes left on 19 Dec), so a new sheet or screen loads on demand. Each screen is looked at at
 390 × 844 before its batch closes.
 
-### AL1 — trip times 🟢
+### ~~AL1 — trip times~~ 🟢 **shipped 19 Dec (`4eb8f8b`, [PR 203](https://github.com/CraigR973/mcu-app/pull/203), #423)**
 
 Finding 4, and the first of the smaller ones. Screens, and the invitation push's one question.
 

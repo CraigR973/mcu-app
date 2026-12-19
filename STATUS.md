@@ -2,6 +2,12 @@
 
 ## Now
 
+**19 Dec, 14:51 GMT: AL1 shipped, trip times (`4eb8f8b`, PR 203, #423).** Proposing a trip,
+suggesting another time and moving one share one picker: a day, its evening or the whole of it, then
+the times by cinema, with the choice, the people and the button always in view. The largest film's
+busiest evening went from 21.6 screens of scrolling to 1.4. Someone invited is asked "Can you make
+it?" first; the tickets button follows a yes. Not seen on a real iPhone. **Next:** AL2, films first.
+
 **19 Dec, 11:50 GMT: the movie night flow reviewed end to end, and its fixes are Group AL, at the
 owner's go (#422).** He found the journey clunky; the review walked it on a phone-sized screen as
 the person who starts a night or a cinema trip and as the person invited
@@ -11,7 +17,6 @@ match; "Sent" shows when nothing arrived; planning a trip to *Avengers: Doomsday
 times. He said "Build all five", with three rules changed. **Seen on the way:** the first real
 cinema trip (28 Dec) told only one of the two people asked; the other has no phone registered, and
 the app says only "No reply yet" (AL3 fixes the wording; the owner is telling them himself).
-**Next:** AL1, trip times.
 
 **19 Dec — the second member's onboarding is complete.** All 42 Letterboxd viewings are in MCU,
 verified through the read-only role after importing 42 watches and adding 5 films. The owner
@@ -977,9 +982,9 @@ remain unchanged.
 
 ## Next
 
-**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times → AL2 films first → AL3 honest
-asking → AL4 who's in (an additive migration) → AL5 before and after, one at a time, each closing
-out after a green gate.
+**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times shipped 19 Dec (`4eb8f8b`, #423).
+Then AL2 films first → AL3 honest asking → AL4 who's in (an additive migration) → AL5 before and
+after, one at a time, each closing out after a green gate.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
@@ -1451,6 +1456,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **19 Dec, 14:51 GMT — AL1 shipped (`4eb8f8b`, PR 203, #423): one picker for a trip's time, and the guest asked first.**
 - **19 Dec, 11:50 GMT — the movie night flow reviewed for both people; its fixes drafted as Group AL at the owner's go, with three rules changed (#422).**
 - **19 Dec — the second member completed onboarding.** Read-only verification found all 42
   Letterboxd viewings in MCU after the approved import, with 5 films added. The owner confirmed
