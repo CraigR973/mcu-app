@@ -24,10 +24,10 @@ const onScreen = (page: Page) =>
   page.evaluate(() => {
     const list = document.querySelector('ul[aria-label="Films to pick from"]') as HTMLElement
     const top = (document.querySelector('main') as HTMLElement).getBoundingClientRect().top
-    const dock = [...document.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Add a film')?.parentElement
+    const dock = Array.from(document.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Add a film')?.parentElement
     const bottom = dock ? dock.getBoundingClientRect().top : innerHeight
-    const rows = [...list.children].map((row) => row.getBoundingClientRect())
-    const cut = [...list.querySelectorAll<HTMLElement>('*')].filter((el) => {
+    const rows = Array.from(list.children).map((row) => row.getBoundingClientRect())
+    const cut = Array.from(list.querySelectorAll<HTMLElement>('*')).filter((el) => {
       const style = getComputedStyle(el)
       if (el.classList.contains('sr-only') || style.overflow === 'visible') return false
       return el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1
