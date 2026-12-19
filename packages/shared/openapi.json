@@ -3594,6 +3594,16 @@
       ],
       "title": "Location"
      },
+     "memberPrices": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MemberCopyPricesResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "notes": {
       "anyOf": [
        {
@@ -4768,6 +4778,50 @@
      "salesBudgetLeft"
     ],
     "title": "CollectionValueResponse",
+    "type": "object"
+   },
+   "CollectionValueSummaryResponse": {
+    "description": "The collection estimate and its coverage, available to signed-in members.",
+    "properties": {
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "discs": {
+      "minimum": 0.0,
+      "title": "Discs",
+      "type": "integer"
+     },
+     "pricedDiscs": {
+      "minimum": 0.0,
+      "title": "Priceddiscs",
+      "type": "integer"
+     },
+     "salesBackedDiscs": {
+      "minimum": 0.0,
+      "title": "Salesbackeddiscs",
+      "type": "integer"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     }
+    },
+    "required": [
+     "total",
+     "currency",
+     "discs",
+     "pricedDiscs",
+     "salesBackedDiscs"
+    ],
+    "title": "CollectionValueSummaryResponse",
     "type": "object"
    },
    "CompletionExclusionRequest": {
@@ -8874,6 +8928,43 @@
      "title"
     ],
     "title": "MaybeOwnedResponse",
+    "type": "object"
+   },
+   "MemberCopyPricesResponse": {
+    "properties": {
+     "currency": {
+      "title": "Currency",
+      "type": "string"
+     },
+     "estimatedValue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Estimatedvalue"
+     },
+     "paid": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Paid"
+     }
+    },
+    "required": [
+     "paid",
+     "estimatedValue",
+     "currency"
+    ],
+    "title": "MemberCopyPricesResponse",
     "type": "object"
    },
    "MoveCopyRequest": {
@@ -22790,6 +22881,32 @@
      }
     ],
     "summary": "Refresh Used Sales",
+    "tags": [
+     "valuation"
+    ]
+   }
+  },
+  "/api/v1/collection/value/summary": {
+   "get": {
+    "operationId": "get_collection_value_summary_api_v1_collection_value_summary_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CollectionValueSummaryResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Get Collection Value Summary",
     "tags": [
      "valuation"
     ]

@@ -1,8 +1,8 @@
-"""AJ2 (#411): a member sees no money.
+"""Member responses hide financial details outside the collection price views.
 
-The collection is Mark's, so a member is shown nothing about money: what a disc cost, what
-anything is worth, a want's price limit, the shops' prices, deals, or the spending chart. Two
-layers do it:
+Members read the stored figures on copies and the collection summary via dedicated response
+fields. The full valuation detail, listing prices, want limits, deals and spending chart remain
+outside that access. Two layers enforce the boundary:
 
 - **Whole pages of money are full access** at their routes: the collection's value, deals, eBay,
   the exports and the retailers. A member is refused them like any other full-access call.

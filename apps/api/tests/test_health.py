@@ -390,6 +390,7 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         # Batch T6. The total is for both people and spends nothing. `/refresh` is
         # admin-only: it spends a share of the same eBay allowance, capped per day.
         "/api/v1/collection/value",
+        "/api/v1/collection/value/summary",
         "/api/v1/collection/value/refresh",
         "/api/v1/collection/value/sales/refresh",
         # Batch V6. Admin-only, both: starting a bid trial spends the same eBay share as

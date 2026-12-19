@@ -128,13 +128,12 @@ async def queue_price_drop_alerts(
     """Notify about every candidate that has just fallen to or below its threshold.
 
     Returns how many notifications were written. Everyone with full access hears about it
-    (AJ2, #411; a member sees no money): §3.5's wanted list is one shared list rather than
-    private ones, and §6.1's `deals` toggle is what lets any of them opt out.
+    (AJ2, #411). The wanted list is shared and the `deals` toggle lets them opt out.
     """
     if not candidates:
         return 0
 
-    # AJ2 (#411): a price is money, so the people with full access only.
+    # AJ2 (#411): price-drop notifications are for people with full access.
     people = await full_access_people(db)
     if not people:  # pragma: no cover - the app always has an admin
         return 0

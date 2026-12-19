@@ -713,7 +713,7 @@ async def continue_run_in_background(run_id: uuid.UUID) -> None:
 
 
 @dataclass(frozen=True)
-class CollectionValue:
+class StoredCollectionValue:
     total: Decimal | None
     discs: int
     priced: int
@@ -721,25 +721,25 @@ class CollectionValue:
     not_priced: int
     checked_from: datetime | None
     checked_to: datetime | None
-    due: int
-    budget_left: int
-    latest_run: ValuationRun | None
 
     @property
     def unchecked(self) -> int:
         return self.discs - self.priced - self.not_priced
 
 
-async def collection_value(db: AsyncSession, *, now: datetime | None = None) -> CollectionValue:
-    """Every owned physical disc, at its film and format's stored value as a used copy.
+@dataclass(frozen=True)
+class CollectionValue(StoredCollectionValue):
+    due: int
+    budget_left: int
+    latest_run: ValuationRun | None
 
-    Counted per disc, so two copies of one film count twice: they are two discs. A run whose
-    process died is closed here too, or the page would show it pricing for ever, with the
-    button that could replace it hidden. A value from before Batch X6 is a new copy's price,
-    so its disc counts as not checked yet until a run values it again.
+
+async def stored_collection_value(db: AsyncSession) -> StoredCollectionValue:
+    """Read the stored used-copy estimates for the owned physical discs.
+
+    Each copy counts separately. A value from before Batch X6 was for a new copy, so its disc
+    counts as unchecked until a run values it again.
     """
-    now = now or utcnow()
-    await abandon_stale_runs(db, now=now)
     discs = owned_valued_discs()
     sales_backed = and_(
         DiscValuation.sales_count >= MIN_SAMPLE, DiscValuation.sales_price.is_not(None)
@@ -774,6 +774,23 @@ async def collection_value(db: AsyncSession, *, now: datetime | None = None) -> 
         )
     ).one()
     total_discs, priced_discs, not_priced_discs, sales_backed_discs, total, first, last = row
+    return StoredCollectionValue(
+        total=total,
+        discs=int(total_discs),
+        priced=int(priced_discs),
+        sales_backed=int(sales_backed_discs),
+        not_priced=int(not_priced_discs),
+        checked_from=first,
+        checked_to=last,
+    )
+
+
+async def collection_value(db: AsyncSession, *, now: datetime | None = None) -> CollectionValue:
+    """Read stored values and the run controls for full-access callers."""
+    now = now or utcnow()
+    # Close a run whose process died so the UI offers a new one.
+    await abandon_stale_runs(db, now=now)
+    stored = await stored_collection_value(db)
     # A bid trial (Batch V6) prices nothing, so it is not "the last run" of the value.
     latest = (
         await db.execute(
@@ -784,13 +801,13 @@ async def collection_value(db: AsyncSession, *, now: datetime | None = None) -> 
         )
     ).scalar_one_or_none()
     return CollectionValue(
-        total=total,
-        discs=int(total_discs),
-        priced=int(priced_discs),
-        sales_backed=int(sales_backed_discs),
-        not_priced=int(not_priced_discs),
-        checked_from=first,
-        checked_to=last,
+        total=stored.total,
+        discs=stored.discs,
+        priced=stored.priced,
+        sales_backed=stored.sales_backed,
+        not_priced=stored.not_priced,
+        checked_from=stored.checked_from,
+        checked_to=stored.checked_to,
         due=await count_due(db, now=now, include_reprice=True),
         budget_left=await budget_left(db, now=now),
         latest_run=latest,

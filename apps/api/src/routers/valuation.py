@@ -17,7 +17,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.auth import AdminUser, FullAccessUser
+from src.auth import AdminUser, CurrentUser, FullAccessUser
 from src.clock import utcnow
 from src.database import get_db
 from src.ebay.client import EbayClient
@@ -27,6 +27,7 @@ from src.models.valuation import DiscValuation, ValuationRun
 from src.schemas.bid_trial import BidTrialReport, BidTrialResponse, BidTrialStartResponse
 from src.schemas.valuation import (
     CollectionValueResponse,
+    CollectionValueSummaryResponse,
     CopyValuationResponse,
     RunStatus,
     UsedSalesRunResponse,
@@ -52,6 +53,7 @@ from src.services.valuation import (
     collection_value,
     continue_run_in_background,
     start_run,
+    stored_collection_value,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["valuation"])
@@ -161,6 +163,20 @@ def copy_valuation(valuation: DiscValuation) -> CopyValuationResponse:
         newCount=valuation.new_count or 0,
         valuedAs=AS_USED_COPIES,
         soldListingsUrl=sold_listings_url(valuation.search_query),
+    )
+
+
+@router.get("/collection/value/summary", response_model=CollectionValueSummaryResponse)
+async def get_collection_value_summary(
+    _user: CurrentUser, db: Database
+) -> CollectionValueSummaryResponse:
+    value = await stored_collection_value(db)
+    return CollectionValueSummaryResponse(
+        total=_money(value.total),
+        currency=CURRENCY,
+        discs=value.discs,
+        pricedDiscs=value.priced,
+        salesBackedDiscs=value.sales_backed,
     )
 
 

@@ -53,6 +53,16 @@ class UsedSalesStartResponse(BaseModel):
     run: UsedSalesRunResponse | None
 
 
+class CollectionValueSummaryResponse(BaseModel):
+    """The collection estimate and its coverage, available to signed-in members."""
+
+    total: str | None
+    currency: str
+    discs: int = Field(ge=0)
+    pricedDiscs: int = Field(ge=0)
+    salesBackedDiscs: int = Field(ge=0)
+
+
 class CollectionValueResponse(BaseModel):
     """What the owned discs add up to as used copies, at current eBay asking prices."""
 

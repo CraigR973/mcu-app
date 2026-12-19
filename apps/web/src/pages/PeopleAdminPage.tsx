@@ -28,7 +28,7 @@ const STATE = { active: 'Active', paused: 'Paused', waiting: 'Waiting for setup'
 const STATE_TONE = { active: 'success', paused: 'warning', waiting: 'info' } as const
 const WHAT_ACCESS_GIVES = {
   member:
-    'Browses the collection, keeps a diary, starts and joins movie nights and cinema trips, and asks to borrow a disc. Sees no prices or values.',
+    'Browses the collection, keeps a diary, starts and joins movie nights and cinema trips, and asks to borrow a disc. Can view prices paid and estimated values.',
   full: 'Everything but the admin tools, prices and values included.',
 } as const
 

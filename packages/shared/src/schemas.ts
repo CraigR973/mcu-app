@@ -265,6 +265,11 @@ export const collectionCopySchema = z.object({
       copyValuationSchema.nullable(),
     )
     .default(null),
+  memberPrices: z.object({
+    paid: z.string().nullable(),
+    estimatedValue: z.string().nullable(),
+    currency: z.string().min(1),
+  }).nullable().optional(),
 })
 
 export const collectionCopiesSchema = z.array(collectionCopySchema)

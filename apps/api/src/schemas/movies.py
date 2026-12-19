@@ -125,6 +125,12 @@ class MovieDetailResponse(MovieListItemResponse):
     identificationDoubts: list[IdentificationDoubtResponse] = Field(default_factory=list)
 
 
+class MemberCopyPricesResponse(BaseModel):
+    paid: str | None
+    estimatedValue: str | None
+    currency: str
+
+
 class CollectionCopyResponse(BaseModel):
     id: uuid.UUID
     formats: list[str]
@@ -159,6 +165,8 @@ class CollectionCopyResponse(BaseModel):
     #: Batch T6 — the disc's stored eBay asking price, when a valuation run has reached
     #: its film and format. Null for a download, or before the first run.
     valuation: CopyValuationResponse | None = None
+    #: The figures a member can view without access to the valuation's listing evidence.
+    memberPrices: MemberCopyPricesResponse | None = None
 
 
 class SearchResponse(BaseModel):

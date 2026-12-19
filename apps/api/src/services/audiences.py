@@ -5,8 +5,8 @@ audience, decided here so the senders cannot disagree:
 
 - **A request to borrow** goes to the people who keep the shelves, never the one asking.
 - **An overdue loan** goes to the people who keep the shelves and the borrower.
-- **Money** (price drops, deals, sale seasons, discs about to go on sale) goes to full access
-  only: a member sees no money (``src/member_view.py``).
+- **Market alerts** (price drops, deals, sale seasons, discs about to go on sale) go to full
+  access only.
 - **A disc added** goes to the admins (AJ1, ``services/collection_additions.py``).
 
 The keepers are the admins and anyone with ``keeps_shelves`` (AJ1): a stored flag, never a role

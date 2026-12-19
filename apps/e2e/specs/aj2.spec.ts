@@ -4,7 +4,7 @@ import { pushesTo, registerDevice } from '../support/push.ts'
 import { expect, test } from '../support/test.ts'
 
 // AJ2 (#411): with three people, each push reaches the people it concerns and nobody else, and a
-// member is offered no money. Craig (admin) and Mark (full access) keep the shelves; Sam is a
+// member cannot manage money or deals. Craig (admin) and Mark (full access) keep the shelves; Sam is a
 // member, seeded with a PIN by `seed_people.py`. Harbour Lights and A Winter Of Wolves are films
 // no other case lends.
 
@@ -70,7 +70,7 @@ test('AJ2 a member asks to borrow a disc: the shelf keepers are told, and the me
   }
 })
 
-test('AJ2 a member is offered no money: no deals or sales switches, no Deals page', async ({ signedIn }, testInfo) => {
+test('AJ2 a member has no deals or sales switches and no Deals page', async ({ signedIn }, testInfo) => {
   const { page } = await signedIn('Sam')
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('/settings')
@@ -84,6 +84,55 @@ test('AJ2 a member is offered no money: no deals or sales switches, no Deals pag
 
   await page.goto('/deals')
   await expect(page).toHaveURL(/\/unauthorized$/)
+})
+
+test('a member sees the paid price, stored estimate and collection total as read-only', async ({ signedIn, api, db }) => {
+  const sam = await api('Sam')
+  const movie = await filmId(sam, 'Harbour Lights')
+  const copy = await copyOf(sam, 'Harbour Lights')
+  const originalPaid = db.scalar(`SELECT COALESCE(purchase_price::text, 'NULL') FROM collection_items WHERE id = '${copy}'`)
+  if (!/^(NULL|\d+(\.\d+)?)$/.test(originalPaid)) throw new Error('Unexpected fixture purchase price')
+
+  try {
+    db.sql(`
+      UPDATE collection_items SET purchase_price = 47.20 WHERE id = '${copy}';
+      INSERT INTO disc_valuations (
+        id, movie_id, format_code, status, price, currency, sample_size, condition_label, value_basis,
+        low, high, used_median, used_count, new_count, matched, considered, basis, search_query, checked_utc, found_for
+      )
+      SELECT gen_random_uuid(), m.id, physical.format, 'priced', 37.21, 'GBP', 5, 'Used', 'used_quartile',
+        30, 45, 37.21, 5, 0, 5, 5, 'current asking prices', 'member price browser test',
+        now() AT TIME ZONE 'UTC',
+        CASE WHEN m.tmdb_id IS NOT NULL THEN 'film:' || m.tmdb_id ELSE 'none' END
+      FROM collection_items c JOIN movies m ON m.id = c.movie_id
+      CROSS JOIN LATERAL (
+        SELECT format FROM (VALUES ('4k_uhd', 1), ('blu_ray', 2), ('dvd', 3)) AS formats(format, priority)
+        WHERE c.formats ? format ORDER BY priority LIMIT 1
+      ) AS physical
+      WHERE c.id = '${copy}';
+    `)
+
+    const { page } = await signedIn('Sam')
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto(`/movies/${movie}`)
+    await expect(page.getByText('£47.20', { exact: true })).toBeVisible()
+    await expect(page.getByText('£37.21', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Edit\b/ })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Sold listings on eBay' })).toHaveCount(0)
+
+    const summary = await sam.get<{ total: string }>('/collection/value/summary')
+    expect(Number(summary.total)).toBeGreaterThanOrEqual(37.21)
+    await page.goto('/dashboard')
+    const ledger = page.getByRole('list', { name: 'The collection in numbers' })
+    await expect(ledger.getByText('Estimated used value')).toBeVisible()
+    const total = new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 }).format(Number(summary.total))
+    await expect(ledger.getByText(`≈ ${total}`, { exact: true })).toBeVisible()
+  } finally {
+    db.sql(`
+      DELETE FROM disc_valuations WHERE movie_id = '${movie}' AND search_query = 'member price browser test';
+      UPDATE collection_items SET purchase_price = ${originalPaid} WHERE id = '${copy}';
+    `)
+  }
 })
 
 test('AJ2 a night sent to the one person ticked reaches only them', async ({ signedIn, api }, testInfo) => {
