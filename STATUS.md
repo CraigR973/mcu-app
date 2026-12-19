@@ -2,11 +2,19 @@
 
 ## Now
 
+**19 Dec, 20:26 GMT: AL2 shipped, films first (`91b3a3c`, PR 205, #424).** A movie night opens on
+its films: five whole ones on the first phone screen, where there were none. Who is in is one strip
+(how many each has picked, who is choosing now, Ask someone); search and Feeling lucky are one "Add a
+film" sheet; a film put forward is also its owner's pick, so it can make the match; and a match is the
+first thing on the page. Also fixed: a failed push no longer gives an error to the person who made
+the match, and a night is read again whenever it is opened. Not seen on a real iPhone. **Next:**
+AL3, honest asking.
+
 **19 Dec, 14:51 GMT: AL1 shipped, trip times (`4eb8f8b`, PR 203, #423).** Proposing a trip,
 suggesting another time and moving one share one picker: a day, its evening or the whole of it, then
 the times by cinema, with the choice, the people and the button always in view. The largest film's
 busiest evening went from 21.6 screens of scrolling to 1.4. Someone invited is asked "Can you make
-it?" first; the tickets button follows a yes. Not seen on a real iPhone. **Next:** AL2, films first.
+it?" first; the tickets button follows a yes. Not seen on a real iPhone.
 
 **19 Dec, 11:50 GMT: the movie night flow reviewed end to end, and its fixes are Group AL, at the
 owner's go (#422).** He found the journey clunky; the review walked it on a phone-sized screen as
@@ -982,9 +990,9 @@ remain unchanged.
 
 ## Next
 
-**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times shipped 19 Dec (`4eb8f8b`, #423).
-Then AL2 films first → AL3 honest asking → AL4 who's in (an additive migration) → AL5 before and
-after, one at a time, each closing out after a green gate.
+**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times (`4eb8f8b`, #423) and AL2 films
+first (`91b3a3c`, #424) shipped 19 Dec. Then AL3 honest asking → AL4 who's in (an additive
+migration) → AL5 before and after, one at a time, each closing out after a green gate.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
@@ -1456,6 +1464,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **19 Dec, 20:26 GMT — AL2 shipped (`91b3a3c`, PR 205, #424): a movie night opens on its films, one way to add one, an idea is a pick, and a match comes first.** Its first CI run stopped at the browser suite's own type check, which the local checks had left out (now in `batch-verify.md`).
 - **19 Dec, 14:51 GMT — AL1 shipped (`4eb8f8b`, PR 203, #423): one picker for a trip's time, and the guest asked first.**
 - **19 Dec, 11:50 GMT — the movie night flow reviewed for both people; its fixes drafted as Group AL at the owner's go, with three rules changed (#422).**
 - **19 Dec — the second member completed onboarding.** Read-only verification found all 42

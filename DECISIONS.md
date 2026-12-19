@@ -9878,3 +9878,34 @@ contemporaneous.
        many; and people are chips wherever they are ticked, so the movie night screens changed with
        this one.
      - **Not proven:** a real iPhone. CI runs WebKit, not Safari.
+
+424. **AL2 as built: a night opens on its films, and an idea is a pick (19 Dec, PR 205).** The
+     night's page is who is in (one strip: how many each has picked, who is choosing now, and Ask
+     someone), one line of what to do, then the films, with one "Add a film" at the bottom. Search
+     and Feeling lucky are that one sheet. A match is the first thing on the page, whole, however the
+     page was opened.
+     - **Measured at 390 × 844 on the real shelf:** whole films on the first screen went from 0 (the
+       first began 895 px down for whoever started the night, 806 px for whoever was asked) to 5, or
+       4 with an installed iPhone's notch and home bar. Every title shows in full. The match is
+       whole, 73 to 619 px, above the tab bar at 768.
+     - **Your idea is your pick.** Putting a film forward writes the pick in the same transaction, so
+       it can be the one that makes the match, and the push goes out as for any other. Ideas from
+       before AL2 are as they were.
+     - **One film is one card.** However a film is named (its page here or its TMDB id), a second
+       person putting it forward picks the card already there, where it used to be refused.
+     - **Choices made on the owner's behalf, open to overrule:** the newest idea is at the top, then
+       the ten in the order they were dealt; a night given a film before anybody opens it is still
+       dealt its ten; adding a film counts as touching a night, so it no longer closes itself after
+       two days; past four people the strip scrolls sideways; while an open night has a match, the
+       match is all there is on the page until "Keep picking", which leaves one line back to it; the
+       "Done" button is gone, as nothing read it; the sheet deals a film as it opens and keeps its
+       run when it is closed; the shared link's words no longer say "tonight", since a night can be
+       planned; and "Not opened yet" stands in for "Sent" until AL3 can say what really happened.
+       "Log it for everyone" stays until AL5 replaces it.
+     - **A defect older than this batch, fixed here:** if the push to the others failed as a match
+       was made, the person who had just made it got an error, though the match was kept.
+     - **Two gaps closed on the same page:** coming back to a night could show it as it was up to
+       five minutes before, and a live connection dropped by a sleeping phone never came back. A
+       night is now read again whenever it is opened or comes back into view, and the connection
+       reopens itself.
+     - **Not proven:** a real iPhone. CI runs WebKit, not Safari.
