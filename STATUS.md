@@ -2,6 +2,15 @@
 
 ## Now
 
+**19 Dec — the second member's onboarding is complete.** All 42 Letterboxd viewings are in MCU,
+verified through the read-only role after importing 42 watches and adding 5 films. The owner
+confirmed on the member's phone that they can start a movie night, Add a disc and prices are
+hidden, and the phone is listed under Settings → Notifications → Devices.
+
+**18 Dec — the first member joined.** Read-back on 19 Dec found 729 Letterboxd watches and
+3 private diary questions still open. The first member's phone checks and the owner's word with
+Mark still await confirmation. Wave 3, the full review, is due 1 Jan 2027, with a $0.50 paid cap.
+
 **16 Dec: a new person's Letterboxd history is fetched by hand, once, as the owner's and Mark's
 were (#421).** The owner chose it knowing Letterboxd's terms (updated December 2026) forbid
 scrapers, and accepts the risk. The app still never scrapes (#161): a session fetches the person's
@@ -15,9 +24,6 @@ by access: a member is promised loans, movie nights and cinema trips (not price 
 share of the titles in the collection (not titles they own), is offered no addition to the
 wanted list, and is pointed to Ask to borrow. Full access reads what it read before. The member
 walk in the browser suite fails if any of seven full-access phrases reaches a member's screen.
-**Next:** the owner exports the diary from Letterboxd and uploads it once before adding the first
-person (D55-03, OWNER-ACTIONS); then the first member; then wave 3, the full review, in early
-January after that member's first fortnight ($0.50 cap).
 
 **15 Dec, 21:04 GMT: AK1 shipped, the assistant's key and model asked of Anthropic every morning
 (`9ca136b`, PR 201, #419).** The 08:00 check asks the Models API about the configured model (free,
@@ -960,12 +966,10 @@ remain unchanged.
 
 ## Next
 
-**Group AK is done (15 Dec, #418–#420).** Next is the owner's: add the first person, then say
-go for their Letterboxd history, fetched by hand (#421, `docs/letterboxd-by-hand-runbook.md`).
-**Then wave 3, the full review, in early January,** once the first
-member has had a fortnight, so the UX lens sees real use; paid cap $0.50. D55-04 (a very large
-diary's films falling due for TMDB together) waits on its trigger: an import adding more than
-1,000 films.
+**The first member's onboarding is still open.** Three private diary questions and the phone
+checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
+after the first member joined, so the UX lens sees real use. Paid cap $0.50. D55-04 (a very large
+diary's films falling due for TMDB together) waits until an import adds more than 1,000 films.
 
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
@@ -994,7 +998,7 @@ duplicate-copy rows and *Bad Lieutenant*'s.
 **Group AC implementation is deployed through AC6 and the separate calendar repair.**
 AC3's post-8-Nov rerun classification read-back is complete. AC6's scheduled delivery is
 proved (9–12 Nov); its phone receipt/tap and AC5's first real trip remain open; these do not authorise
-another implementation batch. Onboarding more people, Group AJ (#411–#413), shipped 15 Dec (AJ1–AJ4, PRs 196–199); what is left is the owner's: a word with Mark, then the first person added from his phone.
+another implementation batch. The onboarding changes (#411–#413) shipped 15 Dec (PRs 196–199).
 
 **Remaining active work:** current catalogue/spec judgements (X5's doubtful diary entries were
 settled in AI3 and AI5, 12–13 Dec), and real-device observations in
@@ -1432,6 +1436,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **19 Dec — the second member completed onboarding.** Read-only verification found all 42
+  Letterboxd viewings in MCU after the approved import, with 5 films added. The owner confirmed
+  the phone checks.
 - **16 Dec — a new person's Letterboxd history fetched by hand, the owner's choice (#421); the runbook written; D55-03's export upload no longer needed.**
 - **15 Dec, 21:51 GMT — AK2 shipped (`414e50b`, PR 202, #420): a member's screens worded by access, with a guard on the member walk; Group AK done.**
 - **15 Dec, 21:04 GMT — AK1 shipped (`9ca136b`, PR 201, #419): the assistant's key and model checked every morning; the model stays Sonnet 5; the canary passed 5 of 5 ($0.0812).**

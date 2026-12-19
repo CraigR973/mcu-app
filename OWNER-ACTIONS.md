@@ -18,7 +18,8 @@ conversation still maps onto this file.*
 - [x] **The four choices** (`docs/reviews/2026-12-15-delta-review.md`, section g): "Yes to all
       four", 15 Dec. AK1 and AK2 run one at a time, each closing out after a green gate, which
       deploys; the canary runs once inside AK1. Both shipped 15 Dec (PRs 201–202); the canary
-      passed 5 of 5 for $0.0812. Wave 3, the full review, is early January.
+      passed 5 of 5 for $0.0812. The first member joined 18 Dec, so wave 3, the full review, is
+      due 1 Jan 2027 ($0.50 paid cap).
 - [x] ~~**Before adding the first person: export your diary from Letterboxd and upload it once**
       (Settings → Watch history).~~ **Not needed (16 Dec, #421):** a new person's history is now
       fetched by hand, as yours and Mark's were. Still worth doing if anyone uses the upload. The app has only ever read a January 2023 export; a newer one
@@ -36,12 +37,15 @@ Drafted from your answers; nothing runs until you say go. What is yours:
       from its export. Nothing new is built for people who don't (#412, #413).
 - [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will
       browse; they see no prices or values.
-- [ ] **AJ4 shipped 15 Dec: add the first person from your phone** (admin tools → People), send
-      them the link, and check on their phone that they can start a movie night, cannot see Add a
-      disc, and are asked whether they use Letterboxd. Only a real phone proves this.
-- [ ] **Once they have given their Letterboxd username, say go in a session** (#421): it fetches
-      their diary by hand (`docs/letterboxd-by-hand-runbook.md`, about 30 minutes) and shows you
-      the counts before anything is written. Nothing is written without your word.
+- [x] **The first member's setup and approved Letterboxd import.** Setup completed 18 Dec.
+      Read-back on 19 Dec found 729 watches. Three remaining viewings have private diary cards.
+- [ ] **Close the first member's onboarding.** Ask the member to answer the three cards in
+      You → Needs you. Confirm on the member's phone that they can start a movie night, Add a
+      disc and prices are hidden, and whether the phone is registered under Notifications → Devices.
+- [x] **The second member's onboarding, 19 Dec.** Setup complete. All 42 Letterboxd viewings
+      verified after the approved import, with 5 films added and 0 viewings held. The owner
+      confirmed on the member's phone that they can start a movie night, Add a disc and prices
+      are hidden, and the phone is listed under Settings → Notifications → Devices.
 
 ## Group AI — 11 Dec (#406)
 
