@@ -2,14 +2,21 @@
 
 ## Now
 
+**20 Dec, 11:57 GMT: AL5 shipped, before and after (`b99f97d`, PR 208, #427); Group AL is done.** The
+Movie night tab leads with the open nights and the next trips, then starting one, then past nights by
+their film. A film's page starts a night with that film on it first. Nothing is logged on the night:
+from six the next morning Home asks everyone who was in whether they watched it, once, and the settled
+night closes itself. A planned night is reminded about on its day, can be given a new time by whoever
+started it, and asks before it is ended for everyone. Not seen on a real iPhone. **For the owner:** a
+night with picks that nobody settles still stays open, and is never asked about (#427).
+
 **20 Dec, 10:47 GMT: AL4 shipped, who's in (`f780778`, PR 207, #426).** A match no longer waits for
 somebody who never opens the night: it needs everyone who is in, two at least. Anybody can say they
 can't make it, from Home or the night, and take it back. "I'm done" says you have finished; when
 everyone has and nothing matched, the films that came closest show with who picked each. One tap
 settles on the film, which closes picking and tells the others. Also fixed, both met since AL2: a
 sheet lost what was being typed whenever the night behind it was read again (its first CI run caught
-it), and the top bar could slide off a night's page. Not seen on a real iPhone. **Next:** AL5, before
-and after.
+it), and the top bar could slide off a night's page. Not seen on a real iPhone.
 
 **20 Dec, 01:16 GMT: AL3 shipped, honest asking (`9aba7fb`, PR 206, #425).** "Sent" is no longer
 said of somebody nothing reached. A night and a cinema trip each say whether a person has been told,
@@ -1005,9 +1012,10 @@ remain unchanged.
 
 ## Next
 
-**Group AL, the movie night flow (19 Dec, #422):** AL1 trip times (`4eb8f8b`, #423) and AL2 films
-first (`91b3a3c`, #424) shipped 19 Dec; AL3 honest asking (`9aba7fb`, #425) and AL4 who's in
-(`f780778`, #426) on 20 Dec. Then AL5 before and after, closing out after a green gate.
+**Group AL, the movie night flow, is done (19 and 20 Dec, #422):** AL1 trip times (`4eb8f8b`, #423),
+AL2 films first (`91b3a3c`, #424), AL3 honest asking (`9aba7fb`, #425), AL4 who's in (`f780778`,
+#426) and AL5 before and after (`b99f97d`, #427). Left with the owner: what becomes of a night with
+picks that nobody settles (#427), and seeing a first night on a real phone.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
@@ -1017,8 +1025,8 @@ diary's films falling due for TMDB together) waits until an import adds more tha
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
 
-**The entry chunk has about 2.5 kB left (#393, #403, #425).** It is 777.49 kB (239.27 kB gzipped)
-after AL4 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
+**The entry chunk has about 1.9 kB left (#393, #403, #425).** It is 778.08 kB (239.40 kB gzipped)
+after AL5 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
 and calls out to the pages that use them, as the build's own message asks; the budget is unchanged. A
 batch that grows the entry chunk past it fails the build, and raising it is the owner's decision.
 
@@ -1479,6 +1487,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **20 Dec, 11:57 GMT — AL5 shipped (`b99f97d`, PR 208, #427): what's coming up leads the tab, a film's page starts a night, "Did you watch it?" the morning after, and planned nights reminded about, moved and called off. Group AL is done.**
 - **20 Dec, 10:47 GMT — AL4 shipped (`f780778`, PR 207, #426): a match needs everyone who is in, not everyone asked; can't make it, I'm done, the closest films, and the film settled on.** Its first CI run failed on a real defect: a sheet lost the focus, and what was being typed, whenever the page behind it was drawn again. Fixed for every sheet in the app.
 - **20 Dec, 01:16 GMT — AL3 shipped (`9aba7fb`, PR 206, #425): told, held or not told, on nights and trips; a night waits on Home for whoever was asked; a link to a night that is over says so.**
 - **19 Dec, 20:26 GMT — AL2 shipped (`91b3a3c`, PR 205, #424): a movie night opens on its films, one way to add one, an idea is a pick, and a match comes first.** Its first CI run stopped at the browser suite's own type check, which the local checks had left out (now in `batch-verify.md`).

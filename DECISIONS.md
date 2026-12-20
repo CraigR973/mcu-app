@@ -9978,3 +9978,41 @@ contemporaneous.
        "Log it for everyone" on the match card; in the browser suite, AE10's case settles on the film
        before logging it, and an invited person's heading says who wants a film.
      - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
+427. **AL5 as built: a night's before and after (20 Dec, PR 208).** The Movie night tab leads with
+     what is coming up, then starting one, then past nights by their film. A film's page starts a
+     night with that film on it first. Nothing is logged on the night: the app asks the next morning,
+     and a settled night closes itself then (the rest of #355's rule stands). A planned night is
+     reminded about, moved and called off as a cinema trip is (#345).
+     - **"Did you watch it?" is asked of everyone who was in**, from six in London the morning after:
+       a week on Home, and on the night's own page for as long as nobody has said. There is no push.
+       Somebody whose diary already has the film within a day of it is not asked (#407), and an
+       answer for everyone writes them no second viewing.
+     - **What is stored** is each person's answer, who gave it and which viewing it wrote (migration
+       088, additive, with the guarded grants). So Undo removes what that answer wrote and nothing
+       else: not a viewing its owner has since rated, or Letterboxd has matched.
+     - **Choices made on the owner's behalf, open to overrule:** the first answer stands, and a
+       contrary one is refused in words; "Just me" leaves the others to be asked for themselves;
+       whoever was spoken for can take back their own; viewings are dated the evening, whenever it is
+       answered; only whoever started a night moves it, which clears everyone's "Can't make it" and
+       keeps the picks and the film settled on; the reminder goes at 08:00 UTC to everyone who can
+       make it, the starter too, but not to somebody asked or told of a new time that day; a night
+       cannot be planned for a time gone by; ending one still to come is calling it off, and
+       everyone who could make it is told, which no criterion asked for; a push still waiting about a
+       night that has ended is withdrawn; "Start" needs somebody ticked, unless nobody else is on the
+       app; filters wait behind "Narrow it down"; nights that came to no film are folded.
+     - **Not decided: a night with picks, or a match, that nobody settles.** It stays open until
+       somebody ends it, as before, stays on Home as in progress, and nobody is asked about it.
+     - **Test expectations changed on purpose:** in the API, logging settles on the film first and is
+       dated the evening, two empty shapes of Needs you gain a list, and the pinned routes gain two;
+       on the web, the tab's own tests, a film's page with no night open, an ended night headed by
+       its film, and no "Log it for everyone" on the settled page; in the browser suite, AE10 logs by
+       a yes the morning after, eight others follow the new way in, and AL4's reads the settled
+       line's new ending.
+     - **The first push failed in one web test of AL4's**, which read a refusal's words in the same
+       instant as it found the new screen; with the tests' instant answers the words can be drawn a few
+       milliseconds later. Both tests like it now wait for the same words (`b99f97d`).
+     - **Seen, and left for its own fix:** `health_checks.notification_trouble` goes on saying
+       somebody's notifications are not reaching a phone for up to three days after they turn them on,
+       if any were suppressed before that (Home's notice, AL4's "That's you done", and the daily check's
+       row). It is also why `al4.spec.ts` fails when it is run straight after `ae10.spec.ts` alone.
+     - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
