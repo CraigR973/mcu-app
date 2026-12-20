@@ -1,13 +1,15 @@
 import type { RefObject } from 'react'
-import { BookCheck } from 'lucide-react'
 import { Link } from 'react-router'
 import type { MovieNightParticipant, MovieNightSession, MovieNightSettled } from '@mcu/shared/movie-night'
 
-import { FilmFacts, LoggedLine } from '@/components/movie-night/FilmParts'
+import { NightFoot, PlannedLine } from '@/components/movie-night/ChangeNight'
+import { FilmFacts } from '@/components/movie-night/FilmParts'
+import { SayWatched } from '@/components/movie-night/SayWatched'
 import { Poster } from '@/components/movies/Poster'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { ShareTheLink } from '@/components/ShareTheLink'
 import { Button } from '@/components/ui/button'
+import { questionOn } from '@/lib/did-you-watch'
 import { shareNight } from '@/lib/movie-nights'
 import { filmHeading, inLine, settledLine, whenWords } from '@/lib/night-stage'
 import { othersIn } from '@/lib/night-words'
@@ -18,18 +20,22 @@ const TONES = { in: 'font-semibold text-success', warn: 'font-semibold text-warn
 
 /**
  * The film is settled — AL4 (#422): what is on, which shelf it is on, who is in, and whether they
- * know. Picking is closed, and anybody who is in can open it again.
+ * know. Picking is closed, and anybody who is in can open it again. Since AL5 nothing is logged
+ * from here: the app asks in the morning. A night logged by an older version says so.
  */
-export function SettledFilm({ night, settled, you, busy, headingRef, onLog, onChooseAnother, onAsk, onCantMakeIt }: {
+export function SettledFilm({ night, settled, you, busy, headingRef, onWatched, onChooseAnother, onAsk, onCantMakeIt, onMove, onEnd }: {
   night: MovieNightSession
   settled: MovieNightSettled
   you: string | undefined
   busy: boolean
   headingRef: RefObject<HTMLHeadingElement>
-  onLog: () => void
+  onWatched: (night: MovieNightSession) => void
   onChooseAnother: () => void
   onAsk: () => void
   onCantMakeIt: (cant: boolean) => void
+  /** Only for whoever started it. */
+  onMove?: () => void
+  onEnd?: () => void
 }) {
   const { film } = settled
   const me = night.people.find((person) => person.id === you)
@@ -37,11 +43,15 @@ export function SettledFilm({ night, settled, you, busy, headingRef, onLog, onCh
   // You first, then whoever is in, then who has yet to say.
   const rank = (person: MovieNightParticipant) => (person.cantMakeIt ? 2 : (person.isIn ?? true) ? 0 : 1)
   const people = [...(me ? [me] : []), ...othersIn(night, you).sort((a, b) => rank(a) - rank(b))]
+  const logged = questionOn(night, you)
   const missed = othersIn(night, you).flatMap((person) => (!person.cantMakeIt && untold(person.told) ? [{ person, told: person.told }] : []))
   return (
     <div className="space-y-5">
       <section aria-labelledby="the-film" className="space-y-3">
-        <h1 id="the-film" ref={headingRef} tabIndex={-1} className="font-display text-xl font-semibold leading-tight focus:outline-none">{filmHeading(night)}</h1>
+        <div>
+          <h1 id="the-film" ref={headingRef} tabIndex={-1} className="font-display text-xl font-semibold leading-tight focus:outline-none">{filmHeading(night)}</h1>
+          <PlannedLine night={night} onMove={onMove} className="mt-0.5" />
+        </div>
         <div className="archive-panel flex items-center gap-4 p-4">
           <Poster path={film.posterPath} title={film.title} decorative eager className="w-28 shrink-0 rounded-md shadow-soft" />
           <div className="min-w-0 space-y-1.5">
@@ -87,16 +97,11 @@ export function SettledFilm({ night, settled, you, busy, headingRef, onLog, onCh
         <p className="text-sm text-muted-foreground">{settledLine(night, you)}</p>
       </section>
 
-      <div className="space-y-1 pb-4">
-        {film.loggedAt ? <LoggedLine at={film.loggedAt} /> : out ? null : (
-          <Button type="button" variant="outline" className="w-full" onClick={onLog} disabled={busy}><BookCheck aria-hidden /> Log it for everyone</Button>
-        )}
-        {out ? null : (
-          <div className="flex justify-center gap-x-1">
-            {film.loggedAt ? null : <Button type="button" variant="ghost" onClick={onChooseAnother} disabled={busy}>Choose another film</Button>}
-            <Button type="button" variant="ghost" onClick={() => onCantMakeIt(true)} disabled={busy}>Can’t make it</Button>
-          </div>
-        )}
+      <div className="space-y-3 pb-4">
+        {logged && night.watched ? <SayWatched ask={{ ...logged, said: night.watched }} you={you} onWatched={onWatched} /> : null}
+        <NightFoot busy={busy} onCantMakeIt={out ? undefined : () => onCantMakeIt(true)} onMove={night.plannedStart ? undefined : onMove} onEnd={onEnd}>
+          {out || film.loggedAt ? null : <Button type="button" variant="ghost" className="px-3" onClick={onChooseAnother} disabled={busy}>Choose another film</Button>}
+        </NightFoot>
       </div>
     </div>
   )

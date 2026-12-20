@@ -476,7 +476,7 @@ async def test_nothing_to_do_is_an_empty_row_for_anyone(
 ) -> None:
     response = await client_as("third").get("/api/v1/needs-you")
     assert response.status_code == 200
-    # AC5 added `trips` and `nextTrip` (#345), and AL3 the two about movie nights (#422):
+    # AC5 added `trips` and `nextTrip` (#345), and Group AL the three about movie nights (#422):
     # nothing to do is empty in them too.
     assert response.json() == {
         "items": [],
@@ -486,6 +486,7 @@ async def test_nothing_to_do_is_an_empty_row_for_anyone(
         "reviews": [],
         "nightInvites": [],
         "nightInProgress": None,
+        "didYouWatch": [],
     }
 
 
@@ -542,8 +543,8 @@ async def test_no_planned_screening_reads_as_null_not_a_guess_ac2(
     client_as: Callable[[str], AsyncClient],
 ) -> None:
     body = (await client_as("third").get("/api/v1/needs-you")).json()
-    # AC5's two additive fields (#345) and AL3's (#422) are empty too: no trip and no night is no
-    # guess either.
+    # AC5's two additive fields (#345) and Group AL's (#422) are empty too: no trip and no night is
+    # no guess either.
     assert body == {
         "items": [],
         "nextScreening": None,
@@ -552,6 +553,7 @@ async def test_no_planned_screening_reads_as_null_not_a_guess_ac2(
         "reviews": [],
         "nightInvites": [],
         "nightInProgress": None,
+        "didYouWatch": [],
     }
 
 

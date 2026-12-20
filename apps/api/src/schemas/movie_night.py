@@ -12,17 +12,33 @@ from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime, UtcDatetimeIn
 
 
+class SuggestionRequest(BaseModel):
+    """Put a film forward. **Exactly one of `movieId` and `tmdbId`.**"""
+
+    movieId: uuid.UUID | None = None
+    tmdbId: int | None = None
+    #: Required with `tmdbId`, ignored with `movieId` — a film in the collection reads its
+    #: own metadata, and one outside it has none to read.
+    title: str | None = Field(default=None, max_length=500)
+    year: int | None = None
+    posterPath: str | None = None
+    overview: str | None = None
+
+
 class SessionCreateRequest(BaseModel):
     """§8.3's "session creation with filters", in Batch 12's smart-collection shape.
 
     AE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``
     (booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are
     who is watching, sent the night as it starts. Omitted, nobody is sent it, as before.
+    AL5 (#422): ``film`` is the first idea, and the starter's pick, on a night started from a
+    film's own page.
     """
 
     filters: dict[str, Any] = Field(default_factory=dict)
     plannedStart: UtcDatetimeIn | None = None
     userIds: list[uuid.UUID] = Field(default_factory=list)
+    film: SuggestionRequest | None = None
 
 
 class PersonResponse(BaseModel):
@@ -81,7 +97,7 @@ class MatchResponse(BaseModel):
     #: which shelf to go to; empty for a film nobody owns.
     runtimeMinutes: int | None = None
     places: list[CopyPlaceResponse] = Field(default_factory=list)
-    #: When "Log it for both of us" logged this match; null until it has.
+    #: When it was first logged as watched; null until it has been.
     loggedAt: UtcDatetime | None = None
 
 
@@ -92,6 +108,33 @@ class SettledResponse(BaseModel):
     at: UtcDatetime
     #: Whose tap it was; null once their account has gone.
     by: PersonResponse | None = None
+
+
+class OwnViewingResponse(BaseModel):
+    """The reader's own viewing of a night's film, for their stars (AL5, #422)."""
+
+    id: uuid.UUID
+    rating: float | None = Field(default=None, ge=0.5, le=5)
+
+
+class WatchedResponse(BaseModel):
+    """The day after a settled night: whether they watched it (AL5, #422)."""
+
+    #: The evening it was for, in London.
+    day: date
+    #: Whether it is still the reader's to say, and whether only for themselves: nobody else was
+    #: in, or somebody has already answered for themselves alone.
+    asked: bool
+    justYou: bool = False
+    #: Whether the reader watched it: as they said, or somebody answering for everyone did, or as
+    #: their diary has it. Null while nobody has said, and for somebody who was not in.
+    you: bool | None = None
+    #: Whether the reader can take that answer back.
+    canUndo: bool = False
+    #: Who watched it, in the order they joined.
+    by: list[PersonResponse] = Field(default_factory=list)
+    #: Only on the night's own page, and only once the reader has watched it.
+    viewing: OwnViewingResponse | None = None
 
 
 class ClosestFilmResponse(BaseModel):
@@ -136,6 +179,9 @@ class MovieNightSessionResponse(BaseModel):
     settled: SettledResponse | None = None
     #: The titles of films this reader picked and was told were a match, which no longer are.
     lapsed: list[str] = Field(default_factory=list)
+    #: AL5 (#422): from six the morning after the film settled on was for, whether they watched it.
+    #: Null before that, and on a night that settled on nothing.
+    watched: WatchedResponse | None = None
 
 
 class MovieNightSessionListResponse(BaseModel):
@@ -219,19 +265,6 @@ class CandidateListResponse(BaseModel):
     addedId: uuid.UUID | None = None
 
 
-class SuggestionRequest(BaseModel):
-    """Put a film forward. **Exactly one of `movieId` and `tmdbId`.**"""
-
-    movieId: uuid.UUID | None = None
-    tmdbId: int | None = None
-    #: Required with `tmdbId`, ignored with `movieId` — a film in the collection reads its
-    #: own metadata, and one outside it has none to read.
-    title: str | None = Field(default=None, max_length=500)
-    year: int | None = None
-    posterPath: str | None = None
-    overview: str | None = None
-
-
 class DoneRequest(BaseModel):
     """ "I'm done", or "Pick more" (AL4, #422)."""
 
@@ -249,6 +282,20 @@ class SettleRequest(BaseModel):
     """ "Watch this tonight", or, with null, "Choose another film" (AL4, #422)."""
 
     suggestionId: uuid.UUID | None
+
+
+class MoveRequest(BaseModel):
+    """A new time for a night, or a first one for a night that had none (AL5, #422)."""
+
+    plannedStart: UtcDatetimeIn
+
+
+class WatchedRequest(BaseModel):
+    """ "Did you watch it?", answered (AL5, #422). Null takes back the answer the caller gave."""
+
+    watched: bool | None = True
+    #: For everyone who was in and has not said, or for the caller alone.
+    everyone: bool = True
 
 
 class VoteRequest(BaseModel):

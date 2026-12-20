@@ -7,11 +7,12 @@ const noSidewaysScroll = (page: import('@playwright/test').Page) =>
 
 // AE10 (#355): movie night that reaches a match, against the real API on Postgres. Craig starts
 // a night for Mark with filters (A, B); Mark sees how far Craig has got (C); they add the same
-// film, and the match says where the disc is and logs it for both (D). A film of the spec's own,
+// film, and the match says where the disc is (D). Since AL5 (#422) it is logged for both by a yes
+// the morning after, never on the night. A film of the spec's own,
 // a 4K horror under two hours on the Lounge's shelf, is the match; it and its viewings are
 // removed for good after, so later cases' counts hold. Rows go only into the harness's
 // disposable Postgres.
-test('AE10 a night started for Mark reaches a match that says the shelf and logs it for both, at 375 px', async ({ signedIn, db }, testInfo) => {
+test('AE10 a night started for Mark reaches a match that says the shelf, and is logged for both the morning after, at 375 px', async ({ signedIn, db }, testInfo) => {
   const film = { id: randomUUID(), title: 'Matinee For Two' }
   db.sql(`INSERT INTO movies (id,title,original_title,year,media_type,runtime_minutes,genres) VALUES (${sql(film.id)},${sql(film.title)},${sql(film.title)},2004,'film',98,'[{"id":27,"name":"Horror"}]'::jsonb);
     INSERT INTO collection_items (id,movie_id,formats,location,condition) VALUES (${sql(randomUUID())},${sql(film.id)},'["4k_uhd"]'::jsonb,'Lounge','good');`)
@@ -23,11 +24,15 @@ test('AE10 a night started for Mark reaches a match that says the shelf and logs
     // A: who is watching, nobody ticked until ticked. B: the filters in place of the year box.
     await expect(craig.page.getByText('Nothing older than')).toHaveCount(0)
     await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
+    // AL5 (#422): behind "Narrow it down", which says what is on once it is closed again.
+    await craig.page.getByRole('button', { name: 'Narrow it down Any film' }).click()
     await craig.page.getByRole('checkbox', { name: 'Under two hours' }).check()
     await craig.page.getByRole('checkbox', { name: '4K' }).check()
     await craig.page.getByRole('combobox', { name: 'Genre' }).selectOption('Horror')
     expect(await noSidewaysScroll(craig.page)).toBe(true)
     await craig.page.screenshot({ path: testInfo.outputPath('ae10-start-craig-light-375.png'), fullPage: true })
+    await craig.page.getByRole('button', { name: 'Narrow it down Under two hours, 4K, Horror' }).click()
+    await expect(craig.page.getByRole('checkbox', { name: '4K' })).toHaveCount(0)
     await craig.page.getByRole('button', { name: 'Start and ask Mark' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     nightId = new URL(craig.page.url()).pathname.split('/').pop() ?? null
@@ -52,7 +57,7 @@ test('AE10 a night started for Mark reaches a match that says the shelf and logs
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-progress-mark-light-375.png') })
 
     // D: the match says where the disc is and how long. Since AL4 (#422) it asks which film it is
-    // to be, and the film settled on is what is logged for both, once.
+    // to be, and since AL5 nothing is logged on the night.
     await mark.page.getByRole('button', { name: `Pick ${film.title}` }).click()
     const card = mark.page.getByRole('status').filter({ hasText: "It's a match" })
     await expect(card).toBeVisible()
@@ -60,13 +65,22 @@ test('AE10 a night started for Mark reaches a match that says the shelf and logs
     await expect(card.getByRole('list', { name: 'Where the disc is' })).toContainText('Lounge')
     await card.scrollIntoViewIfNeeded()
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-match-mark-light-375.png') })
-    await expect(mark.page.getByRole('button', { name: 'Log it for everyone' })).toHaveCount(0)
     await card.getByRole('button', { name: 'Watch this tonight' }).click()
     await expect(mark.page.getByRole('heading', { level: 1 })).toHaveText('Tonight’s film')
-    await mark.page.getByRole('button', { name: 'Log it for everyone' }).click()
-    await expect(mark.page.getByText(/^Logged for everyone/)).toBeVisible()
-    expect(db.scalar(`SELECT count(*) FROM watch_log WHERE movie_id = ${sql(film.id)} AND letterboxd_viewing_id IS NULL AND deleted_at IS NULL`)).toBe('2')
+    await expect(mark.page.getByRole('button', { name: /log it/i })).toHaveCount(0)
+    const viewings = () => db.scalar(`SELECT count(*) FROM watch_log WHERE movie_id = ${sql(film.id)} AND letterboxd_viewing_id IS NULL AND deleted_at IS NULL`)
+    expect(viewings()).toBe('0')
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-settled-mark-light-375.png') })
+
+    // The morning after, one yes logs it for both, once.
+    db.sql(`UPDATE movie_night_sessions SET created_at = created_at - interval '30 hours', settled_at_utc = settled_at_utc - interval '30 hours' WHERE id = ${sql(nightId)}`)
+    await mark.page.goto(`/movie-night/${String(nightId)}`)
+    await expect(mark.page.getByRole('heading', { level: 2, name: new RegExp(`^Did you watch ${film.title} (last night|on \\w{3} \\d{1,2} \\w{3}( \\d{4})?)\\?$`) })).toBeVisible()
+    await mark.page.getByRole('button', { name: 'Yes, log it for us both' }).click()
+    await expect(mark.page.getByText('Logged for you and Craig')).toBeVisible()
+    expect(viewings()).toBe('2')
+    expect(await noSidewaysScroll(mark.page)).toBe(true)
+    await mark.page.screenshot({ path: testInfo.outputPath('ae10-logged-mark-light-375.png') })
 
     // The same night in the dark theme, from Craig's side: the film remembered, already logged.
     const dark = await signedIn('Craig')
@@ -74,9 +88,9 @@ test('AE10 a night started for Mark reaches a match that says the shelf and logs
     await dark.context.addInitScript(value => localStorage.setItem('mcu-theme', value), 'dark')
     await dark.page.goto(`/movie-night/${String(nightId)}`)
     await expect(dark.page.getByRole('heading', { level: 2, name: film.title })).toBeVisible()
-    await expect(dark.page.getByText(/^Logged for everyone/)).toBeVisible()
+    await expect(dark.page.getByText('Logged for you and Mark')).toBeVisible()
     expect(await noSidewaysScroll(dark.page)).toBe(true)
-    await dark.page.screenshot({ path: testInfo.outputPath('ae10-settled-craig-dark-375.png') })
+    await dark.page.screenshot({ path: testInfo.outputPath('ae10-logged-craig-dark-375.png') })
     await dark.page.goto('/movie-night')
     await expect(dark.page.getByRole('checkbox', { name: 'Mark' })).toBeVisible()
     await dark.page.screenshot({ path: testInfo.outputPath('ae10-start-craig-dark-375.png'), fullPage: true })

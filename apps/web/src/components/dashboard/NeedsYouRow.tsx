@@ -2,11 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, ChevronRight, Clapperboard, ListChecks, Popcorn } from 'lucide-react'
 import { Link } from 'react-router'
 import type { NextScreening, NextTrip, NightInProgress } from '@mcu/shared'
+import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { fetchAttention, fetchNeedsYou } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
+import { stillAsking, useDidYouWatch } from '@/lib/did-you-watch'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
@@ -122,7 +124,8 @@ function NextTripCard({ trip }: { trip: NextTrip }) {
  * "Needs attention" is part of it: the app's problems as rows labelled App after his own items,
  * and the lines sent to him, from the attention read Home already makes. Mark never asks for it.
  * Since AL3 (#422) a movie night they were asked to is the first of their items until they open
- * it, and the one in progress has a card above what is next.
+ * it, and the one in progress has a card above what is next. Since AL5 the morning after a settled
+ * night asks whether they watched it.
  */
 export function NeedsYouRow() {
   const { profile } = useAuth()
@@ -142,8 +145,9 @@ export function NeedsYouRow() {
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
   const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
+  const { watches: didYouWatch, onWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id)
   const inProgress = query.data?.nightInProgress ?? null
-  const nothing = [items, trips, reviews, nightInvites].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
+  const nothing = [items, trips, reviews, nightInvites, didYouWatch].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
   if (!profile || state === 'loading') return null
   if (state === 'empty' && app.length === 0) return null
@@ -159,12 +163,12 @@ export function NeedsYouRow() {
         />
       )
     // What has stopped still shows when only the other read failed.
-    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} /></div> : panel
+    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} onWatched={onWatched} /></div> : panel
   }
-  const rows = needsYouRows({ items, trips, reviews, nightInvites }, profile, app)
+  const rows = needsYouRows({ items, trips, reviews, nightInvites, didYouWatch }, profile, app)
   return (
     <div className="space-y-3">
-      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} /> : null}
+      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} onWatched={onWatched} /> : null}
       {inProgress ? <NightInProgressCard night={inProgress} /> : null}
       {tripIsSooner(nextTrip, screening)
         ? <NextTripCard trip={nextTrip} />
@@ -173,10 +177,14 @@ export function NeedsYouRow() {
   )
 }
 
-function NeedsYouCard({ rows, onNightAnswered }: { rows: NeedsYouRowData[]; onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void> }) {
+function NeedsYouCard({ rows, onNightAnswered, onWatched }: {
+  rows: NeedsYouRowData[]
+  onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void>
+  onWatched: (night: MovieNightSession) => void
+}) {
   const shown = shownOnHome(rows)
-  // One just turned down is still in the list, and no longer needs them.
-  const waiting = rows.filter((row) => !row.night?.turnedDown).length
+  // One just turned down, or just answered, is still in the list and no longer needs them.
+  const waiting = rows.filter((row) => !row.night?.turnedDown && stillAsking(row.watch?.said)).length
   return (
     <section aria-labelledby="needs-you-heading" className="archive-panel p-4">
       <h2 id="needs-you-heading" className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
@@ -189,7 +197,7 @@ function NeedsYouCard({ rows, onNightAnswered }: { rows: NeedsYouRowData[]; onNi
           </span>
         ) : null}
       </h2>
-      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} className="mt-2" />
+      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} onWatched={onWatched} className="mt-2" />
       {rows.length > shown.length ? (
         <Link to="/needs-you" className="mt-2 block text-sm font-medium text-primary underline-offset-2 hover:underline">
           See all {rows.length} on Needs you

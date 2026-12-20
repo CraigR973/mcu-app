@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
-import { BookCheck, MapPin } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import type { MovieNightMatch } from '@mcu/shared/movie-night'
 
 import { Poster } from '@/components/movies/Poster'
 import { yearAndRuntime } from '@/lib/night-words'
 import { placeLabel } from '@/lib/place'
-import { cn, formatShortDate } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 /** How long a film runs and where its disc is, which is what is left to know once it is chosen
  *  (AE10, #355). */
@@ -48,15 +48,5 @@ export function FilmLine({ film, note, children }: {
       </span>
       {children}
     </li>
-  )
-}
-
-/** "Logged for everyone", and when. AJ2 (#411): "everyone" whatever the number. */
-export function LoggedLine({ at }: { at: string }) {
-  return (
-    <p className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-success">
-      <BookCheck className="h-4 w-4" aria-hidden />
-      Logged for everyone · {formatShortDate(at)}
-    </p>
   )
 }

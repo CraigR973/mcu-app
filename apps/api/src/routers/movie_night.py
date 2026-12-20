@@ -5,8 +5,9 @@ to watch; there is no version of it where one of them may not vote. Every read h
 `CurrentUser` and every write `SignedInUser`.
 
 **Who is in, and what they agree on** (AL4, #422) is `services/movie_night/agreement.py`; what
-changes it is `sessions.py` (picking) and `deciding.py` (opening, finishing, not making it and
-settling). Each write holds the night first, and delivers what it had to say after the commit.
+changes it is `sessions.py` (picking) and `deciding.py` (opening, finishing, not making it,
+settling, and a new time). Each write holds the night first, and delivers what it had to say after
+the commit. The morning after is `diary.py` (AL5).
 
 **Realtime is Postgres `LISTEN`/`NOTIFY` with SSE** (`DECISIONS.md` #113), not Supabase
 Realtime — §8.4 names a product this app has never had. The listener's connection
@@ -20,9 +21,8 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from decimal import Decimal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import structlog
 from fastapi import APIRouter, HTTPException, status
@@ -39,7 +39,7 @@ from src.models.movie_night import (
     MovieNightVote,
     new_invite_token,
 )
-from src.models.notification import Notification, NotificationCategory, NotificationPreference
+from src.models.notification import Notification, NotificationCategory
 from src.models.profile import Profile
 from src.routers.movies import Database, TmdbClient
 from src.schemas.movie_night import (
@@ -50,8 +50,10 @@ from src.schemas.movie_night import (
     CopyPlaceResponse,
     DoneRequest,
     MatchResponse,
+    MoveRequest,
     MovieNightSessionListResponse,
     MovieNightSessionResponse,
+    OwnViewingResponse,
     ParticipantResponse,
     PersonFilmResponse,
     PersonResponse,
@@ -63,15 +65,20 @@ from src.schemas.movie_night import (
     VoteRequest,
     VoteResponse,
     WatchedByResponse,
+    WatchedRequest,
+    WatchedResponse,
 )
 from src.schemas.told import Told
 from src.services.movie_night.agreement import agreed_films, closest_films, lapsed_for
-from src.services.movie_night.closing import close_untouched
+from src.services.movie_night.closing import close_due
 from src.services.movie_night.deal import WORTH_A_REWATCH, DealtAs
 from src.services.movie_night.deciding import (
     cant_make_it,
     choose_another,
+    end,
     finish,
+    move,
+    moved_key,
     opened,
     pushes_about,
     settle,
@@ -85,7 +92,17 @@ from src.services.movie_night.details import (
     imdb_details,
     people_history,
 )
-from src.services.movie_night.diary import FilmInTrash, NothingToLog, log_the_match
+from src.services.movie_night.diary import (
+    FilmInTrash,
+    for_themselves,
+    london_day,
+    say_watched,
+    spoke_for_everyone,
+    still_to_say,
+    take_it_back,
+    viewings_that_evening,
+)
+from src.services.movie_night.inviting import about_the_films, with_the_time
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.realtime import broadcaster
 from src.services.movie_night.sessions import (
@@ -105,6 +122,7 @@ from src.services.movie_night.sessions import (
     record_vote,
     refuse_if_over,
     session_suggestions,
+    the_evening,
 )
 from src.services.notifications import queue_notification
 from src.services.told import what_became_of
@@ -125,11 +143,11 @@ async def _session_for(
 ) -> MovieNightSession:
     """A session the caller is actually in.
 
-    Before anything that changes a night, a night nobody touched that is due to close is
-    closed first (AE10's proposal E), so it cannot be voted on, added to or sent.
+    Before anything that changes a night, one that is due to close by itself is closed first
+    (`closing.py`), so it cannot be voted on, added to or sent.
     """
     if must_be_open:
-        await close_untouched(db)
+        await close_due(db)
     session = (
         await db.execute(
             select(MovieNightSession)
@@ -221,19 +239,37 @@ async def _response(
         if session.settled_suggestion_id is not None
         else {}
     )
+    moves = {
+        push.user_id: push for push in await pushes_about(db, session.id, moved_key(session.id))
+    }
 
     def told(person_id: uuid.UUID, part: Progress) -> Told | None:
         """Of the night, until they have opened it: after that, what they have picked says more
-        (AL3). Of the film, once it is settled, for everyone who is in but whoever settled it:
-        somebody who has had the night open since has seen it there (AL4)."""
+        (AL3). Of the film, once it is settled, for everyone who is in but whoever settled it
+        (AL4). Of a new time, for everyone but whoever moved it (AL5). Somebody who has had the
+        night open since has seen the last two there; of what they have not, the latest counts."""
         if session.status != "open":
             return None
+        unseen: list[Notification] = []
+        moved = moves.get(person_id)
+        if moved is not None and (part.last_seen is None or part.last_seen < moved.created_at_utc):
+            unseen.append(moved)
+        of_the_film = (
+            session.settled_at_utc is not None and part.is_in and person_id != session.settled_by
+        )
+        seen_it = (
+            session.settled_at_utc is not None
+            and part.last_seen is not None
+            and part.last_seen >= session.settled_at_utc
+        )
+        if of_the_film and not seen_it and person_id in news:
+            unseen.append(news[person_id])
+        if unseen:
+            return what_became_of(max(unseen, key=lambda push: push.created_at_utc), now)
+        if of_the_film and seen_it:
+            return Told(state="told", at=part.last_seen)
         if session.settled_at_utc is not None and part.is_in:
-            if person_id == session.settled_by:
-                return None
-            if part.last_seen is not None and part.last_seen >= session.settled_at_utc:
-                return Told(state="told", at=part.last_seen)
-            return what_became_of(news[person_id], now) if person_id in news else None
+            return None
         if person_id not in asks or part.last_seen is not None:
             return None
         return what_became_of(asks[person_id], now)
@@ -273,6 +309,61 @@ async def _response(
         closest=decided.closest,
         settled=decided.settled,
         lapsed=decided.lapsed,
+        watched=await _watched(
+            db,
+            session,
+            reader,
+            how_far,
+            {person_id: name for person_id, name in people},
+            now,
+            whole=whole,
+        ),
+    )
+
+
+async def _watched(
+    db: Database,
+    session: MovieNightSession,
+    reader: Profile,
+    how_far: dict[uuid.UUID, Progress],
+    names: dict[uuid.UUID, str],
+    now: datetime,
+    *,
+    whole: bool,
+) -> WatchedResponse | None:
+    """AL5 (#422): from the morning after a settled night, whether they watched it. Also of a night
+    logged before then, by the button that spoke for everyone who was in."""
+    evening = the_evening(session)
+    gone = evening is not None and evening[1] <= now
+    film_id = session.settled_suggestion_id or session.logged_suggestion_id
+    film = await db.get(MovieNightSuggestion, film_id) if film_id is not None else None
+    if film is None or not (gone or session.logged_at_utc is not None):
+        return None
+    day = evening[0] if evening is not None else london_day(session.logged_at_utc or now)
+    seen = await viewings_that_evening(db, film, how_far, day)
+    for_everyone = spoke_for_everyone(session, how_far)
+    watched = [
+        person
+        for person, part in how_far.items()
+        if part.watched or (part.is_in and (for_everyone or person in seen))
+    ]
+    mine = how_far.get(reader.id, Progress())
+    own = seen.get(reader.id)
+    return WatchedResponse(
+        day=day,
+        asked=still_to_say(session, how_far, reader.id, seen, now),
+        justYou=for_themselves(how_far, reader.id, seen),
+        you=True if reader.id in watched else mine.watched,
+        canUndo=mine.watched is not None,
+        by=[PersonResponse(id=person, displayName=names[person]) for person in watched],
+        viewing=(
+            OwnViewingResponse(
+                id=own.id,
+                rating=float(own.personal_rating) if own.personal_rating is not None else None,
+            )
+            if whole and own is not None
+            else None
+        ),
     )
 
 
@@ -353,7 +444,7 @@ async def _film_cards(
     db: Database, session: MovieNightSession, films: list[MovieNightSuggestion]
 ) -> list[MatchResponse]:
     """Films on a night's list, each with where its disc is, how long it runs and whether it was
-    logged for everyone (Batch X12a, AE10's proposal D)."""
+    logged (Batch X12a, AE10's proposal D)."""
     on_the_shelf = [film.movie_id for film in films if film.movie_id is not None]
     movies = (
         {
@@ -437,10 +528,10 @@ async def _streaming_names(
 async def list_sessions(user: CurrentUser, db: Database) -> MovieNightSessionListResponse:
     """The caller's sessions, newest first, and who a new one can be sent to.
 
-    Nights nobody touched that are due to close are closed first (AE10's proposal E): the
-    list is where a forgotten night is noticed, so it is where it closes.
+    Nights that are due to close by themselves are closed first (`closing.py`): the list is where
+    a forgotten night is noticed, so it is where it closes.
     """
-    await close_untouched(db)
+    await close_due(db)
     await db.commit()
     sessions = list(
         (
@@ -515,22 +606,14 @@ async def _send_to(
             await db.flush()
             await publish(db, session.id, "joined", {"userId": str(person.id)})
     await ensure_seeded(db, session=session)
-    films = len(await session_suggestions(db, session=session))
-    settled_on = (
-        await db.get(MovieNightSuggestion, session.settled_suggestion_id)
-        if session.settled_suggestion_id is not None
-        else None
-    )
-    film = (await film_face(db, settled_on))[0] if settled_on is not None else None
+    films = await about_the_films(db, session)
     for person in recipients:
         await queue_notification(
             db,
             user_id=person.id,
             category=NotificationCategory.movie_night,
             title=invite_title(user.display_name),
-            body=await _planned_invite_body(
-                db, person.id, _invite_body(films, film), session.planned_start_utc
-            ),
+            body=await with_the_time(db, person.id, films, session.planned_start_utc),
             url=f"/movie-night/{session.id}",
             dedupe_key=invite_key(session.id, person.id),
             now=now,
@@ -551,6 +634,11 @@ async def create_session(
     once**, as "Propose a trip" does. Of the 11 nights since 10 Sep only two ever had a
     second person: the night stalled at getting the other person in.
     """
+    if payload.plannedStart is not None and payload.plannedStart <= utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Pick a time that is still to come",
+        )
     recipients = await _recipients(db, user, payload.userIds) if payload.userIds else []
     session = MovieNightSession(
         id=uuid.uuid4(),
@@ -567,6 +655,11 @@ async def create_session(
         )
     )
     await db.flush()
+    if payload.film is not None:
+        # Dealt before it goes on: a night that has a film on its list is never dealt any. Nobody
+        # else is on the night yet, so "in nobody's diary" is worked out with everyone in mind.
+        await ensure_seeded(db, session=session, also=[person.id for person in recipients])
+        await _put_forward(db, session, user, payload.film)
     if recipients:
         await _send_to(db, session, user, recipients)
     else:
@@ -588,9 +681,9 @@ async def join_session(
     The link to a night that is over still opens it for the people who were on it (AL3, #422).
     Joining is being on the night; the page opening it is what puts somebody in (AL4).
     """
-    # A night nobody touched that is due to close is closed first, so its link stops working
+    # A night that is due to close by itself is closed first, so its link stops working
     # on time (AE10's proposal E).
-    await close_untouched(db)
+    await close_due(db)
     session = (
         await db.execute(
             select(MovieNightSession).where(MovieNightSession.invite_token == invite_token)
@@ -635,7 +728,7 @@ async def read_session(
     """One night. Reading it closes it if nobody touched it and it is due (AE10's proposal
     E), and says the caller has it open (proposal C): the night page reads it again every
     minute while it is on screen. The first time, it puts them in (AL4, #422)."""
-    await close_untouched(db)
+    await close_due(db)
     session = await _session_for(db, session_id, user)
     await opened(db, session=session, user=user)
     await db.commit()
@@ -646,15 +739,40 @@ async def read_session(
 async def end_session(
     session_id: uuid.UUID, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
-    """Close it. Nobody new can join, and the votes stay."""
+    """Close it. Nobody new can join, and the votes stay. One still to come is called off, and
+    everyone who could make it is told (AL5, #422)."""
     session = await _session_for(db, session_id, user)
-    await hold(db, session)
-    if session.status == "open":
-        session.status = "ended"
-        session.ended_at_utc = utcnow()
-        await db.flush()
-        await publish(db, session.id, "ended", {})
+    await end(db, session=session, user=user)
     await db.commit()
+    await deliver_waiting(db, session.id)
+    return await _response(db, session, user)
+
+
+@router.post("/movie-night/{session_id}/move", response_model=MovieNightSessionResponse)
+async def move_session(
+    session_id: uuid.UUID, payload: MoveRequest, user: SignedInUser, db: Database
+) -> MovieNightSessionResponse:
+    """AL5 (#422) — a new time for a night, or a first one for a night that had none.
+
+    Only whoever started it can move it, as only its proposer moves a cinema trip (#345).
+    Everyone else on it is told, and asked again whether they can make it; the film settled on,
+    and what everyone picked, stay.
+    """
+    session = await _session_for(db, session_id, user, must_be_open=True)
+    if session.created_by != user.id:
+        starter = await db.get(Profile, session.created_by)
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Only {starter.display_name if starter else 'whoever started it'} can move it",
+        )
+    await hold(db, session)
+    await opened(db, session=session, user=user)
+    try:
+        await move(db, session=session, user=user, planned_start=payload.plannedStart)
+    except NightRefused as exc:
+        raise _refused(exc) from exc
+    await db.commit()
+    await deliver_waiting(db, session.id)
     return await _response(db, session, user)
 
 
@@ -715,36 +833,6 @@ async def settle_on(
     await db.commit()
     await deliver_waiting(db, session.id)
     return await _response(db, session, user)
-
-
-def _invite_body(films: int, settled_on: str | None = None) -> str:
-    """What the push that sends a night says — Batch V3; in the app's one word for it, pick,
-    since AL2 (#422). Once a film is settled on there is nothing to pick: it names it (AL4)."""
-    if settled_on is not None:
-        return f"The film is {settled_on}. Tap to open it."
-    if films == 0:
-        return "Tap to open it."
-    return f"{films} film{'' if films == 1 else 's'} to pick from. Tap to open it."
-
-
-async def _planned_invite_body(
-    db: Database, user_id: uuid.UUID, body: str, planned: datetime | None
-) -> str:
-    if planned is None:
-        return body
-    timezone = (
-        await db.execute(
-            select(NotificationPreference.quiet_hours_timezone).where(
-                NotificationPreference.user_id == user_id
-            )
-        )
-    ).scalar_one_or_none()
-    try:
-        zone = ZoneInfo(timezone or "Europe/London")
-    except (ZoneInfoNotFoundError, ValueError):
-        zone = ZoneInfo("Europe/London")
-    local = planned.replace(tzinfo=UTC).astimezone(zone)
-    return f"Planned for {local.day} {local:%b %Y at %H:%M %Z}. {body}"
 
 
 @router.post("/movie-night/{session_id}/send", response_model=MovieNightSessionResponse)
@@ -927,25 +1015,33 @@ async def suggest_film(
     session = await _session_for(db, session_id, user, must_be_open=True)
     await hold(db, session)
     await opened(db, session=session, user=user)
-    try:
-        added, _ = await put_forward(
-            db,
-            session=session,
-            user=user,
-            movie_id=payload.movieId,
-            tmdb_id=payload.tmdbId,
-            title=payload.title,
-            year=payload.year,
-            poster_path=payload.posterPath,
-            overview=payload.overview,
-        )
-    except (SuggestionRefused, NightRefused) as exc:
-        raise _refused(exc) from exc
+    added = await _put_forward(db, session, user, payload)
     await db.commit()
     await deliver_waiting(db, session.id)
     answer = await list_candidates(session_id, user, db, tmdb)
     answer.addedId = added.id
     return answer
+
+
+async def _put_forward(
+    db: Database, session: MovieNightSession, user: Profile, film: SuggestionRequest
+) -> MovieNightSuggestion:
+    """One film onto a night's list as this person's idea, and their pick. The caller commits."""
+    try:
+        added, _ = await put_forward(
+            db,
+            session=session,
+            user=user,
+            movie_id=film.movieId,
+            tmdb_id=film.tmdbId,
+            title=film.title,
+            year=film.year,
+            poster_path=film.posterPath,
+            overview=film.overview,
+        )
+    except (SuggestionRefused, NightRefused) as exc:
+        raise _refused(exc) from exc
+    return added
 
 
 @router.post("/movie-night/{session_id}/votes", response_model=VoteResponse)
@@ -981,22 +1077,32 @@ async def cast_vote(
 
 
 @router.post("/movie-night/{session_id}/log", response_model=MovieNightSessionResponse)
-async def log_for_everyone(
-    session_id: uuid.UUID, user: SignedInUser, db: Database
+async def say_whether_watched(
+    session_id: uuid.UUID,
+    user: SignedInUser,
+    db: Database,
+    payload: WatchedRequest | None = None,
 ) -> MovieNightSessionResponse:
-    """AE10 (#355), proposal D — "Log it for both of us": the night's match, one viewing for
-    each person in it, dated today.
+    """AL5 (#422) — "Did you watch it?", asked the morning after a settled night: for everyone who
+    was in, for the caller alone, or neither. With a null ``watched``, the caller takes it back.
 
-    Allowed once the night has ended too: the film is watched after the match, and a night
-    may be ended before anyone remembers to log it. A second tap writes nothing. A film
-    nobody owns gets its row from the suggestion's snapshot, with no copy.
+    AE10 (#355) logged the match, for everyone, as soon as there was one. Now only a film settled
+    on can be, and each viewing is dated the evening it was for. With no body it is "yes, for
+    everyone", as a build from before AL5 asks it. A film nobody owns gets its row from the
+    suggestion's snapshot, with no copy.
     """
+    await close_due(db)
     session = await _session_for(db, session_id, user)
+    said = payload or WatchedRequest()
     try:
-        await log_the_match(db, session=session)
-    except (NothingToLog, FilmInTrash) as exc:
+        if said.watched is None:
+            await take_it_back(db, session=session, user=user)
+        else:
+            await say_watched(
+                db, session=session, user=user, watched=said.watched, everyone=said.everyone
+            )
+    except (NightRefused, FilmInTrash) as exc:
         raise _refused(exc) from exc
-    await opened(db, session=session, user=user)
     await db.commit()
     await db.refresh(session)
     return await _response(db, session, user)

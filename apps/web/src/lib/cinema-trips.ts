@@ -2,9 +2,8 @@ import type { CinemaFilmDetail, CinemaTrip, NeedsYouTripItem, NextScreening, Nex
 
 import { showingFormats, type ProgrammeShowing, type ProgrammeVenue } from './cinemas'
 import { describeError, classifyError } from './describe-error'
-import { listNames } from './people'
 import { shareLink } from './share'
-import { untold } from './told'
+import { notToldLine, untold } from './told'
 import { formatLondonClock, formatWeekdayDate, londonDate } from './utils'
 
 /**
@@ -69,9 +68,7 @@ export function tripTally({ counts, invitees }: Pick<CinemaTrip, 'counts' | 'inv
 
 /** "Robin not told yet"; past two people, how many. */
 export function notToldYet(trip: Pick<CinemaTrip, 'invitees'>): string | null {
-  const names = untoldOn(trip).map((person) => person.displayName)
-  if (names.length === 0) return null
-  return `${names.length > 2 ? String(names.length) : listNames(names)} not told yet`
+  return notToldLine(trip.invitees)
 }
 
 /** A trip's own link, through the phone's share sheet (AL3). It opens for the people on it. */

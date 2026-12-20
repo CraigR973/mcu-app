@@ -82,9 +82,10 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
         DateTime(timezone=False), nullable=True
     )
     ended_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
-    #: AE10 (#355): the match "Log it for both of us" logged, and when, so the same night is
-    #: never logged twice. No foreign key, for the reason ``matched_suggestion_id`` has none.
-    #: Migration 078.
+    #: AE10 (#355): the film that was logged as watched, and when it first was. Since AL5 (#422)
+    #: what each person said is on their own row (``MovieNightParticipant.watched``); a night
+    #: logged before that has only these, and spoke for everyone who was in. No foreign key, for
+    #: the reason ``matched_suggestion_id`` has none. Migration 078.
     logged_suggestion_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
@@ -134,6 +135,21 @@ class MovieNightParticipant(Base, UUIDPrimaryKeyMixin):
         DateTime(timezone=False), nullable=True
     )
     done_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    #: AL5 (#422): the day after, whether they watched the film settled on, null until they or
+    #: somebody answering for everyone have said; whose answer it was, so that person can take it
+    #: back; and the viewing it wrote, null when they did not watch it or already had one for that
+    #: evening. Migration 088.
+    watched: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    watched_said_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="SET NULL", name="fk_movie_night_participants_said_by"),
+        nullable=True,
+    )
+    viewing_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("watch_log.id", ondelete="SET NULL", name="fk_movie_night_participants_viewing"),
+        nullable=True,
+    )
 
 
 class MovieNightSuggestion(Base, UUIDPrimaryKeyMixin):

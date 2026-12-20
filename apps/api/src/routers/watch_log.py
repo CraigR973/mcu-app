@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -19,12 +20,14 @@ from sqlalchemy import func, select
 from src.auth import CurrentUser, SignedInUser
 from src.clock import latest_plausible_today, utc_today
 from src.models.movie import Movie
+from src.models.profile import Profile
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database
 from src.schemas.movies import (
     WatchLogCreateRequest,
     WatchLogPageResponse,
     WatchLogResponse,
+    WatchLogUpdateRequest,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["watch-log"])
@@ -125,6 +128,37 @@ async def list_watches(
     )
 
 
+async def _own_entry(db: Database, entry_id: uuid.UUID, user: Profile) -> WatchLog:
+    """One of the caller's own entries.
+
+    A 404 rather than a 403 for another user's: whether a given id exists in someone else's
+    history is not something this response should confirm.
+    """
+    entry = await db.get(WatchLog, entry_id)
+    if entry is None or entry.deleted_at is not None or entry.user_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Watch log entry not found"
+        )
+    return entry
+
+
+@router.patch("/watch-log/{entry_id}", response_model=WatchLogResponse)
+async def rate_watch(
+    entry_id: uuid.UUID, payload: WatchLogUpdateRequest, user: SignedInUser, db: Database
+) -> WatchLogResponse:
+    """AL5 (#422) — stars for one of the caller's own entries, after it was logged: "What did you
+    think?", once "Did you watch it?" has put a movie night's film in their diary."""
+    entry = await _own_entry(db, entry_id, user)
+    entry.personal_rating = (
+        Decimal(str(payload.personalRating)) if payload.personalRating is not None else None
+    )
+    await db.commit()
+    await db.refresh(entry)
+    movie = await db.get(Movie, entry.movie_id)
+    assert movie is not None  # an entry's film is a foreign key
+    return _response(entry, movie)
+
+
 @router.delete("/watch-log/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_watch(entry_id: uuid.UUID, user: SignedInUser, db: Database) -> None:
     """Soft-delete one of the caller's own entries.
@@ -132,14 +166,7 @@ async def delete_watch(entry_id: uuid.UUID, user: SignedInUser, db: Database) ->
     Soft, because §13.5 sends deleted watch logs to Trash — and because the realistic
     failure here is a mis-tap on a phone, which should not permanently lose the record
     that someone watched something.
-
-    A 404 rather than a 403 for another user's entry: whether a given id exists in
-    someone else's history is not something this response should confirm.
     """
-    entry = await db.get(WatchLog, entry_id)
-    if entry is None or entry.deleted_at is not None or entry.user_id != user.id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Watch log entry not found"
-        )
+    entry = await _own_entry(db, entry_id, user)
     entry.deleted_at = _utcnow()
     await db.commit()

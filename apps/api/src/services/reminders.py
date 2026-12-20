@@ -4,7 +4,8 @@ Three senders live here, and between them they close two debts this batch inheri
 Batch 15 shipped §12.5's lending tracker without its "overdue triggers a push" clause, and
 Batch 9 dropped the onboarding wizard's notifications step, both because push did not
 exist (`DECISIONS.md` #50). It does now. Since AC5 the pass also queues each cinema trip's
-morning-of reminder (`services.cinema_trips.trips.remind_today`, #345 decision 2).
+morning-of reminder (`services.cinema_trips.trips.remind_today`, #345 decision 2), and since AL5
+each planned movie night's (`services.movie_night.reminding.remind_planned`, #422).
 
 **Everything is driven by an ``as_of`` date the caller supplies.** That is Batch 37's
 pattern and it is what makes §5.11's acceptance — *"test date set 2 weeks before a seeded
@@ -39,6 +40,7 @@ from src.models.release_calendar import (
 )
 from src.services.audiences import full_access_people, overdue_audience
 from src.services.cinema_trips.trips import remind_today
+from src.services.movie_night.reminding import remind_planned
 from src.services.notifications import queue_notification
 from src.services.sale_seasons import SALE_EVENT_TYPE, seed_year
 
@@ -61,6 +63,8 @@ class ReminderSummary:
     overdue_loans: int = 0
     #: AC5 (#345, decision 2): trips whose showing is today, reminded on its morning.
     cinema_trips: int = 0
+    #: AL5 (#422): movie nights planned for today, reminded on its morning.
+    movie_nights: int = 0
     seasons_seeded: int = 0
     #: Notifications actually written. Lower than the sum above when a category is off,
     #: because a suppressed notification is still a row but a deduplicated one is not.
@@ -263,6 +267,10 @@ async def run_reminders(
     reminded, written = await remind_today(db, now)
     summary.cinema_trips += reminded
     summary.queued += written
+    # AL5: the same of a night at home, for the same reason.
+    reminded, written = await remind_planned(db, now)
+    summary.movie_nights += reminded
+    summary.queued += written
 
     logger.info(
         "reminders_run",
@@ -271,6 +279,7 @@ async def run_reminders(
         releases=summary.releases,
         overdue_loans=summary.overdue_loans,
         cinema_trips=summary.cinema_trips,
+        movie_nights=summary.movie_nights,
         queued=summary.queued,
     )
     return summary

@@ -22,11 +22,12 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
-const nights = vi.hoisted(() => ({ sayCantMakeIt: vi.fn() }))
+const nights = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), rateViewing: vi.fn(), sayCantMakeIt: vi.fn(), sayWatched: vi.fn() }))
 vi.mock('@/lib/movie-night-api', () => nights)
 
 import { needsYouCopy } from '@/lib/needs-you'
 import { createQueryClient } from '@/lib/query-client'
+import { londonDate } from '@/lib/utils'
 
 import { NeedsYouRow } from './NeedsYouRow'
 
@@ -222,6 +223,91 @@ describe('NeedsYouRow', () => {
       renderRow()
       expect(await screen.findByText('Tonight, with Sam. The film is Heat.')).toBeTruthy()
       expect(screen.getByRole('link', { name: 'See the film' }).getAttribute('href')).toBe('/movie-night/n1')
+    })
+  })
+
+  describe('"Did you watch it?", the morning after (AL5, #422)', () => {
+    const YESTERDAY = new Date(Date.parse(londonDate()) - 86_400_000).toISOString().slice(0, 10)
+    const ask = (sessionId: string, title: string, changes: object = {}) => ({
+      sessionId, movieId: 'm', title, posterPath: null, day: YESTERDAY, plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, ...changes,
+    })
+    const MARK = { id: 'p-mark', displayName: 'Mark' }
+    const CRAIG = { id: 'p-craig', displayName: 'Craig' }
+    /** The night as an answer leaves it. */
+    const answered = (sessionId: string, title: string, watched: object) => {
+      const film = { suggestionId: 's', movieId: 'm', title, posterPath: null }
+      return {
+        id: sessionId, plannedStart: null, people: [{ ...CRAIG, isIn: true }, { ...MARK, isIn: true }], match: film, settled: { film },
+        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, ...watched },
+      }
+    }
+    const heading = () => screen.getByRole('heading', { name: 'Needs you' }).textContent
+
+    it('asks once, logs it on one tap, and keeps the stars there though the API has let the question go', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n1', '1917')] })
+      nights.sayWatched.mockImplementation(() => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [] })
+        return Promise.resolve(answered('n1', '1917', {}))
+      })
+      nights.rateViewing.mockResolvedValue({ personalRating: 5 })
+      // The app's own client, which reads Needs you again after every change.
+      renderRow(createQueryClient())
+      expect(await screen.findByText('Did you watch 1917 last night?')).toBeTruthy()
+      expect(heading()).toBe('Needs you1')
+      fireEvent.click(screen.getByRole('button', { name: 'Yes, log it for us both' }))
+
+      const status = await screen.findByText('Logged for you and Craig')
+      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, true)
+      await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
+      expect(document.activeElement).toBe(status)
+      expect(screen.queryByText(/Did you watch/)).toBeNull()
+      expect(heading()).toBe('Needs you')
+      expect(screen.getByText('What did you think of 1917?')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '5 stars' }))
+      await vi.waitFor(() => expect(nights.rateViewing).toHaveBeenCalledWith('v', 5))
+    })
+
+    it('takes an answer back, and is asked again', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n1', '1917')] })
+      nights.sayWatched
+        .mockResolvedValueOnce(answered('n1', '1917', { you: false, by: [], viewing: null }))
+        .mockResolvedValueOnce(answered('n1', '1917', { asked: true, you: null, canUndo: false, by: [], viewing: null }))
+      renderRow()
+      fireEvent.click(await screen.findByRole('button', { name: 'We didn’t' }))
+      expect(await screen.findByText('No problem. 1917 is back on the list for next time.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+      expect(await screen.findByText('Did you watch 1917 last night?')).toBeTruthy()
+      // Undo has gone, and the question is in its place.
+      expect(document.activeElement?.textContent).toBe('Yes, log it for us both')
+      expect(nights.sayWatched).toHaveBeenLastCalledWith('n1', null, true)
+      expect(heading()).toBe('Needs you1')
+    })
+
+    it('keeps the order of two, so the other does not move under a finger', async () => {
+      const older = ask('n2', 'Heat', { day: '2026-01-02' })
+      api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n1', '1917'), older] })
+      nights.sayWatched.mockImplementation(() => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [older] })
+        return Promise.resolve(answered('n1', '1917', {}))
+      })
+      renderRow(createQueryClient())
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Yes, log it for us both' }))[0])
+      expect(await screen.findByText('Logged for you and Craig')).toBeTruthy()
+      await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
+      const [first, second] = screen.getAllByRole('listitem')
+      expect(within(first).getByText('Logged for you and Craig')).toBeTruthy()
+      expect(within(second).getByText(/^Did you watch Heat on Fri 2 Jan/)).toBeTruthy()
+    })
+
+    it('says why it was not saved, and asks still', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n1', '1917')] })
+      nights.sayWatched.mockRejectedValue(new Error('That film is in the Trash'))
+      renderRow()
+      fireEvent.click(await screen.findByRole('button', { name: 'Just me' }))
+      expect((await screen.findByRole('alert')).textContent).toBe('That film is in the Trash')
+      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, false)
+      expect(screen.getByText('Did you watch 1917 last night?')).toBeTruthy()
+      expect(nights.fetchMovieNight).not.toHaveBeenCalled()
     })
   })
 

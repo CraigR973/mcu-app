@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   fetchExternalFilm: vi.fn(),
   fetchMovieNights: vi.fn(),
   addWanted: vi.fn(),
+  createMovieNight: vi.fn(),
   suggestMovieNightFilm: vi.fn(),
 }))
 vi.mock('@/lib/movie-night-api', () => mocks)
@@ -113,11 +114,18 @@ describe('ExternalFilmPage', () => {
     await waitFor(() => expect(screen.getByLabelText('Current page').textContent).toBe(`/movie-night/${NIGHT.id}`))
   })
 
-  it('does not offer a movie night when none is open', async () => {
+  it('offers to start one with it when none is open (AL5, #422)', async () => {
+    mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0, people: [] })
+    mocks.createMovieNight.mockResolvedValue({ id: NIGHT.id })
     renderCard()
-    await screen.findByRole('heading', { name: 'The Card Player' })
-
+    fireEvent.click(await screen.findByRole('button', { name: 'Start a movie night' }))
     expect(screen.queryByRole('button', { name: /Add to movie night/ })).toBeNull()
+
+    // Nobody here owns it, so it takes with it what there is to show.
+    const sheet = within(await screen.findByRole('dialog', { name: 'Start a movie night' }))
+    fireEvent.click(await sheet.findByRole('button', { name: 'Start a movie night' }))
+    await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}, undefined, [], { tmdbId: 11050, title: 'The Card Player', year: 2004, posterPath: null }))
+    await waitFor(() => expect(screen.getByLabelText('Current page').textContent).toBe(`/movie-night/${NIGHT.id}`))
   })
 
   it('sends an owned film to its own page instead', async () => {

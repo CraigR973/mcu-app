@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react'
-import { addFilmToNight, nightForFilm, takesFilms } from '@/lib/movie-nights'
-import { formatDateTime } from '@/lib/utils'
+import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2, Popcorn } from 'lucide-react'
+import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
+import { AddToMovieNight } from '@/components/movies/AddToMovieNight'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
-import { useAuth } from '@/context/auth'
 import {
   addWanted,
   fetchExternalFilm,
@@ -17,7 +15,6 @@ import {
   type ExternalFilm,
   type OfferKind,
 } from '@/lib/api'
-import { fetchMovieNights } from '@/lib/movie-night-api'
 import { useFullAccess } from '@/lib/access'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 
@@ -81,9 +78,7 @@ export default function ExternalFilmPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const { profile } = useAuth()
   const maybeOwned = (location.state as { maybeOwned?: { movieId: string; title: string } | null } | null)?.maybeOwned ?? null
-  const [nightId, setNightId] = useState('')
   // AJ1 (#411): wants are full access, so a member is not offered Add to Wanted.
   const fullAccess = useFullAccess()
 
@@ -93,9 +88,6 @@ export default function ExternalFilmPage() {
     enabled: valid,
   })
   const film = filmQuery.data
-  // Read again as the page opens: a night started a moment ago is not in a list read before it.
-  const nights = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
-  const openNights = (nights.data?.items ?? []).filter((night) => takesFilms(night, profile?.id))
 
   useEffect(() => {
     if (film?.owned && film.movieId) navigate(`/movies/${film.movieId}`, { replace: true })
@@ -109,25 +101,7 @@ export default function ExternalFilmPage() {
     },
   })
 
-  const suggest = useMutation({
-    // The night picked, or the newest open night as it is now, never one from an older list.
-    mutationFn: async (picked: string) => {
-      if (!film) throw new Error('The film has not loaded yet.')
-      const night = await nightForFilm(queryClient, picked, profile?.id)
-      await addFilmToNight(
-        queryClient,
-        night,
-        film.movieId
-          ? { movieId: film.movieId }
-          : { tmdbId: film.tmdbId, title: film.title, year: film.year, posterPath: film.posterPath },
-      )
-      return night
-    },
-    onSuccess: (night) => navigate(`/movie-night/${night}`),
-  })
-
   const state = valid ? listState(filmQuery, false) : 'error'
-  const chosenNight = nightId || openNights[0]?.id || ''
 
   return (
     <div className="page-shell-narrow space-y-6">
@@ -194,26 +168,16 @@ export default function ExternalFilmPage() {
               </Button>
             ) : null}
 
-            {openNights.length > 0 ? (
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {openNights.length > 1 ? (
-                  <select className="select-control" value={chosenNight} onChange={(event) => setNightId(event.target.value)} aria-label="Which movie night">
-                    {openNights.map((night) => (
-                      <option key={night.id} value={night.id}>
-                        {night.plannedStart ? `Planned ${formatDateTime(night.plannedStart)}` : `Started ${formatDateTime(night.createdAt)}`}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-                <Button type="button" variant="outline" onClick={() => suggest.mutate(openNights.some((open) => open.id === nightId) ? nightId : '')} disabled={suggest.isPending || !chosenNight}>
-                  <Popcorn className="h-4 w-4" aria-hidden /> Add to movie night
-                </Button>
-              </span>
-            ) : null}
+            {/* On a line of its own, so it is still there when the list of nights arrives beside it. */}
+            <div className="w-full min-w-0">
+              <AddToMovieNight
+                film={film.movieId ? { movieId: film.movieId } : { tmdbId: film.tmdbId, title: film.title, year: film.year, posterPath: film.posterPath }}
+                title={film.title}
+              />
+            </div>
           </section>
 
           {want.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(want.error, 'It could not be added to Wanted.')}</p> : null}
-          {suggest.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(suggest.error, 'That film could not be added.')}</p> : null}
         </article>
       ) : null}
     </div>

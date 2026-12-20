@@ -1,5 +1,6 @@
 import type { Told } from '@mcu/shared'
 
+import { listNames } from './people'
 import { formatDayMonth, formatLondonClock, londonDate } from './utils'
 
 /**
@@ -21,6 +22,13 @@ export function toldLine(told: Told, now = Date.now()): string {
 /** Asked, and nothing has reached them: what offers the link to send. */
 export function untold(told: Told | null | undefined): told is Told {
   return Boolean(told) && told?.state !== 'told'
+}
+
+/** "Robin not told yet", on the card of a trip or a movie night; past two people, how many. */
+export function notToldLine(people: { displayName: string; told?: Told | null }[]): string | null {
+  const names = people.filter((person) => untold(person.told)).map((person) => person.displayName)
+  if (names.length === 0) return null
+  return `${names.length > 2 ? String(names.length) : listNames(names)} not told yet`
 }
 
 /** Why nothing has reached them, as the start of a sentence. A hold ends at its time, and what was

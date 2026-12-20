@@ -1,25 +1,11 @@
 import type { ReactNode, RefObject } from 'react'
-import { BookCheck, Popcorn } from 'lucide-react'
+import { Popcorn } from 'lucide-react'
 import type { MovieNightMatch } from '@mcu/shared/movie-night'
 
-import { FilmFacts, LoggedLine } from '@/components/movie-night/FilmParts'
+import { FilmFacts } from '@/components/movie-night/FilmParts'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { matchKey } from '@/lib/night-words'
-
-const CARD = 'w-full rounded-lg border-2 border-success bg-success/10 px-5 py-4 text-center'
-
-function Agreed({ film, who, heading }: { film: MovieNightMatch; who: string | null; heading: ReactNode }) {
-  return (
-    <>
-      <Poster path={film.posterPath} title={film.title} decorative eager className="mx-auto w-28 rounded-md shadow-soft" />
-      {heading}
-      {who ? <p className="mt-0.5 text-base">{who}</p> : null}
-      <p className="break-words font-display text-xl font-semibold leading-tight">{film.title}</p>
-      <FilmFacts film={film} className="mt-1.5 items-center" />
-    </>
-  )
-}
 
 /**
  * A match: what you agreed on, how long it runs and where the disc is (AE10, #355). The first
@@ -47,8 +33,12 @@ export function MatchCard({ film, others, who, settleLabel, note, busy, headingR
 }) {
   return (
     <>
-      <div role="status" className={CARD}>
-        <Agreed film={film} who={who} heading={<h1 ref={headingRef} tabIndex={-1} className="mt-2.5 font-display text-2xl font-semibold text-success focus:outline-none">It's a match</h1>} />
+      <div role="status" className="w-full rounded-lg border-2 border-success bg-success/10 px-5 py-4 text-center">
+        <Poster path={film.posterPath} title={film.title} decorative eager className="mx-auto w-28 rounded-md shadow-soft" />
+        <h1 ref={headingRef} tabIndex={-1} className="mt-2.5 font-display text-2xl font-semibold text-success focus:outline-none">It's a match</h1>
+        <p className="mt-0.5 text-base">{who}</p>
+        <p className="break-words font-display text-xl font-semibold leading-tight">{film.title}</p>
+        <FilmFacts film={film} className="mt-1.5 items-center" />
         {note ? <div className="mt-3">{note}</div> : null}
         <div className="mt-3 space-y-2">
           <Button type="button" className="w-full" onClick={onSettle} disabled={busy}><Popcorn aria-hidden /> {settleLabel}</Button>
@@ -71,25 +61,5 @@ export function MatchCard({ film, others, who, settleLabel, note, busy, headingR
         </section>
       ) : null}
     </>
-  )
-}
-
-/** The film of a night that is over, above its list: the one settled on, or else the match. */
-export function EndedFilm({ film, settled, who, busy, onLog }: {
-  film: MovieNightMatch
-  settled: boolean
-  who: string
-  busy: boolean
-  onLog: () => void
-}) {
-  return (
-    <div className={CARD}>
-      <Agreed film={film} who={settled ? null : who} heading={<h2 className="mt-2.5 font-display text-2xl font-semibold text-success">{settled ? 'The film' : "It's a match"}</h2>} />
-      <div className="mt-3">
-        {film.loggedAt ? <LoggedLine at={film.loggedAt} /> : (
-          <Button type="button" className="w-full" onClick={onLog} disabled={busy}><BookCheck aria-hidden /> Log it for everyone</Button>
-        )}
-      </div>
-    </div>
   )
 }

@@ -5,8 +5,10 @@ import { Link, useParams } from 'react-router'
 import type { MovieNightCandidate, MovieNightCandidateList, MovieNightMatch, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { AddFilmSheet, type FilmToAdd } from '@/components/movie-night/AddFilmSheet'
+import { EndSheet, MoveSheet, NightFoot, PlannedLine } from '@/components/movie-night/ChangeNight'
+import { EndedFilm } from '@/components/movie-night/EndedFilm'
 import { AddedSince, ClosestFilms, WaitingFor, YourPicks } from '@/components/movie-night/FinishedPicking'
-import { EndedFilm, MatchCard } from '@/components/movie-night/MatchCard'
+import { MatchCard } from '@/components/movie-night/MatchCard'
 import { NightFilms } from '@/components/movie-night/NightFilms'
 import { NotOpenedNote } from '@/components/movie-night/NightNote'
 import { AskSheet, NightPeople, UntoldSheet } from '@/components/movie-night/NightPeople'
@@ -15,15 +17,14 @@ import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { fetchOwnAttention } from '@/lib/api'
-import { castMovieNightVote, finishPicking, logMovieNight, sayCantMakeIt, settleMovieNight } from '@/lib/movie-night-api'
+import { castMovieNightVote, endMovieNight, finishPicking, moveMovieNight, sayCantMakeIt, settleMovieNight } from '@/lib/movie-night-api'
 import { useLuckyDeck } from '@/lib/lucky-deck'
 import { addFilmToNight, putNight } from '@/lib/movie-nights'
 import { useNight } from '@/lib/night-live'
-import { addedSince, agreedOn, andMore, askedFor, finishedLine, hasFinished, howItWorks, lapsedLine, nightStage, notOpened, whenWords } from '@/lib/night-stage'
-import { filmRowId, matchKey, nightTitle, whatToDo, whoPicked } from '@/lib/night-words'
+import { addedSince, agreedOn, andMore, askedFor, finishedLine, hasFinished, howItWorks, lapsedLine, nightStage, notOpened, wasCalledOff, whenWords } from '@/lib/night-stage'
+import { filmOf, filmRowId, matchKey, nightTitle, whatToDo, whoPicked } from '@/lib/night-words'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { untold } from '@/lib/told'
-import { formatLondonClock } from '@/lib/utils'
 
 interface PickTap {
   suggestionId: string
@@ -57,6 +58,9 @@ function Dock({ children }: { children: ReactNode }) {
  * finished, what everyone agreed on, what came closest, the film settled on. Whatever moves it on,
  * on this phone or another, the new screen starts at its top.
  *
+ * Since AL5 it can be moved to another time, and asks before it ends for everyone; once it is over
+ * it asks whether they watched the film, and nothing is logged until somebody says so.
+ *
  * **Nobody's picks are shown while anyone is choosing** (#157, #186). The event stream says only
  * that something happened, and the list shows each person their own alone.
  */
@@ -64,7 +68,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
   const queryClient = useQueryClient()
   const top = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [sheet, setSheet] = useState<'add' | 'ask' | { untold: string } | null>(null)
+  const [sheet, setSheet] = useState<'add' | 'ask' | 'move' | 'end' | { untold: string } | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [added, setAdded] = useState<{ suggestionId: string; note: string } | null>(null)
   const deck = useLuckyDeck({ sessionId: id })
@@ -154,7 +158,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
     },
   })
 
-  // Finishing, dropping out, settling and logging: each is answered with the whole night.
+  // Finishing, dropping out, settling, moving and ending: each is answered with the whole night.
   const change = useMutation({
     scope: inOrder,
     mutationFn: (run: () => Promise<MovieNightSession>) => run(),
@@ -207,6 +211,14 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
   }
 
   const cantMakeIt = (cant: boolean) => change.mutate(() => sayCantMakeIt(id, cant))
+  const closeSheet = () => setSheet(null)
+  const move = (plannedStart: string) => change.mutate(() => moveMovieNight(id, plannedStart), { onSuccess: closeSheet })
+
+  /** A sheet opens with nothing to say about what was tried before it. */
+  function openSheet(which: 'move' | 'end') {
+    setProblem(null)
+    setSheet(which)
+  }
 
   // Whatever moved the night on, its new screen is seen from the top, with nothing left open over
   // it: the list may have been scrolled a long way down. The button that was tapped has gone, so
@@ -275,13 +287,20 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
     setSheet('add')
   }
 
-  const problemLine = problem ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null
+  // Moving and ending say in their own sheet why they were refused.
+  const problemLine = problem && sheet !== 'move' && sheet !== 'end' ? <p role="alert" className="text-sm text-destructive">{problem}</p> : null
   const behind = night?.status === 'open' && outOfTouch ? <p role="status" className="mt-2 text-sm text-warning">Live updates have dropped. Your picks still count.</p> : null
   const lapsedWords = night ? lapsedLine(night, you) : null
   const lapsed = lapsedWords ? <p role="status" className="mt-2 text-sm">{lapsedWords}</p> : null
   const addButton = <Button type="button" variant="outline" className="w-full" onClick={openAdd}><Plus aria-hidden /> Add a film</Button>
-  // In the bar for whoever was asked and is picking; for everybody else the last thing on the page.
-  const leave = <Button type="button" variant="ghost" className="w-full" onClick={() => cantMakeIt(true)} disabled={busy}>Can’t make it</Button>
+  // Last on every screen while it is open. "Can't make it" is in the bar instead for whoever was
+  // asked and is picking, and "Move it" beside the planned time where one is shown.
+  const started = Boolean(night) && night?.startedById === you
+  const onMove = started ? () => openSheet('move') : undefined
+  const onEnd = started || !me?.cantMakeIt ? () => openSheet('end') : undefined
+  const foot = ({ cant = true, time = false }: { cant?: boolean; time?: boolean } = {}) => (
+    <NightFoot busy={busy} onCantMakeIt={cant ? () => cantMakeIt(true) : undefined} onMove={time && night?.plannedStart ? undefined : onMove} onEnd={onEnd} />
+  )
   const pickMore = <Button type="button" variant="outline" className="w-full" onClick={() => change.mutate(() => finishPicking(id, false))} disabled={busy}>Pick more</Button>
   const title = (words: string) => <h1 ref={heading} tabIndex={-1} className="font-display text-xl font-semibold leading-tight focus:outline-none">{words}</h1>
 
@@ -300,7 +319,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           <NightFilms cards={cards} you={you} readOnly={night?.status !== 'open'} onToggle={togglePick} />
         )}
       </div>
-      {stage === 'choosing' ? <div className="mt-3">{asked ? addButton : leave}</div> : null}
+      {stage === 'choosing' ? <div className="mt-3 space-y-1">{asked ? addButton : null}{foot({ cant: !asked, time: true })}</div> : null}
       <p className="py-3 text-xs text-muted-foreground">Information courtesy of <a href="https://www.imdb.com" target="_blank" rel="noreferrer" className="underline">IMDb</a>. Used with permission.</p>
     </>
   )
@@ -317,9 +336,8 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
         />
       </div>
     )
-    const planned = night.plannedStart ? <p className="mt-0.5 text-sm font-semibold">Planned for {formatLondonClock(night.plannedStart)}</p> : null
     const unopened = notOpened(night, you)
-    const log = () => change.mutate(() => logMovieNight(id))
+    const watched = (updated: MovieNightSession) => void putNight(queryClient, updated)
     const since = addedSince(night, cards, me)
 
     if (stage === 'settled' && night.settled) {
@@ -330,10 +348,12 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           you={you}
           busy={busy}
           headingRef={heading}
-          onLog={log}
+          onWatched={watched}
           onChooseAnother={() => change.mutate(() => settleMovieNight(id, null))}
           onAsk={() => setSheet('ask')}
           onCantMakeIt={cantMakeIt}
+          onMove={onMove}
+          onEnd={onEnd}
         />
       )
     }
@@ -352,7 +372,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
             onKeepPicking={() => keepPicking(headline)}
             onShow={(film) => setShown(matchKey(film))}
           />
-          <div className="mt-3 pb-4">{leave}</div>
+          <div className="mt-3 pb-4">{foot()}</div>
         </>
       )
     }
@@ -363,6 +383,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           <p className="mt-1 text-sm text-muted-foreground">The others can see that. Your picks are kept, and count again if you can.</p>
           <Button type="button" className="mt-4 w-full" onClick={() => cantMakeIt(false)} disabled={busy}>I can make it after all</Button>
           {people}
+          {started ? <div className="mt-3">{foot({ cant: false })}</div> : null}
         </header>
       )
     }
@@ -383,7 +404,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
             <AddedSince cards={since} you={you} onToggle={togglePick} />
             <NotOpenedNote night={night} people={unopened} />
             {people}
-            {leave}
+            {foot()}
           </div>
           <Dock><div className="grid grid-cols-2 gap-2">{addButton}{pickMore}</div></Dock>
         </>
@@ -410,23 +431,21 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
             <WaitingFor night={night} you={you} busy={busy} onCarryOn={(person) => change.mutate(() => finishPicking(id, true, person.id))} />
             <AddedSince cards={since} you={you} onToggle={togglePick} />
             <YourPicks cards={picks.filter((card) => !since.includes(card))} />
-            {leave}
+            {foot()}
           </div>
           <Dock>{pickMore}</Dock>
         </>
       )
     }
     if (stage === 'over') {
-      const film = night.settled?.film ?? agreed[0]
+      const film = filmOf(night)
       return (
         <>
-          {film ? (
-            <div className="mb-4"><EndedFilm film={film} settled={Boolean(night.settled)} who={whoPicked(night, you)} busy={busy} onLog={log} /></div>
-          ) : null}
+          {film ? <div className="mb-4"><EndedFilm night={night} film={film} you={you} onWatched={watched} /></div> : null}
           <header>
             {title(nightTitle(night, you))}
-            {planned}
-            <p className="mt-0.5 text-sm text-muted-foreground">Movie night · this one has ended</p>
+            <PlannedLine night={night} className="mt-0.5" />
+            <p className="mt-0.5 text-sm text-muted-foreground">Movie night · {wasCalledOff(night) ? 'this one was called off' : 'this one has ended'}</p>
             {people}
           </header>
           {list}
@@ -445,7 +464,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
         ) : null}
         <header>
           {title(askedFor(night, you) ?? nightTitle(night, you))}
-          {planned}
+          <PlannedLine night={night} onMove={onMove} className="mt-0.5" />
           {people}
           {filmsState === 'ready' ? <p className="mt-2 text-sm leading-5 text-muted-foreground">{asked ? howItWorks(night) : whatToDo(night, cards)}</p> : null}
         </header>
@@ -476,15 +495,27 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
 
       {night ? screen(night) : list}
 
-      {night && sheet === 'ask' ? <AskSheet night={night} onClose={() => setSheet(null)} /> : null}
-      {night && missed ? <UntoldSheet night={night} person={missed} onClose={() => setSheet(null)} /> : null}
+      {night && sheet === 'ask' ? <AskSheet night={night} onClose={closeSheet} /> : null}
+      {night && missed ? <UntoldSheet night={night} person={missed} onClose={closeSheet} /> : null}
+      {night && sheet === 'move' ? <MoveSheet night={night} you={you} busy={busy} problem={problem} onMove={move} onClose={closeSheet} /> : null}
+      {night && sheet === 'end' ? (
+        <EndSheet
+          night={night}
+          you={you}
+          busy={busy}
+          problem={problem}
+          onEnd={() => change.mutate(() => endMovieNight(id), { onSuccess: closeSheet })}
+          onCantMakeIt={() => change.mutate(() => sayCantMakeIt(id, true), { onSuccess: closeSheet })}
+          onClose={closeSheet}
+        />
+      ) : null}
       {sheet === 'add' ? (
         <AddFilmSheet
           deck={deck}
           adding={add.isPending ? (add.variables?.title ?? null) : null}
           error={add.isError ? queryErrorMessage(add.error, 'That film could not be added. Try again.') : null}
           onAdd={(film) => add.mutate(film)}
-          onClose={() => setSheet(null)}
+          onClose={closeSheet}
         />
       ) : null}
     </div>

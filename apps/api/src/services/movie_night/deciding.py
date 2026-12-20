@@ -1,4 +1,5 @@
-"""Opening a night, finishing, not making it, and settling on the film — AL4 (#422).
+"""Opening a night, finishing, not making it, settling on the film (AL4, #422), giving it a new
+time, and ending it (AL5).
 
 Each of these can change what everyone who is in agrees on, so each takes the night's row first
 (`sessions.hold`) and works it out again after (`sessions.take_stock`), as picking does. The caller
@@ -21,13 +22,16 @@ from src.models.movie_night import MovieNightParticipant, MovieNightSession, Mov
 from src.models.notification import SUPPRESSED_WITHDRAWN, Notification, NotificationStatus
 from src.models.profile import Profile
 from src.services.movie_night.agreement import agreed_films, closest_films
+from src.services.movie_night.inviting import about_the_films, with_the_time
 from src.services.movie_night.presence import progress, stamp_seen
 from src.services.movie_night.sessions import (
     NightRefused,
+    clock,
     day_words,
     everyone_done,
     film_face,
     hold,
+    invite_key,
     publish,
     refuse_if_over,
     refuse_if_settled,
@@ -37,6 +41,9 @@ from src.services.movie_night.sessions import (
 
 SETTLED = "movie-night-settled"
 CANT_MAKE_IT = "movie-night-cant-make-it"
+MOVED = "movie-night-moved"
+REMINDER = "movie-night-reminder"
+CALLED_OFF = "movie-night-called-off"
 
 
 async def opened(
@@ -343,3 +350,137 @@ async def choose_another(
     await withdraw(db, session.id, f"{SETTLED}:{session.id}:")
     await publish(db, session.id, "settled", {})
     await take_stock(db, session=session, now=now, actor=user.id)
+
+
+def moved_key(session_id: uuid.UUID) -> str:
+    """The start of the key of every push that said this night has a new time."""
+    return f"{MOVED}:{session_id}:"
+
+
+def reminder_key(session_id: uuid.UUID) -> str:
+    """The start of the key of every push that reminded somebody of this night on its day."""
+    return f"{REMINDER}:{session_id}:"
+
+
+async def move(
+    db: AsyncSession,
+    *,
+    session: MovieNightSession,
+    user: Profile,
+    planned_start: datetime,
+    now: datetime | None = None,
+) -> None:
+    """A new time for a night, or a first one for a night that had none. Whoever started it moves
+    it; the route sees to that.
+
+    **Everyone else on it is told, and asked again**, as a cinema trip does it (#345): "Can't make
+    it" was said of the old time, so moving the night takes it back. What everyone has picked stays
+    as it was, and so does a film settled on. Somebody whose invitation is still waiting to go has
+    not heard of the night at all, so that says the new time instead.
+    """
+    now = now or utcnow()
+    await hold(db, session)
+    refuse_if_over(session)
+    if planned_start <= now:
+        raise NightRefused("Pick a time that is still to come")
+    if planned_start == session.planned_start_utc:
+        # A second tap.
+        return
+    session.planned_start_utc = planned_start
+    await db.execute(
+        update(MovieNightParticipant)
+        .where(
+            MovieNightParticipant.session_id == session.id,
+            MovieNightParticipant.cant_make_it_at_utc.is_not(None),
+        )
+        .values(cant_make_it_at_utc=None)
+        .execution_options(synchronize_session="fetch")
+    )
+    await db.flush()
+    await publish(db, session.id, "moved", {})
+    # What is still waiting to be said of the old time no longer holds. The film is said again.
+    for outdated in (MOVED, SETTLED, CANT_MAKE_IT, REMINDER):
+        await withdraw(db, session.id, f"{outdated}:{session.id}:")
+    await take_stock(db, session=session, now=now, actor=user.id)
+
+    settled = (
+        await db.get(MovieNightSuggestion, session.settled_suggestion_id)
+        if session.settled_suggestion_id is not None
+        else None
+    )
+    film = f" The film is {(await film_face(db, settled))[0]}." if settled is not None else ""
+    for person in await progress(db, session):
+        if person == user.id:
+            continue
+        asking = await db.scalar(
+            select(Notification)
+            .where(
+                Notification.dedupe_key == invite_key(session.id, person),
+                Notification.status == NotificationStatus.queued.value,
+            )
+            .with_for_update(skip_locked=True)
+        )
+        if asking is not None:
+            asking.body = await with_the_time(
+                db, person, await about_the_films(db, session), planned_start
+            )
+            continue
+        await tell(
+            db,
+            session=session,
+            user_id=person,
+            title=f"Movie night moved to {day_words(session, now)}",
+            body=f"{user.display_name} moved it to {clock(planned_start)}.{film} Can you make it?",
+            key=f"{moved_key(session.id)}{now.timestamp():.3f}:{person}",
+            now=now,
+        )
+    await db.flush()
+
+
+async def end(
+    db: AsyncSession, *, session: MovieNightSession, user: Profile, now: datetime | None = None
+) -> None:
+    """ "End it for everyone": nobody can pick or join any more. What was picked stays.
+
+    What is still waiting to go out about it is withdrawn, so an invitation held until the morning
+    does not ask somebody to a night that is over.
+
+    **One still to come has been called off**, so everyone who could make it is told, as a
+    cancelled cinema trip does (#345); somebody who has yet to hear of it at all is told nothing.
+    Once its time has come, or when it never had one, ending it is no news.
+    """
+    now = now or utcnow()
+    await hold(db, session)
+    if session.status != "open":
+        # A second tap, or two people at once.
+        return
+    session.status = "ended"
+    session.ended_at_utc = now
+    await db.flush()
+    await publish(db, session.id, "ended", {})
+    never_asked = await withdraw(db, session.id, invite_key(session.id))
+    await withdraw(db, session.id, "")
+    planned = session.planned_start_utc
+    if planned is None or planned <= now:
+        return
+
+    settled = (
+        await db.get(MovieNightSuggestion, session.settled_suggestion_id)
+        if session.settled_suggestion_id is not None
+        else None
+    )
+    film = f" The film was {(await film_face(db, settled))[0]}." if settled is not None else ""
+    for person, part in (await progress(db, session)).items():
+        if person == user.id or part.cant_make_it_at is not None:
+            continue
+        if person in never_asked and part.last_seen is None:
+            continue
+        await tell(
+            db,
+            session=session,
+            user_id=person,
+            title=f"{user.display_name} called off movie night",
+            body=f"It was planned for {day_words(session, now)} at {clock(planned)}.{film}",
+            key=f"{CALLED_OFF}:{session.id}:{person}",
+            now=now,
+        )

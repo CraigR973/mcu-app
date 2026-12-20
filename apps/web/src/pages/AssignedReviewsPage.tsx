@@ -10,6 +10,7 @@ import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { answerReview, closeReview, fetchAssignedReviews, fetchAttention, fetchNeedsYou, reopenReview } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
+import { useDidYouWatch } from '@/lib/did-you-watch'
 import { needsYouRows } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
 import { listState, queryErrorMessage } from '@/lib/query-state'
@@ -154,12 +155,13 @@ function EverythingWaiting() {
   const attention = useQuery({ queryKey: ['attention'], queryFn: fetchAttention, enabled: admin })
   const app = admin && attention.data ? attentionRows(attention.data, profile?.id) : []
   const { invites, answered } = useNightInvites(query.data?.nightInvites)
-  const rows = query.data ? needsYouRows({ ...query.data, nightInvites: invites }, profile, app) : []
+  const { watches, onWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id)
+  const rows = query.data ? needsYouRows({ ...query.data, nightInvites: invites, didYouWatch: watches }, profile, app) : []
   const state = listState(query, rows.length === 0)
   return (
     <section aria-labelledby="needs-you-everything" className="archive-panel p-4">
       <h2 id="needs-you-everything" className="font-display text-lg font-semibold">Everything waiting</h2>
-      {state === 'ready' ? <NeedsYouList rows={rows} onNightAnswered={answered} className="mt-2" /> : null}
+      {state === 'ready' ? <NeedsYouList rows={rows} onNightAnswered={answered} onWatched={onWatched} className="mt-2" /> : null}
       {state === 'loading' ? <p className="mt-1 text-sm text-muted-foreground">Loading what is waiting…</p> : null}
       {state === 'empty' ? <p className="mt-1 text-sm text-muted-foreground">Nothing is waiting on you.</p> : null}
       {state === 'offline' ? <p role="status" className="mt-1 text-sm">Not kept offline. Reconnect to see what is waiting.</p> : null}

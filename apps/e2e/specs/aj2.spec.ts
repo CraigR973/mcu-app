@@ -91,12 +91,11 @@ test('AJ2 a night sent to the one person ticked reaches only them', async ({ sig
   const markPhone = await phoneFor(await api('Mark'), 'aj2-night-mark-phone')
   const samPhone = await phoneFor(await api('Sam'), 'aj2-night-sam-phone')
 
+  // One with nobody asked yet: the tab asks who is in as it starts (AL5, #422).
+  const night = `/movie-night/${(await craig.post<{ id: string }>('/movie-night', { filters: {} })).id}`
   const { page } = await signedIn('Craig')
   await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto('/movie-night')
-  await page.getByRole('button', { name: 'Start movie night' }).click()
-  await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
-  const night = new URL(page.url()).pathname
+  await page.goto(night)
   try {
     // Nobody is ticked to begin with, so there is nobody to send it to yet.
     await page.getByRole('button', { name: /Ask someone/ }).click()
