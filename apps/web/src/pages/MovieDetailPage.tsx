@@ -790,7 +790,11 @@ export default function MovieDetailPage() {
           ) : null}
         </div>
 
-        {!series ? <AddToMovieNight movieId={movie.id} /> : null}
+        {!series ? (
+          <div className="mt-2 sm:ml-[9.5rem] lg:ml-[10.5rem]">
+            <AddToMovieNight film={{ movieId: movie.id }} title={movie.title} />
+          </div>
+        ) : null}
 
         <ReviewLinks reviews={movie.reviews} className="mt-4 max-w-3xl sm:ml-[9.5rem] lg:ml-[10.5rem]" />
 

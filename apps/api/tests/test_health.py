@@ -317,6 +317,8 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/movie-night/{session_id}/done",
         "/api/v1/movie-night/{session_id}/cant-make-it",
         "/api/v1/movie-night/{session_id}/settle",
+        # AL5 (#422). A new time for a night, from whoever started it.
+        "/api/v1/movie-night/{session_id}/move",
         "/api/v1/movie-night/{session_id}/events",
         # Batch 25. Admin writes, both read — a photo of a shelf is catalogue data.
         # The bytes have their own route so a gallery is cacheable images rather than

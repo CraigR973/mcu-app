@@ -138,11 +138,11 @@ for (const theme of ['light', 'dark'] as const) {
     const mark = await phone(signedIn, 'Mark', theme)
     const { quay, silverburn } = cinema
 
-    // Craig starts where #345 §6 says one starts: Movie night → Plan a cinema trip → At the
-    // cinema → the film's page (light), or the film's page itself (dark).
+    // Craig starts where one starts: Movie night → At the cinema → the film's page (light), or the
+    // film's page itself (dark). The card that also led there went with AL5 (#422).
     if (theme === 'light') {
       await craig.goto('/movie-night')
-      await craig.getByRole('region', { name: 'Plan a cinema trip' }).getByRole('link', { name: 'See what’s on' }).click()
+      await craig.getByRole('navigation', { name: 'Movie night views' }).getByRole('link', { name: 'At the cinema' }).click()
       // AF3 (#372): the view opens on All days; picking the day of the film's first time opens the film on it.
       await craig.getByRole('group', { name: 'Day', exact: true }).getByRole('button', { name: quay.day, exact: true }).click()
       await craig.getByRole('link', { name: TITLE, exact: true }).click()
@@ -227,8 +227,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(mark.getByRole('region', { name: 'Your reply' })).toHaveCount(0)
     for (const [who, page] of [['craig', craig], ['mark', mark]] as const) {
       await page.goto('/movie-night')
-      const trips = page.getByRole('region', { name: 'Cinema trips' })
-      const fold = trips.locator('details').filter({ hasText: /^Past trips \(\d+\)/ })
+      const fold = page.locator('details').filter({ hasText: /^Past trips \(\d+\)/ })
       await expect(fold).not.toHaveAttribute('open', '')
       await fold.getByText(/^Past trips/).click()
       await expect(fold.locator(`a[href="${tripPath}"]`)).toBeVisible()

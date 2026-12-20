@@ -227,5 +227,7 @@ class ReminderRunResponse(BaseModel):
     overdueLoans: int = Field(ge=0)
     #: AC5 (#345): cinema trips whose showing is today, reminded on its morning.
     cinemaTrips: int = Field(default=0, ge=0)
+    #: AL5 (#422): movie nights planned for today, the same.
+    movieNights: int = Field(default=0, ge=0)
     queued: int = Field(ge=0)
     delivered: int = Field(ge=0)

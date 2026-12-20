@@ -17,7 +17,8 @@ lock those nights end with no match at all, which is how this test was shown to 
 AL2 (#422) made adding a film a pick too, so two people adding one film, or one adding it as
 the other picks it, are the same race and are run the same way. AL4 (#422) gave a night more to
 decide: settling on a film, finishing, leaving and opening it all change what everyone who is in
-agrees on, and two of any of them at once must leave one answer.
+agrees on, and two of any of them at once must leave one answer. AL5 asks everyone who was in "Did
+you watch it?", and two people may answer it at once.
 
 Skipped when ``DATABASE_URL`` is unset. CI always sets it and applies migrations first.
 """
@@ -27,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from collections.abc import AsyncIterator, Coroutine
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -39,7 +41,9 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from src.clock import utcnow
 from src.config import Settings
+from src.models.movie import Movie
 from src.models.movie_night import (
     MovieNightParticipant,
     MovieNightSession,
@@ -49,7 +53,8 @@ from src.models.movie_night import (
 )
 from src.models.notification import Notification
 from src.models.profile import Profile, UserRole
-from src.services.movie_night import deciding
+from src.models.watch_log import WatchLog
+from src.services.movie_night import deciding, diary
 from src.services.movie_night import sessions as night
 from tests.conftest import DATABASE_URL
 
@@ -782,3 +787,161 @@ async def test_somebody_opening_it_as_the_others_agree_always_has_a_say(
         assert stored.matched_suggestion_id is None, f"night {round_}"
         await _act(sessionmaker, session_id, third, "pick", film)
         assert (await _stored(sessionmaker, session_id)).matched_suggestion_id == film
+
+
+# ---------------------------------------------------------------------------
+# AL5 (#422): "Did you watch it?", answered twice in the same moment
+# ---------------------------------------------------------------------------
+
+#: A film of this test's own, as nobody owns it until it is logged.
+WATCHED_TMDB_ID = 1203
+
+
+@pytest_asyncio.fixture
+async def logged_film(engine: AsyncEngine) -> AsyncIterator[None]:
+    """Logging it makes its row, so take that away again, with what hangs off it."""
+    yield
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    async with sessionmaker() as db:
+        await db.execute(text("SET LOCAL app.permanent_delete = 'on'"))
+        film = select(Movie.id).where(Movie.tmdb_id == WATCHED_TMDB_ID).scalar_subquery()
+        await db.execute(delete(WatchLog).where(WatchLog.movie_id == film))
+        await db.execute(delete(Movie).where(Movie.tmdb_id == WATCHED_TMDB_ID))
+        await db.commit()
+
+
+async def _settled_last_night(
+    sessionmaker: async_sessionmaker[AsyncSession], *people: uuid.UUID
+) -> uuid.UUID:
+    session_id, _ = await _night(sessionmaker, (people[0], people[1]))
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        creator = await db.get(Profile, people[0])
+        assert session is not None and creator is not None
+        card = await night.add_suggestion(
+            db,
+            session=session,
+            user=creator,
+            tmdb_id=WATCHED_TMDB_ID,
+            title="Attic Ballad",
+            year=2016,
+        )
+        for person in people:
+            user = await db.get(Profile, person)
+            assert user is not None
+            await night.record_vote(db, session=session, user=user, suggestion=card, liked=True)
+        await deciding.settle(db, session=session, user=creator, suggestion_id=card.id)
+        session.settled_at_utc = utcnow() - timedelta(hours=26)
+        await db.commit()
+    return session_id
+
+
+async def _answer(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    session_id: uuid.UUID,
+    person: uuid.UUID,
+    *,
+    watched: bool,
+    everyone: bool,
+) -> bool:
+    """One tap on one phone. False when somebody has already said otherwise."""
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        user = await db.get(Profile, person)
+        assert session is not None and user is not None
+        try:
+            await diary.say_watched(
+                db, session=session, user=user, watched=watched, everyone=everyone
+            )
+        except night.NightRefused:
+            await db.rollback()
+            return False
+        await db.commit()
+        return True
+
+
+async def _watched(
+    sessionmaker: async_sessionmaker[AsyncSession], session_id: uuid.UUID
+) -> tuple[dict[uuid.UUID, bool | None], list[uuid.UUID]]:
+    """What is recorded of each person, and whose diary has it. Their viewings then go, so that the
+    next night starts as this one did."""
+    async with sessionmaker() as db:
+        said = dict(
+            (
+                await db.execute(
+                    select(MovieNightParticipant.user_id, MovieNightParticipant.watched).where(
+                        MovieNightParticipant.session_id == session_id
+                    )
+                )
+            )
+            .tuples()
+            .all()
+        )
+        film = select(Movie.id).where(Movie.tmdb_id == WATCHED_TMDB_ID).scalar_subquery()
+        diaries = list(await db.scalars(select(WatchLog.user_id).where(WatchLog.movie_id == film)))
+        await db.execute(delete(WatchLog).where(WatchLog.movie_id == film))
+        await db.commit()
+    return said, diaries
+
+
+@pytest.fixture
+def slow_reads(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Hold each answer open between reading what has been said and writing its own."""
+    read = diary.viewings_that_evening
+
+    async def and_wait(*args: Any) -> dict[uuid.UUID, WatchLog]:
+        found = await read(*args)
+        await asyncio.sleep(PAUSE_SECONDS)
+        return found
+
+    monkeypatch.setattr(diary, "viewings_that_evening", and_wait)
+
+
+async def test_two_people_logging_it_for_both_at_once_write_one_viewing_each(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    logged_film: None,
+    slow_reads: None,
+) -> None:
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    for round_ in range(NIGHTS // 2):
+        session_id = await _settled_last_night(sessionmaker, *people)
+
+        assert await _together(
+            round_,
+            *(
+                _answer(sessionmaker, session_id, person, watched=True, everyone=True)
+                for person in people
+            ),
+        ) == [True, True]
+
+        said, diaries = await _watched(sessionmaker, session_id)
+        assert said == dict.fromkeys(people, True), f"night {round_}"
+        assert sorted(diaries) == sorted(people), f"night {round_}"
+
+
+async def test_yes_for_both_as_the_other_says_they_didnt_leaves_one_story(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    logged_film: None,
+    slow_reads: None,
+) -> None:
+    """Whichever came first stands: the second is refused, or speaks only for the first person."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    craig, mark = people
+    seen: set[bool] = set()
+    for round_ in range(NIGHTS // 2):
+        session_id = await _settled_last_night(sessionmaker, *people)
+
+        for_both, not_me = await _together(
+            round_,
+            _answer(sessionmaker, session_id, craig, watched=True, everyone=True),
+            _answer(sessionmaker, session_id, mark, watched=False, everyone=False),
+        )
+
+        assert for_both is True
+        seen.add(not_me)
+        said, diaries = await _watched(sessionmaker, session_id)
+        assert said == {craig: True, mark: not not_me}, f"night {round_}"
+        assert sorted(diaries) == sorted([craig] if not_me else people), f"night {round_}"
+    assert seen == {True, False}, "each got there first at least once"

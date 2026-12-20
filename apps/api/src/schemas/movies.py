@@ -266,6 +266,13 @@ class CollectionFacetsResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def _half_stars(value: float | None) -> float | None:
+    """Mirror the database CHECK, so a bad rating is a 422 and not a 500."""
+    if value is not None and round(value * 10) % 5 != 0:
+        raise ValueError("personalRating must be a whole or half star")
+    return value
+
+
 class WatchLogCreateRequest(BaseModel):
     movieId: uuid.UUID
     #: Defaults to today at the router, where "today" can be evaluated once per request.
@@ -277,10 +284,18 @@ class WatchLogCreateRequest(BaseModel):
     @field_validator("personalRating")
     @classmethod
     def _half_stars_only(cls, value: float | None) -> float | None:
-        """Mirror the database CHECK, so a bad rating is a 422 and not a 500."""
-        if value is not None and round(value * 10) % 5 != 0:
-            raise ValueError("personalRating must be a whole or half star")
-        return value
+        return _half_stars(value)
+
+
+class WatchLogUpdateRequest(BaseModel):
+    """Stars for a viewing already in the diary (AL5, #422). Null takes them off."""
+
+    personalRating: float | None = Field(ge=0.5, le=5.0)
+
+    @field_validator("personalRating")
+    @classmethod
+    def _half_stars_only(cls, value: float | None) -> float | None:
+        return _half_stars(value)
 
 
 class WatchLogResponse(BaseModel):

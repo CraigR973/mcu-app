@@ -13,14 +13,18 @@ const HOUR = 3_600_000
 
 type NightTime = Pick<MovieNightSession, 'plannedStart' | 'createdAt'>
 
+/** "Sat 26 Dec", with its year when that is not this one. */
+export function dayName(day: string, now = Date.now()): string {
+  const year = day.slice(0, 4)
+  return `${formatWeekdayDate(day)}${year === londonDate(now).slice(0, 4) ? '' : ` ${year}`}`
+}
+
 /** "Tonight", or the day it is or was, by its planned time or when it was started: "Sat 26 Dec".
  *  Tonight is today's, or one that began in the last 12 hours: a night runs past midnight. */
 export function nightDay(night: NightTime, now = Date.now()): string {
   const at = Date.parse(night.plannedStart ?? night.createdAt)
   const day = londonDate(at)
-  if (day === londonDate(now) || (at <= now && now - at < 12 * HOUR)) return 'Tonight'
-  const year = day.slice(0, 4)
-  return `${formatWeekdayDate(day)}${year === londonDate(now).slice(0, 4) ? '' : ` ${year}`}`
+  return day === londonDate(now) || (at <= now && now - at < 12 * HOUR) ? 'Tonight' : dayName(day, now)
 }
 
 function withWhom(night: NightTime, others: string[], now: number): string {
@@ -30,6 +34,11 @@ function withWhom(night: NightTime, others: string[], now: number): string {
 /** Everyone but the reader, in the order they joined. */
 export function othersIn(night: MovieNightSession, you: string | undefined): MovieNightParticipant[] {
   return night.people.filter((person) => person.id !== you)
+}
+
+/** The film a night came to: the one settled on, or else the last everyone agreed on. */
+export function filmOf(night: MovieNightSession): MovieNightMatch | null {
+  return night.settled?.film ?? night.match
 }
 
 /** "Tonight with Mark and Sam"; "Sat 26 Dec with Mark"; "Tonight, just you so far". Somebody who
@@ -144,10 +153,11 @@ export function whyHere(card: MovieNightCandidate, you: string | undefined): str
 }
 
 /** "You and Mark both picked"; "You, Mark and Sam all picked": everyone who is in, which is what a
- *  match is (AL4, #422). */
+ *  match is (AL4, #422). Read afterwards by somebody who was not, it is the others alone. */
 export function whoPicked(night: MovieNightSession, you: string | undefined): string {
   const others = othersIn(night, you).filter((person) => person.isIn ?? true).map((person) => person.displayName)
-  return `${listNames(['You', ...others])} ${others.length > 1 ? 'all' : 'both'} picked`
+  const names = [...(night.people.some((person) => person.id === you && !(person.isIn ?? true)) ? [] : ['You']), ...others]
+  return `${listNames(names)} ${names.length > 2 ? 'all' : 'both'} picked`
 }
 
 /** The row of a film, for the page to bring into view once it has been added. */

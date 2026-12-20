@@ -140,13 +140,42 @@ export function inLine(person: MovieNightParticipant, you: string | undefined, n
   return { words: told ? toldLine(told, now) : 'Not opened yet', tone: 'quiet' }
 }
 
-/** Under the film: whose choice it was, who knows, and that there is nothing left to pick. */
-export function settledLine(night: MovieNightSession, you: string | undefined): string {
+/** Under the film: whose choice it was, who knows, that there is nothing left to pick, and what
+ *  happens next (AL5, #422). Somebody who can't make it is not asked whether they watched it. */
+export function settledLine(night: MovieNightSession, you: string | undefined, now = Date.now()): string {
   const by = night.settled?.by
   const knows = othersIn(night, you).filter((person) => isIn(person) && person.told?.state === 'told' && person.id !== by?.id).map((person) => person.displayName)
+  const asks = isOnTheNight(night, you) && !night.watched
   return [
     by && by.id !== you ? `${by.displayName} settled on it.` : null,
     knows.length > 0 ? `${listNames(knows)} ${knows.length === 1 ? 'has' : 'have'} been told.` : null,
-    'Picking is closed.',
+    asks ? `Picking is closed, and ${nightDay(night, now) === 'Tonight' ? 'tomorrow the app asks' : 'the app asks the morning after'} if you watched it.` : 'Picking is closed.',
   ].filter(Boolean).join(' ')
+}
+
+/** On it, and able to make it. */
+export function isOnTheNight(night: MovieNightSession, you: string | undefined): boolean {
+  return night.people.some((person) => person.id === you && !person.cantMakeIt)
+}
+
+/** Whether a night is under way: its time has come, or it never had one. Ending one still to come
+ *  is calling it off (AL5, #422). */
+export function hasStarted(night: MovieNightSession, now = Date.now()): boolean {
+  return night.plannedStart === null || Date.parse(night.plannedStart) <= now
+}
+
+/** Ended before the time it was planned for, so it never happened. */
+export function wasCalledOff(night: MovieNightSession): boolean {
+  return night.endedAt !== null && night.plannedStart !== null && Date.parse(night.endedAt) < Date.parse(night.plannedStart)
+}
+
+/** What ending it does, before it is done: to a night still to come, then to one under way. */
+export function endWords(night: MovieNightSession, you: string | undefined, now = Date.now()): string {
+  if (!hasStarted(night, now)) {
+    const others = othersIn(night, you).filter((person) => !person.cantMakeIt).map((person) => person.displayName)
+    return others.length > 0 ? `${listNames(others)} ${others.length === 1 ? 'is' : 'are'} told it’s off.` : 'It’s taken off what’s coming up.'
+  }
+  if (!night.settled) return 'Nobody can pick any more after that. The films and everyone’s picks are kept, under Past nights.'
+  const asked = isOnTheNight(night, you) ? 'if you watched' : 'whoever was in if they watched'
+  return `It’s taken off what’s coming up. Tomorrow the app still asks ${asked} ${night.settled.film.title}.`
 }

@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Eye, Loader2, Star, Trash2 } from 'lucide-react'
 
+import { Stars } from '@/components/movies/Stars'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
-import { deleteWatch, fetchWatches, logWatch, RATING_STEPS } from '@/lib/api'
+import { deleteWatch, fetchWatches, logWatch } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { formatDate } from '@/lib/utils'
 
@@ -15,39 +16,6 @@ interface Props {
 function formatWatchedAt(value: string): string {
   // `watchedAt` is a plain YYYY-MM-DD, which `formatDate` reads off the string.
   return formatDate(value)
-}
-
-function Stars({
-  value,
-  onChange,
-}: {
-  value: number | null
-  onChange: (rating: number | null) => void
-}) {
-  return (
-    <div className="flex items-center" role="group" aria-label="Rating for this watch">
-      {RATING_STEPS.filter((step) => Number.isInteger(step)).map((step) => (
-        <button
-          key={step}
-          type="button"
-          // Clicking the star you already chose clears the rating — otherwise a
-          // rating given by accident can only be changed, never removed.
-          onClick={() => onChange(value === step ? null : step)}
-          aria-label={`${step} star${step === 1 ? '' : 's'}`}
-          aria-pressed={value != null && value >= step}
-          className="touch-target inline-flex h-11 w-11 items-center justify-center rounded-md hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/30"
-        >
-          <Star
-            className={`h-5 w-5 ${
-              value != null && value >= step
-                ? 'fill-accent text-accent'
-                : 'text-muted-foreground'
-            }`}
-          />
-        </button>
-      ))}
-    </div>
-  )
 }
 
 export default function WatchPanel({ movieId }: Props) {
@@ -100,7 +68,7 @@ export default function WatchPanel({ movieId }: Props) {
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="overflow-x-auto">
-          <Stars value={rating} onChange={setRating} />
+          <Stars label="Rating for this watch" value={rating} onChange={setRating} />
         </div>
         <Button
           type="button"

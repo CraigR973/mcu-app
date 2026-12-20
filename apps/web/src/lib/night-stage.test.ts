@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared/movie-night'
 
 import {
-  addedSince, agreedOn, andMore, askedFor, filmHeading, finishedLine, howItWorks, inLine, lapsedLine, nightStage, notOpened, notOpenedLine,
-  quietLine, settledLine, waitingFor, whenWords, whoChose, type NightStage,
+  addedSince, agreedOn, andMore, askedFor, endWords, filmHeading, finishedLine, hasStarted, howItWorks, inLine, lapsedLine, nightStage, notOpened,
+  notOpenedLine, quietLine, settledLine, waitingFor, wasCalledOff, whenWords, whoChose, type NightStage,
 } from './night-stage'
 
 const now = Date.parse('2026-12-19T20:00:00Z')
@@ -147,10 +147,45 @@ describe('who’s in, once the film is settled (AL4, #422)', () => {
   it('says whose choice it was and who knows', () => {
     const settled = (by: string | null, people: object[]) => night({ people, settled: { film: film('Heat'), at: '2026-12-19T20:00:00Z', by: by ? { id: by, displayName: by === 'mark' ? 'Mark' : 'Craig' } : null } })
     const knows = { ...MARK, ...told('told', { at: '2026-12-19T20:00:00Z' }) }
-    expect(settledLine(settled('craig', [YOU, knows, SAM]), 'craig')).toBe('Mark has been told. Picking is closed.')
-    expect(settledLine(settled('craig', [YOU, knows]), 'mark')).toBe('Craig settled on it. Picking is closed.')
-    expect(settledLine(settled('mark', [YOU, MARK, { ...SAM, isIn: true, ...told('told') }]), 'craig')).toBe('Mark settled on it. Sam has been told. Picking is closed.')
+    const next = 'Picking is closed, and tomorrow the app asks if you watched it.'
+    expect(settledLine(settled('craig', [YOU, knows, SAM]), 'craig', now)).toBe(`Mark has been told. ${next}`)
+    expect(settledLine(settled('craig', [YOU, knows]), 'mark', now)).toBe(`Craig settled on it. ${next}`)
+    expect(settledLine(settled('mark', [YOU, MARK, { ...SAM, isIn: true, ...told('told') }]), 'craig', now)).toBe(`Mark settled on it. Sam has been told. ${next}`)
     // Nobody is said to know who does not.
-    expect(settledLine(settled('craig', [YOU, { ...MARK, ...told('held') }]), 'craig')).toBe('Picking is closed.')
+    expect(settledLine(settled('craig', [YOU, { ...MARK, ...told('held') }]), 'craig', now)).toBe(next)
+  })
+
+  it('says when it will ask whether you watched it, to whoever it will ask (AL5, #422)', () => {
+    const settled = { settled: { film: film('Heat'), at: '2026-12-19T20:00:00Z', by: { id: 'craig', displayName: 'Craig' } } }
+    expect(settledLine(night({ ...settled, plannedStart: '2026-12-26T20:00:00Z' }), 'craig', now)).toBe('Picking is closed, and the app asks the morning after if you watched it.')
+    expect(settledLine(night({ ...settled, people: [{ ...YOU, ...OUT }, MARK] }), 'craig', now)).toBe('Picking is closed.')
+    // Logged already, by an older version of the app: there is nothing left to ask.
+    expect(settledLine(night({ ...settled, watched: { asked: false } }), 'craig', now)).toBe('Picking is closed.')
+  })
+})
+
+describe('ending a night (AL5, #422)', () => {
+  const later = { plannedStart: '2026-12-26T20:00:00Z' }
+  const settled = { settled: { film: film('Heat'), at: '2026-12-19T20:00:00Z', by: null } }
+
+  it('says who is told when one still to come is called off', () => {
+    expect(endWords(night(later), 'craig', now)).toBe('Mark and Sam are told it’s off.')
+    expect(endWords(night({ ...later, people: [YOU, MARK, { ...SAM, ...OUT }] }), 'craig', now)).toBe('Mark is told it’s off.')
+    expect(endWords(night({ ...later, people: [YOU] }), 'craig', now)).toBe('It’s taken off what’s coming up.')
+  })
+
+  it('says what is kept of one that is under way', () => {
+    expect(endWords(night(), 'craig', now)).toBe('Nobody can pick any more after that. The films and everyone’s picks are kept, under Past nights.')
+    expect(endWords(night({ ...settled, plannedStart: '2026-12-19T19:30:00Z' }), 'craig', now)).toBe('It’s taken off what’s coming up. Tomorrow the app still asks if you watched Heat.')
+    // Whoever started it can end it though they can't make it themselves, and is not asked.
+    expect(endWords(night({ ...settled, people: [{ ...YOU, ...OUT }, MARK] }), 'craig', now)).toBe('It’s taken off what’s coming up. Tomorrow the app still asks whoever was in if they watched Heat.')
+    expect([hasStarted(night(), now), hasStarted(night(later), now)]).toEqual([true, false])
+  })
+
+  it('was called off only if it ended before its time', () => {
+    expect(wasCalledOff(night({ ...later, endedAt: '2026-12-20T10:00:00Z' }))).toBe(true)
+    expect(wasCalledOff(night({ ...later, endedAt: '2026-12-26T23:00:00Z' }))).toBe(false)
+    expect(wasCalledOff(night({ endedAt: '2026-12-20T10:00:00Z' }))).toBe(false)
+    expect(wasCalledOff(night(later))).toBe(false)
   })
 })

@@ -545,6 +545,7 @@ async def run_reminder_pass(
         releases=summary.releases,
         overdueLoans=summary.overdue_loans,
         cinemaTrips=summary.cinema_trips,
+        movieNights=summary.movie_nights,
         queued=summary.queued,
         delivered=delivered,
     )

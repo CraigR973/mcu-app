@@ -1,8 +1,18 @@
-import type { Route } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
 import { runJob } from '../support/cli.ts'
 import { pushesTo, registerDevice } from '../support/push.ts'
 import { filmId } from '../support/films.ts'
 import { expect, test } from '../support/test.ts'
+
+/** A night for tonight from the tab. A night goes only to whoever is ticked, and nobody is to begin
+ *  with (AJ2, #411), so there is nothing to start until somebody is (AL5, #422). */
+async function startForMark(page: Page) {
+  await page.goto('/movie-night')
+  await expect(page.getByRole('button', { name: 'Choose who’s in' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'Mark' }).check()
+  await page.getByRole('button', { name: 'Start and ask Mark' }).click()
+  await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
+}
 
 test.describe('movie night', () => {
   test('Craig starts a night for Mark, the push opens it for him, they pick the same film and both see the match', async ({ signedIn, api }) => {
@@ -14,7 +24,8 @@ test.describe('movie night', () => {
 
     const craig = await signedIn('Craig')
     await craig.page.goto('/movie-night')
-    await craig.page.getByLabel('Planned date and time (optional)').fill(`${String(year)}-12-01T20:30`)
+    await craig.page.getByRole('button', { name: 'Pick a date' }).click()
+    await craig.page.getByLabel('Date and time').fill(`${String(year)}-12-01T20:30`)
     // AE10 (#355), proposal A: who is watching is ticked as it starts, and the push goes at once.
     await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
     await craig.page.getByRole('button', { name: 'Start and ask Mark' }).click()
@@ -71,14 +82,8 @@ test.describe('movie night', () => {
     await registerDevice(await api('Mark'), 'mark-phone')
 
     const craig = await signedIn('Craig')
-    await craig.page.goto('/movie-night')
-    await craig.page.getByRole('button', { name: 'Start movie night' }).click()
-    await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
+    await startForMark(craig.page)
     const nightUrl = new URL(craig.page.url()).pathname
-    // AJ2 (#411): a night goes only to whoever is ticked, and nobody is to begin with.
-    await craig.page.getByRole('button', { name: /Ask someone/ }).click()
-    await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
-    await craig.page.getByRole('button', { name: 'Ask Mark' }).click()
     const whoIn = craig.page.getByRole('list', { name: 'Who’s in' })
     await expect(whoIn.getByRole('listitem').filter({ hasText: 'Mark' })).toBeVisible()
     const firstPick = craig.page.getByRole('list', { name: 'Films to pick from' }).getByRole('button', { name: /^Pick / }).first()
@@ -99,9 +104,7 @@ test.describe('movie night', () => {
 
 test('a film page puts a dealt film forward without losing its pick', async ({ signedIn }, testInfo) => {
   const craig = await signedIn('Craig')
-  await craig.page.goto('/movie-night')
-  await craig.page.getByRole('button', { name: 'Start movie night' }).click()
-  await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
+  await startForMark(craig.page)
   const tonight = craig.page.url()
   await craig.page.setViewportSize({ width: 375, height: 812 })
   const list = craig.page.getByRole('list', { name: 'Films to pick from' })
@@ -127,9 +130,7 @@ test('a film page puts a dealt film forward without losing its pick', async ({ s
 test('a poster failure cannot move the movie-night action during a click', async ({ signedIn, api }) => {
   const craig = await signedIn('Craig')
   await craig.page.setViewportSize({ width: 375, height: 812 })
-  await craig.page.goto('/movie-night')
-  await craig.page.getByRole('button', { name: 'Start movie night' }).click()
-  await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
+  await startForMark(craig.page)
   const nightUrl = new URL(craig.page.url()).pathname
   const title = 'Filler Feature 031'
   const id = await filmId(await api('Craig'), title)

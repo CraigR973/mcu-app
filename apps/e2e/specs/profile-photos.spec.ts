@@ -24,7 +24,9 @@ test('each person chooses a private profile picture, sees it across the app, and
     const event = page.getByRole('listitem').filter({ hasText: `${person} watched The Quiet Engine` }).first()
     await expect(event.locator('img[src^="blob:"]')).toBeVisible()
     await page.goto('/movie-night')
-    await page.getByRole('button', { name: 'Start movie night' }).click()
+    const other = person === 'Craig' ? 'Mark' : 'Craig'
+    await page.getByRole('checkbox', { name: other }).check()
+    await page.getByRole('button', { name: `Start and ask ${other}` }).click()
     await expect(page.getByRole('main').locator('header img[src^="blob:"]')).toBeVisible()
     await page.goto('/you')
     await page.setViewportSize({ width: 1280, height: 900 })

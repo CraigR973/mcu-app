@@ -26,9 +26,9 @@ describe('nightForFilm — the night a film page adds to', () => {
     expect(api.fetchMovieNights).toHaveBeenCalledTimes(1)
   })
 
-  it('says so when no night is open', async () => {
+  it('is none when no night is open, so the film page offers to start one (AL5, #422)', async () => {
     api.fetchMovieNights.mockResolvedValue({ items: [night('done', 'ended')], people: [] })
-    await expect(nightForFilm(new QueryClient(), '', YOU)).rejects.toThrow('There is no open movie night to add it to.')
+    expect(await nightForFilm(new QueryClient(), '', YOU)).toBeNull()
   })
 })
 

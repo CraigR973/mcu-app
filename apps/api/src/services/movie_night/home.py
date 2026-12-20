@@ -7,6 +7,9 @@ from when they start one, it is a night in progress until it ends. One planned f
 Home's "Next movie night" (AC2, `routers/needs_you.next_screening`), once it has been opened. One
 they have said they can't make is none of these (AL4).
 
+The morning after a settled night it is neither: the app asks whether they watched the film (AL5,
+`diary.py`), for a week, until the reader or somebody answering for everyone has said.
+
 **Reads only.** A night nobody touched that is due to close (`closing.is_due`) is left out
 rather than closed: opening Home is not a reason to write.
 """
@@ -14,7 +17,7 @@ rather than closed: opening Home is not a reason to write.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select
@@ -27,8 +30,9 @@ from src.models.movie_night import (
 )
 from src.models.notification import Notification
 from src.models.profile import Profile
-from src.schemas.needs_you import NightInProgress, NightInvite
-from src.services.movie_night.closing import is_due
+from src.schemas.needs_you import DidYouWatch, NightInProgress, NightInvite
+from src.services.movie_night.closing import evening_gone_at, is_due
+from src.services.movie_night.diary import for_themselves, still_to_say, viewings_that_evening
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.sessions import (
     asked_by,
@@ -36,10 +40,14 @@ from src.services.movie_night.sessions import (
     film_face,
     invite_key,
     session_suggestions,
+    the_evening,
 )
 
 #: How many posters an invitation shows.
 POSTERS = 3
+
+#: How long Home goes on asking whether they watched it. The night's own page always does.
+ASKED_FOR = timedelta(days=7)
 
 
 def not_opened(person: Profile) -> ColumnElement[bool]:
@@ -195,3 +203,55 @@ async def night_in_progress(
         createdAt=night.created_at,
         others=len(nights) - 1,
     )
+
+
+async def did_you_watch(db: AsyncSession, person: Profile, now: datetime) -> list[DidYouWatch]:
+    """Settled nights whose evening has gone, for ``person`` to say whether they watched the film,
+    the newest first."""
+    nights = (
+        await db.scalars(
+            select(MovieNightSession)
+            .join(MovieNightParticipant, MovieNightParticipant.session_id == MovieNightSession.id)
+            .where(
+                MovieNightParticipant.user_id == person.id,
+                MovieNightParticipant.watched.is_(None),
+                MovieNightSession.settled_at_utc.is_not(None),
+                evening_gone_at.between(now - ASKED_FOR, now),
+            )
+            .order_by(evening_gone_at.desc(), MovieNightSession.id)
+        )
+    ).all()
+    asks = []
+    for night in nights:
+        evening = the_evening(night)
+        film = await db.get(MovieNightSuggestion, night.settled_suggestion_id)
+        if evening is None or film is None:
+            continue
+        people = await progress(db, night)
+        seen = await viewings_that_evening(db, film, people, evening[0])
+        if not still_to_say(night, people, person.id, seen, now):
+            continue
+        others = [who for who, part in people.items() if part.is_in and who != person.id]
+        names = {
+            who: name
+            for who, name in (
+                await db.execute(
+                    select(Profile.id, Profile.display_name).where(Profile.id.in_(people))
+                )
+            ).tuples()
+        }
+        title, _, poster = await film_face(db, film)
+        asks.append(
+            DidYouWatch(
+                sessionId=night.id,
+                movieId=film.movie_id,
+                title=title,
+                posterPath=poster,
+                day=evening[0],
+                plannedStart=night.planned_start_utc,
+                withNames=[names[who] for who in others],
+                watchedNames=[names[who] for who in others if people[who].watched or who in seen],
+                justYou=for_themselves(people, person.id, seen),
+            )
+        )
+    return asks

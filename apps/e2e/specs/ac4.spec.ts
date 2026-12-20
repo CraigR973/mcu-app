@@ -90,7 +90,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** "Fri 6 Nov", as the app writes a day. */
 const dayLabel = (day: string) => `${WEEKDAYS[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]}`
 
-test('Movie night folds past nights, keeps open and planned ones on top, and plans a cinema trip', async ({ signedIn, api }, testInfo) => {
+test('Movie night leads with what is coming up, folds the nights that came to no film, and leads to the cinema', async ({ signedIn, api }, testInfo) => {
   const craig = await api('Craig')
   const planned = await craig.post<{ id: string }>('/movie-night', { filters: {}, plannedStart: new Date(Date.now() + 2 * 86400000).toISOString() })
   const ended = await craig.post<{ id: string }>('/movie-night', { filters: {} })
@@ -103,19 +103,19 @@ test('Movie night folds past nights, keeps open and planned ones on top, and pla
       const views = page.getByRole('navigation', { name: 'Movie night views' })
       await expect(views.getByRole('link', { name: 'At home' })).toHaveAttribute('aria-current', 'page')
       if (person === 'Craig') {
-        await expect(page.getByRole('list', { name: 'Open and planned movie nights' }).locator(`a[href="/movie-night/${planned.id}"]`)).toBeVisible()
-        const fold = page.locator('details').filter({ hasText: /^Past nights \(\d+\)/ })
+        await expect(page.getByRole('list', { name: 'Coming up' }).locator(`a[href="/movie-night/${planned.id}"]`)).toBeVisible()
+        await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Coming up')
+        const fold = page.locator('details').filter({ hasText: /^Nights with no film \(\d+\)/ })
         await expect(fold).not.toHaveAttribute('open', '')
         await expect(fold.locator(`a[href="/movie-night/${ended.id}"]`)).toBeHidden()
-        await fold.getByText(/^Past nights/).click()
+        await fold.getByText(/^Nights with no film/).click()
         await expect(fold.locator(`a[href="/movie-night/${ended.id}"]`)).toBeVisible()
-        await fold.getByText(/^Past nights/).click()
+        await fold.getByText(/^Nights with no film/).click()
       }
-      const plan = page.getByRole('region', { name: 'Plan a cinema trip' })
-      await expect(plan).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Start a movie night' })).toBeVisible()
       expect(await noSidewaysScroll(page)).toBe(true)
       await page.screenshot({ path: testInfo.outputPath(`ac4-movie-night-${person.toLowerCase()}-${theme}-375.png`) })
-      await plan.getByRole('link', { name: 'See what’s on' }).click()
+      await views.getByRole('link', { name: 'At the cinema' }).click()
       await expect(page).toHaveURL(/\/movie-night\/cinema$/)
       await expect(views.getByRole('link', { name: 'At the cinema' })).toHaveAttribute('aria-current', 'page')
     }

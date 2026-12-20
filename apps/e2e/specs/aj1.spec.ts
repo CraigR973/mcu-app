@@ -61,9 +61,10 @@ test('AJ1 a member starts a movie night and proposes a cinema trip, is offered n
   await page.goto('/collection/add')
   await expect(page).toHaveURL(/\/unauthorized$/)
 
-  // A movie night, started by the member for nobody else yet.
+  // A movie night, started by the member.
   await page.goto('/movie-night')
-  await page.getByRole('button', { name: 'Start movie night' }).click()
+  await page.getByRole('checkbox', { name: 'Craig' }).check()
+  await page.getByRole('button', { name: 'Start and ask Craig' }).click()
   await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
   const night = new URL(page.url()).pathname.split('/').pop() ?? ''
 

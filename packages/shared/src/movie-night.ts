@@ -39,7 +39,7 @@ export const movieNightMatchSchema = z.object({
    *  shelf; empty for a film nobody owns. Defaulted for an answer cached before AE10. */
   runtimeMinutes: z.number().int().nullable().default(null),
   places: z.array(movieNightPlaceSchema).default([]),
-  /** When "Log it for everyone" logged this film; null until it has. */
+  /** When it was first logged as watched; null until it has been. */
   loggedAt: z.string().nullable().default(null),
 })
 
@@ -54,6 +54,26 @@ export const movieNightSettledSchema = z.object({
 export const movieNightClosestSchema = z.object({
   film: movieNightMatchSchema,
   pickedBy: z.array(movieNightPersonSchema),
+})
+
+/** AL5 (#422): the day after a settled night, whether they watched it. */
+export const movieNightWatchedSchema = z.object({
+  /** The evening it was for, in London. */
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Whether it is still the reader's to say, and whether only for themselves: nobody else was in,
+   *  or somebody has already answered for themselves alone. */
+  asked: z.boolean(),
+  justYou: z.boolean().default(false),
+  /** Whether the reader watched it; null while nobody has said, and for somebody who was not in. */
+  you: z.boolean().nullable().default(null),
+  canUndo: z.boolean().default(false),
+  /** Who watched it. */
+  by: z.array(movieNightPersonSchema).default([]),
+  /** The reader's own viewing, for their stars: only on the night's own page. */
+  viewing: z.object({
+    id: z.string().uuid(),
+    rating: z.number().min(0.5).max(5).nullable().default(null),
+  }).nullable().default(null),
 })
 
 /** AE10 (#355), proposal C: someone in the night — how many films they have added, never
@@ -104,6 +124,9 @@ export const movieNightSessionSchema = z.object({
   settled: movieNightSettledSchema.nullable().default(null),
   /** Titles you picked and were told were a match, which no longer are. */
   lapsed: z.array(z.string()).default([]),
+  /** AL5 (#422): null until the evening it was for has gone, and for a night that settled on
+   *  nothing or was called off. */
+  watched: movieNightWatchedSchema.nullable().default(null),
 })
 
 export const movieNightSessionListSchema = z.object({
@@ -191,3 +214,4 @@ export type MovieNightPlace = z.infer<typeof movieNightPlaceSchema>
 export type MovieNightVoteResult = z.infer<typeof movieNightVoteResultSchema>
 export type MovieNightSettled = z.infer<typeof movieNightSettledSchema>
 export type MovieNightClosest = z.infer<typeof movieNightClosestSchema>
+export type MovieNightWatched = z.infer<typeof movieNightWatchedSchema>

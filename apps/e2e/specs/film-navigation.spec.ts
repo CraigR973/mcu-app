@@ -31,7 +31,8 @@ for (const width of [1280, 375]) test(`a movie-night response during a pointer p
     await page.mouse.move(point.x, point.y)
     await page.mouse.down()
     release()
-    await expect(page.getByRole('button', { name: 'Add to movie night', exact: true })).toBeVisible()
+    // The button is there before the nights are (AL5, #422): which night it goes on is what arrives.
+    await expect(page.getByRole('combobox', { name: 'Which movie night' })).toBeVisible()
     const after = await link.boundingBox()
     console.log('held movie-night pointer geometry', JSON.stringify({ before, after }))
     const layoutAfter = await link.evaluate(element => (element as HTMLElement).offsetTop)

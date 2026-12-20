@@ -2918,6 +2918,22 @@ export const nightInProgressSchema = z.object({
   others: z.number().int().nonnegative().default(0),
 })
 
+/** AL5 (#422): a settled night whose evening has gone, to say "Did you watch it?" of. */
+export const didYouWatchSchema = z.object({
+  sessionId: z.string().uuid(),
+  movieId: z.string().uuid().nullable().default(null),
+  title: z.string().min(1),
+  posterPath: z.string().nullable().default(null),
+  /** The evening it was for, in London. */
+  day: needsYouDateSchema,
+  plannedStart: tripUtcSchema.nullable().default(null),
+  /** Everyone else who was in, and which of them watched it. */
+  withNames: z.array(z.string().min(1)),
+  watchedNames: z.array(z.string().min(1)).default([]),
+  /** Whether the reader answers only for themselves. */
+  justYou: z.boolean().default(false),
+})
+
 export const needsYouSchema = z.object({
   reviews: assignedReviewListSchema.default([]),
   /** Most pressing first; empty when there is nothing to do. */
@@ -2933,6 +2949,8 @@ export const needsYouSchema = z.object({
   /** AL3 (#422): nights the reader was asked to, until they open them; then one in progress. */
   nightInvites: z.array(nightInviteSchema).default([]),
   nightInProgress: nightInProgressSchema.nullable().default(null),
+  /** AL5 (#422): settled nights to say whether they watched the film of, the newest first. */
+  didYouWatch: z.array(didYouWatchSchema).default([]),
 })
 
 export type NeedsYouItem = z.infer<typeof needsYouItemSchema>
@@ -2944,6 +2962,7 @@ export type NextTrip = z.infer<typeof nextTripSchema>
 export type Told = z.infer<typeof toldSchema>
 export type NightInvite = z.infer<typeof nightInviteSchema>
 export type NightInProgress = z.infer<typeof nightInProgressSchema>
+export type DidYouWatch = z.infer<typeof didYouWatchSchema>
 export type TripShowingFlag = z.infer<typeof tripShowingFlagSchema>
 
 // AA6: one ephemeral Archive draw; null means that this run has exhausted its pool.

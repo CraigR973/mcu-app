@@ -33,7 +33,7 @@ from src.models.movie_night import (
 )
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
-from src.routers.movie_night import _invite_body
+from src.services.movie_night.inviting import invite_body
 from src.services.movie_night.sessions import invite_key
 from src.services.notifications import (
     DeliveryOutcome,
@@ -207,8 +207,8 @@ async def test_the_invite_names_the_shortlist_not_a_deck_to_swipe(
 
 
 async def test_the_invite_says_one_film_not_one_films() -> None:
-    assert _invite_body(1) == "1 film to pick from. Tap to open it."
-    assert _invite_body(0) == "Tap to open it."
+    assert invite_body(1) == "1 film to pick from. Tap to open it."
+    assert invite_body(0) == "Tap to open it."
 
 
 async def test_sending_twice_does_not_buzz_a_phone_twice(

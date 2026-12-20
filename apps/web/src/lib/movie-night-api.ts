@@ -1,3 +1,4 @@
+import { watchLogEntrySchema, type WatchLogEntry } from '@mcu/shared'
 import {
   movieNightCandidateListSchema,
   movieNightSessionListSchema,
@@ -33,24 +34,45 @@ export interface MovieNightFilters {
   genre?: string
 }
 
-/** Start a night. AE10 (#355): `userIds` are who is watching, sent it as it starts. */
+/** A film as a night takes it. **Exactly one of `movieId` and `tmdbId`.** A film on the shelf reads
+ *  its own metadata; one outside the Archive needs a title, because there is no row to read it
+ *  from (Batch S7, `DECISIONS.md` #157). */
+export interface FilmForNight {
+  movieId?: string
+  tmdbId?: number
+  title?: string
+  year?: number | null
+  posterPath?: string | null
+}
+
+/** Start a night. AE10 (#355): `userIds` are who is watching, sent it as it starts. AL5 (#422):
+ *  `film` is its first idea, and your pick, on a night started from a film's own page. */
 export async function createMovieNight(
   filters: MovieNightFilters = {},
   plannedStart?: string,
   userIds: string[] = [],
+  film?: FilmForNight,
 ): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch('/movie-night', { method: 'POST', body: JSON.stringify({ filters, plannedStart, userIds }) }),
+    await authFetch('/movie-night', { method: 'POST', body: JSON.stringify({ filters, plannedStart, userIds, film }) }),
     movieNightSessionSchema,
   )
 }
 
-/** AE10 (#355): "Log it for everyone" — the night's match, one viewing each, dated today.
- *  A second tap writes nothing. */
-export async function logMovieNight(id: string): Promise<MovieNightSession> {
+/** AL5 (#422): "Did you watch it?", answered for everyone who was in and has not said, or for
+ *  yourself alone; with null, taken back. */
+export async function sayWatched(id: string, watched: boolean | null, everyone = true): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/log`, { method: 'POST' }),
+    await authFetch(`/movie-night/${id}/log`, { method: 'POST', body: JSON.stringify({ watched, everyone }) }),
     movieNightSessionSchema,
+  )
+}
+
+/** AL5: stars for a viewing already in your diary; null takes them off. */
+export async function rateViewing(viewingId: string, personalRating: number | null): Promise<WatchLogEntry> {
+  return parseOrThrowApiError(
+    await authFetch(`/watch-log/${viewingId}`, { method: 'PATCH', body: JSON.stringify({ personalRating }) }),
+    watchLogEntrySchema,
   )
 }
 
@@ -77,9 +99,19 @@ export async function sendMovieNight(id: string, userIds: string[]): Promise<Mov
   )
 }
 
+/** End it for everyone. One still to come is called off, and the others are told (AL5, #422). */
 export async function endMovieNight(id: string): Promise<MovieNightSession> {
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/end`, { method: 'POST' }),
+    movieNightSessionSchema,
+  )
+}
+
+/** AL5 (#422): a new time, or a first one. Only whoever started the night can; everyone else is
+ *  told, and asked again whether they can make it. */
+export async function moveMovieNight(id: string, plannedStart: string): Promise<MovieNightSession> {
+  return parseOrThrowApiError(
+    await authFetch(`/movie-night/${id}/move`, { method: 'POST', body: JSON.stringify({ plannedStart }) }),
     movieNightSessionSchema,
   )
 }
@@ -130,13 +162,10 @@ export async function castMovieNightVote(
   )
 }
 
-/** Put a film forward — Batch S7, `DECISIONS.md` #157.
- *
- *  **Exactly one of `movieId` and `tmdbId`.** A film on the shelf reads its own metadata;
- *  one outside the Archive needs a title, because there is no row to read it from. */
+/** Put a film forward — Batch S7, `DECISIONS.md` #157. */
 export async function suggestMovieNightFilm(
   id: string,
-  input: { movieId?: string; tmdbId?: number; title?: string; year?: number | null; posterPath?: string | null },
+  input: FilmForNight,
 ): Promise<MovieNightCandidateList> {
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/suggestions`, {
@@ -149,9 +178,10 @@ export async function suggestMovieNightFilm(
 
 /** Something happened on the night. **None names a film or says who** (AE10, #355; a match too
  *  since AL4, #422): each phone reads the night again, as its reader may see it. `people`:
- *  somebody opened it, finished, or can or can't make it. */
+ *  somebody opened it, finished, or can or can't make it. `moved`, `logged`: a new time, and what
+ *  was said of "Did you watch it?" (AL5). */
 export interface MovieNightEvent {
-  kind: 'vote' | 'match' | 'joined' | 'ended' | 'suggestion' | 'logged' | 'people' | 'settled'
+  kind: 'vote' | 'match' | 'joined' | 'ended' | 'suggestion' | 'logged' | 'people' | 'settled' | 'moved'
   sessionId: string
 }
 

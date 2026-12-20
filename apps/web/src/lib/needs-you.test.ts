@@ -51,3 +51,19 @@ describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
     ])
   })
 })
+
+describe('"Did you watch it?" on Needs you (AL5, #422)', () => {
+  const watch = (sessionId: string, title: string) => ({ sessionId, movieId: null, title, posterPath: '/a.jpg', day: '2020-01-01', plannedStart: null, withNames: ['Mark'], watchedNames: [], justYou: false })
+
+  it('comes after the nights you were asked to, and before everything else', () => {
+    const rows = needsYouRows(
+      {
+        reviews: [{ id: 'r', title: 'Check Shetland Series 5', question: 'Which series?', status: 'open', assignedTo: 'craig', assigneeName: 'Craig' }],
+        didYouWatch: [watch('n1', '1917'), watch('n2', 'Heat')],
+      },
+      { id: 'craig', role: 'admin' },
+    )
+    expect(rows.map((row) => row.key)).toEqual(['watch:n1', 'watch:n2', 'review:r'])
+    expect(rows[0]).toMatchObject({ kind: 'night', title: 'Did you watch 1917 on Wed 1 Jan 2020?', detail: 'With Mark', to: null, own: true, label: 'You', ownerId: 'craig', watch: { sessionId: 'n1' } })
+  })
+})

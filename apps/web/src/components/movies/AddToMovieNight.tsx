@@ -1,56 +1,65 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Popcorn } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/context/auth'
-import { fetchMovieNights } from '@/lib/movie-night-api'
+import { fetchMovieNights, type FilmForNight } from '@/lib/movie-night-api'
 import { addFilmToNight, nightForFilm, takesFilms } from '@/lib/movie-nights'
+import { nightTitle } from '@/lib/night-words'
 import { queryErrorMessage } from '@/lib/query-state'
-import { formatDateTime } from '@/lib/utils'
 
-export function AddToMovieNight({ movieId }: { movieId: string }) {
-  const [nightId, setNightId] = useState('')
+const StartNightSheet = lazy(() => import('@/components/movie-night/StartNightSheet'))
+
+/** What the list of nights says for "none of these: a new one". */
+const NEW = 'new'
+
+/**
+ * A film's way into a movie night: on to an open one, or the first idea on a new one — AL5 (#422).
+ * On a film's own page, and on the card of one nobody owns. Before, a film page offered nothing
+ * until somebody had started a night somewhere else.
+ *
+ * It is one button whatever the nights turn out to be, and it is first, so it neither arrives under
+ * a thumb nor moves from under one as they load. Which night it goes on is said after it, and a new
+ * one can be picked there.
+ */
+export function AddToMovieNight({ film, title }: { film: FilmForNight; title: string }) {
+  const [picked, setPicked] = useState('')
+  const [starting, setStarting] = useState(false)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { profile } = useAuth()
   // Read again as the page opens: a night started a moment ago is not in a list read before it.
   const nights = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
-  const openNights = (nights.data?.items ?? []).filter((night) => takesFilms(night, profile?.id))
-  const chosen = openNights.find((night) => night.id === nightId)?.id ?? openNights[0]?.id ?? ''
+  const open = (nights.data?.items ?? []).filter((night) => takesFilms(night, profile?.id))
+  const chosen = open.some((night) => night.id === picked) ? picked : ''
+  const anew = picked === NEW || (nights.data !== undefined && open.length === 0)
   const add = useMutation({
     // The night picked, or the newest open night as it is now, never one from an older list.
     mutationFn: async () => {
-      const night = await nightForFilm(queryClient, openNights.some((open) => open.id === nightId) ? nightId : '', profile?.id)
-      await addFilmToNight(queryClient, night, { movieId })
+      const night = await nightForFilm(queryClient, chosen, profile?.id)
+      if (night) await addFilmToNight(queryClient, night, film)
       return night
     },
-    onSuccess: (night) => navigate(`/movie-night/${night}`),
+    // With none open by now, there is one to start.
+    onSuccess: (night) => (night ? navigate(`/movie-night/${night}`) : setStarting(true)),
   })
   return (
-    <div>
-      {/* Keep one action row even while nights load or there are none. Inserting it
-          later moves the film's other controls between pointer down and up. */}
+    <div className="min-w-0">
       <div className="flex min-h-11 min-w-0 items-center gap-2">
-        {openNights.length > 0 ? (
-          <>
-            {openNights.length > 1 ? (
-              <select className="select-control min-w-0 max-w-xs flex-1" aria-label="Which movie night" value={chosen} onChange={(event) => setNightId(event.target.value)}>
-                {openNights.map((night) => (
-                  <option key={night.id} value={night.id}>
-                    {night.plannedStart ? `Planned ${formatDateTime(night.plannedStart)}` : `Started ${formatDateTime(night.createdAt)}`}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            <Button type="button" size="sm" variant="outline" className="shrink-0" disabled={add.isPending} onClick={() => add.mutate()}>
-              <Popcorn aria-hidden /> Add to movie night
-            </Button>
-          </>
+        <Button type="button" variant="outline" className="shrink-0" disabled={add.isPending} aria-haspopup={anew ? 'dialog' : undefined} onClick={() => (anew ? setStarting(true) : add.mutate())}>
+          <Popcorn aria-hidden /> {anew ? 'Start a movie night' : 'Add to movie night'}
+        </Button>
+        {open.length > 0 ? (
+          <select className="select-control min-w-0 max-w-xs flex-1 truncate pr-3" aria-label="Which movie night" value={picked === NEW ? NEW : chosen || open[0].id} onChange={(event) => setPicked(event.target.value)}>
+            {open.map((night) => <option key={night.id} value={night.id}>{nightTitle(night, profile?.id)}</option>)}
+            <option value={NEW}>A new movie night</option>
+          </select>
         ) : null}
       </div>
       {add.isError ? <p role="alert" className="w-full text-sm text-destructive">{queryErrorMessage(add.error, 'That film could not be added.')}</p> : null}
+      {starting ? <Suspense fallback={null}><StartNightSheet film={film} title={title} onClose={() => setStarting(false)} /></Suspense> : null}
     </div>
   )
 }

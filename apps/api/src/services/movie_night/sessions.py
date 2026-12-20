@@ -154,6 +154,11 @@ def _in_london(instant: datetime) -> datetime:
     return instant.replace(tzinfo=UTC).astimezone(LONDON)
 
 
+def clock(instant: datetime) -> str:
+    """ "20:00", in London."""
+    return f"{_in_london(instant):%H:%M}"
+
+
 def day_words(session: MovieNightSession, now: datetime) -> str:
     """ "tonight", or the day a night is planned for: "Sat 26 Dec"."""
     if session.planned_start_utc is None or session.planned_start_utc <= now:
@@ -162,15 +167,40 @@ def day_words(session: MovieNightSession, now: datetime) -> str:
     return "tonight" if day.date() == _in_london(now).date() else f"{day:%a} {day.day} {day:%b}"
 
 
-def worth_having_by(session: MovieNightSession, now: datetime) -> datetime:
-    """Six the morning after the night. Word of a match, or of the film settled on, is worth
-    nothing once the evening it was for has gone, so one that quiet hours would hold past then is
-    written down and not sent (AL4, #422)."""
-    evening = _in_london(max(now, session.planned_start_utc or now))
+def morning_after(instant: datetime) -> datetime:
+    """The first six in the morning, in London, after ``instant``: a night runs past midnight, so
+    that is when the evening it was for has gone. `closing.py` works the same out in SQL."""
+    evening = _in_london(instant)
     morning = evening.replace(hour=6, minute=0, second=0, microsecond=0)
     if evening.hour >= 6:
         morning += timedelta(days=1)
     return morning.astimezone(UTC).replace(tzinfo=None)
+
+
+def worth_having_by(session: MovieNightSession, now: datetime) -> datetime:
+    """Six the morning after the night. Word of a match, or of the film settled on, is worth
+    nothing once the evening it was for has gone, so one that quiet hours would hold past then is
+    written down and not sent (AL4, #422)."""
+    return morning_after(max(now, session.planned_start_utc or now))
+
+
+def called_off(session: MovieNightSession) -> bool:
+    """Ended before the time it was planned for, so it never happened."""
+    return (
+        session.ended_at_utc is not None
+        and session.planned_start_utc is not None
+        and session.ended_at_utc < session.planned_start_utc
+    )
+
+
+def the_evening(session: MovieNightSession) -> tuple[date, datetime] | None:
+    """The day the film settled on was for, in London, and when that evening had gone: the time
+    planned, or when it was settled if that came later. None while no film is settled on, and for
+    a night that was called off."""
+    if session.settled_at_utc is None or called_off(session):
+        return None
+    gone = morning_after(max(session.settled_at_utc, session.planned_start_utc or datetime.min))
+    return _in_london(gone).date() - timedelta(days=1), gone
 
 
 async def tell(
@@ -426,9 +456,10 @@ async def record_vote(
     return Match(movie_id=suggestion.movie_id, title=title, poster_path=poster, year=year)
 
 
-def invite_key(session_id: uuid.UUID, user_id: uuid.UUID) -> str:
-    """The dedupe key for tonight's invite to one person — one push per person per night."""
-    return f"movie-night-invite:{session_id}:{user_id}"
+def invite_key(session_id: uuid.UUID, user_id: uuid.UUID | None = None) -> str:
+    """The dedupe key for tonight's invite to one person — one push per person per night — or,
+    with nobody named, the start of everybody's."""
+    return f"movie-night-invite:{session_id}:{user_id or ''}"
 
 
 #: What the push that asks somebody to a night is headed, after the name of whoever asked. Since
@@ -501,7 +532,11 @@ async def deliver_waiting(
 
 
 async def seeded_candidates(
-    db: AsyncSession, *, session: MovieNightSession, limit: int = DEAL_SIZE
+    db: AsyncSession,
+    *,
+    session: MovieNightSession,
+    limit: int = DEAL_SIZE,
+    also: Iterable[uuid.UUID] = (),
 ) -> list[Movie]:
     """The films a night is dealt, without why each is there — `deal.dealt_films`.
 
@@ -514,23 +549,28 @@ async def seeded_candidates(
     deals ten films for a reason instead of thirty at random (#355).
 
     These become suggestions credited to nobody: the night dealt them, no one put them
-    forward.
+    forward. ``also`` are people about to be asked who are not on the night yet.
     """
-    people = await participants(db, session.id)
+    people = [*await participants(db, session.id), *also]
     return [
         movie for movie, _ in await dealt_films(db, session=session, people=people, limit=limit)
     ]
 
 
 async def ensure_seeded(
-    db: AsyncSession, *, session: MovieNightSession, limit: int = DEAL_SIZE
+    db: AsyncSession,
+    *,
+    session: MovieNightSession,
+    limit: int = DEAL_SIZE,
+    also: Iterable[uuid.UUID] = (),
 ) -> None:
     """Fill a session's shortlist the first time somebody looks at it, or when it is sent.
 
     Seeding on demand rather than at creation keeps a session that nobody opened from
     writing rows, and means a session created before Batch S7 gets its shortlist the
     moment it is next opened. Since AE10 a night started for somebody is dealt as it is
-    sent, so "in neither diary" reads both people's diaries.
+    sent, so "in neither diary" reads both people's diaries. One started from a film (AL5)
+    is dealt before anybody is asked, so ``also`` says who is about to be.
     """
     # Candidate loading and Send can arrive together, on different workers. Hold the
     # night's row before checking emptiness, as voting does, until the caller commits or
@@ -544,7 +584,8 @@ async def ensure_seeded(
     if already:
         return
     dealt_at = utcnow()
-    for place, movie in enumerate(await seeded_candidates(db, session=session, limit=limit)):
+    dealt = await seeded_candidates(db, session=session, limit=limit, also=also)
+    for place, movie in enumerate(dealt):
         db.add(
             MovieNightSuggestion(
                 id=uuid.uuid4(),

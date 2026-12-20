@@ -6117,6 +6117,86 @@
     "title": "DiaryImportResponse",
     "type": "object"
    },
+   "DidYouWatch": {
+    "description": "A settled night whose evening has gone, for the reader to say whether they watched the film\n(AL5, #422). Only ever the reader's own.",
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "justYou": {
+      "default": false,
+      "title": "Justyou",
+      "type": "boolean"
+     },
+     "movieId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Movieid"
+     },
+     "plannedStart": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "sessionId": {
+      "format": "uuid",
+      "title": "Sessionid",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "watchedNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Watchednames",
+      "type": "array"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sessionId",
+     "title",
+     "day",
+     "withNames"
+    ],
+    "title": "DidYouWatch",
+    "type": "object"
+   },
    "DoneRequest": {
     "description": "\"I'm done\", or \"Pick more\" (AL4, #422).",
     "properties": {
@@ -9112,6 +9192,21 @@
     "title": "MoveCopyResponse",
     "type": "object"
    },
+   "MoveRequest": {
+    "description": "A new time for a night, or a first one for a night that had none (AL5, #422).",
+    "properties": {
+     "plannedStart": {
+      "format": "date-time",
+      "title": "Plannedstart",
+      "type": "string"
+     }
+    },
+    "required": [
+     "plannedStart"
+    ],
+    "title": "MoveRequest",
+    "type": "object"
+   },
    "MoveTrip": {
     "properties": {
      "fromProfileId": {
@@ -9801,6 +9896,16 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "watched": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchedResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -10068,6 +10173,13 @@
    },
    "NeedsYouResponse": {
     "properties": {
+     "didYouWatch": {
+      "items": {
+       "$ref": "#/components/schemas/DidYouWatch"
+      },
+      "title": "Didyouwatch",
+      "type": "array"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/NeedsYouLoanItem"
@@ -11089,6 +11201,34 @@
      }
     },
     "title": "OwnAttentionResponse",
+    "type": "object"
+   },
+   "OwnViewingResponse": {
+    "description": "The reader's own viewing of a night's film, for their stars (AL5, #422).",
+    "properties": {
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "rating": {
+      "anyOf": [
+       {
+        "maximum": 5.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rating"
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "title": "OwnViewingResponse",
     "type": "object"
    },
    "ParticipantResponse": {
@@ -13197,6 +13337,12 @@
       "title": "Delivered",
       "type": "integer"
      },
+     "movieNights": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Movienights",
+      "type": "integer"
+     },
      "overdueLoans": {
       "minimum": 0.0,
       "title": "Overdueloans",
@@ -14724,8 +14870,18 @@
     "type": "object"
    },
    "SessionCreateRequest": {
-    "description": "§8.3's \"session creation with filters\", in Batch 12's smart-collection shape.\n\nAE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``\n(booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are\nwho is watching, sent the night as it starts. Omitted, nobody is sent it, as before.",
+    "description": "§8.3's \"session creation with filters\", in Batch 12's smart-collection shape.\n\nAE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``\n(booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are\nwho is watching, sent the night as it starts. Omitted, nobody is sent it, as before.\nAL5 (#422): ``film`` is the first idea, and the starter's pick, on a night started from a\nfilm's own page.",
     "properties": {
+     "film": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SuggestionRequest"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "filters": {
       "additionalProperties": true,
       "title": "Filters",
@@ -19418,6 +19574,29 @@
     "title": "WatchLogResponse",
     "type": "object"
    },
+   "WatchLogUpdateRequest": {
+    "description": "Stars for a viewing already in the diary (AL5, #422). Null takes them off.",
+    "properties": {
+     "personalRating": {
+      "anyOf": [
+       {
+        "maximum": 5.0,
+        "minimum": 0.5,
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Personalrating"
+     }
+    },
+    "required": [
+     "personalRating"
+    ],
+    "title": "WatchLogUpdateRequest",
+    "type": "object"
+   },
    "WatchedByResponse": {
     "description": "One other participant who has seen this film, and when — Batch S7.\n\n`DECISIONS.md` #157's fourth point. **Everyone except the person asking**: \"have I\nseen it\" is on the film's own page; what a card needs to say is whether the people you\nare choosing with have.",
     "properties": {
@@ -19484,6 +19663,88 @@
      "lastWatched"
     ],
     "title": "WatchedFilm",
+    "type": "object"
+   },
+   "WatchedRequest": {
+    "description": "\"Did you watch it?\", answered (AL5, #422). Null takes back the answer the caller gave.",
+    "properties": {
+     "everyone": {
+      "default": true,
+      "title": "Everyone",
+      "type": "boolean"
+     },
+     "watched": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": true,
+      "title": "Watched"
+     }
+    },
+    "title": "WatchedRequest",
+    "type": "object"
+   },
+   "WatchedResponse": {
+    "description": "The day after a settled night: whether they watched it (AL5, #422).",
+    "properties": {
+     "asked": {
+      "title": "Asked",
+      "type": "boolean"
+     },
+     "by": {
+      "items": {
+       "$ref": "#/components/schemas/PersonResponse"
+      },
+      "title": "By",
+      "type": "array"
+     },
+     "canUndo": {
+      "default": false,
+      "title": "Canundo",
+      "type": "boolean"
+     },
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "justYou": {
+      "default": false,
+      "title": "Justyou",
+      "type": "boolean"
+     },
+     "viewing": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OwnViewingResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "you": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "You"
+     }
+    },
+    "required": [
+     "day",
+     "asked"
+    ],
+    "title": "WatchedResponse",
     "type": "object"
    },
    "src__schemas__movie_night__CandidateListResponse": {
@@ -26110,7 +26371,7 @@
   },
   "/api/v1/movie-night": {
    "get": {
-    "description": "The caller's sessions, newest first, and who a new one can be sent to.\n\nNights nobody touched that are due to close are closed first (AE10's proposal E): the\nlist is where a forgotten night is noticed, so it is where it closes.",
+    "description": "The caller's sessions, newest first, and who a new one can be sent to.\n\nNights that are due to close by themselves are closed first (`closing.py`): the list is where\na forgotten night is noticed, so it is where it closes.",
     "operationId": "list_sessions_api_v1_movie_night_get",
     "responses": {
      "200": {
@@ -26446,7 +26707,7 @@
   },
   "/api/v1/movie-night/{session_id}/end": {
    "post": {
-    "description": "Close it. Nobody new can join, and the votes stay.",
+    "description": "Close it. Nobody new can join, and the votes stay. One still to come is called off, and\neveryone who could make it is told (AL5, #422).",
     "operationId": "end_session_api_v1_movie_night__session_id__end_post",
     "parameters": [
      {
@@ -26542,8 +26803,8 @@
   },
   "/api/v1/movie-night/{session_id}/log": {
    "post": {
-    "description": "AE10 (#355), proposal D — \"Log it for both of us\": the night's match, one viewing for\neach person in it, dated today.\n\nAllowed once the night has ended too: the film is watched after the match, and a night\nmay be ended before anyone remembers to log it. A second tap writes nothing. A film\nnobody owns gets its row from the suggestion's snapshot, with no copy.",
-    "operationId": "log_for_everyone_api_v1_movie_night__session_id__log_post",
+    "description": "AL5 (#422) — \"Did you watch it?\", asked the morning after a settled night: for everyone who\nwas in, for the caller alone, or neither. With a null ``watched``, the caller takes it back.\n\nAE10 (#355) logged the match, for everyone, as soon as there was one. Now only a film settled\non can be, and each viewing is dated the evening it was for. With no body it is \"yes, for\neveryone\", as a build from before AL5 asks it. A film nobody owns gets its row from the\nsuggestion's snapshot, with no copy.",
+    "operationId": "say_whether_watched_api_v1_movie_night__session_id__log_post",
     "parameters": [
      {
       "in": "path",
@@ -26556,6 +26817,23 @@
       }
      }
     ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/WatchedRequest"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Payload"
+       }
+      }
+     }
+    },
     "responses": {
      "200": {
       "content": {
@@ -26583,7 +26861,66 @@
       "HTTPBearer": []
      }
     ],
-    "summary": "Log For Everyone",
+    "summary": "Say Whether Watched",
+    "tags": [
+     "movie-night"
+    ]
+   }
+  },
+  "/api/v1/movie-night/{session_id}/move": {
+   "post": {
+    "description": "AL5 (#422) — a new time for a night, or a first one for a night that had none.\n\nOnly whoever started it can move it, as only its proposer moves a cinema trip (#345).\nEveryone else on it is told, and asked again whether they can make it; the film settled on,\nand what everyone picked, stay.",
+    "operationId": "move_session_api_v1_movie_night__session_id__move_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MoveRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieNightSessionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Move Session",
     "tags": [
      "movie-night"
     ]
@@ -31204,7 +31541,7 @@
   },
   "/api/v1/watch-log/{entry_id}": {
    "delete": {
-    "description": "Soft-delete one of the caller's own entries.\n\nSoft, because §13.5 sends deleted watch logs to Trash — and because the realistic\nfailure here is a mis-tap on a phone, which should not permanently lose the record\nthat someone watched something.\n\nA 404 rather than a 403 for another user's entry: whether a given id exists in\nsomeone else's history is not something this response should confirm.",
+    "description": "Soft-delete one of the caller's own entries.\n\nSoft, because §13.5 sends deleted watch logs to Trash — and because the realistic\nfailure here is a mis-tap on a phone, which should not permanently lose the record\nthat someone watched something.",
     "operationId": "delete_watch_api_v1_watch_log__entry_id__delete",
     "parameters": [
      {
@@ -31239,6 +31576,63 @@
      }
     ],
     "summary": "Delete Watch",
+    "tags": [
+     "watch-log"
+    ]
+   },
+   "patch": {
+    "description": "AL5 (#422) — stars for one of the caller's own entries, after it was logged: \"What did you\nthink?\", once \"Did you watch it?\" has put a movie night's film in their diary.",
+    "operationId": "rate_watch_api_v1_watch_log__entry_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "entry_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Entry Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchLogUpdateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WatchLogResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Rate Watch",
     "tags": [
      "watch-log"
     ]

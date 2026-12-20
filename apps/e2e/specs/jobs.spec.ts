@@ -112,6 +112,36 @@ test.describe('the cron jobs, run as Railway runs them', () => {
     for (const [name, saved] of Object.entries(kept)) expect(snapshot(name)).toBe(saved)
   })
 
+  test('the reminders pass reminds everyone of a planned movie night on its morning, once however often it runs', async ({ api, db }) => {
+    test.setTimeout(240_000) // The job twice, and the wait below when it runs at midnight.
+    const day = (at: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London' }).format(at)
+    const planned = () => Math.ceil((Date.now() + 120_000) / 60_000) * 60_000
+    // AL5 (#422): a night planned for later today, in London, where a trip has its cinema's zone.
+    // In the day's last three minutes there is no later today, so wait for tomorrow.
+    while (day(planned()) !== day(Date.now())) await new Promise((resolve) => setTimeout(resolve, 5_000))
+    const starts = planned()
+    const craig = await api('Craig')
+    const markId = (await (await api('Mark')).get<{ id: string }>('/auth/me')).id
+    const night = await craig.post<{ id: string }>('/movie-night', { filters: {}, plannedStart: new Date(starts).toISOString(), userIds: [markId] })
+    try {
+      // Started, and Mark asked, the day before: nobody is reminded of what they heard today.
+      db.sql(`UPDATE movie_night_sessions SET created_at = created_at - interval '1 day' WHERE id = '${night.id}';
+        UPDATE notifications SET created_at_utc = created_at_utc - interval '1 day' WHERE url = '/movie-night/${night.id}'`)
+      const reminders = () => db.scalar(`SELECT string_agg(p.display_name || '|' || n.title || '|' || n.body, ';' ORDER BY p.display_name)
+        FROM notifications n JOIN profiles p ON p.id = n.user_id WHERE n.url = '/movie-night/${night.id}' AND n.title LIKE 'Movie night to%'`)
+      const first = runJob('src.scripts.run_reminders')
+      expect(first.status, first.output).toBe(0)
+      expect(first.output).toMatch(/movie nights:\s+1/)
+      const second = runJob('src.scripts.run_reminders')
+      expect(second.status, second.output).toBe(0)
+      const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(starts)
+      const title = `Movie night ${Number(clock.slice(0, 2)) >= 17 ? 'tonight' : 'today'}`
+      expect(reminders()).toBe(`Craig|${title}|${clock}, with Mark. No film settled on yet. Tap to pick.;Mark|${title}|${clock}, with Craig. Tap to pick films, or to say you can't make it.`)
+    } finally {
+      db.sql(`DELETE FROM movie_night_sessions WHERE id = '${night.id}'`)
+    }
+  })
+
   test('the disc spec and review job searches for pages with Brave and finishes its batch', async ({ db }) => {
     const run = runJob('src.scripts.spec_backfill')
     expect(run.status, run.output).toBe(0)

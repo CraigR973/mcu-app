@@ -146,6 +146,26 @@ class NightInProgress(BaseModel):
     others: int = Field(default=0, ge=0)
 
 
+class DidYouWatch(BaseModel):
+    """A settled night whose evening has gone, for the reader to say whether they watched the film
+    (AL5, #422). Only ever the reader's own."""
+
+    sessionId: uuid.UUID
+    #: Null for a film nobody owns.
+    movieId: uuid.UUID | None = None
+    title: str
+    posterPath: str | None = None
+    #: The evening it was for, in London, and the time it was planned for, if it was.
+    day: date
+    plannedStart: UtcDatetime | None = None
+    #: Everyone else who was in, by name, in the order they joined, and which of them watched it.
+    withNames: list[str]
+    watchedNames: list[str] = Field(default_factory=list)
+    #: Whether the reader answers only for themselves: nobody else was in, or somebody has already
+    #: answered for themselves alone.
+    justYou: bool = False
+
+
 class NeedsYouResponse(BaseModel):
     #: AE8 (#355): for the people who keep the shelves, every keeper's open reviews, the
     #: reader's own first; only the assignee can answer (``canAnswer``).
@@ -164,3 +184,6 @@ class NeedsYouResponse(BaseModel):
     #: then the soonest planned.
     nightInvites: list[NightInvite] = Field(default_factory=list)
     nightInProgress: NightInProgress | None = None
+    #: AL5 (#422): settled nights to say "Did you watch it?" of, the newest first: from the morning
+    #: after, for a week, until the reader or somebody answering for everyone has said.
+    didYouWatch: list[DidYouWatch] = Field(default_factory=list)

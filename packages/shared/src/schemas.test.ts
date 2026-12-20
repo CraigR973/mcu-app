@@ -2764,6 +2764,15 @@ describe('needsYouSchema — AC1 (#335)', () => {
     expect(needsYouSchema.safeParse({ items: [], nightInProgress: { sessionId: UUID_B, withNames: [], films: 10, yourPicks: -1, ...at } }).success).toBe(false)
   })
 
+  it('carries the settled nights to say whether you watched, and reads an API from before AL5 as none (#422)', () => {
+    expect(needsYouSchema.parse({ items: [] }).didYouWatch).toEqual([])
+    const ask = { sessionId: UUID_A, title: '1917', day: '2026-12-19', withNames: ['Mark'] }
+    expect(needsYouSchema.parse({ items: [], didYouWatch: [ask] }).didYouWatch).toEqual([
+      { ...ask, movieId: null, posterPath: null, plannedStart: null, watchedNames: [], justYou: false },
+    ])
+    expect(needsYouSchema.safeParse({ items: [], didYouWatch: [{ ...ask, day: '19 Dec' }] }).success).toBe(false)
+  })
+
   it('refuses a kind or a date it cannot honestly show', () => {
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, kind: 'tripReply' }] }).success).toBe(false)
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, returnedDate: '28 Oct' }] }).success).toBe(false)

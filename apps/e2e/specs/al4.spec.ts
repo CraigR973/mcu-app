@@ -102,7 +102,7 @@ test.describe('AL4 who’s in (#422)', () => {
     const who = craig.getByRole('region', { name: 'Who’s in' })
     await expect(who.getByRole('listitem').filter({ hasText: 'Mark' })).toContainText('In')
     await expect(who.getByRole('listitem').filter({ hasText: 'Sam' })).toContainText('Not told yet')
-    await expect(who.getByText('Mark has been told. Picking is closed.')).toBeVisible()
+    await expect(who.getByText('Mark has been told. Picking is closed, and tomorrow the app asks if you watched it.')).toBeVisible()
     expect(await frame(craig)).toEqual(STILL)
     await craig.screenshot({ path: testInfo.outputPath('al4-settled-390.png') })
 
@@ -110,7 +110,7 @@ test.describe('AL4 who’s in (#422)', () => {
     await expect.poll(() => told(/^Tonight's film/).map((push) => push.title)).toEqual([`Tonight's film: ${film}`])
     await expect(markApi.post(`${path}/votes`, { suggestionId: db.scalar(`SELECT id FROM movie_night_suggestions WHERE session_id = ${sql(nightId)} LIMIT 1`), liked: true })).rejects.toThrow(/409/)
     await mark.goto(path)
-    await expect(mark.getByText('Craig settled on it. Picking is closed.')).toBeVisible()
+    await expect(mark.getByText('Craig settled on it. Picking is closed, and tomorrow the app asks if you watched it.')).toBeVisible()
     await mark.getByRole('button', { name: 'Choose another film' }).click()
     await expect(card).toBeVisible()
     expect(told(/^Tonight's film/)).toHaveLength(1)
