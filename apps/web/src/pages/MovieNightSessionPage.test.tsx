@@ -830,8 +830,9 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
     renderPage()
     fireEvent.click(await screen.findByRole('button', { name: 'Watch this tonight' }))
 
+    // The words may be drawn just after the night they are about, so each is waited for.
     expect(await screen.findByRole('heading', { level: 2, name: 'Heat' })).not.toBeNull()
-    expect(screen.getByRole('alert').textContent).toBe('Somebody has just settled on Heat')
+    expect((await screen.findByRole('alert')).textContent).toBe('Somebody has just settled on Heat')
   })
 
   it('keeps the film above the list of a night that is over, with nothing to ask that evening', async () => {
@@ -915,7 +916,7 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
       renderPage()
       fireEvent.click(await screen.findByRole('button', { name: 'We didn’t' }))
       expect(await screen.findByText('Logged for you and Mark')).not.toBeNull()
-      expect(screen.getByRole('alert').textContent).toBe('Mark has already logged it for you')
+      expect((await screen.findByRole('alert')).textContent).toBe('Mark has already logged it for you')
     })
 
     it('tells somebody who was not there who watched it, and asks them nothing', async () => {
