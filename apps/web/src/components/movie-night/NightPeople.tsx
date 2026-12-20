@@ -9,7 +9,8 @@ import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { ShareTheLink } from '@/components/ShareTheLink'
 import { Button } from '@/components/ui/button'
 import { sendMovieNight } from '@/lib/movie-night-api'
-import { shareNight } from '@/lib/movie-nights'
+import { putNight, shareNight } from '@/lib/movie-nights'
+import { hasFinished } from '@/lib/night-stage'
 import { othersIn, pickedLine } from '@/lib/night-words'
 import { listNames } from '@/lib/people'
 import { queryErrorMessage } from '@/lib/query-state'
@@ -25,7 +26,8 @@ const PLACE = 'flex flex-col items-center gap-1 px-0.5 text-center'
  * sideways, narrow enough that the next one shows.
  *
  * Until somebody opens it, it says whether they have been told (AL3, #422). Nothing having reached
- * them, their place opens why, with the link to send.
+ * them, their place opens why, with the link to send. Since AL4, who has finished, and who can't
+ * make it.
  */
 export function NightPeople({ night, you, yourPicks, onAsk, onUntold }: {
   night: MovieNightSession
@@ -43,17 +45,20 @@ export function NightPeople({ night, you, yourPicks, onAsk, onUntold }: {
     <ul aria-label="Who’s in" className="-mx-4 flex overflow-x-auto px-4 py-1 sm:-mx-6 sm:px-6">
       {people.map((person) => {
         const here = open && person.id !== you && person.choosingNow === true
-        const told = open && person.id !== you ? (person.told ?? null) : null
+        const finished = open && hasFinished(person)
+        // Once they have said no, how they heard no longer matters.
+        const told = open && person.id !== you && !person.cantMakeIt ? (person.told ?? null) : null
         const missed = untold(told)
         const place = (
           <>
-            <ProfileAvatar profileId={person.id} name={person.displayName} className={cn('h-10 w-10', here && 'ring-2 ring-success ring-offset-2 ring-offset-background', missed && 'opacity-60')} />
+            <ProfileAvatar profileId={person.id} name={person.displayName} className={cn('h-10 w-10', here && 'ring-2 ring-success ring-offset-2 ring-offset-background', (missed || person.cantMakeIt) && 'opacity-60')} />
             <span className="w-full leading-tight">
               <span className="block truncate text-sm font-semibold">{person.id === you ? 'You' : person.displayName}</span>
               <span className={cn('block text-xs', told?.state === 'notTold' ? 'font-semibold text-warning' : 'text-muted-foreground', missed && 'underline underline-offset-2')}>
                 {told ? toldLine(told) : pickedLine(person, person.id === you, !open)}
               </span>
               {here ? <span className="block text-xs font-semibold text-success">choosing now</span> : null}
+              {finished ? <span className="block text-xs font-semibold text-muted-foreground">done</span> : null}
             </span>
           </>
         )
@@ -86,8 +91,8 @@ export function AskSheet({ night, onClose }: { night: MovieNightSession; onClose
   const picked = night.invitable.filter((person) => chosen.has(person.id))
   const ask = useMutation({
     mutationFn: (userIds: string[]) => sendMovieNight(night.id, userIds),
-    onSuccess: (updated) => {
-      queryClient.setQueryData(['movie-night', night.id], updated)
+    onSuccess: async (updated) => {
+      await putNight(queryClient, updated)
       onClose()
     },
   })

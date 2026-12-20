@@ -39,6 +39,9 @@ describe('whether somebody has been told (AL3, #422)', () => {
     expect(untoldOnNight(missed('waiting'), 'Sam')).toBe('The app hasn’t managed to send it yet. Send the link yourself and they’ll land on this night.')
     // After they end, not as they do: what was held waits for the next job that sends.
     expect(untoldOnNight(held('quietHours', '2026-12-20T07:00:00Z'), 'Sam')).toBe('Sam’s quiet hours run until 07:00, and the app tells them after that. Send the link yourself if it can’t wait.')
+    // AL4 (#422): not held, as by morning the evening would be over.
+    expect(untoldOnNight(missed('quietHours'), 'Sam')).toBe('It was Sam’s quiet hours, so the app didn’t send it. Send the link yourself and they’ll land on this night.')
+    expect(untoldOnNight(missed('dailyRoundUp'), 'Sam')).toBe('Sam gets notifications once a day, too late for this. Send the link yourself and they’ll land on this night.')
     expect(untoldOnNight(held('dailyRoundUp', '2026-12-20T09:00:00Z'), 'Sam')).toBe('Sam gets notifications once a day, next after 09:00. Send the link yourself if it can’t wait.')
   })
 

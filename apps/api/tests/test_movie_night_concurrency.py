@@ -1,7 +1,7 @@
 """Two likes cast at the same moment make exactly one match — Batch Z1 (`DECISIONS.md` #287).
 
 Batch 38's WebKit run saw two votes, cast milliseconds apart, both miss the match: each
-transaction ran `detect_match` seeing only its own uncommitted like. `record_vote` now holds
+transaction looked for one seeing only its own uncommitted like. `record_vote` now holds
 the night's row (`SELECT … FOR UPDATE`) until the vote commits, so the second voter waits and
 then reads the first like.
 
@@ -15,7 +15,9 @@ pause between the vote's write and the match check, the gap the race lives in. W
 lock those nights end with no match at all, which is how this test was shown to bite.
 
 AL2 (#422) made adding a film a pick too, so two people adding one film, or one adding it as
-the other picks it, are the same race and are run the same way.
+the other picks it, are the same race and are run the same way. AL4 (#422) gave a night more to
+decide: settling on a film, finishing, leaving and opening it all change what everyone who is in
+agrees on, and two of any of them at once must leave one answer.
 
 Skipped when ``DATABASE_URL`` is unset. CI always sets it and applies migrations first.
 """
@@ -24,7 +26,8 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
+from typing import Any
 
 import pytest
 import pytest_asyncio
@@ -46,6 +49,7 @@ from src.models.movie_night import (
 )
 from src.models.notification import Notification
 from src.models.profile import Profile, UserRole
+from src.services.movie_night import deciding
 from src.services.movie_night import sessions as night
 from tests.conftest import DATABASE_URL
 
@@ -479,3 +483,302 @@ async def test_concurrent_first_seed_waits_then_rechecks_the_committed_shortlist
             await db.execute(delete(CollectionItem).where(CollectionItem.movie_id == movie_id))
             await db.execute(delete(Movie).where(Movie.id == movie_id))
             await db.commit()
+
+
+# ---------------------------------------------------------------------------
+# AL4 (#422): settling, finishing, leaving and opening, at the same moment
+# ---------------------------------------------------------------------------
+
+
+class _Room:
+    """What the room was told, and whether to hold each writer open between its reads and its
+    writes, which is the window a race lives in."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.widen = False
+        self.said: list[tuple[uuid.UUID, str]] = []
+        publish, agreed = night.publish, night.agreed_films
+
+        async def hold_open(*args: object, **kwargs: object) -> list:
+            found = await agreed(*args, **kwargs)  # type: ignore[arg-type]
+            if self.widen:
+                await asyncio.sleep(PAUSE_SECONDS)
+            return found
+
+        async def tell(db: AsyncSession, session_id: uuid.UUID, kind: str, data: dict) -> None:
+            await publish(db, session_id, kind, data)
+            self.said.append((session_id, kind))
+            if self.widen and kind in ("vote", "people"):
+                await asyncio.sleep(PAUSE_SECONDS)
+
+        for module in (night, deciding):
+            monkeypatch.setattr(module, "publish", tell)
+            monkeypatch.setattr(module, "agreed_films", hold_open)
+
+    def times(self, session_id: uuid.UUID, kind: str) -> int:
+        return self.said.count((session_id, kind))
+
+
+@pytest_asyncio.fixture
+async def third(engine: AsyncEngine) -> AsyncIterator[uuid.UUID]:
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    person = uuid.uuid4()
+    async with sessionmaker() as db:
+        db.add(Profile(id=person, display_name=f"al4-{person.hex[:12]}", role=UserRole.member))
+        await db.commit()
+    try:
+        yield person
+    finally:
+        async with sessionmaker() as db:
+            await db.execute(delete(Profile).where(Profile.id == person))
+            await db.commit()
+
+
+async def _act(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    session_id: uuid.UUID,
+    person: uuid.UUID,
+    what: str,
+    card: uuid.UUID | None = None,
+) -> bool:
+    """One tap on one phone, as its endpoint does it: its own session, then commit. False when
+    the night would not take it."""
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        user = await db.get(Profile, person)
+        assert session is not None and user is not None
+        try:
+            if what in ("pick", "take back"):
+                suggestion = await db.get(MovieNightSuggestion, card)
+                assert suggestion is not None
+                await night.record_vote(
+                    db, session=session, user=user, suggestion=suggestion, liked=what == "pick"
+                )
+            elif what == "settle":
+                assert card is not None
+                await deciding.settle(db, session=session, user=user, suggestion_id=card)
+            elif what == "finish":
+                await deciding.finish(db, session=session, user=user, done=True)
+            elif what == "leave":
+                await deciding.cant_make_it(db, session=session, user=user, can=False)
+            else:
+                assert what == "open"
+                await deciding.opened(db, session=session, user=user)
+        except night.NightRefused:
+            await db.rollback()
+            return False
+        await db.commit()
+        return True
+
+
+async def _together(round_: int, *taps: Coroutine[Any, Any, bool]) -> list[bool]:
+    """Both at once, each a moment ahead of the other as often as not: well inside the window the
+    widened nights hold open. A deadlock would be refused by Postgres after a second."""
+
+    async def a_moment_later(tap: Coroutine[Any, Any, bool]) -> bool:
+        await asyncio.sleep(PAUSE_SECONDS / 10)
+        return await tap
+
+    return await asyncio.wait_for(
+        asyncio.gather(
+            *(tap if at == round_ % 2 else a_moment_later(tap) for at, tap in enumerate(taps))
+        ),
+        timeout=10,
+    )
+
+
+async def _night_with_two_films(
+    sessionmaker: async_sessionmaker[AsyncSession], *people: uuid.UUID
+) -> tuple[uuid.UUID, uuid.UUID, uuid.UUID]:
+    """A committed night with two films on it that nobody has picked."""
+    session_id, first = await _night(sessionmaker, (people[0], people[1]))
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        creator = await db.get(Profile, people[0])
+        assert session is not None and creator is not None
+        for person in people[2:]:
+            db.add(MovieNightParticipant(id=uuid.uuid4(), session_id=session_id, user_id=person))
+        second = await night.add_suggestion(
+            db, session=session, user=creator, tmdb_id=1202, title="Basement Ballet", year=2015
+        )
+        await db.commit()
+        return session_id, first, second.id
+
+
+async def _pushed(
+    sessionmaker: async_sessionmaker[AsyncSession], session_id: uuid.UUID, about: str
+) -> list[uuid.UUID]:
+    async with sessionmaker() as db:
+        return list(
+            await db.scalars(
+                select(Notification.user_id).where(
+                    Notification.dedupe_key.like(f"movie-night-{about}:{session_id}:%")
+                )
+            )
+        )
+
+
+async def _stored(
+    sessionmaker: async_sessionmaker[AsyncSession], session_id: uuid.UUID
+) -> MovieNightSession:
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        assert session is not None
+        return session
+
+
+async def test_two_people_settling_on_different_films_at_once_leave_one(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    room = _Room(monkeypatch)
+    for round_ in range(NIGHTS):
+        room.widen = False
+        session_id, *films = await _night_with_two_films(sessionmaker, *people)
+        for person in people:
+            for film in films:
+                await _act(sessionmaker, session_id, person, "pick", film)
+        room.widen = round_ >= NIGHTS // 2
+
+        settled = await _together(
+            round_,
+            _act(sessionmaker, session_id, people[0], "settle", films[0]),
+            _act(sessionmaker, session_id, people[1], "settle", films[1]),
+        )
+
+        assert sorted(settled) == [False, True], f"night {round_}: one of them"
+        winner = settled.index(True)
+        stored = await _stored(sessionmaker, session_id)
+        assert (stored.settled_suggestion_id, stored.settled_by) == (films[winner], people[winner])
+        assert stored.matched_suggestion_id == films[winner]
+        assert room.times(session_id, "settled") == 1
+        assert await _pushed(sessionmaker, session_id, "settled") == [people[1 - winner]]
+
+
+async def test_settling_on_a_film_as_its_pick_is_taken_back_is_one_or_the_other(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Never settled on a film somebody has just said no to."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    room = _Room(monkeypatch)
+    seen = set()
+    for round_ in range(NIGHTS):
+        room.widen = False
+        session_id, film, other = await _night_with_two_films(sessionmaker, *people)
+        for person in people:
+            for card in (film, other):
+                await _act(sessionmaker, session_id, person, "pick", card)
+        room.widen = round_ >= NIGHTS // 2
+
+        settled, taken_back = await _together(
+            round_,
+            _act(sessionmaker, session_id, people[0], "settle", film),
+            _act(sessionmaker, session_id, people[1], "take back", film),
+        )
+
+        assert settled is not taken_back, f"night {round_}"
+        seen.add(settled)
+        stored = await _stored(sessionmaker, session_id)
+        async with sessionmaker() as db:
+            liked = await db.scalar(
+                select(func.count())
+                .select_from(MovieNightVote)
+                .where(MovieNightVote.suggestion_id == film, MovieNightVote.liked.is_(True))
+            )
+        if settled:
+            assert (stored.settled_suggestion_id, stored.matched_suggestion_id, liked) == (
+                film,
+                film,
+                2,
+            )
+        else:
+            assert (stored.settled_suggestion_id, stored.matched_suggestion_id, liked) == (
+                None,
+                other,
+                1,
+            )
+            assert await _pushed(sessionmaker, session_id, "settled") == []
+    assert seen == {True, False}, "each got there first at least once"
+
+
+async def test_two_people_finishing_at_once_are_both_shown_what_came_closest(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whoever was second is looking at it, and the first is told. Without the lock each would
+    see the other still choosing, and nobody would be."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    room = _Room(monkeypatch)
+    for round_ in range(NIGHTS):
+        room.widen = False
+        session_id, *films = await _night_with_two_films(sessionmaker, *people)
+        for person, film in zip(people, films, strict=True):
+            await _act(sessionmaker, session_id, person, "pick", film)
+        room.widen = round_ >= NIGHTS // 2
+
+        assert await _together(
+            round_, *(_act(sessionmaker, session_id, person, "finish") for person in people)
+        ) == [True, True]
+
+        told = await _pushed(sessionmaker, session_id, "closest")
+        assert len(told) == 1 and told[0] in people, f"night {round_}: {len(told)} told"
+        assert (await _stored(sessionmaker, session_id)).matched_suggestion_id is None
+
+
+async def test_somebody_leaving_as_the_last_pick_is_made_is_one_match(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    third: uuid.UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    room = _Room(monkeypatch)
+    for round_ in range(NIGHTS):
+        room.widen = False
+        session_id, film, _ = await _night_with_two_films(sessionmaker, *people, third)
+        await _act(sessionmaker, session_id, third, "open")
+        await _act(sessionmaker, session_id, people[0], "pick", film)
+        room.widen = round_ >= NIGHTS // 2
+
+        await _together(
+            round_,
+            _act(sessionmaker, session_id, people[1], "pick", film),
+            _act(sessionmaker, session_id, third, "leave"),
+        )
+
+        assert (await _stored(sessionmaker, session_id)).matched_suggestion_id == film
+        assert room.times(session_id, "match") == 1, f"night {round_}"
+        assert set(await _pushed(sessionmaker, session_id, "match")) == set(people)
+
+
+async def test_somebody_opening_it_as_the_others_agree_always_has_a_say(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    third: uuid.UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Whichever came first, the film waits for the newcomer. Without the lock the pick counts
+    them out and the opening does not see the pick, and the match stands without them."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    room = _Room(monkeypatch)
+    for round_ in range(NIGHTS):
+        room.widen = False
+        session_id, film, _ = await _night_with_two_films(sessionmaker, *people, third)
+        await _act(sessionmaker, session_id, people[0], "pick", film)
+        room.widen = round_ >= NIGHTS // 2
+
+        await _together(
+            round_,
+            _act(sessionmaker, session_id, people[1], "pick", film),
+            _act(sessionmaker, session_id, third, "open"),
+        )
+
+        stored = await _stored(sessionmaker, session_id)
+        assert stored.matched_suggestion_id is None, f"night {round_}"
+        await _act(sessionmaker, session_id, third, "pick", film)
+        assert (await _stored(sessionmaker, session_id)).matched_suggestion_id == film

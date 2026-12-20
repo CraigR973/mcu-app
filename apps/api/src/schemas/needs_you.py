@@ -63,8 +63,10 @@ class NextScreening(BaseModel):
     plannedStart: UtcDatetime
     #: Everyone else in it, by name, in the order they joined.
     withNames: list[str]
-    #: The film two people both liked, once they have.
+    #: The film everyone who is in has picked, once they have, and whether it is settled on (AL4,
+    #: #422).
     matchTitle: str | None = None
+    settled: bool = False
 
 
 class NeedsYouTripItem(BaseModel):
@@ -120,17 +122,23 @@ class NightInvite(BaseModel):
     #: When it is planned for; null for one started for that day.
     plannedStart: UtcDatetime | None = None
     createdAt: UtcDatetime
+    #: AL4 (#422): the film, once one is settled on: there is nothing left to pick.
+    settledOn: str | None = None
 
 
 class NightInProgress(BaseModel):
-    """The newest open night the reader started or has opened, from its time on (AL3, #422).
-    One planned for later is ``nextScreening``'s."""
+    """The newest open night the reader started or has opened, from its time on (AL3, #422), until
+    they say they can't make it (AL4). One planned for later is ``nextScreening``'s."""
 
     sessionId: uuid.UUID
     withNames: list[str]
     films: int = Field(ge=0)
     #: How many of them the reader has picked.
     yourPicks: int = Field(ge=0)
+    #: AL4 (#422): where it has got to. ``done``: the reader has finished picking and somebody
+    #: else has not. ``match``: everyone who is in has picked ``matchTitle``, and ``settled``: it
+    #: is the film. ``closest``: everyone has finished, with nothing agreed.
+    state: Literal["choosing", "done", "match", "closest", "settled"] = "choosing"
     matchTitle: str | None = None
     plannedStart: UtcDatetime | None = None
     createdAt: UtcDatetime

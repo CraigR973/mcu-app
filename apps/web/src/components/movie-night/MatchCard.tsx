@@ -1,67 +1,95 @@
-import { BookCheck, MapPin } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
+import { BookCheck, Popcorn } from 'lucide-react'
 import type { MovieNightMatch } from '@mcu/shared/movie-night'
 
+import { FilmFacts, LoggedLine } from '@/components/movie-night/FilmParts'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
-import { yearAndRuntime } from '@/lib/night-words'
-import { placeLabel } from '@/lib/place'
-import { formatShortDate } from '@/lib/utils'
+import { matchKey } from '@/lib/night-words'
+
+const CARD = 'w-full rounded-lg border-2 border-success bg-success/10 px-5 py-4 text-center'
+
+function Agreed({ film, who, heading }: { film: MovieNightMatch; who: string | null; heading: ReactNode }) {
+  return (
+    <>
+      <Poster path={film.posterPath} title={film.title} decorative eager className="mx-auto w-28 rounded-md shadow-soft" />
+      {heading}
+      {who ? <p className="mt-0.5 text-base">{who}</p> : null}
+      <p className="break-words font-display text-xl font-semibold leading-tight">{film.title}</p>
+      <FilmFacts film={film} className="mt-1.5 items-center" />
+    </>
+  )
+}
 
 /**
- * The match: what you agreed on, how long it runs and where the disc is (AE10, #355). The first
- * thing on the page, and small enough to be seen whole on a phone, since AL2 (#422): opened from
- * the "It's a match" push, it used to start 741 px down an 844 px screen.
+ * A match: what you agreed on, how long it runs and where the disc is (AE10, #355). The first
+ * thing on the page, and small enough to be seen whole on a phone, since AL2 (#422).
+ *
+ * Since AL4 it asks for the one thing left to say: which film it is to be. Agreeing on four and
+ * being shown one left nobody having said. The others are under it, each a tap from taking its
+ * place.
  */
-export function MatchCard({ match, heading: Heading, who, logging, logError, onLog, onKeepPicking }: {
-  match: MovieNightMatch
-  /** The page's own heading while the match is all there is on it. */
-  heading: 'h1' | 'h2'
+export function MatchCard({ film, others, who, settleLabel, note, busy, headingRef, onSettle, onKeepPicking, onShow }: {
+  film: MovieNightMatch
+  /** The other films agreed on. */
+  others: MovieNightMatch[]
   /** "You and Mark both picked". */
   who: string
-  logging: boolean
-  logError: string | null
-  onLog: () => void
-  /** Not offered once the night has ended: there is nothing left to pick. */
-  onKeepPicking?: () => void
+  /** "Watch this tonight", or the day. */
+  settleLabel: string
+  /** Who has not opened the night yet. */
+  note: ReactNode
+  busy: boolean
+  headingRef: RefObject<HTMLHeadingElement>
+  onSettle: () => void
+  onKeepPicking: () => void
+  onShow: (film: MovieNightMatch) => void
 }) {
-  const facts = yearAndRuntime(match)
-  const shelved = (match.places ?? []).filter((place) => Boolean(place.location || place.section || place.shelf))
   return (
-    <div role="status" className="w-full rounded-lg border-2 border-success bg-success/10 px-5 py-5 text-center">
-      <Poster path={match.posterPath} title={match.title} decorative eager className="mx-auto w-36 rounded-md shadow-soft" />
-      <Heading className="mt-3 font-display text-2xl font-semibold text-success">It's a match</Heading>
-      <p className="mt-1 text-base">{who}</p>
-      <p className="font-display text-xl font-semibold leading-tight">{match.title}</p>
-      <div className="mt-2 space-y-1 text-sm">
-        {facts ? <p className="text-muted-foreground">{facts}</p> : null}
-        {shelved.length > 0 ? (
-          <ul aria-label="Where the disc is">
-            {shelved.map((place, index) => (
-              <li key={index} className="flex items-center justify-center gap-1.5 font-semibold">
-                <MapPin className="h-4 w-4 shrink-0 text-success" aria-hidden />
-                {placeLabel(place)}
+    <>
+      <div role="status" className={CARD}>
+        <Agreed film={film} who={who} heading={<h1 ref={headingRef} tabIndex={-1} className="mt-2.5 font-display text-2xl font-semibold text-success focus:outline-none">It's a match</h1>} />
+        {note ? <div className="mt-3">{note}</div> : null}
+        <div className="mt-3 space-y-2">
+          <Button type="button" className="w-full" onClick={onSettle} disabled={busy}><Popcorn aria-hidden /> {settleLabel}</Button>
+          <Button type="button" variant="outline" className="w-full" onClick={onKeepPicking} disabled={busy}>Keep picking</Button>
+        </div>
+      </div>
+      {others.length > 0 ? (
+        <section aria-labelledby="agreed-too" className="mt-4">
+          <h2 id="agreed-too" className="text-sm font-semibold">You agreed on {others.length === 1 ? 'this' : 'these'} too</h2>
+          <ul aria-labelledby="agreed-too" className="-mx-4 mt-2 flex gap-3 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
+            {others.map((other) => (
+              <li key={matchKey(other)} className="w-[4.75rem] shrink-0">
+                <button type="button" onClick={() => onShow(other)} className="w-full rounded-md text-center hover:text-primary">
+                  <Poster path={other.posterPath} title={other.title} size="w92" decorative className="mx-auto w-14 rounded-sm" />
+                  <span className="mt-1 line-clamp-2 text-xs leading-tight"><span className="sr-only">Show </span>{other.title}</span>
+                </button>
               </li>
             ))}
           </ul>
-        ) : (
-          <p className="text-muted-foreground">{match.movieId ? 'No shelf recorded for this film' : 'Not on the shelf'}</p>
+        </section>
+      ) : null}
+    </>
+  )
+}
+
+/** The film of a night that is over, above its list: the one settled on, or else the match. */
+export function EndedFilm({ film, settled, who, busy, onLog }: {
+  film: MovieNightMatch
+  settled: boolean
+  who: string
+  busy: boolean
+  onLog: () => void
+}) {
+  return (
+    <div className={CARD}>
+      <Agreed film={film} who={settled ? null : who} heading={<h2 className="mt-2.5 font-display text-2xl font-semibold text-success">{settled ? 'The film' : "It's a match"}</h2>} />
+      <div className="mt-3">
+        {film.loggedAt ? <LoggedLine at={film.loggedAt} /> : (
+          <Button type="button" className="w-full" onClick={onLog} disabled={busy}><BookCheck aria-hidden /> Log it for everyone</Button>
         )}
       </div>
-      <div className="mt-4 space-y-2">
-        {match.loggedAt ? (
-          <p className="flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-success">
-            <BookCheck className="h-4 w-4" aria-hidden />
-            {/* AJ2 (#411): "everyone" whatever the number, never "both of you". */}
-            Logged for everyone · {formatShortDate(match.loggedAt)}
-          </p>
-        ) : (
-          <Button className="w-full" onClick={onLog} disabled={logging}>
-            <BookCheck aria-hidden /> Log it for everyone
-          </Button>
-        )}
-        {onKeepPicking ? <Button variant="outline" className="w-full" onClick={onKeepPicking}>Keep picking</Button> : null}
-      </div>
-      {logError ? <p role="alert" className="mt-2 text-sm text-destructive">{logError}</p> : null}
     </div>
   )
 }

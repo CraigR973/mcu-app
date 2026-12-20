@@ -17,6 +17,7 @@ from src.models.notification import (
     DEFERRED_DIGEST,
     SUPPRESSED_CATEGORY_DISABLED,
     SUPPRESSED_NO_SUBSCRIPTIONS,
+    SUPPRESSED_TOO_LATE,
     Notification,
     NotificationStatus,
 )
@@ -39,4 +40,8 @@ def what_became_of(notification: Notification, now: datetime) -> Told:
             return Told(state="held", at=due, why="dailyRoundUp" if round_up else "quietHours")
         # Due, and not gone: a send that fell over, or one the next pass picks up.
         return Told(state="notTold", why="waiting")
+    if notification.suppressed_reason == SUPPRESSED_TOO_LATE:
+        # AL4 (#422): worth nothing by the time it could have gone, so it was not held.
+        round_up = notification.deferred_reason == DEFERRED_DIGEST
+        return Told(state="notTold", why="dailyRoundUp" if round_up else "quietHours")
     return Told(state="notTold", why=_WHY.get(notification.suppressed_reason or "", "cannotReach"))

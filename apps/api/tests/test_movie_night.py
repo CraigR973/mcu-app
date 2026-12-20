@@ -23,6 +23,7 @@ import pytest_asyncio
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession
 
+from src.clock import utcnow
 from src.models.collection_item import CollectionItem
 from src.models.movie import Movie
 from src.models.movie_night import (
@@ -36,15 +37,16 @@ from src.models.notification import Notification
 from src.models.profile import Profile, UserRole
 from src.models.watch_log import WatchLog
 from src.services.movie_night.deal import DEAL_SIZE
+from src.services.movie_night.deciding import opened
 from src.services.movie_night.realtime import MovieNightBroadcaster, encode
 from src.services.movie_night.sessions import (
     SuggestionRefused,
     add_suggestion,
-    detect_match,
     ensure_seeded,
     record_vote,
     seeded_candidates,
     session_suggestions,
+    take_stock,
     watched_by_others,
 )
 
@@ -153,9 +155,10 @@ class TestMatching:
         await record_vote(db, session=session, user=craig, suggestion=pick, liked=True)
         await record_vote(db, session=session, user=mark, suggestion=pick, liked=True)
 
-        again = await detect_match(db, session=session, suggestion=pick)
+        again = await take_stock(db, session=session, now=utcnow())
 
-        assert again is None
+        assert again.news == []
+        assert again.told == set()
 
     async def test_swiping_alone_is_never_a_match(self, db: AsyncSession) -> None:
         """Announcing one would be telling somebody they agree with themselves."""
@@ -206,13 +209,15 @@ class TestMatching:
         assert votes[0].liked is True
 
     async def test_a_match_needs_everyone_not_just_two(self, db: AsyncSession) -> None:
-        """The rule is "everyone who is here", which costs nothing and does not bake in 2."""
+        """The rule is "everyone who is in", which costs nothing and does not bake in 2. Since AL4
+        (#422) that is whoever has started, opened or picked: the third has it open here."""
         craig = await _profile(db)
         mark = await _profile(db, UserRole.viewer)
         third = await _profile(db, UserRole.viewer)
         session = await _session(db, craig, mark, third)
         heat = await _movie(db, "Heat")
         pick = await _suggest(db, session, heat, craig)
+        await opened(db, session=session, user=third)
 
         await record_vote(db, session=session, user=craig, suggestion=pick, liked=True)
         two_of_three = await record_vote(

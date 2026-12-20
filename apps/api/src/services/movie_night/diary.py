@@ -1,8 +1,8 @@
 """At the match: where the disc is, and "Log it for both of us" — AE10's proposal D (#355).
 
-**One viewing for each person in the night, dated the day it is logged**, in the diary the
-Letterboxd sync also fills. Everyone in the night liked the film, or it would not have matched,
-so everyone is logged. Whoever already had a viewing of it gets this one as a rewatch.
+**One viewing for each person who is in, dated the day it is logged**, in the diary the
+Letterboxd sync also fills. Since AL4 (#422) that leaves out anybody who was asked and never
+looked, or said they can't make it. Whoever already had a viewing of it gets this one as a rewatch.
 
 **Logged once.** ``logged_suggestion_id`` records the match that was logged; a second tap, on
 either phone, finds it and writes nothing. The night's row is held while it checks, as voting
@@ -31,7 +31,8 @@ from src.clock import utcnow
 from src.models.movie import Movie
 from src.models.movie_night import MovieNightSession, MovieNightSuggestion
 from src.models.watch_log import WatchLog
-from src.services.movie_night.sessions import participants, publish
+from src.services.movie_night.presence import progress
+from src.services.movie_night.sessions import publish
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -84,7 +85,8 @@ async def film_for_match(db: AsyncSession, suggestion: MovieNightSuggestion) -> 
 async def log_the_match(
     db: AsyncSession, *, session: MovieNightSession, now: datetime | None = None
 ) -> list[WatchLog]:
-    """Log the night's match for everyone in it. The caller commits.
+    """Log the night's film for everyone who is in: the one settled on, or the match a night from
+    before AL4 ended on. The caller commits.
 
     Returns the viewings written: none when this match was logged already.
     """
@@ -109,7 +111,7 @@ async def log_the_match(
     movie = await film_for_match(db, suggestion)
     day = london_day(now)
     written: list[WatchLog] = []
-    for person in await participants(db, locked.id):
+    for person in [who for who, part in (await progress(db, locked)).items() if part.is_in]:
         seen_before = await db.scalar(
             select(
                 exists().where(

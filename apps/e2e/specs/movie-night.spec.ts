@@ -39,10 +39,11 @@ test.describe('movie night', () => {
     await firstPick.click()
     await expect(whoIn.getByRole('listitem').first()).toContainText('1 picked')
 
-    // Mark opens the night the way the notification does: by its address.
+    // Mark opens the night the way the notification does: by its address. It says who is asking,
+    // and for when (AL4, #422).
     const mark = await signedIn('Mark')
     await mark.page.goto(invite.url as string)
-    await expect(mark.page.getByRole('heading', { level: 1 })).toContainText(`1 Dec ${String(year)} with Craig`)
+    await expect(mark.page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^Craig wants a film for \\w{3} 1 Dec ${String(year)}$`))
     await mark.page.getByRole('button', { name: `Pick ${film}` }).click()
     await expect(mark.page.getByText("It's a match")).toBeVisible()
 

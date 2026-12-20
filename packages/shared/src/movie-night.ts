@@ -25,6 +25,9 @@ export const movieNightPlaceSchema = z.object({
 })
 
 export const movieNightMatchSchema = z.object({
+  /** AL4 (#422): its card on the night's list, which is what is settled on. Defaulted for an
+   *  answer from before AL4. */
+  suggestionId: z.string().uuid().nullable().default(null),
   /** Null when the match is a film nobody owns, which Batch S7 made possible. */
   movieId: z.string().uuid().nullable(),
   title: z.string().min(1),
@@ -36,8 +39,21 @@ export const movieNightMatchSchema = z.object({
    *  shelf; empty for a film nobody owns. Defaulted for an answer cached before AE10. */
   runtimeMinutes: z.number().int().nullable().default(null),
   places: z.array(movieNightPlaceSchema).default([]),
-  /** When "Log it for both of us" logged this match; null until it has. */
+  /** When "Log it for everyone" logged this film; null until it has. */
   loggedAt: z.string().nullable().default(null),
+})
+
+/** AL4 (#422): the film "Watch this tonight" settled on, when, and whose tap it was. */
+export const movieNightSettledSchema = z.object({
+  film: movieNightMatchSchema,
+  at: z.string(),
+  by: movieNightPersonSchema.nullable().default(null),
+})
+
+/** AL4: a film that came closest, and who picked it. */
+export const movieNightClosestSchema = z.object({
+  film: movieNightMatchSchema,
+  pickedBy: z.array(movieNightPersonSchema),
 })
 
 /** AE10 (#355), proposal C: someone in the night — how many films they have added, never
@@ -47,8 +63,15 @@ export const movieNightParticipantSchema = movieNightPersonSchema.extend({
   added: z.number().int().nonnegative().default(0),
   lastSeen: z.string().nullable().default(null),
   choosingNow: z.boolean().default(false),
-  /** AL3 (#422): whether they have been told, until they have opened the night. */
+  /** AL3 (#422): whether they have been told, until they have opened the night. Once a film is
+   *  settled on (AL4), whether somebody who is in has been told of that. */
   told: toldSchema.nullable().default(null),
+  /** AL4 (#422): whether a match needs them: they started the night, opened it or picked, and can
+   *  make it. Before AL4 it needed everyone on the night, so that is what an older answer means. */
+  isIn: z.boolean().default(true),
+  /** When they finished picking; null while they are choosing. */
+  doneAt: z.string().nullable().default(null),
+  cantMakeIt: z.boolean().default(false),
 })
 
 export const movieNightSessionSchema = z.object({
@@ -67,9 +90,20 @@ export const movieNightSessionSchema = z.object({
   people: z.array(movieNightParticipantSchema).default([]),
   /** Who could still be sent it. Empty once the night ends. */
   invitable: z.array(movieNightPersonSchema).default([]),
-  /** Batch X12a: the film of the latest match, so a night opened from "It's a match" shows
-   *  it. Null until two people like the same film; defaulted for an older answer. */
+  /** AL4 (#422): who started it. */
+  startedById: z.string().uuid().nullable().default(null),
+  /** Batch X12a: the film at the head of the night, so one opened from "It's a match" shows it:
+   *  the one settled on, or the latest everyone who is in agrees on. Null while there is neither. */
   match: movieNightMatchSchema.nullable().default(null),
+  /** AL4 (#422), on the night's own page: every film everyone who is in has picked, the latest
+   *  first. Defaulted, as the rest are, for an answer from before AL4. */
+  matches: z.array(movieNightMatchSchema).default([]),
+  /** The films that came closest, only once everyone who is in has finished with nothing agreed:
+   *  nobody's picks are told before that (#186). Empty when nobody picked one. */
+  closest: z.array(movieNightClosestSchema).nullable().default(null),
+  settled: movieNightSettledSchema.nullable().default(null),
+  /** Titles you picked and were told were a match, which no longer are. */
+  lapsed: z.array(z.string()).default([]),
 })
 
 export const movieNightSessionListSchema = z.object({
@@ -155,3 +189,5 @@ export type MovieNightMatch = z.infer<typeof movieNightMatchSchema>
 export type MovieNightParticipant = z.infer<typeof movieNightParticipantSchema>
 export type MovieNightPlace = z.infer<typeof movieNightPlaceSchema>
 export type MovieNightVoteResult = z.infer<typeof movieNightVoteResultSchema>
+export type MovieNightSettled = z.infer<typeof movieNightSettledSchema>
+export type MovieNightClosest = z.infer<typeof movieNightClosestSchema>

@@ -417,12 +417,14 @@ async def test_a_match_is_stored_on_the_session_and_shown_on_the_night(
     assert "It's a match — The Exorcist" in titles
     # AJ2 (#411): "everyone", whatever the number, never "you both".
     match = next(n for n in sent if n.title == "It's a match — The Exorcist")
-    assert match.body == "Everyone picked it. That's tonight sorted."
+    # AL4 (#422): whoever is in, and it settles nothing until somebody says so.
+    assert match.body == "Everyone who's in picked it. Tap to settle on it."
 
     # Opened later from the push: the night remembers it.
     async with _as(db, craig) as client:
         after = (await client.get(f"/api/v1/movie-night/{night.id}")).json()
     assert after["match"] == {
+        "suggestionId": str(suggestion.id),
         "movieId": str(film.id),
         "title": "The Exorcist",
         "year": 1973,

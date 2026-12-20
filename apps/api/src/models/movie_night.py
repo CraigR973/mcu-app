@@ -1,6 +1,6 @@
 """Movie night — §8.3's sessions and §8.4's votes.
 
-**There is no matches table.** Two people liking the same film is a fact about the votes,
+**There is no matches table.** Everyone who is in picking the same film is a fact about the votes,
 and a stored copy is a second source of truth that a deleted vote can leave stale — gotcha
 1b is this project's record of what that costs. `announced_at_utc` on the votes is the only
 derived state kept, and it exists solely so a match is announced once.
@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     DateTime,
     ForeignKey,
     Integer,
@@ -42,6 +43,12 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
     """One sitting — §8.3."""
 
     __tablename__ = "movie_night_sessions"
+    __table_args__ = (
+        CheckConstraint(
+            "(settled_suggestion_id IS NULL) = (settled_at_utc IS NULL)",
+            name="ck_movie_night_sessions_settled",
+        ),
+    )
 
     created_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
@@ -59,10 +66,11 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
 
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="open")
 
-    #: Batch X12a (UX48-05): the suggestion the latest match was about, set when it is
-    #: announced, so the night page can still show it once the live event and the push are
-    #: gone. The votes stay the truth (`sessions.detect_match`); this only remembers which
-    #: suggestion the last announcement was about. **No foreign key, deliberately:** a suggestion
+    #: Batch X12a (UX48-05): the film at the head of the night: the one settled on, or else the
+    #: latest everyone who is in agrees on, or none. The votes stay the truth while a night is open
+    #: (`agreement.agreed_films`): this is worked out again from them, with the night's row held,
+    #: at every change (`sessions.take_stock`, AL4, #422), and is what a night that has ended
+    #: keeps. **No foreign key, deliberately:** a suggestion
     #: already points at its session, and a second constraint the other way is a cycle the
     #: restore drill refuses (it orders tables by foreign keys, `docs/restore-runbook.md`).
     #: Suggestions go only with their session, and a read that finds none shows no match.
@@ -81,6 +89,19 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
         UUID(as_uuid=True), nullable=True
     )
     logged_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+
+    #: AL4 (#422): the film "Watch this tonight" settled on, when, and whose tap it was. Picking
+    #: is closed while there is one; "Choose another film" clears all three. No foreign key on the
+    #: suggestion, for the reason ``matched_suggestion_id`` has none. Migration 087.
+    settled_suggestion_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    settled_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    settled_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="SET NULL", name="fk_movie_night_sessions_settled_by"),
+        nullable=True,
+    )
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<MovieNightSession {self.id} {self.status}>"
@@ -107,6 +128,12 @@ class MovieNightParticipant(Base, UUIDPrimaryKeyMixin):
     #: suggestions stamp it — so the others can see "choosing now". Null until they open it.
     #: Migration 078.
     last_seen_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
+    #: AL4 (#422): when this person said they can't make it, and when they finished picking. Each
+    #: is cleared by changing their mind, and both by picking again. Migration 087.
+    cant_make_it_at_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
+    done_at_utc: Mapped[datetime | None] = mapped_column(DateTime(timezone=False), nullable=True)
 
 
 class MovieNightSuggestion(Base, UUIDPrimaryKeyMixin):
@@ -207,8 +234,8 @@ class MovieNightVote(Base, UUIDPrimaryKeyMixin):
 
     liked: Mapped[bool] = mapped_column(Boolean, nullable=False)
 
-    #: Written on every vote in a matched pair when the match is announced, so it is
-    #: announced once however many times either person reloads.
+    #: When this person was told that the film is a match, so each is told once however many
+    #: times anybody reloads. Taking the pick back clears it: the film may match again.
     announced_at_utc: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=False), nullable=True
     )

@@ -70,7 +70,7 @@ describe('a trip in words', () => {
     const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: ['Mark'] }
     expect(nextTripWords(trip).sentence).toBe('Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark')
     expect(nextTripWords({ ...trip, withNames: [] }).detail).toBe('Mon 9 Nov 20:10 at ODEON Glasgow Quay')
-    const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null })
+    const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null, settled: false })
     expect(tripIsSooner(trip, null)).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-10T19:00:00Z'))).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-09T19:00:00Z'))).toBe(false)

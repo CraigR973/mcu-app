@@ -1,7 +1,8 @@
-import type { AssignedReview, NeedsYou, NeedsYouItem, NightInvite } from '@mcu/shared'
+import type { AssignedReview, NeedsYou, NeedsYouItem } from '@mcu/shared'
 
 import { othersTripCopy, tripNeedsYouCopy } from './cinema-trips'
-import { inviteWords } from './night-words'
+import type { ShownInvite } from './night-invites'
+import { inviteWords, turnedDownWords } from './night-words'
 import { formatDayMonth } from './utils'
 
 function days(count: number): string {
@@ -82,6 +83,9 @@ export interface NeedsYouRowData {
   noteId?: string | null
   /** AL3: the posters of the first few films on a night, in place of one film's. */
   posters?: string[]
+  /** AL4: the night itself: whether its film is settled, and whether the reader has just said they
+   *  can't make it. */
+  night?: { sessionId: string; settled: boolean; turnedDown: boolean }
 }
 
 type Review = Pick<AssignedReview, 'id' | 'title' | 'question' | 'status'> & Partial<Pick<AssignedReview, 'assignedTo' | 'assigneeName'>>
@@ -96,17 +100,20 @@ type Reader = { id: string; displayName?: string; role?: string }
  * items and before Mark's.
  *
  * AL3 (#422): a movie night somebody is waiting on them for is first. It is only ever their own.
+ * AL4: one they have just turned down keeps its place, with the way to take that back.
  */
 export function needsYouRows(
-  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: NightInvite[] },
+  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[] },
   reader: Reader | null | undefined,
   app: NeedsYouRowData[] = [],
 ): NeedsYouRowData[] {
   const mine = (id: string | null | undefined) => !id || id === reader?.id
   const rows: NeedsYouRowData[] = [
     ...(data.nightInvites ?? []).map((invite) => ({
-      ...inviteWords(invite), key: `night:${invite.sessionId}`, kind: 'night' as const, to: `/movie-night/${invite.sessionId}`,
+      ...(invite.turnedDown ? { title: turnedDownWords(invite), detail: '' } : inviteWords(invite)),
+      key: `night:${invite.sessionId}`, kind: 'night' as const, to: `/movie-night/${invite.sessionId}`,
       poster: null, film: '', posters: invite.posters, label: 'You', own: true, ownerId: reader?.id ?? null,
+      night: { sessionId: invite.sessionId, settled: Boolean(invite.settledOn), turnedDown: Boolean(invite.turnedDown) },
     })),
     ...(data.trips ?? []).map((trip) => {
       const own = mine(trip.owner?.profileId)

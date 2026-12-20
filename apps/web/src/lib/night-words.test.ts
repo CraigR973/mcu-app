@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { NightInProgress, NightInvite } from '@mcu/shared'
 import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared/movie-night'
 
-import { inviteWords, matchKey, nightTitle, pickedLine, progressWords, whatToDo, whoPicked, whyHere, yearAndRuntime } from './night-words'
+import { inviteWords, matchKey, nightTitle, pickedLine, progressWords, turnedDownWords, whatToDo, whoPicked, whyHere, yearAndRuntime } from './night-words'
 
 const CRAIG = '11111111-1111-4111-8111-111111111111'
-const person = (id: string, displayName: string, changes = {}) => ({ id, displayName, invited: false, added: 0, lastSeen: null, choosingNow: false, told: null, ...changes })
+const person = (id: string, displayName: string, changes = {}) => ({ id, displayName, invited: false, added: 0, lastSeen: null, choosingNow: false, told: null, isIn: true, doneAt: null, cantMakeIt: false, ...changes })
 const YOU = person(CRAIG, 'Craig')
 const MARK = person('mark', 'Mark')
 const SAM = person('sam', 'Sam')
@@ -26,6 +26,11 @@ describe('nightTitle', () => {
     expect(nightTitle(night(), 'mark', now)).toBe('Tonight with Craig')
   })
 
+  it('leaves out somebody who can’t make it (AL4, #422)', () => {
+    expect(nightTitle(night({ people: [YOU, MARK, { ...SAM, cantMakeIt: true }] }), CRAIG, now)).toBe('Tonight with Mark')
+    expect(nightTitle(night({ people: [YOU, { ...MARK, cantMakeIt: true }] }), CRAIG, now)).toBe('Tonight, just you so far')
+  })
+
   it('is still tonight past midnight, and has its date once the evening has gone', () => {
     expect(nightTitle(night(), CRAIG, Date.parse('2026-12-20T01:30:00Z'))).toBe('Tonight with Mark')
     expect(nightTitle(night(), CRAIG, Date.parse('2026-12-20T18:00:00Z'))).toBe('Sat 19 Dec with Mark')
@@ -42,10 +47,10 @@ describe('nightTitle', () => {
 
 describe('a night on Home (AL3, #422)', () => {
   const invite = (changes: Partial<NightInvite> = {}): NightInvite => ({
-    sessionId: 'n', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: [], plannedStart: null, createdAt: '2026-12-19T19:00:00Z', ...changes,
+    sessionId: 'n', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: [], plannedStart: null, createdAt: '2026-12-19T19:00:00Z', settledOn: null, ...changes,
   })
   const going = (changes: Partial<NightInProgress> = {}): NightInProgress => ({
-    sessionId: 'n', withNames: ['Mark'], films: 13, yourPicks: 3, matchTitle: null, plannedStart: null, createdAt: '2026-12-19T19:00:00Z', others: 0, ...changes,
+    sessionId: 'n', withNames: ['Mark'], films: 13, yourPicks: 3, state: 'choosing', matchTitle: null, plannedStart: null, createdAt: '2026-12-19T19:00:00Z', others: 0, ...changes,
   })
 
   it('says who asked, when, who else and how many films', () => {
@@ -55,6 +60,21 @@ describe('a night on Home (AL3, #422)', () => {
     // A planned night has its day and its time, in UK time.
     expect(inviteWords(invite({ plannedStart: '2026-12-26T20:00:00Z' }), now).detail).toBe('Sat 26 Dec at 20:00, with Sam. 13 films to pick from.')
     expect(inviteWords(invite({ plannedStart: '2026-12-19T21:00:00Z' }), now).detail).toBe('Tonight at 21:00, with Sam. 13 films to pick from.')
+  })
+
+  it('says the film once one is settled on, and who can see you can’t make it (AL4)', () => {
+    expect(inviteWords(invite({ settledOn: 'Heat' }), now).detail).toBe('Tonight, with Sam. The film is Heat.')
+    expect(turnedDownWords(invite(), now)).toBe('Craig can see you can’t make it tonight.')
+    expect(turnedDownWords(invite({ plannedStart: '2026-12-26T20:00:00Z' }), now)).toBe('Craig can see you can’t make it on Sat 26 Dec.')
+  })
+
+  it('says where a night has got to (AL4)', () => {
+    const detail = (changes: Partial<NightInProgress>) => progressWords(going(changes), now).detail
+    expect(detail({ state: 'done' })).toBe('You picked 3 · waiting for the others')
+    expect(detail({ state: 'done', yourPicks: 0 })).toBe('You’re done · waiting for the others')
+    expect(detail({ state: 'closest' })).toBe('No match yet. See what came closest')
+    expect(detail({ state: 'match', matchTitle: 'Heat' })).toBe('It’s a match: Heat')
+    expect(detail({ state: 'settled', matchTitle: 'Heat' })).toBe('The film is Heat')
   })
 
   it('says how far you have got once you have opened it, or what it matched on', () => {
@@ -91,6 +111,11 @@ describe('pickedLine', () => {
     expect(pickedLine({ ...MARK, lastSeen: '2026-12-19T19:30:00Z' }, false, true)).toBe('No picks')
   })
 
+  it('says who can’t make it, in place of their picks (AL4, #422)', () => {
+    expect(pickedLine({ ...MARK, added: 3, cantMakeIt: true }, false, false)).toBe('Can’t make it')
+    expect(pickedLine({ ...MARK, added: 3, cantMakeIt: true }, false, true)).toBe('Couldn’t make it')
+  })
+
   it('reads a night cached before AE10, which carries none of it', () => {
     expect(pickedLine({ id: 'mark', displayName: 'Mark', invited: true } as never, false, false)).toBe('Not opened yet')
   })
@@ -121,11 +146,15 @@ describe('whyHere', () => {
 it('names everyone who picked a match, to each person as themselves', () => {
   expect(whoPicked(night(), CRAIG)).toBe('You and Mark both picked')
   expect(whoPicked(night({ people: [YOU, MARK, SAM] }), 'sam')).toBe('You, Craig and Mark all picked')
+  // AL4 (#422): a match is everyone who is in, so nobody else is said to have picked it.
+  expect(whoPicked(night({ people: [YOU, MARK, { ...SAM, isIn: false }] }), CRAIG)).toBe('You and Mark both picked')
 })
 
 it('tells one match from another, with or without a page here', () => {
   const match = (changes: object) => ({ movieId: null, title: 'Heat', year: 1995, ...changes }) as never
   expect(matchKey(match({ movieId: 'm' }))).toBe('m')
+  // AL4: its card on the night, which two copies of one title do not share.
+  expect(matchKey(match({ movieId: 'm', suggestionId: 's' }))).toBe('s')
   expect(matchKey(match({}))).not.toBe(matchKey(match({ year: 1986 })))
 })
 

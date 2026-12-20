@@ -2778,8 +2778,9 @@ export const nextScreeningSchema = z.object({
   plannedStart: z.string().datetime({ offset: true }),
   /** Everyone else in it, by name. */
   withNames: z.array(z.string().min(1)),
-  /** The film two people both liked, once they have. */
+  /** The film everyone who is in has picked, once they have, and whether it is settled (AL4). */
   matchTitle: z.string().min(1).nullable().default(null),
+  settled: z.boolean().default(false),
 })
 /** AC5 (#345): what the live programme says about a trip's showing when it is not simply listed.
  *  `withdrawn` also covers a showing gone from the programme or moved to another time. */
@@ -2894,6 +2895,8 @@ export const nightInviteSchema = z.object({
   posters: z.array(z.string()).default([]),
   plannedStart: tripUtcSchema.nullable().default(null),
   createdAt: tripUtcSchema,
+  /** AL4: the film, once one is settled on. */
+  settledOn: z.string().nullable().default(null),
 })
 /** AL3 (#422): the newest open night the reader started or has opened, from its time on. */
 export const nightInProgressSchema = z.object({
@@ -2901,6 +2904,8 @@ export const nightInProgressSchema = z.object({
   withNames: z.array(z.string().min(1)),
   films: z.number().int().nonnegative(),
   yourPicks: z.number().int().nonnegative(),
+  /** AL4: where it has got to. */
+  state: z.enum(['choosing', 'done', 'match', 'closest', 'settled']).default('choosing'),
   matchTitle: z.string().min(1).nullable().default(null),
   plannedStart: tripUtcSchema.nullable().default(null),
   createdAt: tripUtcSchema,

@@ -18,6 +18,23 @@ export async function addFilmToNight(queryClient: QueryClient, night: string, fi
   return list
 }
 
+/** The whole night as a change left it, in place of the one on the phone. A read already on its way
+ *  may be from before the change, so what it says is not used, and the night is asked for again. */
+export async function putNight(queryClient: QueryClient, night: MovieNightSession): Promise<void> {
+  const only = { queryKey: ['movie-night', night.id], exact: true }
+  const onItsWay = queryClient.isFetching(only) > 0
+  await queryClient.cancelQueries(only)
+  queryClient.setQueryData(only.queryKey, night)
+  if (onItsWay) void queryClient.invalidateQueries(only)
+}
+
+/** Whether ``you`` can still add a film to a night: it is open, its film is not settled, and you
+ *  have not said you can't make it (AL4, #422). */
+export function takesFilms(night: MovieNightSession, you: string | undefined): boolean {
+  const me = night.people.find((person) => person.id === you)
+  return night.status === 'open' && !night.settled && !me?.cantMakeIt
+}
+
 /**
  * The night a film page adds a film to: the one the person picked, or else the newest open
  * night, read from the API as they tap rather than from the list already on the phone.
@@ -27,10 +44,10 @@ export async function addFilmToNight(queryClient: QueryClient, night: string, fi
  * the film on an older open night and opened that night instead (the end-to-end case that
  * failed twice on `main`). Reading the list again costs one small request on a tap.
  */
-export async function nightForFilm(queryClient: QueryClient, picked: string): Promise<string> {
+export async function nightForFilm(queryClient: QueryClient, picked: string, you: string | undefined): Promise<string> {
   if (picked) return picked
   const list = await queryClient.fetchQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, staleTime: 0 })
-  const newest = list.items.find((night) => night.status === 'open')
+  const newest = list.items.find((night) => takesFilms(night, you))
   if (!newest) throw new Error('There is no open movie night to add it to.')
   return newest.id
 }

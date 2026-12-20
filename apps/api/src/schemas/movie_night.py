@@ -35,13 +35,22 @@ class ParticipantResponse(PersonResponse):
     #: not the same as one reaching them (``told``).
     invited: bool = False
     #: AL3 (#422): what became of asking them, until they have opened the night. Null for
-    #: whoever started it, for somebody who came by the link, and once a night has ended.
+    #: whoever started it, for somebody who came by the link, and once a night has ended. Once a
+    #: film is settled on (AL4), what became of telling somebody who is in about that; null for
+    #: whoever settled on it.
     told: Told | None = None
     #: AE10 (#355), proposal C: how many films this person has added, never which, and
     #: whether they have the night open now ("choosing now": seen in the last five minutes).
     added: int = Field(default=0, ge=0)
     lastSeen: UtcDatetime | None = None
     choosingNow: bool = False
+    #: AL4 (#422): whether a match needs them: they started the night, opened it or picked, and
+    #: have not said they can't make it.
+    isIn: bool = False
+    #: When they finished picking, if they have: a film put forward since is one they have not
+    #: seen.
+    doneAt: UtcDatetime | None = None
+    cantMakeIt: bool = False
 
 
 class SendRequest(BaseModel):
@@ -61,6 +70,8 @@ class CopyPlaceResponse(BaseModel):
 
 
 class MatchResponse(BaseModel):
+    #: AL4 (#422): its card on the night's list, which is what is settled on.
+    suggestionId: uuid.UUID
     #: Null when the match is a film nobody owns, which Batch S7 made possible.
     movieId: uuid.UUID | None = None
     title: str
@@ -72,6 +83,22 @@ class MatchResponse(BaseModel):
     places: list[CopyPlaceResponse] = Field(default_factory=list)
     #: When "Log it for both of us" logged this match; null until it has.
     loggedAt: UtcDatetime | None = None
+
+
+class SettledResponse(BaseModel):
+    """The film "Watch this tonight" settled on (AL4, #422)."""
+
+    film: MatchResponse
+    at: UtcDatetime
+    #: Whose tap it was; null once their account has gone.
+    by: PersonResponse | None = None
+
+
+class ClosestFilmResponse(BaseModel):
+    """A film that came closest, and who picked it (AL4, #422)."""
+
+    film: MatchResponse
+    pickedBy: list[PersonResponse]
 
 
 class MovieNightSessionResponse(BaseModel):
@@ -94,9 +121,21 @@ class MovieNightSessionResponse(BaseModel):
     plannedStart: UtcDatetime | None = None
     createdAt: UtcDatetime
     endedAt: UtcDatetime | None = None
-    #: Batch X12a: the film of the latest match, read back from the session, so a night opened
-    #: from "It's a match" shows it. Null until two people like the same film.
+    startedById: uuid.UUID
+    #: Batch X12a: the film at the head of the night: the one settled on, or the latest everyone
+    #: who is in agrees on. Null while there is neither, and, on an open night, for a reader who
+    #: is not in and so has a say to come (AL4, #422).
     match: MatchResponse | None = None
+    #: AL4 (#422): every film everyone who is in has picked, the latest first. Only on the
+    #: night's own page, and only for a reader who is in.
+    matches: list[MatchResponse] = Field(default_factory=list)
+    #: The films that came closest, and who picked them, **only once everyone who is in has
+    #: finished with nothing agreed**. Null until then: nobody's picks are told while anyone is
+    #: choosing (#186). Empty when nobody picked anything.
+    closest: list[ClosestFilmResponse] | None = None
+    settled: SettledResponse | None = None
+    #: The titles of films this reader picked and was told were a match, which no longer are.
+    lapsed: list[str] = Field(default_factory=list)
 
 
 class MovieNightSessionListResponse(BaseModel):
@@ -191,6 +230,25 @@ class SuggestionRequest(BaseModel):
     year: int | None = None
     posterPath: str | None = None
     overview: str | None = None
+
+
+class DoneRequest(BaseModel):
+    """ "I'm done", or "Pick more" (AL4, #422)."""
+
+    done: bool
+    #: Somebody who opened the night and went quiet, for a person who has finished to stop
+    #: waiting for. Omitted, it is about the caller.
+    userId: uuid.UUID | None = None
+
+
+class CantMakeItRequest(BaseModel):
+    cantMakeIt: bool
+
+
+class SettleRequest(BaseModel):
+    """ "Watch this tonight", or, with null, "Choose another film" (AL4, #422)."""
+
+    suggestionId: uuid.UUID | None
 
 
 class VoteRequest(BaseModel):

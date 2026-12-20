@@ -342,6 +342,8 @@ async def queue_notification(
         ):
             notification.status = NotificationStatus.suppressed.value
             notification.suppressed_reason = SUPPRESSED_TOO_LATE
+            # What would have made it late (AL4, #422).
+            notification.deferred_reason = reason
         else:
             notification.status = NotificationStatus.queued.value
             notification.deliver_after_utc = deliver_after

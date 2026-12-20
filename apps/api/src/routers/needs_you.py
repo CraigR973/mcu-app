@@ -205,6 +205,7 @@ async def next_screening(db: AsyncSession, person: Profile, now: datetime) -> Ne
         plannedStart=session.planned_start_utc,
         withNames=await others_on(db, session.id, person),
         matchTitle=await night_match(db, session),
+        settled=session.settled_suggestion_id is not None,
     )
 
 

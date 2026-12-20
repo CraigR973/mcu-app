@@ -22,7 +22,11 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
+const nights = vi.hoisted(() => ({ sayCantMakeIt: vi.fn() }))
+vi.mock('@/lib/movie-night-api', () => nights)
+
 import { needsYouCopy } from '@/lib/needs-you'
+import { createQueryClient } from '@/lib/query-client'
 
 import { NeedsYouRow } from './NeedsYouRow'
 
@@ -48,8 +52,7 @@ function item(overrides: Partial<NeedsYouItem>): NeedsYouItem {
   return { ...BASE, ...overrides } as NeedsYouItem
 }
 
-function renderRow() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function renderRow(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -160,6 +163,68 @@ describe('NeedsYouRow', () => {
     expect(disc.textContent).toContain('Put back Pulp Fiction')
   })
 
+  describe('saying no to a movie night from Home (AL4, #422)', () => {
+    const asked = (changes: object = {}) => ({ sessionId: 'n1', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: [], plannedStart: null, createdAt: new Date().toISOString(), settledOn: null, ...changes })
+    const cantMakeIt = () => screen.findByRole('button', { name: 'Can’t make it' })
+
+    it('says who can see it and can be taken back, though the API has let the invitation go', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+      nights.sayCantMakeIt.mockImplementation((_, cant: boolean) => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: cant ? [] : [asked()] })
+        return Promise.resolve({ id: 'n1' })
+      })
+      // The app's own client: every change makes Home ask again what needs you.
+      renderRow(createQueryClient())
+      fireEvent.click(await cantMakeIt())
+
+      expect(await screen.findByText('Craig can see you can’t make it tonight.')).toBeTruthy()
+      expect(nights.sayCantMakeIt).toHaveBeenLastCalledWith('n1', true)
+      await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
+      const undo = screen.getByRole('button', { name: 'Undo' })
+      expect(document.activeElement).toBe(undo)
+      expect(screen.queryByRole('link', { name: 'Pick films' })).toBeNull()
+      // It is in the list, and no longer needs them.
+      expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you')
+
+      fireEvent.click(undo)
+      expect(await screen.findByRole('link', { name: 'Pick films' })).toBeTruthy()
+      expect(nights.sayCantMakeIt).toHaveBeenLastCalledWith('n1', false)
+      expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you1')
+    })
+
+    it('keeps the order of two, so the other does not move under a finger', async () => {
+      const later = asked({ sessionId: 'n2', fromName: 'Sam', withNames: [], plannedStart: '2027-01-09T20:00:00Z' })
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked(), later] })
+      nights.sayCantMakeIt.mockImplementation(() => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+        return Promise.resolve({ id: 'n2' })
+      })
+      renderRow(createQueryClient())
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Can’t make it' }))[1])
+
+      expect(await screen.findByText(/^Sam can see you can’t make it on Sat 9 Jan/)).toBeTruthy()
+      const [first, second] = screen.getAllByRole('listitem')
+      expect(within(first).getByText('Craig asked you to a movie night')).toBeTruthy()
+      expect(within(second).getByRole('button', { name: 'Undo' })).toBeTruthy()
+    })
+
+    it('says why it was not saved, and leaves the invitation as it was', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+      nights.sayCantMakeIt.mockRejectedValue(new Error('That movie night has ended'))
+      renderRow()
+      fireEvent.click(await cantMakeIt())
+      expect((await screen.findByRole('alert')).textContent).toBe('That movie night has ended')
+      expect(screen.getByRole('link', { name: 'Pick films' })).toBeTruthy()
+    })
+
+    it('opens a night whose film is settled on the film, not on picking', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked({ settledOn: 'Heat' })] })
+      renderRow()
+      expect(await screen.findByText('Tonight, with Sam. The film is Heat.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'See the film' }).getAttribute('href')).toBe('/movie-night/n1')
+    })
+  })
+
   it('keeps a night in progress in reach once you have opened it, above what is next (AL3)', async () => {
     api.fetchNeedsYou.mockResolvedValue({
       items: [],
@@ -213,6 +278,12 @@ describe('Next movie night beside Needs you — AC2 (#337)', () => {
   // A date in the reader's own year is written without it, so today is pinned to the screening's.
   beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T12:00:00Z')) })
   afterEach(() => { vi.mocked(Date.now).mockRestore() })
+
+  it('names the film once it is settled (AL4, #422)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: { ...SCREENING, settled: true } })
+    renderRow()
+    expect((await screen.findByRole('link', { name: /Next movie night/ })).textContent).toContain('with Craig · the film is The Thing')
+  })
 
   it('shows the next screening from the same read, with nothing else to do', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: SCREENING })

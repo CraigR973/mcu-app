@@ -23,7 +23,7 @@ describe('needsYouRows: closed questions (AH2, #401)', () => {
 
 describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
   const invite = (sessionId: string) => ({
-    sessionId, fromName: 'Craig', withNames: [], films: 10, posters: ['/a.jpg', '/b.jpg'], plannedStart: null, createdAt: new Date().toISOString(),
+    sessionId, fromName: 'Craig', withNames: [], films: 10, posters: ['/a.jpg', '/b.jpg'], plannedStart: null, createdAt: new Date().toISOString(), settledOn: null,
   })
 
   it('is first, the reader’s own, and opens the night', () => {
@@ -40,5 +40,14 @@ describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
       kind: 'night', title: 'Craig asked you to a movie night', detail: 'Tonight. 10 films to pick from.',
       to: '/movie-night/n1', posters: ['/a.jpg', '/b.jpg'], own: true, label: 'You', ownerId: 'mark',
     })
+  })
+
+  it('keeps its place once turned down, saying who can see that (AL4)', () => {
+    const rows = needsYouRows({ nightInvites: [{ ...invite('n1'), turnedDown: true }, { ...invite('n2'), settledOn: 'Heat' }] }, { id: 'mark', role: 'viewer' })
+    expect(rows.map((row) => row.title)).toEqual(['Craig can see you can’t make it tonight.', 'Craig asked you to a movie night'])
+    expect(rows.map((row) => row.night)).toEqual([
+      { sessionId: 'n1', settled: false, turnedDown: true },
+      { sessionId: 'n2', settled: true, turnedDown: false },
+    ])
   })
 })

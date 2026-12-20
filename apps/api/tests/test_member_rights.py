@@ -124,6 +124,9 @@ SIGNED_IN_WRITES = frozenset(
         ("POST", "/api/v1/movie-night/{session_id}/suggestions"),
         ("POST", "/api/v1/movie-night/{session_id}/votes"),
         ("POST", "/api/v1/movie-night/{session_id}/log"),
+        ("POST", "/api/v1/movie-night/{session_id}/done"),
+        ("POST", "/api/v1/movie-night/{session_id}/cant-make-it"),
+        ("POST", "/api/v1/movie-night/{session_id}/settle"),
         ("POST", "/api/v1/notifications/subscriptions/status"),
         ("POST", "/api/v1/notifications/subscriptions"),
         ("DELETE", "/api/v1/notifications/subscriptions/{subscription_id}"),
@@ -204,7 +207,8 @@ def test_the_member_gates_are_exactly_the_pinned_ones() -> None:
         f"left members: {sorted(SIGNED_IN_WRITES - signed_in)}; "
         f"opened to members: {sorted(signed_in - SIGNED_IN_WRITES)}"
     )
-    assert (len(full), len(signed_in)) == (28, 42)  # AJ4 (#417) opened its 3 import calls
+    # AJ4 (#417) opened its 3 import calls, and AL4 (#422) a night's 3 answers.
+    assert (len(full), len(signed_in)) == (28, 45)
 
 
 async def test_mark_keeps_every_write_he_had() -> None:

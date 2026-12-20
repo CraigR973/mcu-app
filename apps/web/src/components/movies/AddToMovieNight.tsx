@@ -4,8 +4,9 @@ import { Popcorn } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { Button } from '@/components/ui/button'
+import { useAuth } from '@/context/auth'
 import { fetchMovieNights } from '@/lib/movie-night-api'
-import { addFilmToNight, nightForFilm } from '@/lib/movie-nights'
+import { addFilmToNight, nightForFilm, takesFilms } from '@/lib/movie-nights'
 import { queryErrorMessage } from '@/lib/query-state'
 import { formatDateTime } from '@/lib/utils'
 
@@ -13,14 +14,15 @@ export function AddToMovieNight({ movieId }: { movieId: string }) {
   const [nightId, setNightId] = useState('')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { profile } = useAuth()
   // Read again as the page opens: a night started a moment ago is not in a list read before it.
   const nights = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
-  const openNights = (nights.data?.items ?? []).filter((night) => night.status === 'open')
+  const openNights = (nights.data?.items ?? []).filter((night) => takesFilms(night, profile?.id))
   const chosen = openNights.find((night) => night.id === nightId)?.id ?? openNights[0]?.id ?? ''
   const add = useMutation({
     // The night picked, or the newest open night as it is now, never one from an older list.
     mutationFn: async () => {
-      const night = await nightForFilm(queryClient, openNights.some((open) => open.id === nightId) ? nightId : '')
+      const night = await nightForFilm(queryClient, openNights.some((open) => open.id === nightId) ? nightId : '', profile?.id)
       await addFilmToNight(queryClient, night, { movieId })
       return night
     },

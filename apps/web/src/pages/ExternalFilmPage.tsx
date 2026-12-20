@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addFilmToNight, nightForFilm } from '@/lib/movie-nights'
+import { addFilmToNight, nightForFilm, takesFilms } from '@/lib/movie-nights'
 import { formatDateTime } from '@/lib/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2, Popcorn } from 'lucide-react'
@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
+import { useAuth } from '@/context/auth'
 import {
   addWanted,
   fetchExternalFilm,
@@ -80,6 +81,7 @@ export default function ExternalFilmPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const queryClient = useQueryClient()
+  const { profile } = useAuth()
   const maybeOwned = (location.state as { maybeOwned?: { movieId: string; title: string } | null } | null)?.maybeOwned ?? null
   const [nightId, setNightId] = useState('')
   // AJ1 (#411): wants are full access, so a member is not offered Add to Wanted.
@@ -93,7 +95,7 @@ export default function ExternalFilmPage() {
   const film = filmQuery.data
   // Read again as the page opens: a night started a moment ago is not in a list read before it.
   const nights = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
-  const openNights = (nights.data?.items ?? []).filter((night) => night.status === 'open')
+  const openNights = (nights.data?.items ?? []).filter((night) => takesFilms(night, profile?.id))
 
   useEffect(() => {
     if (film?.owned && film.movieId) navigate(`/movies/${film.movieId}`, { replace: true })
@@ -111,7 +113,7 @@ export default function ExternalFilmPage() {
     // The night picked, or the newest open night as it is now, never one from an older list.
     mutationFn: async (picked: string) => {
       if (!film) throw new Error('The film has not loaded yet.')
-      const night = await nightForFilm(queryClient, picked)
+      const night = await nightForFilm(queryClient, picked, profile?.id)
       await addFilmToNight(
         queryClient,
         night,

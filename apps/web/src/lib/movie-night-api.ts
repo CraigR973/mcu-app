@@ -84,6 +84,31 @@ export async function endMovieNight(id: string): Promise<MovieNightSession> {
   )
 }
 
+/** AL4 (#422): "I'm done", or with `false` "Pick more". `waitingFor` is somebody who opened the
+ *  night and went quiet, whom you have finished and no longer want to wait for. */
+export async function finishPicking(id: string, done: boolean, waitingFor?: string): Promise<MovieNightSession> {
+  return parseOrThrowApiError(
+    await authFetch(`/movie-night/${id}/done`, { method: 'POST', body: JSON.stringify({ done, userId: waitingFor }) }),
+    movieNightSessionSchema,
+  )
+}
+
+/** AL4: "Can't make it", and taking it back. */
+export async function sayCantMakeIt(id: string, cantMakeIt: boolean): Promise<MovieNightSession> {
+  return parseOrThrowApiError(
+    await authFetch(`/movie-night/${id}/cant-make-it`, { method: 'POST', body: JSON.stringify({ cantMakeIt }) }),
+    movieNightSessionSchema,
+  )
+}
+
+/** AL4: "Watch this tonight", which closes the picking; with null, "Choose another film". */
+export async function settleMovieNight(id: string, suggestionId: string | null): Promise<MovieNightSession> {
+  return parseOrThrowApiError(
+    await authFetch(`/movie-night/${id}/settle`, { method: 'POST', body: JSON.stringify({ suggestionId }) }),
+    movieNightSessionSchema,
+  )
+}
+
 export async function fetchMovieNightCandidates(id: string): Promise<MovieNightCandidateList> {
   return parseResponse(
     await authFetch(`/movie-night/${id}/candidates`),
@@ -122,14 +147,12 @@ export async function suggestMovieNightFilm(
   )
 }
 
+/** Something happened on the night. **None names a film or says who** (AE10, #355; a match too
+ *  since AL4, #422): each phone reads the night again, as its reader may see it. `people`:
+ *  somebody opened it, finished, or can or can't make it. */
 export interface MovieNightEvent {
-  /** AE10: a vote names no film, and `logged` says the match was logged for everyone. */
-  kind: 'vote' | 'match' | 'joined' | 'ended' | 'suggestion' | 'logged'
+  kind: 'vote' | 'match' | 'joined' | 'ended' | 'suggestion' | 'logged' | 'people' | 'settled'
   sessionId: string
-  movieId?: string | null
-  title?: string
-  year?: number | null
-  posterPath?: string | null
 }
 
 /**

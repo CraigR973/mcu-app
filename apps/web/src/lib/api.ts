@@ -2224,8 +2224,12 @@ export function notificationStateLabel(notification: NotificationRecord): string
   if (notification.status === 'suppressed') {
     if (notification.suppressedReason === 'category_disabled') return 'Not sent — that category is switched off'
     // AC5 (#345): a cinema trip's morning reminder that quiet hours or digest mode would have
-    // held until after the film.
-    if (notification.suppressedReason === 'too_late') return 'Not sent — it would have arrived after the showing'
+    // held until after the film. AL4 (#422): or word of a movie night, until the next day.
+    if (notification.suppressedReason === 'too_late') {
+      return `Not sent — it would have arrived ${/^\/movie-night\/(?!trips)/.test(notification.url ?? '') ? 'the morning after' : 'after the showing'}`
+    }
+    // AL4: held, and no longer so by the time it could go.
+    if (notification.suppressedReason === 'withdrawn') return 'Not sent — it had changed by then'
     if (notification.suppressedReason === 'cinema_digest_coalesced') return 'Included in a later cinema summary'
     if (notification.suppressedReason === 'cinema_digest_expired') return 'Not sent — no remaining cinema showings'
     if (notification.suppressedReason === 'cinema_filter_empty') return 'Not sent — no films match your cinema preference'

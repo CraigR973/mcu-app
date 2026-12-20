@@ -122,11 +122,12 @@ function FilmDetails({ card, you }: { card: MovieNightCandidate; you: string | u
  * details in the row (#228). Your own pick is shown on each film; **nobody else's is** (#157):
  * seeing their answer first changes the game.
  */
-export function NightFilms({ cards, you, readOnly, onToggle }: {
+export function NightFilms({ cards, you, readOnly, onToggle, label = 'Films to pick from' }: {
   cards: MovieNightCandidate[]
   you: string | undefined
   readOnly: boolean
   onToggle: (card: MovieNightCandidate) => void
+  label?: string
 }) {
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set())
 
@@ -140,7 +141,7 @@ export function NightFilms({ cards, you, readOnly, onToggle }: {
   }
 
   return (
-    <ul aria-label="Films to pick from" className="divide-y divide-border border-y border-border">
+    <ul aria-label={label} className="divide-y divide-border border-y border-border">
       {cards.map((card) => {
         const open = opened.has(card.suggestionId)
         const detailsId = `film-details-${card.suggestionId}`

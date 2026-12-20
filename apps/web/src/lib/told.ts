@@ -27,6 +27,9 @@ export function untold(told: Told | null | undefined): told is Told {
  *  held goes out after it: the jobs that send run once or twice a day. */
 function why(told: Told, name: string): string {
   const at = told.at ? formatLondonClock(told.at) : 'later'
+  // Not held, because by the time it could go the evening would be over (AL4, #422).
+  if (told.state === 'notTold' && told.why === 'quietHours') return `It was ${name}’s quiet hours, so the app didn’t send it`
+  if (told.state === 'notTold' && told.why === 'dailyRoundUp') return `${name} gets notifications once a day, too late for this`
   switch (told.why) {
     case 'quietHours': return `${name}’s quiet hours run until ${at}`
     case 'dailyRoundUp': return `${name} gets notifications once a day, next after ${at}`

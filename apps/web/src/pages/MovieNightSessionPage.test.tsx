@@ -16,10 +16,14 @@ const mocks = vi.hoisted(() => ({
   fetchMovieNight: vi.fn(),
   fetchMovieNightCandidates: vi.fn(),
   fetchMovieNights: vi.fn(),
+  fetchOwnAttention: vi.fn(),
   fetchSearch: vi.fn(),
   fetchSearchBeyond: vi.fn(),
+  finishPicking: vi.fn(),
   logMovieNight: vi.fn(),
+  sayCantMakeIt: vi.fn(),
   sendMovieNight: vi.fn(),
+  settleMovieNight: vi.fn(),
   streamMovieNightEvents: vi.fn(),
   suggestMovieNightFilm: vi.fn(),
 }))
@@ -145,10 +149,11 @@ beforeEach(() => {
   mocks.fetchMovieNight.mockReset().mockResolvedValue(NIGHT)
   mocks.fetchMovieNightCandidates.mockReset().mockResolvedValue(LIST)
   mocks.castMovieNightVote.mockReset().mockResolvedValue({ recorded: true, match: null })
+  mocks.fetchOwnAttention.mockReset().mockResolvedValue({ notifications: null })
   mocks.dealLuckyFilm.mockReset().mockResolvedValue({ film: lucky('a', 'First film') })
   mocks.fetchSearch.mockReset().mockResolvedValue({ items: [], total: 0 })
   mocks.fetchSearchBeyond.mockReset().mockResolvedValue({ query: '', items: [], unavailable: false })
-  mocks.logMovieNight.mockReset()
+  for (const call of [mocks.logMovieNight, mocks.finishPicking, mocks.sayCantMakeIt, mocks.settleMovieNight]) call.mockReset()
   mocks.sendMovieNight.mockReset().mockResolvedValue({ ...WITH_MARK, people: [NIGHT.people[0], { ...MARK_IN, added: 0, lastSeen: null, choosingNow: false }] })
   mocks.suggestMovieNightFilm.mockReset()
   mocks.streamMovieNightEvents.mockReset().mockImplementation(() => quiet())
@@ -537,29 +542,21 @@ describe('MovieNightSessionPage — a match comes first', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('says which shelf and how long, and logs it for everyone once (AE10, D)', async () => {
+  it('says which shelf and how long, and does not log a film nobody has watched (AE10, D; AL4)', async () => {
     mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: MATCH })
-    mocks.logMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...MATCH, loggedAt: '2026-11-11T22:10:00Z' } })
     renderPage()
 
     const card = within((await screen.findByText("It's a match")).closest('[role="status"]') as HTMLElement)
     expect(card.getByText('1973 · 2h 2m')).not.toBeNull()
     expect(card.getByRole('list', { name: 'Where the disc is' }).textContent).toContain('Lounge')
-    fireEvent.click(card.getByRole('button', { name: 'Log it for everyone' }))
-
-    await waitFor(() => expect(mocks.logMovieNight).toHaveBeenCalledWith(SESSION_ID))
-    expect(await screen.findByText(/Logged for everyone/)).not.toBeNull()
     expect(screen.queryByRole('button', { name: 'Log it for everyone' })).toBeNull()
   })
 
-  it('says a film nobody owns is not on the shelf, and says why logging failed (AE10, D)', async () => {
+  it('says a film nobody owns is not on the shelf (AE10, D)', async () => {
     mocks.fetchMovieNight.mockResolvedValue({ ...WITH_MARK, match: { ...MATCH, movieId: null, title: 'Rented Film', runtimeMinutes: null, places: [] } })
-    mocks.logMovieNight.mockRejectedValue(new Error('That film is in the Trash'))
     renderPage()
 
     expect(await screen.findByText('Not on the shelf')).not.toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Log it for everyone' }))
-    expect(await screen.findByText('That film is in the Trash')).not.toBeNull()
   })
 
   it('stays above the films on a night that has ended, with nothing left to pick', async () => {
@@ -569,6 +566,271 @@ describe('MovieNightSessionPage — a match comes first', () => {
     expect((await screen.findByText("It's a match")).tagName).toBe('H2')
     await films()
     expect(screen.queryByRole('button', { name: 'Keep picking' })).toBeNull()
+  })
+})
+
+describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #422)', () => {
+  const IN = { isIn: true, doneAt: null as string | null, cantMakeIt: false, told: null as object | null }
+  const YOU_IN = { ...NIGHT.people[0], ...IN }
+  const MARK_HERE = { ...MARK_IN, ...IN }
+  const SAM_ASKED = { ...MARK_IN, ...IN, id: SAM, displayName: 'Sam', added: 0, lastSeen: null, choosingNow: false, isIn: false }
+  const DONE_AT = '2026-11-11T20:05:00Z'
+  const OPEN = {
+    ...NIGHT, startedById: CRAIG, participantCount: 3, people: [YOU_IN, MARK_HERE, SAM_ASKED], invitable: [],
+    matches: [] as object[], closest: null as object[] | null, settled: null as object | null, lapsed: [] as string[],
+  }
+  const YOU_DONE = { ...OPEN, people: [{ ...YOU_IN, doneAt: DONE_AT }, MARK_HERE, SAM_ASKED] }
+  const EXORCIST = { ...MATCH, suggestionId: 'exorcist' }
+  const HEAT = { ...MATCH, suggestionId: 'heat', movieId: 'heat', title: 'Heat', year: 1995 }
+  const SETTLED = { ...OPEN, match: EXORCIST, matches: [], settled: { film: EXORCIST, at: DONE_AT, by: { id: CRAIG, displayName: 'Craig' } } }
+  const focused = () => document.activeElement?.textContent
+  const button = (name: string | RegExp) => screen.getByRole('button', { name })
+  /** The live stream, and a way to say that something happened. */
+  function live() {
+    let say: (event: unknown) => void = () => undefined
+    mocks.streamMovieNightEvents.mockImplementation(async function* () {
+      for (;;) yield await new Promise((resolve) => { say = resolve })
+    })
+    return async (kind: string, night: object) => {
+      mocks.fetchMovieNight.mockResolvedValue(night)
+      await act(async () => { say({ kind, sessionId: SESSION_ID }) })
+    }
+  }
+
+  it('finishes after the picks it is about, then says so, what you picked and who is still choosing', async () => {
+    let answer!: (value: unknown) => void
+    mocks.fetchMovieNight.mockResolvedValue(OPEN)
+    mocks.castMovieNightVote.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    mocks.finishPicking.mockResolvedValue(YOU_DONE)
+    renderPage()
+    fireEvent.click(await pickOf('The Red Shoes'))
+    fireEvent.click(await screen.findByRole('button', { name: 'I’m done 2 picked' }))
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
+    expect(mocks.finishPicking).not.toHaveBeenCalled()
+    answer({ recorded: true, match: null })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'That’s you done' })).not.toBeNull()
+    expect(mocks.finishPicking).toHaveBeenCalledWith(SESSION_ID, true)
+    expect(focused()).toBe('That’s you done')
+    expect(screen.getByText('You picked 2. You’ll be told the moment there’s a match.')).not.toBeNull()
+    expect(screen.getByText('Mark is still choosing.')).not.toBeNull()
+    expect(within(screen.getByRole('list', { name: 'Your picks' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      expect.stringContaining('The Card Player'), expect.stringContaining('The Red Shoes'),
+    ])
+    // Nobody waits for Sam, who has not opened it: the link may reach them.
+    expect(screen.getByText('Sam hasn’t opened it yet.')).not.toBeNull()
+    expect(button('Share the link')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Don’t wait/ })).toBeNull()
+
+    mocks.finishPicking.mockResolvedValue(OPEN)
+    fireEvent.click(button('Pick more'))
+    await films()
+    expect(mocks.finishPicking).toHaveBeenLastCalledWith(SESSION_ID, false)
+  })
+
+  it('need not wait for somebody who started picking and wandered off', async () => {
+    const away = { ...MARK_HERE, choosingNow: false }
+    mocks.fetchMovieNight.mockResolvedValue({ ...YOU_DONE, people: [YOU_DONE.people[0], away] })
+    mocks.finishPicking.mockResolvedValue({ ...YOU_DONE, people: [YOU_DONE.people[0], { ...away, doneAt: DONE_AT }], closest: [] })
+    renderPage()
+    expect(await screen.findByText(/^Mark was last here at 19:59 and hasn’t finished picking\.$/)).not.toBeNull()
+    fireEvent.click(button('Don’t wait for Mark'))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'No match yet' })).not.toBeNull()
+    expect(mocks.finishPicking).toHaveBeenCalledWith(SESSION_ID, true, MARK)
+    expect(screen.getByText('Everyone’s done, and nobody picked a film.')).not.toBeNull()
+  })
+
+  it('shows a film added since you finished, to pick where it is', async () => {
+    mocks.fetchMovieNight.mockResolvedValue(YOU_DONE)
+    mocks.fetchMovieNightCandidates.mockResolvedValue({ ...LIST, items: [{ ...RED_SHOES, suggestedBy: 'Mark', suggestedById: MARK, suggestedAt: '2026-11-11T20:06:00Z' }, CARD_PLAYER] })
+    renderPage()
+    const since = within(await screen.findByRole('list', { name: 'Added since you finished' }))
+    fireEvent.click(since.getByRole('button', { name: 'Pick The Red Shoes' }))
+    await waitFor(() => expect(mocks.castMovieNightVote).toHaveBeenCalledWith(SESSION_ID, SUGGESTION_ID, true))
+    // Still finished: nobody is kept waiting again for it.
+    expect(screen.getByRole('heading', { level: 1, name: 'That’s you done' })).not.toBeNull()
+    expect(mocks.finishPicking).not.toHaveBeenCalled()
+  })
+
+  it('tells somebody who was asked who wants a film and how it works, with no as easy to say as done', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, startedById: MARK })
+    mocks.sayCantMakeIt.mockResolvedValueOnce({ ...OPEN, startedById: MARK, people: [{ ...YOU_IN, isIn: false, cantMakeIt: true }, MARK_HERE] }).mockResolvedValueOnce({ ...OPEN, startedById: MARK })
+    renderPage()
+    await films()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Mark wants a film for tonight')
+    expect(screen.getByText('Pick every film you’d happily watch. When you all pick the same one, that’s tonight’s film. Picks stay private until then.')).not.toBeNull()
+    expect(button(/^I’m done/).parentElement?.contains(button('Can’t make it'))).toBe(true)
+    expect(button('Add a film')).not.toBeNull()
+
+    fireEvent.click(button('Can’t make it'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'You can’t make it tonight' })).not.toBeNull()
+    expect(mocks.sayCantMakeIt).toHaveBeenLastCalledWith(SESSION_ID, true)
+    expect(screen.queryByRole('list', { name: 'Films to pick from' })).toBeNull()
+    expect(within(screen.getByRole('list', { name: 'Who’s in' })).getByText('Can’t make it')).not.toBeNull()
+
+    fireEvent.click(button('I can make it after all'))
+    await films()
+    expect(mocks.sayCantMakeIt).toHaveBeenLastCalledWith(SESSION_ID, false)
+  })
+
+  it('shows the others who has finished and who can’t make it, and never as not told', async () => {
+    const out = { ...SAM_ASKED, cantMakeIt: true, told: { state: 'notTold', at: null, why: 'noPhone' } }
+    mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, people: [YOU_IN, { ...MARK_HERE, choosingNow: false, doneAt: DONE_AT }, out] })
+    renderPage()
+    const [, mark, sam] = within(await screen.findByRole('list', { name: 'Who’s in' })).getAllByRole('listitem')
+    expect(mark.textContent).toContain('3 pickeddone')
+    expect(sam.textContent).toContain('Can’t make it')
+    expect(within(sam).queryByRole('button')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tonight with Mark')
+  })
+
+  it('lists every film agreed on, and settles on the one that is showing', async () => {
+    const event = live()
+    mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, match: EXORCIST, matches: [EXORCIST, HEAT] })
+    mocks.settleMovieNight.mockResolvedValue({ ...SETTLED, settled: { ...SETTLED.settled, film: HEAT } })
+    renderPage()
+    expect(await screen.findByText('You and Mark both picked')).not.toBeNull()
+    expect(screen.getByText('Sam hasn’t opened it yet.')).not.toBeNull()
+    fireEvent.click(within(screen.getByRole('list', { name: 'You agreed on this too' })).getByRole('button', { name: 'Show Heat' }))
+
+    // Another agreed on meanwhile joins the others: the button is still about Heat.
+    await event('match', { ...OPEN, match: { ...MATCH, suggestionId: 'new', title: 'Alien' }, matches: [{ ...MATCH, suggestionId: 'new', title: 'Alien' }, EXORCIST, HEAT] })
+    expect(await screen.findByRole('button', { name: 'Show Alien' })).not.toBeNull()
+    expect(within(screen.getByRole('list', { name: 'You agreed on these too' })).getAllByRole('button').map((one) => one.textContent)).toEqual(['Show Alien', 'Show The Exorcist'])
+    fireEvent.click(button('Watch this tonight'))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tonight’s film' })).not.toBeNull()
+    expect(mocks.settleMovieNight).toHaveBeenCalledWith(SESSION_ID, 'heat')
+    expect(screen.getByRole('heading', { level: 2, name: 'Heat' })).not.toBeNull()
+  })
+
+  it('is not finished once you keep picking, and finishing brings the match back', async () => {
+    const both = { match: EXORCIST, matches: [EXORCIST, HEAT] }
+    mocks.fetchMovieNight.mockResolvedValue({ ...YOU_DONE, ...both })
+    mocks.finishPicking.mockImplementation((_, done: boolean) => Promise.resolve({ ...(done ? YOU_DONE : OPEN), ...both }))
+    renderPage()
+    // The line back to it names the film that was showing, and so does the match once it is back.
+    const showing = () => within(screen.getByText("It's a match").closest('[role="status"]') as HTMLElement)
+    fireEvent.click(await screen.findByRole('button', { name: 'Show Heat' }))
+    fireEvent.click(button('Keep picking'))
+    await films()
+    await waitFor(() => expect(mocks.finishPicking).toHaveBeenCalledWith(SESSION_ID, false))
+    fireEvent.click(button(/You matched on Heat and 1 more/))
+    expect(showing().getByText('Heat')).not.toBeNull()
+    fireEvent.click(button('Keep picking'))
+    await films()
+
+    fireEvent.click(button(/^I’m done/))
+    expect(await screen.findByText("It's a match")).not.toBeNull()
+    expect(showing().getByText('Heat')).not.toBeNull()
+    await waitFor(() => expect(mocks.finishPicking).toHaveBeenLastCalledWith(SESSION_ID, true))
+  })
+
+  it('does not promise to tell somebody whose phone gets no notifications', async () => {
+    mocks.fetchOwnAttention.mockResolvedValue({ notifications: 'noDevice' })
+    mocks.fetchMovieNight.mockResolvedValue(YOU_DONE)
+    renderPage()
+    expect(await screen.findByText(/^You picked 1\. Your phone isn’t getting notifications, so look back here for a match\./)).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'Turn them on' }).getAttribute('href')).toBe('/settings?tab=notifications')
+    expect(screen.queryByText(/You’ll be told/)).toBeNull()
+  })
+
+  it('moves on when somebody else settles it, puts away what was open, and starts at the top', async () => {
+    const event = live()
+    mocks.fetchMovieNight.mockResolvedValue(OPEN)
+    renderPage()
+    await openAdd()
+    await event('settled', { ...SETTLED, settled: { ...SETTLED.settled, by: { id: MARK, displayName: 'Mark' } } })
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tonight’s film' })).not.toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(focused()).toBe('Tonight’s film')
+    expect(screen.getByText('Mark settled on it. Picking is closed.')).not.toBeNull()
+  })
+
+  it('says what is on, who is in and who does not know, and can be undone', async () => {
+    const people = [YOU_IN, { ...MARK_HERE, told: { state: 'told', at: DONE_AT, why: null } }, { ...SAM_ASKED, told: { state: 'notTold', at: null, why: 'noPhone' } }]
+    mocks.fetchMovieNight.mockResolvedValue({ ...SETTLED, people })
+    mocks.settleMovieNight.mockResolvedValue({ ...OPEN, match: EXORCIST, matches: [EXORCIST] })
+    renderPage()
+    expect(await screen.findByRole('heading', { level: 2, name: 'The Exorcist' })).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'About the film' }).getAttribute('href')).toBe(`/movies/${MOVIE_ID}`)
+    expect(screen.getByRole('list', { name: 'Where the disc is' }).textContent).toContain('Lounge')
+    const who = within(screen.getByRole('region', { name: 'Who’s in' }))
+    expect(who.getAllByRole('listitem').map((row) => row.textContent?.replace(/^./, ''))).toEqual(['YouIn', 'MarkIn', 'SamNot told yet'])
+    expect(who.getByText(/^Sam has no phone set up for notifications/)).not.toBeNull()
+    expect(who.getByRole('button', { name: 'Share the link' })).not.toBeNull()
+    expect(who.getByText('Mark has been told. Picking is closed.')).not.toBeNull()
+
+    fireEvent.click(button('Choose another film'))
+    expect(await screen.findByText("It's a match")).not.toBeNull()
+    expect(mocks.settleMovieNight).toHaveBeenCalledWith(SESSION_ID, null)
+  })
+
+  it('logs the film that was settled on, once, and says why when it could not', async () => {
+    mocks.fetchMovieNight.mockResolvedValue(SETTLED)
+    mocks.logMovieNight.mockRejectedValueOnce(new Error('That film is in the Trash')).mockResolvedValueOnce({ ...SETTLED, settled: { ...SETTLED.settled, film: { ...EXORCIST, loggedAt: '2026-11-11T22:10:00Z' } } })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Log it for everyone' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('That film is in the Trash')
+    fireEvent.click(button('Log it for everyone'))
+
+    expect(await screen.findByText(/Logged for everyone/)).not.toBeNull()
+    expect(mocks.logMovieNight).toHaveBeenCalledWith(SESSION_ID)
+    expect(screen.queryByRole('button', { name: 'Log it for everyone' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Choose another film' })).toBeNull()
+  })
+
+  it('shows what came closest once everyone is done, with who picked each, and settles on one', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({
+      ...YOU_DONE,
+      closest: [
+        { film: HEAT, pickedBy: [{ id: CRAIG, displayName: 'Craig' }] },
+        { film: EXORCIST, pickedBy: [{ id: MARK, displayName: 'Mark' }] },
+      ],
+    })
+    mocks.settleMovieNight.mockResolvedValue(SETTLED)
+    renderPage()
+    const closest = within(await screen.findByRole('list', { name: 'The films that came closest' }))
+    expect(closest.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/^Heat.*You picked it/), expect.stringMatching(/^The Exorcist.*Mark picked it/),
+    ])
+    fireEvent.click(closest.getByRole('button', { name: 'Watch this tonight: The Exorcist' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tonight’s film' })).not.toBeNull()
+    expect(mocks.settleMovieNight).toHaveBeenCalledWith(SESSION_ID, 'exorcist')
+  })
+
+  it('says when a film they agreed on no longer is, and why', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, lapsed: ['Heat'] })
+    renderPage()
+    expect(await screen.findByText('Heat isn’t a match any more: not everyone who’s in has picked it.')).not.toBeNull()
+  })
+
+  it('says why a change was refused, and shows the night as it now is', async () => {
+    mocks.fetchMovieNight.mockResolvedValueOnce({ ...OPEN, match: EXORCIST, matches: [EXORCIST, HEAT] }).mockResolvedValue({ ...SETTLED, settled: { ...SETTLED.settled, film: HEAT, by: { id: MARK, displayName: 'Mark' } } })
+    mocks.settleMovieNight.mockRejectedValue(new Error('Somebody has just settled on Heat'))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Watch this tonight' }))
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Heat' })).not.toBeNull()
+    expect(screen.getByRole('alert').textContent).toBe('Somebody has just settled on Heat')
+  })
+
+  it('keeps the film above the list of a night that is over, as the one settled on', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...SETTLED, status: 'ended', endedAt: '2026-11-12T11:00:00Z' })
+    renderPage()
+    expect((await screen.findByText('The film')).tagName).toBe('H2')
+    await films()
+    expect(button('Log it for everyone')).not.toBeNull()
+  })
+
+  it('names the day of a planned night wherever it would say tonight', async () => {
+    const planned = { plannedStart: new Date(Date.now() + 7 * 86_400_000).toISOString(), match: EXORCIST, matches: [EXORCIST] }
+    mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, ...planned })
+    renderPage()
+    expect(await screen.findByRole('button', { name: /^Watch this on \w{3} \d{1,2} \w{3}/ })).not.toBeNull()
   })
 })
 

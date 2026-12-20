@@ -312,6 +312,11 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         # AE10 (#355). "Log it for both of us": the match, one viewing for each person in the
         # night. Anyone in it, as with votes; logged once.
         "/api/v1/movie-night/{session_id}/log",
+        # AL4 (#422). "I'm done", "Can't make it" and "Watch this tonight", each undone the same
+        # way. Anyone on the night.
+        "/api/v1/movie-night/{session_id}/done",
+        "/api/v1/movie-night/{session_id}/cant-make-it",
+        "/api/v1/movie-night/{session_id}/settle",
         "/api/v1/movie-night/{session_id}/events",
         # Batch 25. Admin writes, both read — a photo of a shelf is catalogue data.
         # The bytes have their own route so a gallery is cacheable images rather than

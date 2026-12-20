@@ -133,7 +133,7 @@ async def test_adding_a_film_everyone_else_picked_is_a_match_told_to_everyone(
             )
         )
     )
-    assert bodies == {"Everyone picked it. That's tonight sorted."}
+    assert bodies == {"Everyone who's in picked it. Tap to settle on it."}
 
 
 async def test_adding_a_film_already_put_forward_is_agreeing_with_it(db: AsyncSession) -> None:

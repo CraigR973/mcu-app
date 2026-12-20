@@ -9,6 +9,7 @@ import { fetchAttention, fetchNeedsYou } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
+import { useNightInvites } from '@/lib/night-invites'
 import { nextTripWords, tripIsSooner, tripPath } from '@/lib/cinema-trips'
 import { progressWords } from '@/lib/night-words'
 import { NeedsYouList } from './NeedsYouList'
@@ -47,7 +48,7 @@ function NextScreeningCard({ screening }: { screening: NextScreening }) {
         <span className="metadata-label block">Next movie night</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{formatLondonDateTime(screening.plannedStart)}</span>
         <span className="block text-xs text-muted-foreground">
-          {company}{screening.matchTitle ? ` · it's a match: ${screening.matchTitle}` : ''}
+          {company}{screening.matchTitle ? ` · ${screening.settled ? 'the film is' : "it's a match:"} ${screening.matchTitle}` : ''}
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
@@ -140,7 +141,7 @@ export function NeedsYouRow() {
   const reviews = query.data?.reviews ?? []
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
-  const nightInvites = query.data?.nightInvites ?? []
+  const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
   const inProgress = query.data?.nightInProgress ?? null
   const nothing = [items, trips, reviews, nightInvites].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
@@ -158,12 +159,12 @@ export function NeedsYouRow() {
         />
       )
     // What has stopped still shows when only the other read failed.
-    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} /></div> : panel
+    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} /></div> : panel
   }
   const rows = needsYouRows({ items, trips, reviews, nightInvites }, profile, app)
   return (
     <div className="space-y-3">
-      {rows.length > 0 ? <NeedsYouCard rows={rows} /> : null}
+      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} /> : null}
       {inProgress ? <NightInProgressCard night={inProgress} /> : null}
       {tripIsSooner(nextTrip, screening)
         ? <NextTripCard trip={nextTrip} />
@@ -172,19 +173,23 @@ export function NeedsYouRow() {
   )
 }
 
-function NeedsYouCard({ rows }: { rows: NeedsYouRowData[] }) {
+function NeedsYouCard({ rows, onNightAnswered }: { rows: NeedsYouRowData[]; onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void> }) {
   const shown = shownOnHome(rows)
+  // One just turned down is still in the list, and no longer needs them.
+  const waiting = rows.filter((row) => !row.night?.turnedDown).length
   return (
     <section aria-labelledby="needs-you-heading" className="archive-panel p-4">
       <h2 id="needs-you-heading" className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
         <ListChecks aria-hidden className="size-4 text-primary" />
         Needs you
         {/* The list already says how many; the count is for the eye. */}
-        <span aria-hidden className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-          {rows.length}
-        </span>
+        {waiting > 0 ? (
+          <span aria-hidden className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+            {waiting}
+          </span>
+        ) : null}
       </h2>
-      <NeedsYouList rows={shown} className="mt-2" />
+      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} className="mt-2" />
       {rows.length > shown.length ? (
         <Link to="/needs-you" className="mt-2 block text-sm font-medium text-primary underline-offset-2 hover:underline">
           See all {rows.length} on Needs you

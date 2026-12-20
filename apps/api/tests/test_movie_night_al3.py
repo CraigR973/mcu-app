@@ -369,6 +369,7 @@ async def test_a_night_you_were_asked_to_is_on_home_until_you_open_it(
         "posters": ["/idea-3.jpg", "/idea-1.jpg", "/idea-0.jpg"],
         "plannedStart": None,
         "createdAt": night["createdAt"],
+        "settledOn": None,
     }
     assert home["nightInProgress"] is None
 
@@ -427,6 +428,7 @@ async def test_a_night_in_progress_says_how_far_you_have_got_until_it_ends(
         "withNames": [mark.display_name],
         "films": films,
         "yourPicks": 1,
+        "state": "choosing",
         "matchTitle": None,
         "plannedStart": None,
         "createdAt": night["createdAt"],

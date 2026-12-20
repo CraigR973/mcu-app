@@ -11,8 +11,10 @@ from src.schemas.wire import UtcDatetime
 #: ``told``: it reached a phone. ``held``: it goes out once their quiet hours end, or with their
 #: once-a-day round-up. ``notTold``: nothing has reached them.
 ToldState = Literal["told", "held", "notTold"]
-#: Why it is held (``quietHours``, ``dailyRoundUp``) or has not reached them. ``cannotReach`` is
-#: every other reason, a paused account among them, which is not the others' business.
+#: Why it is held (``quietHours``, ``dailyRoundUp``) or has not reached them. ``quietHours`` with
+#: ``notTold`` is something said for tonight that they would have heard tomorrow (AL4, #422).
+#: ``cannotReach`` is every other reason, a paused account among them, which is not the others'
+#: business.
 WhyNotTold = Literal[
     "quietHours", "dailyRoundUp", "noPhone", "switchedOff", "cannotReach", "waiting"
 ]

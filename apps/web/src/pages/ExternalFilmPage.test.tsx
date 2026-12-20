@@ -39,7 +39,7 @@ const FILM = {
 }
 
 const NIGHT = {
-  id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', status: 'open', filters: {},
+  id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', status: 'open', filters: {}, people: [],
   inviteToken: 'token', invitePath: '/movie-night/join/token', participantCount: 2,
   createdAt: '2026-09-23T18:00:00Z', endedAt: null,
 }

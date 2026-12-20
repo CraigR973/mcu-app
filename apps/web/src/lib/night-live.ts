@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { MovieNightMatch, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { fetchMovieNight, fetchMovieNightCandidates, streamMovieNightEvents } from './movie-night-api'
 
@@ -37,8 +36,8 @@ export function useNight(id: string) {
     refetchOnWindowFocus: 'always',
   })
 
-  // §8.4's realtime half. A match found by the *other* person's pick arrives here, and so does a
-  // film they add, so the list is the same on both phones.
+  // §8.4's realtime half. What anybody else does to the night is read again here: a match their
+  // pick made, a film they added, or settled on. The event itself says only that something did.
   useEffect(() => {
     if (!id) return
     let gone = false
@@ -55,20 +54,6 @@ export function useNight(id: string) {
             void queryClient.invalidateQueries({ queryKey: ['movie-night-candidates', id] })
             continue
           }
-          if (event.kind === 'match' && event.title) {
-            // Shown at once; the read below adds where the disc is and how long it runs.
-            const match: MovieNightMatch = {
-              movieId: event.movieId ?? null,
-              title: event.title,
-              year: event.year ?? null,
-              posterPath: event.posterPath ?? null,
-              runtimeMinutes: null,
-              places: [],
-              loggedAt: null,
-            }
-            queryClient.setQueryData<MovieNightSession>(['movie-night', id], (night) => night && { ...night, match })
-          }
-          // A pick names no film: it changes only how many each person has picked (AE10, C).
           void queryClient.invalidateQueries({ queryKey: ['movie-night', id] })
         }
       } catch {
