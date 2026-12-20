@@ -2,12 +2,21 @@
 
 ## Now
 
+**20 Dec, 10:47 GMT: AL4 shipped, who's in (`f780778`, PR 207, #426).** A match no longer waits for
+somebody who never opens the night: it needs everyone who is in, two at least. Anybody can say they
+can't make it, from Home or the night, and take it back. "I'm done" says you have finished; when
+everyone has and nothing matched, the films that came closest show with who picked each. One tap
+settles on the film, which closes picking and tells the others. Also fixed, both met since AL2: a
+sheet lost what was being typed whenever the night behind it was read again (its first CI run caught
+it), and the top bar could slide off a night's page. Not seen on a real iPhone. **Next:** AL5, before
+and after.
+
 **20 Dec, 01:16 GMT: AL3 shipped, honest asking (`9aba7fb`, PR 206, #425).** "Sent" is no longer
 said of somebody nothing reached. A night and a cinema trip each say whether a person has been told,
 is held until their quiet hours end, or has not been told and why, with the link to send one tap
 away. A night somebody was asked to waits at the top of their Home until they open it, and then as
 the one in progress. The link to a night that is over says so, as the sign-in page says what a link
-is for. Not seen on a real iPhone. **Next:** AL4, who's in.
+is for. Not seen on a real iPhone.
 
 **19 Dec, 20:26 GMT: AL2 shipped, films first (`91b3a3c`, PR 205, #424).** A movie night opens on
 its films: five whole ones on the first phone screen, where there were none. Who is in is one strip
@@ -997,9 +1006,8 @@ remain unchanged.
 ## Next
 
 **Group AL, the movie night flow (19 Dec, #422):** AL1 trip times (`4eb8f8b`, #423) and AL2 films
-first (`91b3a3c`, #424) shipped 19 Dec, and AL3 honest asking (`9aba7fb`, #425) on 20 Dec. Then AL4
-who's in (an additive migration) → AL5 before and after, one at a time, each closing out after a
-green gate.
+first (`91b3a3c`, #424) shipped 19 Dec; AL3 honest asking (`9aba7fb`, #425) and AL4 who's in
+(`f780778`, #426) on 20 Dec. Then AL5 before and after, closing out after a green gate.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
@@ -1009,8 +1017,8 @@ diary's films falling due for TMDB together) waits until an import adds more tha
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
 
-**The entry chunk has about 2.9 kB left (#393, #403, #425).** It is 777.10 kB (239.16 kB gzipped)
-after AL3 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
+**The entry chunk has about 2.5 kB left (#393, #403, #425).** It is 777.49 kB (239.27 kB gzipped)
+after AL4 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
 and calls out to the pages that use them, as the build's own message asks; the budget is unchanged. A
 batch that grows the entry chunk past it fails the build, and raising it is the owner's decision.
 
@@ -1471,6 +1479,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **20 Dec, 10:47 GMT — AL4 shipped (`f780778`, PR 207, #426): a match needs everyone who is in, not everyone asked; can't make it, I'm done, the closest films, and the film settled on.** Its first CI run failed on a real defect: a sheet lost the focus, and what was being typed, whenever the page behind it was drawn again. Fixed for every sheet in the app.
 - **20 Dec, 01:16 GMT — AL3 shipped (`9aba7fb`, PR 206, #425): told, held or not told, on nights and trips; a night waits on Home for whoever was asked; a link to a night that is over says so.**
 - **19 Dec, 20:26 GMT — AL2 shipped (`91b3a3c`, PR 205, #424): a movie night opens on its films, one way to add one, an idea is a pick, and a match comes first.** Its first CI run stopped at the browser suite's own type check, which the local checks had left out (now in `batch-verify.md`).
 - **19 Dec, 14:51 GMT — AL1 shipped (`4eb8f8b`, PR 203, #423): one picker for a trip's time, and the guest asked first.**

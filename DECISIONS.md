@@ -9944,3 +9944,37 @@ contemporaneous.
        night that is over, three for Home (its two new fields, and a planned night now opened before
        it is the next one), two for a trip's summary.
      - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
+426. **AL4 as built: whoever is in decides, and everyone can finish (20 Dec, PR 207).** A match needs
+     everyone who is in (#422): whoever started the night, opened it or picked, until they say they
+     can't make it, and two at least. Somebody asked who never opens it holds nobody up, and can
+     still join. "I'm done" says a person has finished. Once everyone in has, with nothing agreed,
+     the films that came closest show with who picked each. Anybody in settles on a film, which
+     closes picking until one of them opens it again.
+     - **The night's own row is the lock.** Picks, finishing, dropping out and settling each take it
+       first, so one of them at a time works out what has been agreed. Two last picks at once make
+       one match and one push; tests race them, and fail with the lock off.
+     - **What is stored** is when each person finished or said they can't make it, and the film
+       settled on, when and by whom (migration 087, additive, with the guarded grants). Who is in,
+       the films agreed on and the ones that came closest are worked out on every read.
+     - **Picks stay private (#186) until everyone in is done.** Until then only a count, "done" and
+       "Can't make it" are said.
+     - **Choices made on the owner's behalf, open to overrule:** whoever opens it late is in, and can
+       undo a match, which a line then says; whoever started it is in without opening it; "Don't wait
+       for Sam" finishes for somebody who picked and wandered off; "I'm done" stands through later
+       picks; "Keep picking" sets a match aside until another film is agreed on; one push while a
+       match stands, none twice for the same film, and none to somebody who is not in; a push about
+       tonight that quiet hours would hold past six in the morning is not sent; "Choose another film"
+       tells nobody and takes back a push still waiting; a phone that gets no notifications is not
+       promised one; Home says "Craig can see you can't make it", since no push says so at once.
+     - **Two defects people could meet from AL2 until this batch.** Every sheet in the app took the
+       focus back to itself whenever the page behind it was drawn again (since Batch 36). AL2 put a
+       search box in one over a page that reads itself again, so somebody typing in "Add a film" lost
+       the box, and a phone its keyboard. This batch reads the night more often, and its first CI run
+       failed on it, in Firefox and WebKit. And, from AL2, a night's page could be scrolled under the
+       app's frame, taking the top bar off the screen.
+     - **Test expectations changed on purpose:** the two that held the old rule (a match needed
+       everyone asked, and was announced once for good); the match's push words, in three files; two
+       exact shapes of Home; the pinned lists of routes, for three new ones; on the web, two about
+       "Log it for everyone" on the match card; in the browser suite, AE10's case settles on the film
+       before logging it, and an invited person's heading says who wants a film.
+     - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
