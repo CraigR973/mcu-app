@@ -1,6 +1,8 @@
 # Movie night, end to end: a UX review (19 Dec 2026)
 
-**Status: approved 19 Dec, "Build all five" (#422); Group AL in `docs/phase-batches.md`.** He asked for the flow to be reviewed for
+**Status: built. Approved 19 Dec, "Build all five" (#422); the five parts are Group AL in
+`docs/phase-batches.md`, shipped 19 and 20 Dec (#423 to #427), and measured again at the end of this
+page.** He asked for the flow to be reviewed for
 both the person who starts it and the person invited. The tap-through mock-up, each screen as it is
 beside the one proposed, is `movie-night-journey-2026-12-19/index.html`, which he also has as a private page:
 <https://claude.ai/artifact/6g3EfiEHuj14aqiSipZG2X>.
@@ -116,3 +118,21 @@ Each needs the owner's yes, and a new `DECISIONS.md` entry when built.
 
 Placement only, no rule: the tab's order (#341) and "Cinema trips" below the nights (#346).
 Filters stay on the start form (#368): changing them later would re-deal a list people have voted on.
+
+## Measured again, once built (20 Dec)
+
+The same walk, on the same throwaway copy with the real catalogue and programme, at 390 × 844, as the
+person who starts and as the person asked.
+
+| | 19 Dec | 20 Dec |
+|---|---|---|
+| First film on a night, for whoever started it | 895 px down | 257 px |
+| First film, for whoever was asked | 806 px down | 293 px |
+| The match, opened from its notification | 741 px down | 73 px |
+| What is coming up, on the tab | about 1,000 px down | 181 px |
+| "Start", with nothing coming up | 717 px down | 593 px |
+| Choosing a cinema time for *Avengers: Doomsday* | 21.6 screens | 1.5 |
+| The reply, on a trip's page | 673 px down | 344 px |
+| Three asked, one never opens it, two agree | No match, and nothing says so | A match |
+
+Not done here either: a real iPhone, iOS Safari, a screen reader.

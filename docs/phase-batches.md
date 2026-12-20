@@ -5520,7 +5520,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AI** | ~~AI1~~ (`058ed08`, PR 187) → ~~AI2~~ (`01ec399`, PR 188) → ~~AI3~~ (`2d2a9a8`, PR 190) → ~~AI4~~ (`59824aa`, PR 191) → ~~AI5~~ (`579cea3`, PR 192) | By batch: Group AI table | By batch: Group AI table | **Drafted 11 Dec from the owner's three pickups; he answered "Yes, all six" (#406).** One at a time, each closing out after a green gate. AI1's live effect is the first 02:00 `cron-specs` run after its merge; AI3 seeds the diary questions after a backup run. |
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
-| **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → AL5 | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
+| **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 | **AM** | AM1 | ~½ day | Opus 5.5 `high` | Approved 19 Dec. Separate batch for read-only collection prices and valuations. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
@@ -6957,7 +6957,7 @@ the design; where it and a criterion differ, the criterion wins.
 | ~~AL2~~ | ~~Films first: the night and the match, one way to add a film, an idea is a pick~~ | ~~🟡 ~2 hours~~ | ~~Opus 5.5 `high`~~ | **shipped** 19 Dec: PR 205, merge `91b3a3c86b808e77a8bc6bfe04f5c4f14a54af68` |
 | ~~AL3~~ | ~~Honest asking: told, held or not told; invitations on Home~~ **shipped** 20 Dec: PR 206, merge `9aba7fb5aec45c29a96448319ee47c13ee35289b` | 🟡 ~2 hours | Opus 5.5 `high` | - |
 | ~~AL4~~ | ~~Who's in: can't make it, I'm done, the film settled on (**migration, additive**)~~ **shipped** 20 Dec: PR 207, merge `f7807789eb8171d911e9befce3ba6429de11d5b9` | 🔴 ~3 hours | Opus 5.5 `high` | - |
-| AL5 | Before and after: the tab, starting from a film, "Did you watch it?", planned nights | 🟡 ~2½ hours | Opus 5.5 `high` | - |
+| ~~AL5~~ | ~~Before and after: the tab, starting from a film, "Did you watch it?", planned nights~~ **shipped** 20 Dec: PR 208, merge `b99f97d66ae0ee85fe738ee52d9eb0a1b1a56206` | 🟡 ~2½ hours | Opus 5.5 `high` | - |
 
 *Why those settings.* AL4 changes what a match is, under concurrent picks, and adds columns to live
 tables. AL2 and AL3 change what a push and a pick mean. AL1 and AL5 are mostly screens.
@@ -7029,7 +7029,7 @@ Finding 2 and the rest of 6. Rules changed by #422.
   that the API never sends another person's picks (#186).
 - Two people picking, settling, leaving or finishing at once leave one answer (tested on Postgres).
 
-### AL5 — before and after 🟡
+### ~~AL5 — before and after~~ 🟡 **shipped 20 Dec (`b99f97d`, [PR 208](https://github.com/CraigR973/mcu-app/pull/208), #427)**
 
 Finding 8 and the rest of the smaller ones.
 

@@ -122,7 +122,7 @@ flowchart TB
     Trips --> Needs[GET /needs-you<br/>trips · nextTrip]
     Needs --> Home[Home · trip items first<br/>top slot when sooner than a night]
     Trips --> List[GET /cinema-trips]
-    List --> Night[Movie night · Cinema trips<br/>Past trips folded]
+    List --> Night[Movie night · Coming up, after the nights<br/>Past trips folded]
 ```
 
 Who sees a trip: its proposer and invitees only; anyone else reads "Trip not found". Nothing
@@ -634,23 +634,34 @@ flowchart TD
 `services/search.py` builds both steps; migration 077 holds `search_fold()` and the four trigram
 indexes; `routers/movies.search_movies` adds the copy count and the total, as before.
 
-## AE10, shipped 11 Nov (PR 151 `6c62136`) — movie night that reaches a match
+## A movie night, as it runs since Group AL (19 and 20 Dec, PRs 203 and 205 to 208, #422 to #427)
+
+In place of AE10's map (11 Nov, PR 151, #368), which logged the film at the match.
 
 ```mermaid
-flowchart TD
-    A["Start form: who is watching, filters"] --> B["POST /movie-night: night, people, push at once"]
-    B --> C["Deal: up to 4 rewatch picks, the rest in neither diary"]
-    C --> D["Night page: shortlist, why each film, Mark has added 3"]
-    D --> E["Match: shelf, running time"]
-    E --> F["POST /movie-night/id/log: one viewing each"]
-    F --> G["Letterboxd import claims it, no second row"]
-    H["List or open nights"] --> I["Close untouched nights two days on"]
+flowchart TB
+    Start[The tab or a film's page<br/>who · when · filters] -->|POST /movie-night| Night[(movie_night_sessions<br/>every change locks this row)]
+    Night --> Deal[Ten dealt from the shelf<br/>after the film it started from]
+    Night --> Ask[A push, and Home's Needs you<br/>told · held · not told]
+    Ask -->|opens it, or picks| In[(movie_night_participants<br/>seen · done · can't make it)]
+    In --> Stock[take_stock: what has everyone who is in picked?]
+    Stock -->|the same film| Match[It's a match<br/>one push while it stands]
+    Stock -->|all done, nothing agreed| Closest[The closest films<br/>and who picked each]
+    Match --> Settled[One tap settles it<br/>picking closes, the others are told]
+    Closest --> Settled
+    Settled -->|six the next morning, London| Asked[The night closes itself<br/>Home asks: did you watch it?]
+    Asked -->|yes| Diary[(watch_log<br/>dated the evening)]
+    Diary --- Letterboxd[Letterboxd import<br/>claims the viewing, no second row]
+    Night -->|planned, 08:00 UTC that day| Remind[A reminder to everyone who can make it]
 ```
 
-`services/movie_night/deal.py` deals and holds the filters (Feeling lucky reads them too);
-`presence.py` stamps and counts; `diary.py` logs the match; `closing.py` closes untouched nights;
-`services/letterboxd/importer.claim_app_viewing` merges; migration 078 holds the three columns.
-
+In `services/movie_night/`: `sessions.py` holds the lock and works out what was agreed; `presence.py`
+says who is in; `agreement.py` finds the films agreed on and the closest; `deciding.py` finishes,
+drops out, settles, moves and ends; `inviting.py` and `reminding.py` write those pushes; `deal.py`
+deals and holds the filters (Feeling lucky reads them too); `closing.py` closes nights that are due,
+when nights are read; `home.py` is Home's side; `diary.py` asks, logs and undoes. `services/told.py`
+says whether a push reached somebody, for nights and trips. Nobody's picks leave the API while anyone
+who is in is still choosing. Migrations 078, 087 and 088 hold the columns.
 
 ## AJ1, shipped 15 Dec (PR 196, `75b6f3c`) — who may do what
 
