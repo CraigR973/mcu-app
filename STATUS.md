@@ -2,13 +2,19 @@
 
 ## Now
 
+**20 Dec, 01:16 GMT: AL3 shipped, honest asking (`9aba7fb`, PR 206, #425).** "Sent" is no longer
+said of somebody nothing reached. A night and a cinema trip each say whether a person has been told,
+is held until their quiet hours end, or has not been told and why, with the link to send one tap
+away. A night somebody was asked to waits at the top of their Home until they open it, and then as
+the one in progress. The link to a night that is over says so, as the sign-in page says what a link
+is for. Not seen on a real iPhone. **Next:** AL4, who's in.
+
 **19 Dec, 20:26 GMT: AL2 shipped, films first (`91b3a3c`, PR 205, #424).** A movie night opens on
 its films: five whole ones on the first phone screen, where there were none. Who is in is one strip
 (how many each has picked, who is choosing now, Ask someone); search and Feeling lucky are one "Add a
 film" sheet; a film put forward is also its owner's pick, so it can make the match; and a match is the
 first thing on the page. Also fixed: a failed push no longer gives an error to the person who made
-the match, and a night is read again whenever it is opened. Not seen on a real iPhone. **Next:**
-AL3, honest asking.
+the match, and a night is read again whenever it is opened. Not seen on a real iPhone.
 
 **19 Dec, 14:51 GMT: AL1 shipped, trip times (`4eb8f8b`, PR 203, #423).** Proposing a trip,
 suggesting another time and moving one share one picker: a day, its evening or the whole of it, then
@@ -991,8 +997,9 @@ remain unchanged.
 ## Next
 
 **Group AL, the movie night flow (19 Dec, #422):** AL1 trip times (`4eb8f8b`, #423) and AL2 films
-first (`91b3a3c`, #424) shipped 19 Dec. Then AL3 honest asking → AL4 who's in (an additive
-migration) → AL5 before and after, one at a time, each closing out after a green gate.
+first (`91b3a3c`, #424) shipped 19 Dec, and AL3 honest asking (`9aba7fb`, #425) on 20 Dec. Then AL4
+who's in (an additive migration) → AL5 before and after, one at a time, each closing out after a
+green gate.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
 checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
@@ -1002,10 +1009,10 @@ diary's films falling due for TMDB together) waits until an import adds more tha
 **Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
 phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
 
-**The entry chunk has under 1 kB left (#393, #403).** React Router 7 took most of the room, and
-AJ1 and AJ2 about 1.6 kB more, AJ3 and AJ4 under 600 bytes: 779,684 bytes (238,731 gzipped)
-after AJ4 on 15 Dec, against a budget of 780,000 (240,000). A batch that grows the entry chunk by more than that fails the build, and
-raising the budget or moving something out is the owner's decision, not a fix.
+**The entry chunk has about 2.9 kB left (#393, #403, #425).** It is 777.10 kB (239.16 kB gzipped)
+after AL3 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
+and calls out to the pages that use them, as the build's own message asks; the budget is unchanged. A
+batch that grows the entry chunk past it fails the build, and raising it is the owner's decision.
 
 **Group AG is done (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6 shipped 26 Nov
@@ -1464,6 +1471,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **20 Dec, 01:16 GMT — AL3 shipped (`9aba7fb`, PR 206, #425): told, held or not told, on nights and trips; a night waits on Home for whoever was asked; a link to a night that is over says so.**
 - **19 Dec, 20:26 GMT — AL2 shipped (`91b3a3c`, PR 205, #424): a movie night opens on its films, one way to add one, an idea is a pick, and a match comes first.** Its first CI run stopped at the browser suite's own type check, which the local checks had left out (now in `batch-verify.md`).
 - **19 Dec, 14:51 GMT — AL1 shipped (`4eb8f8b`, PR 203, #423): one picker for a trip's time, and the guest asked first.**
 - **19 Dec, 11:50 GMT — the movie night flow reviewed for both people; its fixes drafted as Group AL at the owner's go, with three rules changed (#422).**

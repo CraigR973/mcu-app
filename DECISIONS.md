@@ -9909,3 +9909,38 @@ contemporaneous.
        night is now read again whenever it is opened or comes back into view, and the connection
        reopens itself.
      - **Not proven:** a real iPhone. CI runs WebKit, not Safari.
+425. **AL3 as built: the app says who has really been told (20 Dec, PR 206).** A person asked to a
+     night or a cinema trip reads as told (a push service took it for at least one of their phones),
+     held (with the time their quiet hours end), or not told, with why. Nothing new is stored: it is
+     read from the notification already written. Whoever asked gets the link to send, one tap away.
+     - **A night waits for whoever was asked.** It is the first row of their Needs you until they open
+       it, whether or not a push arrived, then Home's "Movie night in progress" until it ends. One
+       planned for later is an invitation until it is opened, then "Next movie night". A night is
+       never in two of those at once, and an invitation is only ever the reader's own, where shelf
+       jobs are shared between the keepers (AE8).
+     - **Links say where they lead.** Signed out, the sign-in page reads "Sign in to join the movie
+       night" or "Sign in to see the cinema trip", from the address alone: there is no new public
+       endpoint, so it cannot say before sign-in that a night is over. A night that has ended answers
+       its link "That movie night is over", where it used to say what it says of a link that never
+       was. That was to hide which links exist; nobody guesses one of 2^128, and only somebody signed
+       in can ask. The people who were on it still open it.
+     - **Choices made on the owner's behalf, open to overrule:** the push says "Craig asked you to a
+       movie night", naming whoever asked, not whoever started it; a paused account reads only as
+       "couldn't reach", not as paused; told shows until they open the night, then their picks say
+       more; the newest night in progress is the card, with how many others; a trip's summary counts
+       people never told apart from people who have not replied; on a trip everyone sees the label,
+       and the reason and the share button are the organiser's; "Check tickets" no longer spells out
+       the cinema on the button, since a long name ran off both its ends (a defect older than this
+       batch; a screen reader still hears it).
+     - **Movie night code left the first download.** The page shapes and calls now load with the pages
+       that use them, which took the entry chunk from 410 bytes under its budget to about 2.9 kB
+       under. The budget of #393 is unchanged, and raising it is still the owner's decision.
+     - **A held push really goes at 08:00 UTC.** Only two nightly jobs (03:00 and 08:00 UTC) send what
+       quiet hours held, or the next thing sent to that person. The strip says "Held until 07:00",
+       when it stops being held, and the sheet says the app tells them after that.
+     - **Seen, not changed:** the once-a-day round-up is set for 09:00, which in winter is after the
+       08:00 UTC job, so it would go out at 03:00 the next morning. Nobody uses it.
+     - **Test expectations changed on purpose:** one for the push's new words, one for the link to a
+       night that is over, three for Home (its two new fields, and a planned night now opened before
+       it is the next one), two for a trip's summary.
+     - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
