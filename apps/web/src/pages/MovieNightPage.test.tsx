@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/api', () => mocks)
+vi.mock('@/lib/movie-night-api', () => mocks)
 
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({ profile: { id: 'p', displayName: 'Craig', role: 'admin', hasPin: true, onboardingCompleted: true } }),
@@ -45,7 +46,7 @@ afterEach(() => {
 
 describe('MovieNightPage — Batch V3', () => {
   it('starts a night with "Start movie night", not "Start swiping" (#228)', async () => {
-    // A night is its shortlist now, with no deck to swipe.
+    // A night is its list of films, with no deck to swipe.
     mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0 })
     mocks.createMovieNight.mockResolvedValue({ id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401' })
     renderPage()
@@ -82,7 +83,7 @@ describe('MovieNightPage — AC4', () => {
     people: [], invitable: [], match: null, ...changes,
   })
 
-  it('folds ended and past screenings under "Past screenings (n)", closed, with open and planned on top', async () => {
+  it('folds ended and past nights under "Past nights (n)", closed, with open and planned on top', async () => {
     vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T12:00:00Z'))
     mocks.fetchMovieNights.mockResolvedValue({
       items: [
@@ -96,27 +97,27 @@ describe('MovieNightPage — AC4', () => {
       total: 6,
     })
     renderPage()
-    const open = await screen.findByRole('list', { name: 'Open and planned screenings' })
+    const open = await screen.findByRole('list', { name: 'Open and planned movie nights' })
     // The soonest planned first, then an open night with no time.
     expect(within(open).getAllByRole('link').map((link) => link.getAttribute('href')?.slice(-2))).toEqual(['05', '02', '03'])
-    const fold = screen.getByText('Past screenings (3)').closest('details')!
+    const fold = screen.getByText('Past nights (3)').closest('details')!
     expect(fold.open).toBe(false)
     expect(within(fold).getAllByRole('link').map((link) => link.getAttribute('href')?.slice(-2))).toEqual(['04', '06', '01'])
     // A past night still opens from the fold.
-    fireEvent.click(screen.getByText('Past screenings (3)'))
+    fireEvent.click(screen.getByText('Past nights (3)'))
     expect(fold.open).toBe(true)
     vi.restoreAllMocks()
   })
 
-  it('sets "Plan a cinema trip" beside "Start a screening", opening At the cinema', async () => {
+  it('sets "Plan a cinema trip" beside "Start a movie night", opening At the cinema', async () => {
     mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0 })
     renderPage()
     const plan = await screen.findByRole('region', { name: 'Plan a cinema trip' })
-    const start = screen.getByRole('heading', { name: 'Start a screening' }).closest('section')!
+    const start = screen.getByRole('heading', { name: 'Start a movie night' }).closest('section')!
     expect(plan.parentElement).toBe(start.parentElement)
     // AF3 (#372, snag 8): the bare address, which since AF3 opens on All films, All days.
     expect(within(plan).getByRole('link', { name: 'See what’s on' }).getAttribute('href')).toBe('/movie-night/cinema')
-    expect(screen.queryByText(/Past screenings/)).toBeNull()
+    expect(screen.queryByText(/Past nights/)).toBeNull()
   })
 
   it('is two views, At home and At the cinema, with the one open marked', async () => {
@@ -144,10 +145,22 @@ describe('MovieNightPage — AC5 cinema trips (#345)', () => {
     expect(fold?.hasAttribute('open')).toBe(false)
   })
 
+  it('names on a trip’s card anybody the app has not told (AL3, #422)', async () => {
+    mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0 })
+    const { tripFixture } = await import('./cinema-trip-fixture')
+    const trip = tripFixture()
+    mocks.fetchCinemaTrips.mockResolvedValueOnce({
+      upcoming: [tripFixture({ invitees: trip.invitees.map((person) => (person.isYou ? person : { ...person, told: { state: 'notTold', at: null, why: 'noPhone' } })) })], past: [],
+    })
+    renderPage()
+    const card = await screen.findByRole('link', { name: /A returning favourite/ })
+    expect(card.textContent).toContain('1 going · 1 no reply yet · Alex not told yet')
+  })
+
   it('draws no Cinema trips section with no trips', async () => {
     mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0 })
     renderPage()
-    await screen.findByRole('heading', { name: 'Your screenings' })
+    await screen.findByRole('heading', { name: 'Your movie nights' })
     await waitFor(() => expect(mocks.fetchCinemaTrips).toHaveBeenCalled())
     expect(screen.queryByRole('region', { name: 'Cinema trips' })).toBeNull()
   })
@@ -156,7 +169,7 @@ describe('MovieNightPage — AC5 cinema trips (#345)', () => {
 describe('MovieNightPage — AE10 (#355)', () => {
   const MARK = '22222222-2222-4222-8222-222222222222'
 
-  it('picks who is watching as it starts, nobody ticked, and the button says who it goes to (A)', async () => {
+  it('picks who is watching as it starts, nobody ticked, and the button says who it asks (A)', async () => {
     mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0, people: [{ id: MARK, displayName: 'Mark' }] })
     mocks.createMovieNight.mockResolvedValue({ id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401' })
     renderPage()
@@ -164,7 +177,7 @@ describe('MovieNightPage — AE10 (#355)', () => {
     const mark = await screen.findByRole('checkbox', { name: 'Mark' })
     expect((mark as HTMLInputElement).checked).toBe(false)
     fireEvent.click(mark)
-    fireEvent.click(screen.getByRole('button', { name: 'Start and send to Mark' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start and ask Mark' }))
 
     await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}, undefined, [MARK]))
   })
@@ -191,7 +204,7 @@ it('holds Start until the people arrive, since three or more make the list talle
   mocks.fetchMovieNights.mockReturnValue(new Promise((resolve) => { answer = resolve }))
   renderPage()
 
-  await screen.findByRole('list', { name: 'Who can be sent it' })
+  await screen.findByRole('list', { name: 'Who you can ask' })
   expect((screen.getByRole('button', { name: 'Start movie night' }) as HTMLButtonElement).disabled).toBe(true)
   answer({
     items: [],
@@ -210,10 +223,10 @@ it('keeps one row’s room for who is watching while it loads, so Start does not
   mocks.fetchMovieNights.mockReturnValue(new Promise((resolve) => { answer = resolve }))
   renderPage()
 
-  const waiting = await screen.findByRole('list', { name: 'Who can be sent it' })
+  const waiting = await screen.findByRole('list', { name: 'Who you can ask' })
   expect(within(waiting).getAllByRole('listitem')).toHaveLength(1)
   expect(waiting.querySelector('li')?.className).toContain('min-h-12')
   answer({ items: [], total: 0, people: [{ id: '22222222-2222-4222-8222-222222222222', displayName: 'Mark' }] })
   expect(await screen.findByRole('checkbox', { name: 'Mark' })).not.toBeNull()
-  expect(screen.queryByRole('list', { name: 'Who can be sent it' })).toBeNull()
+  expect(screen.queryByRole('list', { name: 'Who you can ask' })).toBeNull()
 })

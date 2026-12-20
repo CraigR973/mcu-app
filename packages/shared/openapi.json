@@ -2519,6 +2519,19 @@
     "title": "CalendarSubscriptionResponse",
     "type": "object"
    },
+   "CantMakeItRequest": {
+    "properties": {
+     "cantMakeIt": {
+      "title": "Cantmakeit",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "cantMakeIt"
+    ],
+    "title": "CantMakeItRequest",
+    "type": "object"
+   },
    "CastResponse": {
     "properties": {
      "characterName": {
@@ -3484,6 +3497,27 @@
      "revision"
     ],
     "title": "CloseReview",
+    "type": "object"
+   },
+   "ClosestFilmResponse": {
+    "description": "A film that came closest, and who picked it (AL4, #422).",
+    "properties": {
+     "film": {
+      "$ref": "#/components/schemas/MatchResponse"
+     },
+     "pickedBy": {
+      "items": {
+       "$ref": "#/components/schemas/PersonResponse"
+      },
+      "title": "Pickedby",
+      "type": "array"
+     }
+    },
+    "required": [
+     "film",
+     "pickedBy"
+    ],
+    "title": "ClosestFilmResponse",
     "type": "object"
    },
    "CollectionCopyResponse": {
@@ -6081,6 +6115,32 @@
      "problem"
     ],
     "title": "DiaryImportResponse",
+    "type": "object"
+   },
+   "DoneRequest": {
+    "description": "\"I'm done\", or \"Pick more\" (AL4, #422).",
+    "properties": {
+     "done": {
+      "title": "Done",
+      "type": "boolean"
+     },
+     "userId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userid"
+     }
+    },
+    "required": [
+     "done"
+    ],
+    "title": "DoneRequest",
     "type": "object"
    },
    "DuplicateCheckResponse": {
@@ -8868,6 +8928,11 @@
       ],
       "title": "Runtimeminutes"
      },
+     "suggestionId": {
+      "format": "uuid",
+      "title": "Suggestionid",
+      "type": "string"
+     },
      "title": {
       "title": "Title",
       "type": "string"
@@ -8885,6 +8950,7 @@
      }
     },
     "required": [
+     "suggestionId",
      "title"
     ],
     "title": "MatchResponse",
@@ -9612,6 +9678,20 @@
    "MovieNightSessionResponse": {
     "description": "One sitting.\n\n`inviteToken` is returned **only to people already in the session**. It is the whole\ncredential for joining — the same reasoning as Batch 27's gift slug — so an endpoint\nthat leaked it would be an open door with extra steps.",
     "properties": {
+     "closest": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/ClosestFilmResponse"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closest"
+     },
      "createdAt": {
       "title": "Createdat",
       "type": "string"
@@ -9652,6 +9732,13 @@
       "title": "Invitetoken",
       "type": "string"
      },
+     "lapsed": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Lapsed",
+      "type": "array"
+     },
      "match": {
       "anyOf": [
        {
@@ -9661,6 +9748,13 @@
         "type": "null"
        }
       ]
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/MatchResponse"
+      },
+      "title": "Matches",
+      "type": "array"
      },
      "participantCount": {
       "minimum": 1.0,
@@ -9685,6 +9779,21 @@
       ],
       "title": "Plannedstart"
      },
+     "settled": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SettledResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "startedById": {
+      "format": "uuid",
+      "title": "Startedbyid",
+      "type": "string"
+     },
      "status": {
       "enum": [
        "open",
@@ -9701,7 +9810,8 @@
      "inviteToken",
      "invitePath",
      "participantCount",
-     "createdAt"
+     "createdAt",
+     "startedById"
     ],
     "title": "MovieNightSessionResponse",
     "type": "object"
@@ -9985,6 +10095,23 @@
        }
       ]
      },
+     "nightInProgress": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/NightInProgress"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "nightInvites": {
+      "items": {
+       "$ref": "#/components/schemas/NightInvite"
+      },
+      "title": "Nightinvites",
+      "type": "array"
+     },
      "reviews": {
       "items": {
        "$ref": "#/components/schemas/AssignedReviewResponse"
@@ -10077,6 +10204,16 @@
      "startsAtUtc": {
       "title": "Startsatutc",
       "type": "string"
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "tripId": {
       "format": "uuid",
@@ -10231,6 +10368,11 @@
       "title": "Sessionid",
       "type": "string"
      },
+     "settled": {
+      "default": false,
+      "title": "Settled",
+      "type": "boolean"
+     },
      "withNames": {
       "items": {
        "type": "string"
@@ -10288,6 +10430,155 @@
      "withNames"
     ],
     "title": "NextTrip",
+    "type": "object"
+   },
+   "NightInProgress": {
+    "description": "The newest open night the reader started or has opened, from its time on (AL3, #422), until\nthey say they can't make it (AL4). One planned for later is ``nextScreening``'s.",
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "matchTitle": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matchtitle"
+     },
+     "others": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Others",
+      "type": "integer"
+     },
+     "plannedStart": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     },
+     "sessionId": {
+      "format": "uuid",
+      "title": "Sessionid",
+      "type": "string"
+     },
+     "state": {
+      "default": "choosing",
+      "enum": [
+       "choosing",
+       "done",
+       "match",
+       "closest",
+       "settled"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     },
+     "yourPicks": {
+      "minimum": 0.0,
+      "title": "Yourpicks",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "sessionId",
+     "withNames",
+     "films",
+     "yourPicks",
+     "createdAt"
+    ],
+    "title": "NightInProgress",
+    "type": "object"
+   },
+   "NightInvite": {
+    "description": "An open movie night the reader was asked to and has not opened yet (AL3, #422). Only ever\nthe reader's own.",
+    "properties": {
+     "createdAt": {
+      "title": "Createdat",
+      "type": "string"
+     },
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "fromName": {
+      "title": "Fromname",
+      "type": "string"
+     },
+     "plannedStart": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     },
+     "posters": {
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Posters",
+      "type": "array"
+     },
+     "sessionId": {
+      "format": "uuid",
+      "title": "Sessionid",
+      "type": "string"
+     },
+     "settledOn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Settledon"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     }
+    },
+    "required": [
+     "sessionId",
+     "fromName",
+     "withNames",
+     "films",
+     "createdAt"
+    ],
+    "title": "NightInvite",
     "type": "object"
    },
    "NoteRequest": {
@@ -10808,6 +11099,11 @@
       "title": "Added",
       "type": "integer"
      },
+     "cantMakeIt": {
+      "default": false,
+      "title": "Cantmakeit",
+      "type": "boolean"
+     },
      "choosingNow": {
       "default": false,
       "title": "Choosingnow",
@@ -10817,6 +11113,17 @@
       "title": "Displayname",
       "type": "string"
      },
+     "doneAt": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Doneat"
+     },
      "id": {
       "format": "uuid",
       "title": "Id",
@@ -10825,6 +11132,11 @@
      "invited": {
       "default": false,
       "title": "Invited",
+      "type": "boolean"
+     },
+     "isIn": {
+      "default": false,
+      "title": "Isin",
       "type": "boolean"
      },
      "lastSeen": {
@@ -10837,6 +11149,16 @@
        }
       ],
       "title": "Lastseen"
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "required": [
@@ -14457,6 +14779,56 @@
     "title": "SetPinRequest",
     "type": "object"
    },
+   "SettleRequest": {
+    "description": "\"Watch this tonight\", or, with null, \"Choose another film\" (AL4, #422).",
+    "properties": {
+     "suggestionId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggestionid"
+     }
+    },
+    "required": [
+     "suggestionId"
+    ],
+    "title": "SettleRequest",
+    "type": "object"
+   },
+   "SettledResponse": {
+    "description": "The film \"Watch this tonight\" settled on (AL4, #422).",
+    "properties": {
+     "at": {
+      "title": "At",
+      "type": "string"
+     },
+     "by": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/PersonResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "film": {
+      "$ref": "#/components/schemas/MatchResponse"
+     }
+    },
+    "required": [
+     "film",
+     "at"
+    ],
+    "title": "SettledResponse",
+    "type": "object"
+   },
    "SetupLinkCheckResponse": {
     "properties": {
      "displayName": {
@@ -16641,6 +17013,54 @@
     "title": "TokenPair",
     "type": "object"
    },
+   "Told": {
+    "properties": {
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "state": {
+      "enum": [
+       "told",
+       "held",
+       "notTold"
+      ],
+      "title": "State",
+      "type": "string"
+     },
+     "why": {
+      "anyOf": [
+       {
+        "enum": [
+         "quietHours",
+         "dailyRoundUp",
+         "noPhone",
+         "switchedOff",
+         "cannotReach",
+         "waiting"
+        ],
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Why"
+     }
+    },
+    "required": [
+     "state"
+    ],
+    "title": "Told",
+    "type": "object"
+   },
    "ToolCallResolveRequest": {
     "description": "`confirm: false` is a real answer, not an absence of one.",
     "properties": {
@@ -17496,6 +17916,16 @@
       "anyOf": [
        {
         "$ref": "#/components/schemas/TripSuggestion"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "told": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Told"
        },
        {
         "type": "null"
@@ -19058,6 +19488,18 @@
    },
    "src__schemas__movie_night__CandidateListResponse": {
     "properties": {
+     "addedId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addedid"
+     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/src__schemas__movie_night__CandidateResponse"
@@ -19266,6 +19708,18 @@
        }
       ],
       "title": "Suggestedby"
+     },
+     "suggestedById": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggestedbyid"
      },
      "suggestionId": {
       "format": "uuid",
@@ -25728,7 +26182,7 @@
   },
   "/api/v1/movie-night/join/{invite_token}": {
    "post": {
-    "description": "§8.3's acceptance — *\"second user joins via URL\"*.\n\n**Authenticated, unlike Batch 17's feed and Batch 27's gift page.** Those are read-only\nsurfaces for people with no account; this one votes, and a vote has to belong to\nsomebody. The token says *which session*, not *who*.",
+    "description": "§8.3's acceptance — *\"second user joins via URL\"*.\n\n**Authenticated, unlike Batch 17's feed and Batch 27's gift page.** Those are read-only\nsurfaces for people with no account; this one votes, and a vote has to belong to\nsomebody. The token says *which session*, not *who*.\n\nThe link to a night that is over still opens it for the people who were on it (AL3, #422).\nJoining is being on the night; the page opening it is what puts somebody in (AL4).",
     "operationId": "join_session_api_v1_movie_night_join__invite_token__post",
     "parameters": [
      {
@@ -25776,7 +26230,7 @@
   },
   "/api/v1/movie-night/{session_id}": {
    "get": {
-    "description": "One night. Reading it closes it if nobody touched it and it is due (AE10's proposal\nE), and says the caller has it open (proposal C): the night page reads it again every\nminute while it is on screen.",
+    "description": "One night. Reading it closes it if nobody touched it and it is due (AE10's proposal\nE), and says the caller has it open (proposal C): the night page reads it again every\nminute while it is on screen. The first time, it puts them in (AL4, #422).",
     "operationId": "read_session_api_v1_movie_night__session_id__get",
     "parameters": [
      {
@@ -25872,9 +26326,127 @@
     ]
    }
   },
+  "/api/v1/movie-night/{session_id}/cant-make-it": {
+   "post": {
+    "description": "AL4 (#422) — \"Can't make it\", and taking it back. A match no longer needs this person, and\nwhoever started the night is told. Said from Home it does not count as opening the night.",
+    "operationId": "say_cant_make_it_api_v1_movie_night__session_id__cant_make_it_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CantMakeItRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieNightSessionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Say Cant Make It",
+    "tags": [
+     "movie-night"
+    ]
+   }
+  },
+  "/api/v1/movie-night/{session_id}/done": {
+   "post": {
+    "description": "AL4 (#422) — \"I'm done\", and \"Pick more\", which takes it back.\n\nOnce everyone who is in has finished with nothing agreed, the films that came closest are\ntold, with who picked them, and whoever finished earlier is sent a push. With ``userId``, a\nperson who has finished stops waiting for somebody who opened the night and went quiet.",
+    "operationId": "say_done_api_v1_movie_night__session_id__done_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DoneRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieNightSessionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Say Done",
+    "tags": [
+     "movie-night"
+    ]
+   }
+  },
   "/api/v1/movie-night/{session_id}/end": {
    "post": {
-    "description": "Close it. The invite stops working and the votes stay.",
+    "description": "Close it. Nobody new can join, and the votes stay.",
     "operationId": "end_session_api_v1_movie_night__session_id__end_post",
     "parameters": [
      {
@@ -26076,9 +26648,68 @@
     ]
    }
   },
+  "/api/v1/movie-night/{session_id}/settle": {
+   "post": {
+    "description": "AL4 (#422) — \"Watch this tonight\": picking closes and everyone else who is in is told,\nonce. With a null ``suggestionId``, \"Choose another film\", which opens picking again.",
+    "operationId": "settle_on_api_v1_movie_night__session_id__settle_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SettleRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieNightSessionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Settle On",
+    "tags": [
+     "movie-night"
+    ]
+   }
+  },
   "/api/v1/movie-night/{session_id}/suggestions": {
    "post": {
-    "description": "Put a film forward — `DECISIONS.md` #157's first and second points.\n\n**Anyone in the session, and any film.** Not admin-gated and not restricted to the\nArchive: a movie night where one person may not name a film is not one, and the point\nof allowing films nobody owns is that \"shall we rent something\" is a real answer.",
+    "description": "Put a film forward — `DECISIONS.md` #157's first and second points.\n\n**Anyone in the session, and any film.** Not admin-gated and not restricted to the\nArchive: a movie night where one person may not name a film is not one, and the point\nof allowing films nobody owns is that \"shall we rent something\" is a real answer.\n\n**It is their pick as well** (AL2, #422), so it can complete a match, which is then told\nto everyone as any other is. Not once a film is settled on (AL4).",
     "operationId": "suggest_film_api_v1_movie_night__session_id__suggestions_post",
     "parameters": [
      {

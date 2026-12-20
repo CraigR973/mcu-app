@@ -17,31 +17,34 @@ test.describe('movie night', () => {
     await craig.page.getByLabel('Planned date and time (optional)').fill(`${String(year)}-12-01T20:30`)
     // AE10 (#355), proposal A: who is watching is ticked as it starts, and the push goes at once.
     await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
-    await craig.page.getByRole('button', { name: 'Start and send to Mark' }).click()
+    await craig.page.getByRole('button', { name: 'Start and ask Mark' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     const nightUrl = new URL(craig.page.url()).pathname
-    await expect(craig.page.getByText('Sent to Mark')).toBeVisible()
-    await expect(craig.page.getByRole('button', { name: 'Send to Mark' })).toHaveCount(0)
+    // AL2 (#422): the night opens on its films, with who is in above them. Mark is in it already,
+    // and his phone has taken it (AL3).
+    const whoIn = craig.page.getByRole('list', { name: 'Who’s in' })
+    await expect(whoIn.getByRole('listitem').filter({ hasText: 'Mark' })).toContainText('Told just now')
+    await expect(craig.page.getByRole('heading', { level: 1 })).toContainText(`1 Dec ${String(year)} with Mark`)
 
     // What reached Mark's phone says which night to open.
     await expect.poll(() => pushesTo(markPhone).length, { message: 'a push to Mark' }).toBeGreaterThan(0)
     const [invite] = pushesTo(markPhone)
-    expect(invite.title).toBe('Craig started a movie night')
+    expect(invite.title).toBe('Craig asked you to a movie night')
     expect(invite.url).toBe(nightUrl)
     expect(invite.body).toContain(`Planned for 1 Dec ${String(year)} at 20:30 GMT`)
 
-    // Both look at the same shortlist; Craig picks the first film on it.
-    const shortlist = craig.page.getByRole('region', { name: /From the shelf/ })
-    const firstAdd = shortlist.getByRole('button', { name: /^Add / }).first()
-    const film = (await firstAdd.innerText()).replace(/\s+/g, ' ').replace(/^Add\s*/, '').trim()
-    await firstAdd.click()
-    await expect(shortlist.getByText("You've added 1")).toBeVisible()
+    // Both look at the same list; Craig picks the first film on it.
+    const firstPick = craig.page.getByRole('list', { name: 'Films to pick from' }).getByRole('button', { name: /^Pick / }).first()
+    const film = (await firstPick.innerText()).replace(/\s+/g, ' ').replace(/^Pick\s*/, '').trim()
+    await firstPick.click()
+    await expect(whoIn.getByRole('listitem').first()).toContainText('1 picked')
 
-    // Mark opens the night the way the notification does: by its address.
+    // Mark opens the night the way the notification does: by its address. It says who is asking,
+    // and for when (AL4, #422).
     const mark = await signedIn('Mark')
     await mark.page.goto(invite.url as string)
-    await expect(mark.page.getByRole('heading', { name: 'Movie night', level: 1 })).toBeVisible()
-    await mark.page.getByRole('button', { name: `Add ${film}` }).click()
+    await expect(mark.page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(`^Craig wants a film for \\w{3} 1 Dec ${String(year)}$`))
+    await mark.page.getByRole('button', { name: `Pick ${film}` }).click()
     await expect(mark.page.getByText("It's a match")).toBeVisible()
 
     // Craig is told by push.
@@ -72,18 +75,20 @@ test.describe('movie night', () => {
     await craig.page.getByRole('button', { name: 'Start movie night' }).click()
     await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     const nightUrl = new URL(craig.page.url()).pathname
-    // AJ2 (#411): tonight goes only to whoever is ticked, and nobody is to begin with.
+    // AJ2 (#411): a night goes only to whoever is ticked, and nobody is to begin with.
+    await craig.page.getByRole('button', { name: /Ask someone/ }).click()
     await craig.page.getByRole('checkbox', { name: 'Mark' }).check()
-    await craig.page.getByRole('button', { name: 'Send to Mark' }).click()
-    const shortlist = craig.page.getByRole('region', { name: /From the shelf/ })
-    const firstAdd = shortlist.getByRole('button', { name: /^Add / }).first()
-    const film = (await firstAdd.innerText()).replace(/\s+/g, ' ').replace(/^Add\s*/, '').trim()
-    await firstAdd.click()
-    await expect(shortlist.getByText("You've added 1")).toBeVisible()
+    await craig.page.getByRole('button', { name: 'Ask Mark' }).click()
+    const whoIn = craig.page.getByRole('list', { name: 'Who’s in' })
+    await expect(whoIn.getByRole('listitem').filter({ hasText: 'Mark' })).toBeVisible()
+    const firstPick = craig.page.getByRole('list', { name: 'Films to pick from' }).getByRole('button', { name: /^Pick / }).first()
+    const film = (await firstPick.innerText()).replace(/\s+/g, ' ').replace(/^Pick\s*/, '').trim()
+    await firstPick.click()
+    await expect(whoIn.getByRole('listitem').first()).toContainText('1 picked')
 
     const mark = await signedIn('Mark')
     await mark.page.goto(nightUrl)
-    await mark.page.getByRole('button', { name: `Add ${film}` }).click()
+    await mark.page.getByRole('button', { name: `Pick ${film}` }).click()
     await expect(mark.page.getByText("It's a match")).toBeVisible()
 
     // Craig has not touched his page: the match arrives over the live stream.
@@ -92,31 +97,30 @@ test.describe('movie night', () => {
 })
 
 
-test('a film page adds a dealt pick to Suggested without losing its vote', async ({ signedIn }, testInfo) => {
+test('a film page puts a dealt film forward without losing its pick', async ({ signedIn }, testInfo) => {
   const craig = await signedIn('Craig')
   await craig.page.goto('/movie-night')
   await craig.page.getByRole('button', { name: 'Start movie night' }).click()
   await expect(craig.page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
   const tonight = craig.page.url()
   await craig.page.setViewportSize({ width: 375, height: 812 })
-  const random = craig.page.getByRole('region', { name: /From the shelf/ })
-  const row = random.getByRole('listitem').first()
-  const add = row.getByRole('button', { name: /^Add / })
-  const title = (await add.innerText()).replace(/^Add\s*/, '').trim()
-  await add.click()
-  await row.getByRole('button', { expanded: false }).click()
-  await row.getByRole('link', { name: 'Open its page' }).click()
+  const list = craig.page.getByRole('list', { name: 'Films to pick from' })
+  // The last film dealt, so going to the top of the list is a move that can be seen.
+  const row = list.getByRole('button', { name: /^Pick / }).last().locator('xpath=ancestor::li')
+  const pick = row.getByRole('button', { name: /^Pick / })
+  const title = (await pick.innerText()).replace(/^Pick\s*/, '').trim()
+  await pick.click()
+  const picked = list.getByRole('listitem').filter({ has: craig.page.getByRole('button', { name: `Picked ${title}`, exact: true }) })
+  await picked.getByRole('button', { expanded: false }).click()
+  await picked.getByRole('link', { name: 'Open its page' }).click()
   await craig.page.getByRole('button', { name: 'Add to movie night' }).click()
   // To the night just started, not an older open one from a list read before it (13 Nov).
   await expect(craig.page).toHaveURL(tonight)
-  const suggested = craig.page.getByRole('region', { name: /^Suggested/ })
-  await expect(suggested.getByRole('button', { name: `Added ${title}` })).toBeVisible()
-  await expect(suggested.getByText(/Suggested by Craig/)).toBeVisible()
-  await expect(random.getByRole('button', { name: `Added ${title}` })).toHaveCount(0)
-  const headings = craig.page.getByRole('heading', { level: 2 })
-  await expect(headings.nth(0)).toHaveText('Suggest a film')
-  await expect(headings.nth(1)).toContainText('Suggested')
-  await expect(headings.nth(2)).toContainText('From the shelf')
+  // AL2 (#422): people's ideas come first, in the one list, and the film is on it once.
+  const top = list.getByRole('listitem').first()
+  await expect(top.getByRole('button', { name: `Picked ${title}`, exact: true })).toBeVisible()
+  await expect(top).toContainText('Your idea')
+  await expect(list.getByRole('button', { name: new RegExp(`^Pick(ed)? ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) })).toHaveCount(1)
   await craig.page.screenshot({ path: testInfo.outputPath('aa4-night-375.png'), fullPage: false })
 })
 
@@ -275,22 +279,23 @@ test('a night deals within its filters and choosing promotes its seed without lo
   const user = await signedIn('Craig')
   await user.page.setViewportSize({ width: 375, height: 812 })
   await user.page.goto(`/movie-night/${night.id}`)
-  const lucky = user.page.getByRole('group', { name: 'Feeling lucky' })
-  await lucky.getByRole('button', { name: 'Deal a film' }).click()
-  await expect(lucky.getByRole('heading', { name: 'The Copper Lantern' })).toBeVisible()
-  await lucky.scrollIntoViewIfNeeded()
+  // AL2 (#422): Feeling lucky is inside the one way to add a film, with one dealt as it opens.
+  await user.page.getByRole('button', { name: 'Add a film' }).click()
+  const sheet = user.page.getByRole('dialog', { name: 'Add a film' })
+  await expect(sheet.getByRole('heading', { name: 'The Copper Lantern' })).toBeVisible()
   await user.page.screenshot({ path: testInfo.outputPath('aa6-night-375.png') })
-  await lucky.getByRole('button', { name: 'Choose this film' }).click()
-  await expect(lucky.getByText(/Added “The Copper Lantern” to tonight’s suggestions/)).toBeVisible()
-  const suggested = user.page.getByRole('region', { name: /^Suggested/ })
-  await expect(suggested.getByRole('button', { name: 'Added The Copper Lantern' })).toBeVisible()
+  await sheet.getByRole('button', { name: 'Add The Copper Lantern' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(user.page.getByText('The Copper Lantern is at the top of everyone’s list.')).toBeVisible()
+  const top = user.page.getByRole('list', { name: 'Films to pick from' }).getByRole('listitem').first()
+  await expect(top.getByRole('button', { name: 'Picked The Copper Lantern' })).toBeVisible()
   const after = await caller.get<{ items: { movieId: string | null; suggestionId: string; suggestedBy: string | null; myVote: boolean | null }[] }>(`/movie-night/${night.id}/candidates`)
   const chosen = after.items.filter((film) => film.movieId === movieId)
   expect(chosen).toHaveLength(1)
   expect(chosen[0]?.suggestionId).toBe(seed!.suggestionId)
   expect(chosen[0]?.myVote).toBe(true)
   expect(chosen[0]?.suggestedBy).toBe('Craig')
-  await lucky.getByRole('button', { name: 'Start again' }).click()
-  await lucky.getByRole('button', { name: 'Deal a film' }).click()
-  await expect(lucky.getByText(/No more films for this run/)).toBeVisible()
+  // Nothing else on the shelf is from the 1930s.
+  await user.page.getByRole('button', { name: 'Add a film' }).click()
+  await expect(sheet.getByText('That’s every film on the shelf that fits this night.')).toBeVisible()
 })

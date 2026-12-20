@@ -83,6 +83,9 @@ SUPPRESSED_TOO_LATE = "too_late"
 #: AG6 (MK53-06): a deal push still waiting (quiet hours) when its eBay listing ended. It
 #: would have named a listing that has gone, and the app no longer keeps the listing's words.
 SUPPRESSED_DEAL_ENDED = "deal_ended"
+#: AL4 (#422): a movie night's push still waiting (quiet hours) when what it said stopped being
+#: so: another film is being chosen, or somebody can make it after all.
+SUPPRESSED_WITHDRAWN = "withdrawn"
 
 #: AG6 (#383): quiet hours every new person starts with, in their own time. Both people agreed
 #: to 22:00–07:00 on 24 Nov; either may change or clear them in Settings.

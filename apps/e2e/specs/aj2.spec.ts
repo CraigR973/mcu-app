@@ -148,18 +148,20 @@ test('AJ2 a night sent to the one person ticked reaches only them', async ({ sig
   const night = new URL(page.url()).pathname
   try {
     // Nobody is ticked to begin with, so there is nobody to send it to yet.
-    const invite = page.getByRole('region', { name: 'Invite' })
+    await page.getByRole('button', { name: /Ask someone/ }).click()
+    const invite = page.getByRole('dialog', { name: 'Ask someone' })
     await expect(invite.getByRole('checkbox', { name: 'Mark' })).not.toBeChecked()
     await expect(invite.getByRole('checkbox', { name: 'Sam' })).not.toBeChecked()
-    await expect(invite.getByRole('button', { name: 'Send tonight' })).toBeDisabled()
+    await expect(invite.getByRole('button', { name: 'Choose who to ask' })).toBeDisabled()
     await invite.getByRole('checkbox', { name: 'Mark' }).check()
     await page.screenshot({ path: testInfo.outputPath('aj2-send-tonight-375.png'), fullPage: true })
-    await invite.getByRole('button', { name: 'Send to Mark' }).click()
-    await expect(page.getByText('Sent to Mark')).toBeVisible()
+    await invite.getByRole('button', { name: 'Ask Mark' }).click()
+    await expect(page.getByRole('list', { name: 'Who’s in' }).getByRole('listitem').filter({ hasText: 'Mark' })).toBeVisible()
 
     await expect.poll(() => pushesTo(markPhone).filter((push) => push.url === night).length, { message: 'a push to Mark' }).toBe(1)
     expect(pushesTo(samPhone).filter((push) => push.url === night)).toHaveLength(0)
-    // Sam is still there to be sent it.
+    // Sam is still there to be asked.
+    await page.getByRole('button', { name: /Ask someone/ }).click()
     await expect(invite.getByRole('checkbox', { name: 'Sam' })).toBeVisible()
   } finally {
     await craig.post(`/movie-night/${night.split('/').pop() ?? ''}/end`, {})

@@ -3,7 +3,7 @@ import { AlertTriangle, ChevronRight } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { Poster } from '@/components/movies/Poster'
-import { flagWords, REPLY_LABELS, tripLine, tripPath, tripTally } from '@/lib/cinema-trips'
+import { flagWords, notToldYet, REPLY_LABELS, tripLine, tripPath, tripTally } from '@/lib/cinema-trips'
 
 /** What the reader is to this trip, in a few words. */
 function yours(trip: CinemaTrip): string {
@@ -15,10 +15,12 @@ function yours(trip: CinemaTrip): string {
 /**
  * One cinema trip as a card — AC5 (#345 §6): poster, film, "Mon 9 Nov · 20:10 · ODEON Glasgow
  * Quay", the reader's reply, "1 going · 1 no reply yet" and the flag, opening the trip's page.
- * Movie night lists these, and a film's page lists its own.
+ * Movie night lists these, and a film's page lists its own. Since AL3 (#422) it names anybody the
+ * app has not told.
  */
 export function TripCard({ trip }: { trip: CinemaTrip }) {
   const flag = trip.showing.flag ? flagWords(trip.showing.flag, trip.showing.venueName).line : null
+  const missed = notToldYet(trip)
   return (
     <Link
       to={tripPath(trip.id)}
@@ -30,7 +32,8 @@ export function TripCard({ trip }: { trip: CinemaTrip }) {
         <span className="block font-display text-base font-semibold leading-tight">{trip.filmTitle}</span>
         <span className="block text-sm">{tripLine(trip.showing)}</span>
         <span className="block text-xs text-muted-foreground">
-          {[yours(trip), trip.status === 'cancelled' ? null : tripTally(trip.counts)].filter(Boolean).join(' · ')}
+          {[yours(trip), trip.status === 'cancelled' ? null : tripTally(trip)].filter(Boolean).join(' · ')}
+          {missed ? <span className="font-semibold text-warning"> · {missed}</span> : null}
         </span>
         {flag ? (
           <span className="flex items-center gap-1 text-xs font-semibold text-warning">

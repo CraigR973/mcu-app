@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   addWanted: vi.fn(),
   suggestMovieNightFilm: vi.fn(),
 }))
+vi.mock('@/lib/movie-night-api', () => mocks)
 vi.mock('@/lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api')>()),
   ...mocks,
@@ -38,7 +39,7 @@ const FILM = {
 }
 
 const NIGHT = {
-  id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', status: 'open', filters: {},
+  id: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', status: 'open', filters: {}, people: [],
   inviteToken: 'token', invitePath: '/movie-night/join/token', participantCount: 2,
   createdAt: '2026-09-23T18:00:00Z', endedAt: null,
 }

@@ -213,7 +213,10 @@ export default function AppLayout({ children }: Props) {
 
         {/* AF4 (#372): each step in history keeps its place in here, and Back puts it back. */}
         <ScrollMemory />
-        <main id="main-content" data-scroll-memory="main" className="min-h-0 flex-1 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0" tabIndex={-1}>
+        {/* AL4: `relative` keeps words for screen readers alone (`sr-only`, which is absolute) inside
+            this panel. Placed against the window, the ones far down a long list made the window
+            itself scroll, and the top bar went with it. */}
+        <main id="main-content" data-scroll-memory="main" className="relative min-h-0 flex-1 overflow-y-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0" tabIndex={-1}>
           <ErrorBoundary>
             {children}
           </ErrorBoundary>

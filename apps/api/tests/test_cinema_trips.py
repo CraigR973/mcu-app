@@ -30,18 +30,18 @@ from src.main import app
 from src.models.cinema import CinemaCoverage, CinemaFilm, CinemaScreening, CinemaVenue
 from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee
 from src.models.movie import Movie
-from src.models.notification import Notification
+from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
 from src.models.watch_log import WatchLog
 from src.routers import cinema_trips as trips_router
 from src.routers import needs_you as needs_you_router
-from src.services import reminders
+from src.services import notifications, reminders
 from src.services.cinema_trips import words
 from src.services.cinemas import films as cinema_films
 from src.services.cinemas.venues import BY_SLUG
 from src.services.notifications import get_or_create_preferences
 from src.services.push_transport import set_push_sender
-from tests.test_movie_night_send import RecordingSender
+from tests.test_movie_night_send import RecordingSender, _phone
 
 NOW = datetime(2026, 11, 9, 8, 0)
 MON = date(2026, 11, 9)
@@ -1078,6 +1078,129 @@ async def test_someone_made_inactive_after_being_invited_is_told_nothing_more(
     assert to(await outbox(db, trip), mark) == before
     seen = (await as_(craig, "get", f"/cinema-trips/{trip['id']}")).json()
     assert invitee(seen, mark)["reply"] == "going"  # others still see their last reply
+
+
+# ---------------------------------------------------------------------------
+# Who has been told (AL3, #422)
+# ---------------------------------------------------------------------------
+
+
+async def test_each_person_still_to_reply_says_whether_they_have_been_told(
+    db: AsyncSession,
+    as_: Call,
+    programme: Programme,
+    craig: Profile,
+    mark: Profile,
+    alex: Profile,
+) -> None:
+    """Mark has a phone and Alex has none: the same "No reply yet" used to cover both."""
+    await _phone(db, mark)
+    trip = await propose(as_, craig, programme.monday, mark, alex)
+
+    told = invitee(trip, mark)["told"]
+    assert (told["state"], told["why"]) == ("told", None)
+    assert told["at"] is not None
+    nobody = {"state": "notTold", "at": None, "why": "noPhone"}
+    assert invitee(trip, alex)["told"] == nobody
+    # Everyone on it reads the same, on the trip and in the list, except about themselves: they
+    # are reading it.
+    seen = (await as_(mark, "get", "/cinema-trips")).json()["upcoming"][0]
+    assert invitee(seen, alex)["told"] == nobody
+    assert invitee(seen, mark)["told"] is None
+    # A reply says more than having been told.
+    assert (await answer(as_, alex, trip, "notGoing")).status_code == 200
+    assert (
+        invitee((await as_(craig, "get", f"/cinema-trips/{trip['id']}")).json(), alex)["told"]
+        is None
+    )
+
+
+async def test_somebody_in_their_quiet_hours_is_held_until_they_end(
+    db: AsyncSession,
+    as_: Call,
+    programme: Programme,
+    craig: Profile,
+    mark: Profile,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(notifications, "utcnow", lambda: NOW)
+    await _phone(db, mark)
+    preference = await get_or_create_preferences(db, mark.id)
+    preference.quiet_hours_timezone = "UTC"
+    preference.quiet_hours_start, preference.quiet_hours_end = time(7), time(10, 30)
+    await db.flush()
+
+    trip = await propose(as_, craig, programme.monday, mark)
+
+    assert invitee(trip, mark)["told"] == {
+        "state": "held",
+        "at": "2026-11-09T10:30:00Z",
+        "why": "quietHours",
+    }
+
+
+async def test_a_moved_trip_says_who_has_been_told_of_the_time_it_has_now(
+    db: AsyncSession,
+    as_: Call,
+    programme: Programme,
+    craig: Profile,
+    mark: Profile,
+    alex: Profile,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Told of Monday is not told of Tuesday. Mark's phone went between the two, and Alex was
+    paused, so nothing was written for them at all."""
+    await _phone(db, mark)
+    await _phone(db, alex)
+    trip = await propose(as_, craig, programme.monday, mark, alex)
+    assert {invitee(trip, who)["told"]["state"] for who in (mark, alex)} == {"told"}
+
+    for phone in (await db.scalars(select(PushSubscription))).all():
+        if phone.user_id == mark.id:
+            phone.revoked_at_utc, phone.revoked_reason = NOW, "refused"
+    alex.is_active = False
+    await db.flush()
+    later = NOW + timedelta(hours=1)
+    for module in (trips_router, needs_you_router, cinema_films):
+        monkeypatch.setattr(module, "utcnow", lambda: later)
+    moved = await as_(
+        craig,
+        "post",
+        f"/cinema-trips/{trip['id']}/move",
+        {"revision": 1, "showingId": str(programme.tuesday.id)},
+    )
+
+    assert moved.status_code == 200, moved.text
+    assert invitee(moved.json(), mark)["told"] == {"state": "notTold", "at": None, "why": "noPhone"}
+    assert invitee(moved.json(), alex)["told"] == {
+        "state": "notTold",
+        "at": None,
+        "why": "cannotReach",
+    }
+
+
+async def test_a_trip_that_is_over_no_longer_says_who_was_told(
+    db: AsyncSession, as_: Call, programme: Programme, craig: Profile, mark: Profile
+) -> None:
+    trip = await propose(as_, craig, programme.monday, mark)
+    cancelled = await as_(craig, "post", f"/cinema-trips/{trip['id']}/cancel")
+    assert cancelled.status_code == 200, cancelled.text
+    assert invitee(cancelled.json(), mark)["told"] is None
+
+
+async def test_a_keeper_reads_whether_the_other_has_been_told_of_their_invitation(
+    db: AsyncSession, as_: Call, programme: Programme, craig: Profile, mark: Profile
+) -> None:
+    """AE8 shows Craig that Mark has not replied. Never told is not the same."""
+    craig.keeps_shelves = mark.keeps_shelves = True
+    await db.flush()
+    await propose(as_, craig, programme.monday, mark)
+
+    (his,) = (await as_(craig, "get", "/needs-you")).json()["trips"]
+    assert (his["kind"], his["owner"]["profileId"]) == ("tripInvite", str(mark.id))
+    assert his["told"] == {"state": "notTold", "at": None, "why": "noPhone"}
+    (own,) = (await as_(mark, "get", "/needs-you")).json()["trips"]
+    assert own["told"] is None, "Mark is reading it"
 
 
 # ---------------------------------------------------------------------------

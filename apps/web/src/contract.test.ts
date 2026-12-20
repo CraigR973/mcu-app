@@ -5,6 +5,7 @@ import * as shared from '@mcu/shared'
 import * as collectionValue from '@mcu/shared/collection-value'
 import * as people from '@mcu/shared/people'
 import * as diaryImport from '@mcu/shared/diary-import'
+import * as movieNight from '@mcu/shared/movie-night'
 import { describe, expect, it } from 'vitest'
 import { z, type ZodTypeAny } from 'zod'
 
@@ -33,9 +34,14 @@ const SPLICE = '⟨⟩'
 
 const root = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const spec = JSON.parse(readFileSync(root('../../../packages/shared/openapi.json'), 'utf8')) as Json
-// AJ3 (#411): the People screen's calls live in a module of their own, out of the entry chunk.
-const source = ['./lib/api.ts', './lib/people-api.ts', './lib/diary-import-api.ts', './lib/collection-value-api.ts']
-  .map((file) => readFileSync(root(file), 'utf8')).join('\n')
+// Keep the deferred API modules in the contract check alongside the entry API.
+const source = [
+  './lib/api.ts',
+  './lib/people-api.ts',
+  './lib/diary-import-api.ts',
+  './lib/movie-night-api.ts',
+  './lib/collection-value-api.ts',
+].map((file) => readFileSync(root(file), 'utf8')).join('\n')
 const components = ((spec.components as Json).schemas ?? {}) as Record<string, Json>
 const paths = spec.paths as Record<string, Record<string, Json>>
 
@@ -171,7 +177,7 @@ function calls(): Call[] {
 }
 
 function schemaFor(expr: string): ZodTypeAny {
-  const namespace: Record<string, unknown> = { ...shared, ...people, ...diaryImport, ...collectionValue }
+  const namespace: Record<string, unknown> = { ...shared, ...people, ...diaryImport, ...movieNight, ...collectionValue }
   const names = Object.keys(namespace).filter((key) => /^\w+$/.test(key))
   const values = names.map((key) => namespace[key])
   // The expression is the source's own (`fooSchema`, `z.array(fooSchema)`,

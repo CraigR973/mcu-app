@@ -22,7 +22,11 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
+const nights = vi.hoisted(() => ({ sayCantMakeIt: vi.fn() }))
+vi.mock('@/lib/movie-night-api', () => nights)
+
 import { needsYouCopy } from '@/lib/needs-you'
+import { createQueryClient } from '@/lib/query-client'
 
 import { NeedsYouRow } from './NeedsYouRow'
 
@@ -48,8 +52,7 @@ function item(overrides: Partial<NeedsYouItem>): NeedsYouItem {
   return { ...BASE, ...overrides } as NeedsYouItem
 }
 
-function renderRow() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+function renderRow(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
@@ -143,6 +146,102 @@ describe('NeedsYouRow', () => {
     expect(within(row).getByRole('link', { name: 'See all 7 on Needs you' }).getAttribute('href')).toBe('/needs-you')
   })
 
+  it('asks you to a movie night, first, with the way in (AL3, #422)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({
+      items: [BASE],
+      nightInvites: [{ sessionId: 'n1', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: ['/a.jpg', '/b.jpg', '/c.jpg'], plannedStart: null, createdAt: new Date().toISOString() }],
+    })
+    renderRow()
+    const row = await screen.findByRole('region', { name: /Needs you/ })
+    const [invite, disc] = within(row).getAllByRole('listitem')
+    expect(within(invite).getByText('Craig asked you to a movie night')).toBeTruthy()
+    expect(within(invite).getByText('Tonight, with Sam. 13 films to pick from.')).toBeTruthy()
+    expect(within(invite).getByRole('link', { name: 'Pick films' }).getAttribute('href')).toBe('/movie-night/n1')
+    // The posters are decoration: nothing for a screen reader to read three times over.
+    expect(within(invite).queryAllByRole('img')).toEqual([])
+    expect(invite.querySelectorAll('img')).toHaveLength(3)
+    expect(disc.textContent).toContain('Put back Pulp Fiction')
+  })
+
+  describe('saying no to a movie night from Home (AL4, #422)', () => {
+    const asked = (changes: object = {}) => ({ sessionId: 'n1', fromName: 'Craig', withNames: ['Sam'], films: 13, posters: [], plannedStart: null, createdAt: new Date().toISOString(), settledOn: null, ...changes })
+    const cantMakeIt = () => screen.findByRole('button', { name: 'Can’t make it' })
+
+    it('says who can see it and can be taken back, though the API has let the invitation go', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+      nights.sayCantMakeIt.mockImplementation((_, cant: boolean) => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: cant ? [] : [asked()] })
+        return Promise.resolve({ id: 'n1' })
+      })
+      // The app's own client: every change makes Home ask again what needs you.
+      renderRow(createQueryClient())
+      fireEvent.click(await cantMakeIt())
+
+      expect(await screen.findByText('Craig can see you can’t make it tonight.')).toBeTruthy()
+      expect(nights.sayCantMakeIt).toHaveBeenLastCalledWith('n1', true)
+      await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
+      const undo = screen.getByRole('button', { name: 'Undo' })
+      expect(document.activeElement).toBe(undo)
+      expect(screen.queryByRole('link', { name: 'Pick films' })).toBeNull()
+      // It is in the list, and no longer needs them.
+      expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you')
+
+      fireEvent.click(undo)
+      expect(await screen.findByRole('link', { name: 'Pick films' })).toBeTruthy()
+      expect(nights.sayCantMakeIt).toHaveBeenLastCalledWith('n1', false)
+      expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you1')
+    })
+
+    it('keeps the order of two, so the other does not move under a finger', async () => {
+      const later = asked({ sessionId: 'n2', fromName: 'Sam', withNames: [], plannedStart: '2027-01-09T20:00:00Z' })
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked(), later] })
+      nights.sayCantMakeIt.mockImplementation(() => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+        return Promise.resolve({ id: 'n2' })
+      })
+      renderRow(createQueryClient())
+      fireEvent.click((await screen.findAllByRole('button', { name: 'Can’t make it' }))[1])
+
+      expect(await screen.findByText(/^Sam can see you can’t make it on Sat 9 Jan/)).toBeTruthy()
+      const [first, second] = screen.getAllByRole('listitem')
+      expect(within(first).getByText('Craig asked you to a movie night')).toBeTruthy()
+      expect(within(second).getByRole('button', { name: 'Undo' })).toBeTruthy()
+    })
+
+    it('says why it was not saved, and leaves the invitation as it was', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked()] })
+      nights.sayCantMakeIt.mockRejectedValue(new Error('That movie night has ended'))
+      renderRow()
+      fireEvent.click(await cantMakeIt())
+      expect((await screen.findByRole('alert')).textContent).toBe('That movie night has ended')
+      expect(screen.getByRole('link', { name: 'Pick films' })).toBeTruthy()
+    })
+
+    it('opens a night whose film is settled on the film, not on picking', async () => {
+      api.fetchNeedsYou.mockResolvedValue({ items: [], nightInvites: [asked({ settledOn: 'Heat' })] })
+      renderRow()
+      expect(await screen.findByText('Tonight, with Sam. The film is Heat.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'See the film' }).getAttribute('href')).toBe('/movie-night/n1')
+    })
+  })
+
+  it('keeps a night in progress in reach once you have opened it, above what is next (AL3)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({
+      items: [],
+      nextScreening: { sessionId: 'n3', plannedStart: '2027-01-09T20:00:00Z', withNames: ['Mark'], matchTitle: null },
+      nightInProgress: { sessionId: 'n1', withNames: ['Craig'], films: 13, yourPicks: 3, matchTitle: null, plannedStart: null, createdAt: new Date().toISOString(), others: 1 },
+    })
+    renderRow()
+    const night = await screen.findByRole('link', { name: /Movie night in progress/ })
+    expect(night.getAttribute('href')).toBe('/movie-night/n1')
+    expect(night.textContent).toContain('Tonight with Craig')
+    expect(night.textContent).toContain('13 films · you’ve picked 3')
+    expect(screen.getByRole('link', { name: 'One more is in progress' }).getAttribute('href')).toBe('/movie-night')
+    const next = screen.getAllByRole('link').find((link) => link.getAttribute('href') === '/movie-night/n3')
+    expect(next && night.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull()
+  })
+
   it('says so when the read fails, rather than looking like nothing to do', async () => {
     api.fetchNeedsYou.mockRejectedValue(new Error('Server error'))
     renderRow()
@@ -168,7 +267,7 @@ describe('NeedsYouRow', () => {
   })
 })
 
-describe('Next screening beside Needs you — AC2 (#337)', () => {
+describe('Next movie night beside Needs you — AC2 (#337)', () => {
   const SCREENING = {
     sessionId: '3f2504e0-4f89-41d3-9a0c-0305e82c3901',
     plannedStart: '2026-11-07T20:00:00Z',
@@ -180,10 +279,16 @@ describe('Next screening beside Needs you — AC2 (#337)', () => {
   beforeEach(() => { vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T12:00:00Z')) })
   afterEach(() => { vi.mocked(Date.now).mockRestore() })
 
+  it('names the film once it is settled (AL4, #422)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: { ...SCREENING, settled: true } })
+    renderRow()
+    expect((await screen.findByRole('link', { name: /Next movie night/ })).textContent).toContain('with Craig · the film is The Thing')
+  })
+
   it('shows the next screening from the same read, with nothing else to do', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: SCREENING })
     renderRow()
-    const link = await screen.findByRole('link', { name: /Next screening/ })
+    const link = await screen.findByRole('link', { name: /Next movie night/ })
     expect(link.getAttribute('href')).toBe(`/movie-night/${SCREENING.sessionId}`)
     expect(link.textContent).toContain('7 Nov, 20:00')
     expect(link.textContent).toContain("with Craig · it's a match: The Thing")
@@ -195,7 +300,7 @@ describe('Next screening beside Needs you — AC2 (#337)', () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [BASE], nextScreening: { ...SCREENING, withNames: [], matchTitle: null } })
     renderRow()
     const row = await screen.findByRole('region', { name: /Needs you/ })
-    const screening = screen.getByRole('link', { name: /Next screening/ })
+    const screening = screen.getByRole('link', { name: /Next movie night/ })
     expect(row.compareDocumentPosition(screening)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
     expect(screening.textContent).toContain('just you so far')
   })
@@ -226,13 +331,13 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     renderRow()
     const card = await screen.findByRole('link', { name: 'Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Craig' })
     expect(card.getAttribute('href')).toBe(`/movie-night/trips/${TRIP}`)
-    expect(screen.queryByText(/Next screening/)).toBeNull()
+    expect(screen.queryByText(/Next movie night/)).toBeNull()
   })
 
   it('keeps the screening in the slot when the screening is sooner', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: screening('2026-11-08T19:00:00Z'), trips: [], nextTrip })
     renderRow()
-    expect(await screen.findByText('Next screening')).toBeTruthy()
+    expect(await screen.findByText('Next movie night')).toBeTruthy()
     expect(screen.queryByRole('link', { name: /^Next: Wild Horse Nine/ })).toBeNull()
   })
 })

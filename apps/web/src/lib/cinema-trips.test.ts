@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { CinemaTrip, NeedsYouTripItem } from '@mcu/shared'
 
 import { detailFixture, ODEON, showingFixture, VUE } from '../pages/cinema-films-fixture'
+import { tripFixture } from '../pages/cinema-trip-fixture'
 import { ApiError, NetworkError } from './api'
-import { aroundShowing, countTimes, eveningTimes, flagWords, nextTripWords, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
+import { aroundShowing, countTimes, eveningTimes, flagWords, nextTripWords, notToldYet, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
 
 // AC5 (#345): the worked example, Wild Horse Nine on Mon 9 Nov at 20:10 at ODEON Glasgow Quay.
 const MONDAY = '2026-11-09T20:10:00Z'
@@ -22,8 +23,24 @@ describe('a trip in words', () => {
 
   it('says each reply, and counts the proposer as going', () => {
     expect(REPLY_LABELS.invited).toBe('No reply yet')
-    expect(tripTally({ going: 1, notGoing: 0, anotherTime: 0, invited: 1 })).toBe('1 going · 1 no reply yet')
-    expect(tripTally({ going: 2, notGoing: 1, anotherTime: 1, invited: 0 })).toBe('2 going · 1 can’t make it · 1 another time')
+    expect(tripTally({ counts: { going: 1, notGoing: 0, anotherTime: 0, invited: 1 }, invitees: [] })).toBe('1 going · 1 no reply yet')
+    expect(tripTally({ counts: { going: 2, notGoing: 1, anotherTime: 1, invited: 0 }, invitees: [] })).toBe('2 going · 1 can’t make it · 1 another time')
+  })
+
+  it('counts somebody who was never told apart from somebody who has not replied (AL3, #422)', () => {
+    const told = { state: 'told' as const, at: '2026-11-03T12:00:00Z', why: null }
+    const missed = { state: 'notTold' as const, at: null, why: 'noPhone' as const }
+    const [first, second] = tripFixture().invitees
+    const trip = (...states: CinemaTrip['invitees'][number]['told'][]) => ({
+      counts: { going: 1, notGoing: 0, anotherTime: 0, invited: states.length },
+      invitees: states.map((state, n) => ({ ...(n % 2 ? second : first), told: state })),
+    })
+    expect(tripTally(trip(told, missed))).toBe('1 going · 1 no reply yet')
+    expect(notToldYet(trip(told, missed))).toBe('Mark not told yet')
+    expect(tripTally(trip(missed, missed))).toBe('1 going')
+    expect(notToldYet(trip(missed, missed))).toBe('Alex and Mark not told yet')
+    expect(notToldYet(trip(missed, missed, missed))).toBe('3 not told yet')
+    expect(notToldYet(trip(told, null))).toBeNull()
   })
 
   it('says what the live programme says about the time, and asks the proposer to act only when it is gone', () => {
@@ -35,11 +52,12 @@ describe('a trip in words', () => {
   it('words each Needs you item and opens the trip', () => {
     const base: NeedsYouTripItem = {
       kind: 'tripInvite', tripId: id, filmTitle: 'Wild Horse Nine', posterPath: null, venueName: 'ODEON Glasgow Quay',
-      venueTimezone: 'Europe/London', startsAtUtc: MONDAY, proposerName: 'Craig', fromName: null, flag: null, owner: null,
+      venueTimezone: 'Europe/London', startsAtUtc: MONDAY, proposerName: 'Craig', fromName: null, flag: null, owner: null, told: null,
     }
     expect(tripNeedsYouCopy(base)).toEqual({ title: 'Craig invited you: Wild Horse Nine, Mon 9 Nov 20:10', detail: 'ODEON Glasgow Quay', to: tripPath(id) })
     // AE8 (#355): another keeper's item, as the reader reads it.
     expect(othersTripCopy(base, 'Mark', 'Craig').title).toBe('Mark hasn’t replied: Wild Horse Nine, Mon 9 Nov 20:10')
+    expect(othersTripCopy({ ...base, told: { state: 'notTold', at: null, why: 'noPhone' } }, 'Mark', 'Craig').title).toBe('Mark hasn’t been told yet: Wild Horse Nine, Mon 9 Nov 20:10')
     expect(othersTripCopy({ ...base, kind: 'tripSuggestion', fromName: 'Craig' }, 'Mark', 'Craig')).toMatchObject({ title: 'You suggest another time for Wild Horse Nine', detail: 'Mark to answer · Mon 9 Nov 20:10 · ODEON Glasgow Quay' })
     expect(othersTripCopy({ ...base, kind: 'tripSuggestion', fromName: 'Alex' }, 'Mark', 'Craig').title).toBe('Alex suggests another time for Wild Horse Nine')
     expect(tripNeedsYouCopy({ ...base, kind: 'tripSuggestion', fromName: 'Mark' }).title).toBe('Mark suggests another time for Wild Horse Nine')
@@ -52,7 +70,7 @@ describe('a trip in words', () => {
     const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: ['Mark'] }
     expect(nextTripWords(trip).sentence).toBe('Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark')
     expect(nextTripWords({ ...trip, withNames: [] }).detail).toBe('Mon 9 Nov 20:10 at ODEON Glasgow Quay')
-    const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null })
+    const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null, settled: false })
     expect(tripIsSooner(trip, null)).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-10T19:00:00Z'))).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-09T19:00:00Z'))).toBe(false)

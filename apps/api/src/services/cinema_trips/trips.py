@@ -35,7 +35,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.cinema import CinemaFilm, CinemaScreening, CinemaVenue
 from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee
 from src.models.movie import Movie
-from src.models.notification import NotificationCategory
+from src.models.notification import Notification, NotificationCategory
 from src.models.profile import Profile
 from src.models.watch_log import WatchLog
 from src.schemas.cinema_trips import (
@@ -59,10 +59,12 @@ from src.schemas.cinema_trips import (
 )
 from src.schemas.cinemas import ProgrammeVenue
 from src.schemas.needs_you import NeedsYouTripItem, NextTrip
+from src.schemas.told import Told
 from src.services.cinema_trips import words
 from src.services.cinemas import films
 from src.services.cinemas.programme import Window, load_window
 from src.services.notifications import queue_notification
+from src.services.told import what_became_of
 
 #: Who can be invited, and who is told: the people movie nights can be sent to.
 CAN_BE_TOLD = (
@@ -262,6 +264,40 @@ def _suggestion(invitee: CinemaTripInvitee, live: _Live) -> TripSuggestion | Non
     )
 
 
+async def told_of(
+    db: AsyncSession, asked: list[tuple[CinemaTrip, uuid.UUID]], now: datetime
+) -> dict[tuple[uuid.UUID, uuid.UUID], Told]:
+    """By trip and person, what became of the last thing the app sent each about their trip:
+    the invitation, or a move or a kept time that asked them again (AL3, #422)."""
+    if not asked:
+        return {}
+    last = {
+        (push.url, push.user_id): push
+        for push in (
+            await db.scalars(
+                select(Notification)
+                .where(
+                    Notification.user_id.in_({person for _, person in asked}),
+                    Notification.url.in_({trip_url(trip) for trip, _ in asked}),
+                )
+                .order_by(Notification.created_at_utc, Notification.id)
+            )
+        ).all()
+    }
+    told = {}
+    for trip, person in asked:
+        push = last.get((trip_url(trip), person))
+        if push is None:
+            continue
+        # Moved since, and nothing written for them: a pause in between. What they last heard
+        # is about a time the trip no longer has.
+        stale = trip.moved_at_utc is not None and push.created_at_utc < trip.moved_at_utc
+        told[trip.id, person] = (
+            Told(state="notTold", why="cannotReach") if stale else what_became_of(push, now)
+        )
+    return told
+
+
 async def describe(
     db: AsyncSession, trips: list[CinemaTrip], user: Profile, now: datetime
 ) -> list[CinemaTripResponse]:
@@ -277,6 +313,17 @@ async def describe(
         if i.suggested_showing_id
     }
     live = await _live(db, ids, now)
+    told = await told_of(
+        db,
+        [
+            (trip, person.id)
+            for trip in trips
+            if trip_status(trip, now) == "upcoming"
+            for invitee, person in invitees.get(trip.id, [])
+            if invitee.reply == "invited" and person.id != user.id
+        ],
+        now,
+    )
     described = []
     for trip in trips:
         people = invitees.get(trip.id, [])
@@ -306,6 +353,7 @@ async def describe(
                         replyRevision=invitee.reply_revision,
                         repliedAtUtc=invitee.replied_at_utc,
                         suggestion=_suggestion(invitee, live),
+                        told=told.get((trip.id, person.id)),
                     )
                     for invitee, person in people
                 ],
@@ -926,11 +974,14 @@ async def trip_ids_of(db: AsyncSession, user: Profile) -> set[uuid.UUID]:
 
 
 async def needs_you_trips(
-    db: AsyncSession, person: Profile, now: datetime
+    db: AsyncSession, person: Profile, now: datetime, *, to_another: bool = False
 ) -> list[NeedsYouTripItem]:
     """What only ``person`` can do about a trip now, soonest showing first: an invitation
     waiting for their reply; and, to the proposer, a suggestion waiting for them and a showing
-    the cinema no longer lists as the trip has it (#345, decision 7)."""
+    the cinema no longer lists as the trip has it (#345, decision 7).
+
+    ``to_another``: somebody else is reading it (AE8), so an invitation says whether ``person``
+    has been told of it (AL3)."""
     upcoming = list(
         (
             await db.scalars(
@@ -947,6 +998,7 @@ async def needs_you_trips(
     invitees = await _invitees(db, [t.id for t in upcoming])
     proposers = await _profiles(db, {t.proposer_id for t in upcoming})
     live = await _live(db, {t.showing_id for t in upcoming if t.showing_id}, now)
+    told = await told_of(db, [(t, person.id) for t in upcoming], now) if to_another else {}
     items: list[tuple[tuple[datetime, int, str], NeedsYouTripItem]] = []
     for trip in upcoming:
         base = {
@@ -983,7 +1035,12 @@ async def needs_you_trips(
             mine = next((i for i, p in rows if p.id == person.id), None)
             if mine is not None and mine.reply == "invited":
                 items.append(
-                    ((trip.starts_utc, 0, ""), NeedsYouTripItem(kind="tripInvite", **base))
+                    (
+                        (trip.starts_utc, 0, ""),
+                        NeedsYouTripItem(
+                            kind="tripInvite", told=told.get((trip.id, person.id)), **base
+                        ),
+                    )
                 )
     return [item for _, item in sorted(items, key=lambda pair: pair[0])]
 

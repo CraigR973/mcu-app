@@ -9,6 +9,9 @@ const auth = vi.hoisted(() => ({ role: 'viewer' }))
 const api = vi.hoisted(() => ({ fetchAssignedReviews: vi.fn(), answerReview: vi.fn(), fetchReviewProposals: vi.fn(), assignReview: vi.fn(), fetchNeedsYou: vi.fn(), closeReview: vi.fn(), reopenReview: vi.fn() }))
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ profile: { id: 'mark', role: auth.role } }) }))
 vi.mock('@/lib/api', async original => ({ ...(await original<typeof import('@/lib/api')>()), ...api }))
+const nights = vi.hoisted(() => ({ sayCantMakeIt: vi.fn() }))
+vi.mock('@/lib/movie-night-api', () => nights)
+import { createQueryClient } from '@/lib/query-client'
 import AssignedReviewsPage from './AssignedReviewsPage'
 
 const review: AssignedReview = {
@@ -21,8 +24,7 @@ const review: AssignedReview = {
   closedAt: null, closedByName: null, canClose: false, canReopen: false,
 }
 
-function show() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+function show(client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) {
   render(<QueryClientProvider client={client}><MemoryRouter><AssignedReviewsPage /></MemoryRouter></QueryClientProvider>)
 }
 beforeEach(() => {
@@ -219,4 +221,20 @@ describe('AI3 (#406): a doubtful diary line is one tap for its own person', () =
       .toBe(`/movies/${moved.movieId}`)
     expect(within(fold as HTMLElement).getByText('For Mark · Done — nothing recorded')).not.toBeNull()
   })
+})
+
+it('lets a movie night be turned down from here too, with the way to take it back (AL4, #422)', async () => {
+  const invite = { sessionId: 'n1', fromName: 'Craig', withNames: [], films: 10, posters: [], plannedStart: null, createdAt: new Date().toISOString(), settledOn: null }
+  api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], nightInvites: [invite] })
+  nights.sayCantMakeIt.mockImplementation(() => {
+    api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], nightInvites: [] })
+    return Promise.resolve({ id: 'n1' })
+  })
+  show(createQueryClient())
+  fireEvent.click(await screen.findByRole('button', { name: 'Can’t make it' }))
+
+  expect(await screen.findByText('Craig can see you can’t make it tonight.')).not.toBeNull()
+  await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
+  expect(screen.getByRole('button', { name: 'Undo' })).not.toBeNull()
+  expect(screen.queryByText('Nothing is waiting on you.')).toBeNull()
 })

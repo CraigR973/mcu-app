@@ -18,7 +18,9 @@ PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/web build
 ```
 
 **For a batch that changes what a screen does, also run the end-to-end suite** (Batch 38,
-`apps/e2e/README.md`): `E2E_DATABASE_URL=<a throwaway Postgres> pnpm --filter @mcu/e2e e2e`. It
+`apps/e2e/README.md`): `E2E_DATABASE_URL=<a throwaway Postgres> pnpm --filter @mcu/e2e e2e`. Run
+`pnpm --filter @mcu/e2e typecheck` first whenever a spec changes: CI's browser job begins with it,
+and stops there if it fails (AL2's first run did, after a minute, with no browser opened). It
 needs a local throwaway server (pgserver; never Neon) and Playwright's browsers. CI runs it on
 pull requests and `main`; it is not part of the quick loop above, and a case that is skipped must
 say why.

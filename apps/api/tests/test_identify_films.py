@@ -286,6 +286,10 @@ async def test_a_merge_moves_everything_that_points_at_the_film_and_undoes_row_f
         id=uuid.uuid4(), session_id=night.id, movie_id=loose.id, title="Misery (the other row)"
     )
     db.add_all([kept_suggestion, loose_suggestion])
+    # AL4 (#422): the night settled on the card that goes, and was logged.
+    night.matched_suggestion_id = night.settled_suggestion_id = loose_suggestion.id
+    night.logged_suggestion_id = loose_suggestion.id
+    night.settled_at_utc = night.logged_at_utc = NOW
     await db.flush()
     craig_on_kept = MovieNightVote(
         id=uuid.uuid4(), session_id=night.id, user_id=craig.id, movie_id=kept.id, liked=True
@@ -363,6 +367,13 @@ async def test_a_merge_moves_everything_that_points_at_the_film_and_undoes_row_f
         )
         == kept_suggestion.id
     )
+    # And so does what the night had decided.
+    await db.refresh(night)
+    assert {
+        night.matched_suggestion_id,
+        night.settled_suggestion_id,
+        night.logged_suggestion_id,
+    } == {kept_suggestion.id}
     alias = await db.scalar(
         select(MovieTitleAlias.title).where(MovieTitleAlias.movie_id == kept.id)
     )

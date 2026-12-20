@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarHeart, ChevronRight, Clapperboard, ListChecks } from 'lucide-react'
+import { CalendarHeart, ChevronRight, Clapperboard, ListChecks, Popcorn } from 'lucide-react'
 import { Link } from 'react-router'
-import type { NextScreening, NextTrip } from '@mcu/shared'
+import type { NextScreening, NextTrip, NightInProgress } from '@mcu/shared'
 
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
@@ -9,7 +9,9 @@ import { fetchAttention, fetchNeedsYou } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
+import { useNightInvites } from '@/lib/night-invites'
 import { nextTripWords, tripIsSooner, tripPath } from '@/lib/cinema-trips'
+import { progressWords } from '@/lib/night-words'
 import { NeedsYouList } from './NeedsYouList'
 import { formatLondonDateTime } from '@/lib/utils'
 
@@ -43,14 +45,43 @@ function NextScreeningCard({ screening }: { screening: NextScreening }) {
         <CalendarHeart className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="metadata-label block">Next screening</span>
+        <span className="metadata-label block">Next movie night</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{formatLondonDateTime(screening.plannedStart)}</span>
         <span className="block text-xs text-muted-foreground">
-          {company}{screening.matchTitle ? ` · it's a match: ${screening.matchTitle}` : ''}
+          {company}{screening.matchTitle ? ` · ${screening.settled ? 'the film is' : "it's a match:"} ${screening.matchTitle}` : ''}
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>
+  )
+}
+
+/** AL3 (#422): an open night you started or have opened, until it ends. With more than one, the
+ *  newest, and the way to the rest. */
+function NightInProgressCard({ night }: { night: NightInProgress }) {
+  const words = progressWords(night)
+  return (
+    <div>
+      <Link
+        to={`/movie-night/${night.sessionId}`}
+        className="archive-panel flex min-h-14 items-center gap-3 p-4 text-foreground hover:text-primary"
+      >
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+          <Popcorn className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="metadata-label block">Movie night in progress</span>
+          <span className="mt-0.5 block font-display text-base font-semibold">{words.title}</span>
+          <span className="block text-xs text-muted-foreground">{words.detail}</span>
+        </span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+      </Link>
+      {night.others > 0 ? (
+        <Link to="/movie-night" className="touch-target mt-1 inline-flex min-h-11 items-center px-1 text-sm font-medium text-primary underline-offset-2 hover:underline">
+          {night.others === 1 ? 'One more is in progress' : `${String(night.others)} more are in progress`}
+        </Link>
+      ) : null}
+    </div>
   )
 }
 
@@ -90,6 +121,8 @@ function NextTripCard({ trip }: { trip: NextTrip }) {
  * their own first; five show here and Needs you lists every one (#355). Since AF1 (#372) Craig's
  * "Needs attention" is part of it: the app's problems as rows labelled App after his own items,
  * and the lines sent to him, from the attention read Home already makes. Mark never asks for it.
+ * Since AL3 (#422) a movie night they were asked to is the first of their items until they open
+ * it, and the one in progress has a card above what is next.
  */
 export function NeedsYouRow() {
   const { profile } = useAuth()
@@ -108,7 +141,10 @@ export function NeedsYouRow() {
   const reviews = query.data?.reviews ?? []
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
-  const state = listState(query, items.length === 0 && trips.length === 0 && reviews.length === 0 && screening === null && nextTrip === null)
+  const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
+  const inProgress = query.data?.nightInProgress ?? null
+  const nothing = [items, trips, reviews, nightInvites].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
+  const state = listState(query, nothing)
   if (!profile || state === 'loading') return null
   if (state === 'empty' && app.length === 0) return null
   if (state === 'offline' || state === 'error') {
@@ -123,34 +159,37 @@ export function NeedsYouRow() {
         />
       )
     // What has stopped still shows when only the other read failed.
-    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} /></div> : panel
+    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} /></div> : panel
   }
-  const top = tripIsSooner(nextTrip, screening)
-    ? <NextTripCard trip={nextTrip} />
-    : screening ? <NextScreeningCard screening={screening} /> : null
-  const rows = needsYouRows({ items, trips, reviews }, profile, app)
-  if (rows.length === 0) return top
+  const rows = needsYouRows({ items, trips, reviews, nightInvites }, profile, app)
   return (
     <div className="space-y-3">
-      <NeedsYouCard rows={rows} />
-      {top}
+      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} /> : null}
+      {inProgress ? <NightInProgressCard night={inProgress} /> : null}
+      {tripIsSooner(nextTrip, screening)
+        ? <NextTripCard trip={nextTrip} />
+        : screening ? <NextScreeningCard screening={screening} /> : null}
     </div>
   )
 }
 
-function NeedsYouCard({ rows }: { rows: NeedsYouRowData[] }) {
+function NeedsYouCard({ rows, onNightAnswered }: { rows: NeedsYouRowData[]; onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void> }) {
   const shown = shownOnHome(rows)
+  // One just turned down is still in the list, and no longer needs them.
+  const waiting = rows.filter((row) => !row.night?.turnedDown).length
   return (
     <section aria-labelledby="needs-you-heading" className="archive-panel p-4">
       <h2 id="needs-you-heading" className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
         <ListChecks aria-hidden className="size-4 text-primary" />
         Needs you
         {/* The list already says how many; the count is for the eye. */}
-        <span aria-hidden className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-          {rows.length}
-        </span>
+        {waiting > 0 ? (
+          <span aria-hidden className="rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+            {waiting}
+          </span>
+        ) : null}
       </h2>
-      <NeedsYouList rows={shown} className="mt-2" />
+      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} className="mt-2" />
       {rows.length > shown.length ? (
         <Link to="/needs-you" className="mt-2 block text-sm font-medium text-primary underline-offset-2 hover:underline">
           See all {rows.length} on Needs you

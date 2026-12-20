@@ -55,7 +55,7 @@ from src.models.deal import Deal
 from src.models.ebay_watch import EbayTarget
 from src.models.identify import IdentifyDoubt, IdentifyLookup, MovieTitleAlias
 from src.models.movie import Movie, MovieCredit
-from src.models.movie_night import MovieNightSuggestion, MovieNightVote
+from src.models.movie_night import MovieNightSession, MovieNightSuggestion, MovieNightVote
 from src.models.release_calendar import ReleaseCalendarEntry
 from src.models.wanted import WantedItem
 from src.models.watch_log import WatchLog
@@ -325,6 +325,18 @@ async def move_references(db: AsyncSession, source_id: uuid.UUID, target_id: uui
             .returning(MovieNightVote.id)
         )
         repointed += _ids(result.scalars())
+        # So does what the night remembers by its card: the film matched on, settled on or logged
+        # (AL4, #422). They have no foreign key to follow it (migration 061 says why).
+        for remembered in (
+            MovieNightSession.matched_suggestion_id,
+            MovieNightSession.settled_suggestion_id,
+            MovieNightSession.logged_suggestion_id,
+        ):
+            await db.execute(
+                update(MovieNightSession)
+                .where(remembered == suggestion.id)
+                .values({remembered: twin})
+            )
         dropped_suggestions.append(
             {
                 "id": str(suggestion.id),

@@ -9878,3 +9878,103 @@ contemporaneous.
        many; and people are chips wherever they are ticked, so the movie night screens changed with
        this one.
      - **Not proven:** a real iPhone. CI runs WebKit, not Safari.
+
+424. **AL2 as built: a night opens on its films, and an idea is a pick (19 Dec, PR 205).** The
+     night's page is who is in (one strip: how many each has picked, who is choosing now, and Ask
+     someone), one line of what to do, then the films, with one "Add a film" at the bottom. Search
+     and Feeling lucky are that one sheet. A match is the first thing on the page, whole, however the
+     page was opened.
+     - **Measured at 390 × 844 on the real shelf:** whole films on the first screen went from 0 (the
+       first began 895 px down for whoever started the night, 806 px for whoever was asked) to 5, or
+       4 with an installed iPhone's notch and home bar. Every title shows in full. The match is
+       whole, 73 to 619 px, above the tab bar at 768.
+     - **Your idea is your pick.** Putting a film forward writes the pick in the same transaction, so
+       it can be the one that makes the match, and the push goes out as for any other. Ideas from
+       before AL2 are as they were.
+     - **One film is one card.** However a film is named (its page here or its TMDB id), a second
+       person putting it forward picks the card already there, where it used to be refused.
+     - **Choices made on the owner's behalf, open to overrule:** the newest idea is at the top, then
+       the ten in the order they were dealt; a night given a film before anybody opens it is still
+       dealt its ten; adding a film counts as touching a night, so it no longer closes itself after
+       two days; past four people the strip scrolls sideways; while an open night has a match, the
+       match is all there is on the page until "Keep picking", which leaves one line back to it; the
+       "Done" button is gone, as nothing read it; the sheet deals a film as it opens and keeps its
+       run when it is closed; the shared link's words no longer say "tonight", since a night can be
+       planned; and "Not opened yet" stands in for "Sent" until AL3 can say what really happened.
+       "Log it for everyone" stays until AL5 replaces it.
+     - **A defect older than this batch, fixed here:** if the push to the others failed as a match
+       was made, the person who had just made it got an error, though the match was kept.
+     - **Two gaps closed on the same page:** coming back to a night could show it as it was up to
+       five minutes before, and a live connection dropped by a sleeping phone never came back. A
+       night is now read again whenever it is opened or comes back into view, and the connection
+       reopens itself.
+     - **Not proven:** a real iPhone. CI runs WebKit, not Safari.
+425. **AL3 as built: the app says who has really been told (20 Dec, PR 206).** A person asked to a
+     night or a cinema trip reads as told (a push service took it for at least one of their phones),
+     held (with the time their quiet hours end), or not told, with why. Nothing new is stored: it is
+     read from the notification already written. Whoever asked gets the link to send, one tap away.
+     - **A night waits for whoever was asked.** It is the first row of their Needs you until they open
+       it, whether or not a push arrived, then Home's "Movie night in progress" until it ends. One
+       planned for later is an invitation until it is opened, then "Next movie night". A night is
+       never in two of those at once, and an invitation is only ever the reader's own, where shelf
+       jobs are shared between the keepers (AE8).
+     - **Links say where they lead.** Signed out, the sign-in page reads "Sign in to join the movie
+       night" or "Sign in to see the cinema trip", from the address alone: there is no new public
+       endpoint, so it cannot say before sign-in that a night is over. A night that has ended answers
+       its link "That movie night is over", where it used to say what it says of a link that never
+       was. That was to hide which links exist; nobody guesses one of 2^128, and only somebody signed
+       in can ask. The people who were on it still open it.
+     - **Choices made on the owner's behalf, open to overrule:** the push says "Craig asked you to a
+       movie night", naming whoever asked, not whoever started it; a paused account reads only as
+       "couldn't reach", not as paused; told shows until they open the night, then their picks say
+       more; the newest night in progress is the card, with how many others; a trip's summary counts
+       people never told apart from people who have not replied; on a trip everyone sees the label,
+       and the reason and the share button are the organiser's; "Check tickets" no longer spells out
+       the cinema on the button, since a long name ran off both its ends (a defect older than this
+       batch; a screen reader still hears it).
+     - **Movie night code left the first download.** The page shapes and calls now load with the pages
+       that use them, which took the entry chunk from 410 bytes under its budget to about 2.9 kB
+       under. The budget of #393 is unchanged, and raising it is still the owner's decision.
+     - **A held push really goes at 08:00 UTC.** Only two nightly jobs (03:00 and 08:00 UTC) send what
+       quiet hours held, or the next thing sent to that person. The strip says "Held until 07:00",
+       when it stops being held, and the sheet says the app tells them after that.
+     - **Seen, not changed:** the once-a-day round-up is set for 09:00, which in winter is after the
+       08:00 UTC job, so it would go out at 03:00 the next morning. Nobody uses it.
+     - **Test expectations changed on purpose:** one for the push's new words, one for the link to a
+       night that is over, three for Home (its two new fields, and a planned night now opened before
+       it is the next one), two for a trip's summary.
+     - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
+426. **AL4 as built: whoever is in decides, and everyone can finish (20 Dec, PR 207).** A match needs
+     everyone who is in (#422): whoever started the night, opened it or picked, until they say they
+     can't make it, and two at least. Somebody asked who never opens it holds nobody up, and can
+     still join. "I'm done" says a person has finished. Once everyone in has, with nothing agreed,
+     the films that came closest show with who picked each. Anybody in settles on a film, which
+     closes picking until one of them opens it again.
+     - **The night's own row is the lock.** Picks, finishing, dropping out and settling each take it
+       first, so one of them at a time works out what has been agreed. Two last picks at once make
+       one match and one push; tests race them, and fail with the lock off.
+     - **What is stored** is when each person finished or said they can't make it, and the film
+       settled on, when and by whom (migration 087, additive, with the guarded grants). Who is in,
+       the films agreed on and the ones that came closest are worked out on every read.
+     - **Picks stay private (#186) until everyone in is done.** Until then only a count, "done" and
+       "Can't make it" are said.
+     - **Choices made on the owner's behalf, open to overrule:** whoever opens it late is in, and can
+       undo a match, which a line then says; whoever started it is in without opening it; "Don't wait
+       for Sam" finishes for somebody who picked and wandered off; "I'm done" stands through later
+       picks; "Keep picking" sets a match aside until another film is agreed on; one push while a
+       match stands, none twice for the same film, and none to somebody who is not in; a push about
+       tonight that quiet hours would hold past six in the morning is not sent; "Choose another film"
+       tells nobody and takes back a push still waiting; a phone that gets no notifications is not
+       promised one; Home says "Craig can see you can't make it", since no push says so at once.
+     - **Two defects people could meet from AL2 until this batch.** Every sheet in the app took the
+       focus back to itself whenever the page behind it was drawn again (since Batch 36). AL2 put a
+       search box in one over a page that reads itself again, so somebody typing in "Add a film" lost
+       the box, and a phone its keyboard. This batch reads the night more often, and its first CI run
+       failed on it, in Firefox and WebKit. And, from AL2, a night's page could be scrolled under the
+       app's frame, taking the top bar off the screen.
+     - **Test expectations changed on purpose:** the two that held the old rule (a match needed
+       everyone asked, and was announced once for good); the match's push words, in three files; two
+       exact shapes of Home; the pinned lists of routes, for three new ones; on the web, two about
+       "Log it for everyone" on the match card; in the browser suite, AE10's case settles on the film
+       before logging it, and an invited person's heading says who wants a film.
+     - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
