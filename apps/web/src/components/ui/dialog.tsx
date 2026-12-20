@@ -21,6 +21,14 @@ interface DialogProps {
 export function Dialog({ open, onClose, children, className, label }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null)
   const labelId = useId()
+  // The latest way to close it, for a key pressed long after it opened. What sets the focus below
+  // runs as it opens and never again: callers pass a new function each time they draw, and a page
+  // that drew again behind its sheet used to take the focus out of the box being typed in, which
+  // on a phone puts the keyboard away (AL4, #422).
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -36,7 +44,7 @@ export function Dialog({ open, onClose, children, className, label }: DialogProp
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
-        onClose()
+        close.current()
         return
       }
 
@@ -68,7 +76,7 @@ export function Dialog({ open, onClose, children, className, label }: DialogProp
       document.body.style.overflow = previousOverflow
       previouslyFocused?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
