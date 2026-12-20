@@ -10016,3 +10016,15 @@ contemporaneous.
        if any were suppressed before that (Home's notice, AL4's "That's you done", and the daily check's
        row). It is also why `al4.spec.ts` fails when it is run straight after `ae10.spec.ts` alone.
      - **Not proven:** a real iPhone, and a real push arriving. CI runs WebKit, not Safari.
+
+428. **Read-only collection prices for signed-in members (20 Dec, PR 204).** The owner
+     confirmed on 19 Dec that members may see collection values with their existing member
+     access. This supersedes the parts of #411 and #415 that hid these three figures.
+     - **Owned copies** shows the recorded price paid and the stored estimated used value,
+       when each exists. **Home** shows the stored collection estimate and its coverage.
+     - The member response carries the figures alone. The collection summary reads stored
+       estimates. Provider calls and valuation runs stay in the existing valuation workflow.
+       Disc and price edits, market alerts, resale tools and detailed valuation evidence
+       keep their existing access rules.
+     - The summary is loaded with Home and stays outside the entry bundle. The browser suite
+       checks both member screens at phone width. The real-phone check is with the owner.

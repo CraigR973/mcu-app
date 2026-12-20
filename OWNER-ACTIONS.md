@@ -35,13 +35,14 @@ Drafted from your answers; nothing runs until you say go. What is yours:
       15 Dec (PRs 196–199).
 - [x] **AJ4, yes or no:** yes, 14 Dec, for people who use Letterboxd: they bring their diary in
       from its export. Nothing new is built for people who don't (#412, #413).
-- [ ] **A word with Mark before anyone is added.** It is Mark's collection that new people will
-      browse; they see no prices or values.
+- [ ] **A word with Mark about member access.** It is Mark's collection that new people will
+      browse. On 19 Dec the owner approved showing members the three stored collection figures (#428).
 - [x] **The first member's setup and approved Letterboxd import.** Setup completed 18 Dec.
       Read-back on 19 Dec found 729 watches. Three remaining viewings have private diary cards.
 - [ ] **Close the first member's onboarding.** Ask the member to answer the three cards in
-      You → Needs you. Confirm on the member's phone that they can start a movie night, Add a
-      disc and prices are hidden, and whether the phone is registered under Notifications → Devices.
+      You → Needs you. Confirm on the member's phone that they can start a movie night,
+      see the figures on Home and Owned copies, have no Add a disc or edit controls, and
+      whether the phone is registered under Notifications → Devices.
 - [x] **The second member's onboarding, 19 Dec.** Setup complete. All 42 Letterboxd viewings
       verified after the approved import, with 5 films added and 0 viewings held. The owner
       confirmed on the member's phone that they can start a movie night, Add a disc and prices

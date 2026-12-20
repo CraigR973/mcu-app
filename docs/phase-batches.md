@@ -5521,7 +5521,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AJ** | AJ1 → AJ2 → AJ3 → AJ4 | By batch: Group AJ table | By batch: Group AJ table | **Done 15 Dec, from the owner's go on 14 Dec (#411–#413): AJ1 shipped 15 Dec (PR 196), AJ2 15 Dec (PR 197), AJ3 15 Dec (PR 198), AJ4 15 Dec (PR 199).** Rights, then what a member sees and is sent, then the way in (the People screen and setup links), so a person can be added only once everything behind it is ready; then a new person's Letterboxd history, for those who use it |
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
-| **AM** | AM1 | ~½ day | Opus 5.5 `high` | Approved 19 Dec. Separate batch for read-only collection prices and valuations. |
+| **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7045,7 +7045,7 @@ Finding 8 and the rest of the smaller ones.
 
 | Batch | Outcome | Size | Model | Result |
 |---|---|---|---|---|
-| AM1 | Members can see prices paid, individual estimates and the collection estimate | 🟡 ~½ day | Opus 5.5 `high` | - |
+| ~~AM1~~ | ~~Members can see prices paid, individual estimates and the collection estimate~~ | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec** (`acfff3f`, PR 204, #428). Member reads and denied writes covered in the browser and API suites. |
 
 ### AM1 — collection figures for signed-in members
 

@@ -2,6 +2,12 @@
 
 ## Now
 
+**20 Dec, 12:33 GMT — read-only collection values shipped (`acfff3f`, PR 204, #428).**
+Signed-in members see prices paid and stored used-value estimates on Owned copies and the
+estimated collection total on Home. The member role cannot add or edit discs, change prices
+or start a valuation. All seven PR checks passed and both production services reported the
+release commit. A real member's phone has yet to be checked with these figures.
+
 **20 Dec, 11:57 GMT: AL5 shipped, before and after (`b99f97d`, PR 208, #427); Group AL is done.** The
 Movie night tab leads with the open nights and the next trips, then starting one, then past nights by
 their film. A film's page starts a night with that film on it first. Nothing is logged on the night:
@@ -1487,6 +1493,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **20 Dec, 12:33 GMT — read-only collection values shipped (`acfff3f`, PR 204, #428).**
+  Members can see three stored collection figures. The first CI run caught an entry bundle
+  63 bytes above budget. Loading the summary with Home put it back under.
 - **20 Dec, 11:57 GMT — AL5 shipped (`b99f97d`, PR 208, #427): what's coming up leads the tab, a film's page starts a night, "Did you watch it?" the morning after, and planned nights reminded about, moved and called off. Group AL is done.**
 - **20 Dec, 10:47 GMT — AL4 shipped (`f780778`, PR 207, #426): a match needs everyone who is in, not everyone asked; can't make it, I'm done, the closest films, and the film settled on.** Its first CI run failed on a real defect: a sheet lost the focus, and what was being typed, whenever the page behind it was drawn again. Fixed for every sheet in the app.
 - **20 Dec, 01:16 GMT — AL3 shipped (`9aba7fb`, PR 206, #425): told, held or not told, on nights and trips; a night waits on Home for whoever was asked; a link to a night that is over says so.**
