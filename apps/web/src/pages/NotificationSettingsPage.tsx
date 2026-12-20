@@ -159,8 +159,11 @@ export function DeviceSection() {
     queryFn: fetchPushSubscriptions,
   })
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: ['push-subscriptions'] })
+  const invalidate = () => {
+    // What Home last said of this phone is forgotten, not shown again for a few minutes (#429).
+    void queryClient.resetQueries({ queryKey: ['own-attention'] })
+    return queryClient.invalidateQueries({ queryKey: ['push-subscriptions'] })
+  }
 
   const enable = useMutation({
     mutationFn: () => push.subscribe(label.trim() || push.suggestedLabel),

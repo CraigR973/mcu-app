@@ -168,4 +168,52 @@ test.describe('AL4 who’s in (#422)', () => {
     await craig.goto(path)
     await expect(craig.getByRole('region', { name: 'Who’s in' }).getByRole('listitem').filter({ hasText: 'Mark' })).toContainText('Can’t make it')
   })
+
+  test('somebody who turns notifications on is believed at once, and nobody is promised word their phone won’t bring (#429)', async ({ signedIn, api, db }, testInfo) => {
+    const samApi = await api('Sam')
+    const samId = (await samApi.get<{ id: string }>('/auth/me')).id
+    const forgetPhones = () => { db.sql(`DELETE FROM push_subscriptions WHERE user_id = ${sql(samId)}`) }
+    forgetPhones()
+    // Asked with no phone set up: the push looks for one, and finds none.
+    nightId = (await (await api('Craig')).post<{ id: string }>('/movie-night', { filters: { decadeFrom: 1910, decadeTo: 1919 }, userIds: [samId] })).id
+    const path = `/movie-night/${nightId}`
+    const sam = (await signedIn('Sam')).page
+    await sam.setViewportSize(MOBILE)
+    const home = async () => {
+      const asked = sam.waitForResponse((answer) => answer.url().endsWith('/attention/mine'))
+      await sam.goto('/')
+      await asked
+    }
+    const notice = sam.getByRole('link', { name: /not getting notifications|not reaching a phone/ })
+
+    try {
+      await home()
+      await expect(notice).toContainText('This phone is not getting notifications')
+      await sam.goto(path)
+      await pick(sam, QUARRY)
+      await sam.getByRole('button', { name: 'I’m done 1 picked' }).click()
+      await expect(sam.getByText('You picked 1. Your phone isn’t getting notifications, so look back here for a match.')).toBeVisible()
+      await expect(sam.getByRole('link', { name: 'Turn them on' })).toHaveAttribute('href', '/settings?tab=notifications')
+
+      // What "Turn on" does, which a test browser cannot: it has no push service of its own.
+      await registerDevice(samApi, 'al4-sam')
+      await sam.reload()
+      await expect(sam.getByText('You picked 1. You’ll be told the moment there’s a match.')).toBeVisible()
+      await expect(sam.getByRole('link', { name: 'Turn them on' })).toHaveCount(0)
+      await home()
+      await expect(sam.getByRole('heading', { name: 'The collection' })).toBeVisible()
+      await expect(notice).toHaveCount(0)
+
+      // In Sam's quiet hours the phone would stay silent until the evening had gone.
+      const clock = (hours: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(Date.now() + hours * 3_600_000)
+      await samApi.put('/notifications/preferences', { quietHoursStart: clock(-1), quietHoursEnd: clock(1) })
+      await sam.goto(path)
+      await expect(sam.getByText('You picked 1. It’s your quiet hours, so look back here for a match.')).toBeVisible()
+      expect(await frame(sam)).toEqual(STILL)
+      await sam.screenshot({ path: testInfo.outputPath('al4-quiet-390.png') })
+    } finally {
+      await samApi.put('/notifications/preferences', { clearQuietHours: true })
+      forgetPhones()
+    }
+  })
 })

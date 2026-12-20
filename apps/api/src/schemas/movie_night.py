@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from src.schemas.told import Told
+from src.schemas.told import Told, WhyNotTold
 from src.schemas.wire import UtcDatetime, UtcDatetimeIn
 
 
@@ -179,6 +179,9 @@ class MovieNightSessionResponse(BaseModel):
     settled: SettledResponse | None = None
     #: The titles of films this reader picked and was told were a match, which no longer are.
     lapsed: list[str] = Field(default_factory=list)
+    #: Only to somebody who has finished picking, on the night's own page: why word of a match would
+    #: not reach their phone as it happens (#429). Null when it would.
+    notToldBecause: WhyNotTold | None = None
     #: AL5 (#422): from six the morning after the film settled on was for, whether they watched it.
     #: Null before that, and on a night that settled on nothing.
     watched: WatchedResponse | None = None

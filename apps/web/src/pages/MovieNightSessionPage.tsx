@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useMutationState, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import type { MovieNightCandidate, MovieNightCandidateList, MovieNightMatch, MovieNightSession } from '@mcu/shared/movie-night'
@@ -16,12 +16,11 @@ import { SettledFilm } from '@/components/movie-night/SettledFilm'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
-import { fetchOwnAttention } from '@/lib/api'
 import { castMovieNightVote, endMovieNight, finishPicking, moveMovieNight, sayCantMakeIt, settleMovieNight } from '@/lib/movie-night-api'
 import { useLuckyDeck } from '@/lib/lucky-deck'
 import { addFilmToNight, putNight } from '@/lib/movie-nights'
 import { useNight } from '@/lib/night-live'
-import { addedSince, agreedOn, andMore, askedFor, finishedLine, hasFinished, howItWorks, lapsedLine, nightStage, notOpened, wasCalledOff, whenWords } from '@/lib/night-stage'
+import { addedSince, agreedOn, andMore, askedFor, canTurnOn, finishedLine, hasFinished, howItWorks, lapsedLine, nightStage, notOpened, wasCalledOff, whenWords } from '@/lib/night-stage'
 import { filmOf, filmRowId, matchKey, nightTitle, whatToDo, whoPicked } from '@/lib/night-words'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { untold } from '@/lib/told'
@@ -98,9 +97,6 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
   const headline = agreed.find((film) => matchKey(film) === shown) ?? agreed.find((film) => !kept.has(matchKey(film)))
     ?? agreed.find((film) => matchKey(film) === [...kept][0]) ?? agreed[0]
   const others = agreed.filter((film) => film !== headline)
-  // Home asks the same, so it is usually known already; not knowing promises what it always did.
-  const own = useQuery({ queryKey: ['own-attention', you], queryFn: fetchOwnAttention, enabled: stage === 'done' })
-  const noPhone = Boolean(own.data?.notifications)
 
   const pick = useMutation({
     mutationKey: picksKey,
@@ -419,8 +415,8 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
                 <Check className="size-5 shrink-0" aria-hidden />That’s you done
               </h1>
               <p className="mt-1 text-sm">
-                {finishedLine(picks.length, noPhone)}
-                {noPhone && picks.length > 0 ? <> <Link to="/settings?tab=notifications" className="font-semibold underline underline-offset-2">Turn them on</Link></> : null}
+                {finishedLine(picks.length, night.notToldBecause)}
+                {canTurnOn(night.notToldBecause) && picks.length > 0 ? <> <Link to="/settings?tab=notifications" className="font-semibold underline underline-offset-2">Turn them on</Link></> : null}
               </p>
             </div>
             {people}

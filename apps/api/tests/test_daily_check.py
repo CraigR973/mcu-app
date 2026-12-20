@@ -97,6 +97,7 @@ async def _person(db: AsyncSession, role: UserRole = UserRole.viewer, **fields: 
 
 
 async def _device(db: AsyncSession, person: Profile) -> None:
+    """A phone registered a month ago, so what has gone undelivered since is about it (#429)."""
     db.add(
         PushSubscription(
             id=uuid.uuid4(),
@@ -104,6 +105,7 @@ async def _device(db: AsyncSession, person: Profile) -> None:
             endpoint=f"https://fcm.googleapis.com/fcm/send/{uuid.uuid4().hex}",
             p256dh="p" * 87,
             auth="a" * 22,
+            created_at=NOW - timedelta(days=30),
         )
     )
     await db.flush()

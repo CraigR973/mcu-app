@@ -1,3 +1,4 @@
+import type { WhyNotTold } from '@mcu/shared'
 import type { MovieNightCandidate, MovieNightClosest, MovieNightMatch, MovieNightParticipant, MovieNightSession } from '@mcu/shared/movie-night'
 
 import { matchKey, nightDay, othersIn } from './night-words'
@@ -94,10 +95,25 @@ export function quietLine(person: MovieNightParticipant): string {
   return `${person.displayName} ${seen}hasn’t finished picking.`
 }
 
-/** "You'll be told" only to somebody whose phone can be (`noPhone`: it gets no notifications). */
-export function finishedLine(picks: number, noPhone = false): string {
+/** "You'll be told" is said only to somebody who will be, as it happens (#429). */
+export function finishedLine(picks: number, because?: WhyNotTold | null): string {
   if (picks === 0) return 'You didn’t pick any, so there can’t be a match unless you do.'
-  return `You picked ${String(picks)}. ${noPhone ? 'Your phone isn’t getting notifications, so look back here for a match.' : 'You’ll be told the moment there’s a match.'}`
+  return `You picked ${String(picks)}. ${because ? `${whyNotTold(because)}, so look back here for a match.` : 'You’ll be told the moment there’s a match.'}`
+}
+
+function whyNotTold(because: WhyNotTold): string {
+  switch (because) {
+    case 'quietHours': return 'It’s your quiet hours'
+    case 'dailyRoundUp': return 'Your notifications come once a day'
+    case 'switchedOff': return 'Your movie night notifications are off'
+    default: return 'Your phone isn’t getting notifications'
+  }
+}
+
+/** Whether Settings is where to put that right. Quiet hours and the daily round-up are doing what
+ *  they are for. */
+export function canTurnOn(because?: WhyNotTold | null): boolean {
+  return Boolean(because) && because !== 'quietHours' && because !== 'dailyRoundUp'
 }
 
 /** Films somebody else has put forward since you finished: you may never have seen them. Not the

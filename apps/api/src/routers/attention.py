@@ -35,8 +35,8 @@ from src.services.health_checks import (
     current_problems,
     day,
     last_checked,
-    notification_trouble,
 )
+from src.services.own_phone import notification_trouble
 
 router = APIRouter(prefix="/api/v1", tags=["attention"])
 

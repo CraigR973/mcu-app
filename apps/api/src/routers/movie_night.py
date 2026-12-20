@@ -125,6 +125,7 @@ from src.services.movie_night.sessions import (
     the_evening,
 )
 from src.services.notifications import queue_notification
+from src.services.own_phone import why_not_at_once
 from src.services.told import what_became_of
 
 logger = structlog.get_logger(__name__)
@@ -309,6 +310,14 @@ async def _response(
         closest=decided.closest,
         settled=decided.settled,
         lapsed=decided.lapsed,
+        notToldBecause=(
+            await why_not_at_once(db, reader, NotificationCategory.movie_night, now)
+            if whole
+            and session.status == "open"
+            and session.settled_at_utc is None
+            and how_far.get(reader.id, Progress()).is_done
+            else None
+        ),
         watched=await _watched(
             db,
             session,

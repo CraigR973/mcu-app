@@ -185,6 +185,12 @@ async def get_or_create_preferences(db: AsyncSession, user_id: object) -> Notifi
     ).scalar_one()
 
 
+def switched_off(preference: NotificationPreference, category: NotificationCategory) -> bool:
+    """Whether this person has turned this kind of notification off."""
+    column = _CATEGORY_COLUMNS.get(category)
+    return column is not None and not getattr(preference, column)
+
+
 def _zone(preference: NotificationPreference) -> ZoneInfo:
     """The person's timezone, falling back rather than failing a delivery pass.
 
@@ -324,13 +330,12 @@ async def queue_notification(
         created_at_utc=now,
     )
 
-    column = _CATEGORY_COLUMNS.get(category)
     if person is None or not person.is_active or person.deleted_at is not None:
         # AJ3 (#411): a paused person is sent nothing. Still a row, so "why did they not get
         # that" has an answer.
         notification.status = NotificationStatus.suppressed.value
         notification.suppressed_reason = SUPPRESSED_PAUSED
-    elif column is not None and not getattr(preference, column):
+    elif switched_off(preference, category):
         notification.status = NotificationStatus.suppressed.value
         notification.suppressed_reason = SUPPRESSED_CATEGORY_DISABLED
     else:

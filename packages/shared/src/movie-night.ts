@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { toldSchema } from './schemas'
+import { toldSchema, whyNotToldSchema } from './schemas'
 
 /**
  * Movie nights — Batch 35 (§8.3, §8.4), in a module of their own since AL3 (#422).
@@ -124,6 +124,9 @@ export const movieNightSessionSchema = z.object({
   settled: movieNightSettledSchema.nullable().default(null),
   /** Titles you picked and were told were a match, which no longer are. */
   lapsed: z.array(z.string()).default([]),
+  /** Once you have finished picking: why word of a match would not reach your phone as it happens
+   *  (#429). Null when it would. */
+  notToldBecause: whyNotToldSchema.nullable().default(null),
   /** AL5 (#422): null until the evening it was for has gone, and for a night that settled on
    *  nothing or was called off. */
   watched: movieNightWatchedSchema.nullable().default(null),

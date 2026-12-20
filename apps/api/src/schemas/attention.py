@@ -48,8 +48,9 @@ class OwnAttentionResponse(BaseModel):
     """AG3 (UX54-02): what the person signed in may be told about their own phone.
 
     ``notifications`` is null while their phone is getting notifications; ``noDevice`` when no
-    device holds a live subscription; ``undelivered`` when the last three days' notifications
-    all failed or were held back. Worked out as it is read, so turning notifications on clears
-    it at once rather than at the next 08:00 check."""
+    device holds a live subscription; ``undelivered`` when every notification of the last three
+    days that looked for a phone failed to reach one. Worked out as it is read, so turning
+    notifications on clears it at once rather than at the next 08:00 check, whatever went
+    undelivered before (#429)."""
 
     notifications: Literal["noDevice", "undelivered"] | None = None

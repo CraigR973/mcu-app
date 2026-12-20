@@ -39,12 +39,7 @@ from src.models.deal import Deal, live_deal
 from src.models.ebay_watch import EbayWatchRun
 from src.models.health import HealthCheck, JobHeartbeat
 from src.models.movie import Movie
-from src.models.notification import (
-    Notification,
-    NotificationCategory,
-    NotificationStatus,
-    PushSubscription,
-)
+from src.models.notification import NotificationCategory
 from src.models.price_check import ANOTHER_YEAR, PriceCheck
 from src.models.price_history import ScrapeRun
 from src.models.profile import Profile, UserRole
@@ -59,6 +54,7 @@ from src.services.identify.doubts import count_old as count_old_doubts
 from src.services.identify.doubts import count_page_disagreements
 from src.services.identify.queue import count_old_waiting
 from src.services.notifications import queue_notification
+from src.services.own_phone import NOTIFICATION_WINDOW, notification_trouble
 from src.services.scraping.another_film import WANT_QUESTION, other_films
 from src.services.scraping.runner import WEEKLY_AFTER_NIGHTS
 
@@ -68,8 +64,6 @@ Result = tuple[str, str | None]
 
 #: The scan must have read listings in at least one of this many of its latest runs.
 EBAY_RUNS_LOOKED_AT = 6
-#: A person's notifications looked at: those of the last three days.
-NOTIFICATION_WINDOW = timedelta(days=3)
 #: Neon's free plan holds 1 GB; the check speaks up at half.
 DATABASE_CAP_BYTES = 1024**3
 #: How long an Identify proposal may wait before the check names it (CT46-03).
@@ -248,38 +242,9 @@ async def check_ebay_listings(db: AsyncSession, now: datetime) -> list[Result]:
     ]
 
 
-async def notification_trouble(
-    db: AsyncSession, person: Profile, now: datetime
-) -> tuple[str, int] | None:
-    """Why this person's phone is not getting notifications, or None when it is.
-
-    ``("noDevice", 0)``: no live device. ``("undelivered", n)``: n notifications in the last
-    three days, none delivered. The daily check words it for the admin; since AG3 (UX54-02) the
-    person's own Home says it too, from this one rule."""
-    devices = await db.scalar(
-        select(func.count(PushSubscription.id)).where(
-            PushSubscription.user_id == person.id, PushSubscription.revoked_at_utc.is_(None)
-        )
-    )
-    if not devices:
-        return ("noDevice", 0)
-    statuses = (
-        await db.scalars(
-            select(Notification.status).where(
-                Notification.user_id == person.id,
-                Notification.created_at_utc >= now - NOTIFICATION_WINDOW,
-                Notification.status != NotificationStatus.queued.value,
-            )
-        )
-    ).all()
-    undelivered = {NotificationStatus.suppressed.value, NotificationStatus.failed.value}
-    if statuses and all(status in undelivered for status in statuses):
-        return ("undelivered", len(statuses))
-    return None
-
-
 async def check_people(db: AsyncSession, now: datetime) -> list[Result]:
-    """Each person holds a live device, and their last three days are not all undelivered."""
+    """Each person holds a live device, and their last three days are not all undelivered
+    (`services/own_phone.py`)."""
     people = (
         await db.scalars(
             select(Profile).where(Profile.deleted_at.is_(None), Profile.is_active.is_(True))

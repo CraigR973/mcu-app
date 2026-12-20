@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { MovieNightCandidate, MovieNightSession } from '@mcu/shared/movie-night'
 
 import {
-  addedSince, agreedOn, andMore, askedFor, endWords, filmHeading, finishedLine, hasStarted, howItWorks, inLine, lapsedLine, nightStage, notOpened,
+  addedSince, agreedOn, andMore, askedFor, canTurnOn, endWords, filmHeading, finishedLine, hasStarted, howItWorks, inLine, lapsedLine, nightStage, notOpened,
   notOpenedLine, quietLine, settledLine, waitingFor, wasCalledOff, whenWords, whoChose, type NightStage,
 } from './night-stage'
 
@@ -81,8 +81,23 @@ describe('what somebody who was asked reads (AL4, #422)', () => {
 describe('once you have finished (AL4, #422)', () => {
   it('says how many you picked, and that a match needs one', () => {
     expect(finishedLine(3)).toBe('You picked 3. You’ll be told the moment there’s a match.')
-    expect(finishedLine(3, true)).toBe('You picked 3. Your phone isn’t getting notifications, so look back here for a match.')
+    expect(finishedLine(3, 'noPhone')).toBe('You picked 3. Your phone isn’t getting notifications, so look back here for a match.')
     expect(finishedLine(0)).toBe('You didn’t pick any, so there can’t be a match unless you do.')
+    expect(finishedLine(0, 'noPhone')).toBe(finishedLine(0))
+  })
+
+  it.each([
+    ['cannotReach', 'Your phone isn’t getting notifications', true],
+    ['switchedOff', 'Your movie night notifications are off', true],
+    ['quietHours', 'It’s your quiet hours', false],
+    ['dailyRoundUp', 'Your notifications come once a day', false],
+  ] as const)('promises no word of a match it would not bring at once: %s (#429)', (because, words, fixable) => {
+    expect(finishedLine(1, because)).toBe(`You picked 1. ${words}, so look back here for a match.`)
+    expect(canTurnOn(because)).toBe(fixable)
+  })
+
+  it('offers nothing to turn on to somebody who will be told', () => {
+    expect([canTurnOn(null), canTurnOn(undefined)]).toEqual([false, false])
   })
 
   it('waits for whoever is in and still picking, and never for somebody who has not opened it or can’t make it', () => {

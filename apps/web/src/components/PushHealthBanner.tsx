@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellOff } from 'lucide-react'
 import { Link } from 'react-router'
 
-import type { PushSubscriptionList } from '@mcu/shared'
+import type { OwnAttention, PushSubscriptionList } from '@mcu/shared'
 
 import { fetchPushSubscriptions } from '@/lib/api'
 import { healPush } from '@/lib/push-health'
@@ -30,6 +30,11 @@ export function PushHealthBanner() {
       try {
         const health = await healPush()
         if (!cancelled && health.state === 'live') {
+          // Home may have said this phone was getting none just before it was mended (#429).
+          void queryClient.invalidateQueries({
+            queryKey: ['own-attention'],
+            predicate: (query) => Boolean((query.state.data as OwnAttention | undefined)?.notifications),
+          })
           await queryClient.invalidateQueries({ queryKey: ['push-subscriptions'] })
         }
       } catch {

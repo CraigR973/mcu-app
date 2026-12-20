@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const push = vi.hoisted(() => ({
@@ -27,11 +27,12 @@ const { DeviceSection } = await import('./NotificationSettingsPage')
 
 function renderDevices() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <DeviceSection />
     </QueryClientProvider>,
   )
+  return client
 }
 
 afterEach(cleanup)
@@ -66,5 +67,17 @@ describe('Settings, this device — Batch X3 (DS44-02)', () => {
         'This phone stopped getting notifications on 24 Sep. Turn them on again.',
       ),
     ).toBeTruthy()
+  })
+
+  it('forgets what Home said of this phone once it is turned on, so Home asks again (#429)', async () => {
+    push.value = { ...push.value, state: 'available', stoppedSince: null, subscribe: vi.fn().mockResolvedValue(undefined) }
+    devices.value = { items: [], total: 0, stoppedAt: null }
+    const client = renderDevices()
+    client.setQueryData(['own-attention', 'craig'], { notifications: 'noDevice' })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Turn on for this device' }))
+
+    await waitFor(() => expect(client.getQueryData(['own-attention', 'craig'])).toBeUndefined())
+    expect(push.value.subscribe).toHaveBeenCalledWith('iPhone')
   })
 })

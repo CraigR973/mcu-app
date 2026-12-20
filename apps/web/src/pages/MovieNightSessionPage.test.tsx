@@ -20,7 +20,6 @@ const mocks = vi.hoisted(() => ({
   fetchMovieNight: vi.fn(),
   fetchMovieNightCandidates: vi.fn(),
   fetchMovieNights: vi.fn(),
-  fetchOwnAttention: vi.fn(),
   fetchSearch: vi.fn(),
   fetchSearchBeyond: vi.fn(),
   finishPicking: vi.fn(),
@@ -157,7 +156,6 @@ beforeEach(() => {
   mocks.fetchMovieNight.mockReset().mockResolvedValue(NIGHT)
   mocks.fetchMovieNightCandidates.mockReset().mockResolvedValue(LIST)
   mocks.castMovieNightVote.mockReset().mockResolvedValue({ recorded: true, match: null })
-  mocks.fetchOwnAttention.mockReset().mockResolvedValue({ notifications: null })
   mocks.dealLuckyFilm.mockReset().mockResolvedValue({ film: lucky('a', 'First film') })
   mocks.fetchSearch.mockReset().mockResolvedValue({ items: [], total: 0 })
   mocks.fetchSearchBeyond.mockReset().mockResolvedValue({ query: '', items: [], unavailable: false })
@@ -743,12 +741,18 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
   })
 
   it('does not promise to tell somebody whose phone gets no notifications', async () => {
-    mocks.fetchOwnAttention.mockResolvedValue({ notifications: 'noDevice' })
-    mocks.fetchMovieNight.mockResolvedValue(YOU_DONE)
+    mocks.fetchMovieNight.mockResolvedValue({ ...YOU_DONE, notToldBecause: 'noPhone' })
     renderPage()
     expect(await screen.findByText(/^You picked 1\. Your phone isn’t getting notifications, so look back here for a match\./)).not.toBeNull()
     expect(screen.getByRole('link', { name: 'Turn them on' }).getAttribute('href')).toBe('/settings?tab=notifications')
     expect(screen.queryByText(/You’ll be told/)).toBeNull()
+  })
+
+  it('says to look back in your quiet hours, and has nothing to turn on (#429)', async () => {
+    mocks.fetchMovieNight.mockResolvedValue({ ...YOU_DONE, notToldBecause: 'quietHours' })
+    renderPage()
+    expect(await screen.findByText('You picked 1. It’s your quiet hours, so look back here for a match.')).not.toBeNull()
+    expect(screen.queryByRole('link', { name: 'Turn them on' })).toBeNull()
   })
 
   it('moves on when somebody else settles it, puts away what was open, and starts at the top', async () => {

@@ -1458,6 +1458,12 @@ describe('movie night schemas', () => {
     expect(movieNightSessionSchema.safeParse({ ...session, people: [{ ...mark, told: { state: 'sent' } }] }).success).toBe(false)
   })
 
+  it('reads why you would not hear of a match, and an answer without it as that you would (#429)', () => {
+    expect(movieNightSessionSchema.parse(session).notToldBecause).toBeNull()
+    expect(movieNightSessionSchema.parse({ ...session, notToldBecause: 'quietHours' }).notToldBecause).toBe('quietHours')
+    expect(movieNightSessionSchema.safeParse({ ...session, notToldBecause: 'asleep' }).success).toBe(false)
+  })
+
   it('reads why a dealt film is on the list, and refuses a reason it does not know — AE10', () => {
     const card = {
       suggestionId: UUID_A, movieId: UUID_A, tmdbId: null, title: 'Alien', year: 1979, posterPath: null,

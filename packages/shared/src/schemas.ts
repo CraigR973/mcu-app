@@ -2738,8 +2738,8 @@ export type AttentionItem = z.infer<typeof attentionItemSchema>
 export type Attention = z.infer<typeof attentionSchema>
 
 /** AG3 (UX54-02): what the person signed in is told about their own phone: `noDevice` when no
- *  device holds a live subscription, `undelivered` when the last three days' notifications all
- *  failed or were held back, null while it is getting them. For both people. */
+ *  device holds a live subscription, `undelivered` when every notification of the last three days
+ *  that looked for a phone failed to reach one, null while it is getting them. For both people. */
 export const ownAttentionSchema = z.object({
   notifications: z.enum(['noDevice', 'undelivered']).nullable(),
 })
@@ -2791,12 +2791,14 @@ export const nextScreeningSchema = z.object({
  *  `withdrawn` also covers a showing gone from the programme or moved to another time. */
 export const tripShowingFlagSchema = z.enum(['unconfirmed', 'withdrawn', 'cancelled'])
 const tripUtcSchema = z.string().datetime({ offset: true })
+/** Why a notification has not reached somebody, or would not as it happens. */
+export const whyNotToldSchema = z.enum(['quietHours', 'dailyRoundUp', 'noPhone', 'switchedOff', 'cannotReach', 'waiting'])
 /** AL3 (#422): what became of asking somebody to a night or a trip. `held`: `at` is the soonest
  *  it goes out. `cannotReach` is every reason that is not the others' business. */
 export const toldSchema = z.object({
   state: z.enum(['told', 'held', 'notTold']),
   at: tripUtcSchema.nullable().default(null),
-  why: z.enum(['quietHours', 'dailyRoundUp', 'noPhone', 'switchedOff', 'cannotReach', 'waiting']).nullable().default(null),
+  why: whyNotToldSchema.nullable().default(null),
 })
 /** AC5 (#345): a cinema trip only the reader can act on. `tripInvite`: waiting for their reply.
  *  To the proposer, `tripSuggestion`: an invitee suggests another time; `tripWithdrawn`: the
@@ -2959,6 +2961,7 @@ export type NeedsYou = z.infer<typeof needsYouSchema>
 export type NextScreening = z.infer<typeof nextScreeningSchema>
 export type NeedsYouTripItem = z.infer<typeof needsYouTripItemSchema>
 export type NextTrip = z.infer<typeof nextTripSchema>
+export type WhyNotTold = z.infer<typeof whyNotToldSchema>
 export type Told = z.infer<typeof toldSchema>
 export type NightInvite = z.infer<typeof nightInviteSchema>
 export type NightInProgress = z.infer<typeof nightInProgressSchema>
