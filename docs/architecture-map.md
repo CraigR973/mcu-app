@@ -660,8 +660,10 @@ says who is in; `agreement.py` finds the films agreed on and the closest; `decid
 drops out, settles, moves and ends; `inviting.py` and `reminding.py` write those pushes; `deal.py`
 deals and holds the filters (Feeling lucky reads them too); `closing.py` closes nights that are due,
 when nights are read; `home.py` is Home's side; `diary.py` asks, logs and undoes. `services/told.py`
-says whether a push reached somebody, for nights and trips. Nobody's picks leave the API while anyone
-who is in is still choosing. Migrations 078, 087 and 088 hold the columns.
+says whether a push reached somebody, for nights and trips; `services/own_phone.py` says whether the
+reader's own phone would hear of a match, and tells Home and the daily check when it gets nothing
+(#429). Nobody's picks leave the API while anyone who is in is still choosing. Migrations 078, 087 and
+088 hold the columns.
 
 ## AJ1, shipped 15 Dec (PR 196, `75b6f3c`) — who may do what
 

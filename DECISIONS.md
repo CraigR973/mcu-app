@@ -10028,3 +10028,28 @@ contemporaneous.
        keep their existing access rules.
      - The summary is loaded with Home and stays outside the entry bundle. The browser suite
        checks both member screens at phone width. The real-phone check is with the owner.
+429. **What the app says of somebody's own phone is true (20 Dec, PR 209).** Found on the last walk of
+     Group AL, through a browser case that failed only when it ran straight after certain others. Three
+     things were said that were not so:
+     - **"Your notifications are not reaching a phone", to somebody who had just turned them on**, for
+       up to three days. AG3's rule (#386) counted every push of the last three days that was not
+       delivered, also from before there was a phone. That is everybody who is asked to something
+       before they have one set up, and then does what Home tells them to.
+     - **The same, of a push that was never tried.** AL4 (#426) writes down and does not send a push
+       about tonight that quiet hours would hold past the evening. One of those alone in three days
+       read as a broken phone. So did one switched off, withdrawn, or whose deal had ended.
+     - **"You'll be told the moment there's a match"**, in quiet hours, with movie night notifications
+       off, and on the daily round-up. Everyone's quiet hours start at 22:00 unless they change them.
+     - **The rule now:** only a push that looked for a phone counts, and only if one was written since
+       their newest phone was registered. One delivered in the three days still settles it. Home, the
+       daily check and a night's page read it from one place (`services/own_phone.py`).
+     - **A night says why its reader would not hear of a match** (`notToldBecause`, only once they have
+       finished picking), so the page no longer asks a second question, and never promises first and
+       corrects itself after. Settings makes Home ask again, where it used to show its old answer for
+       up to five minutes.
+     - **Not changed:** quiet hours still silence a match. The page says to look back instead.
+     - **Tests:** the daily check's helper now says when its phone was registered, a month before the
+       pushes; its expected answers are as they were. On the web, the case for a phone that gets
+       nothing sets the night's own field in place of the second request, with the same words. New: a
+       browser case as somebody with no phone who turns notifications on. One test file now loads its
+       sheet before it starts, because on a busy computer the load alone can outlast a test's wait.

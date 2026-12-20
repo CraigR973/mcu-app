@@ -2,6 +2,11 @@
 
 ## Now
 
+**20 Dec, 15:26 GMT: what the app says of your own phone is true (`973b3a9`, PR 209, #429).** Found on the
+last walk of the movie night flow. Somebody who turned notifications on went on being told, for up to
+three days, that nothing was arriving; a push too late to be worth sending counted as a broken phone;
+and "You'll be told the moment there's a match" was promised in quiet hours, when it is not sent.
+
 **20 Dec, 12:33 GMT — read-only collection values shipped (`acfff3f`, PR 204, #428).**
 Signed-in members see prices paid and stored used-value estimates on Owned copies and the
 estimated collection total on Home. The member role cannot add or edit discs, change prices
@@ -1020,7 +1025,8 @@ remain unchanged.
 
 **Group AL, the movie night flow, is done (19 and 20 Dec, #422):** AL1 trip times (`4eb8f8b`, #423),
 AL2 films first (`91b3a3c`, #424), AL3 honest asking (`9aba7fb`, #425), AL4 who's in (`f780778`,
-#426) and AL5 before and after (`b99f97d`, #427). Left with the owner: what becomes of a night with
+#426) and AL5 before and after (`b99f97d`, #427), then one fix to what it says of your own phone
+(`973b3a9`, #429). Left with the owner: what becomes of a night with
 picks that nobody settles (#427), and seeing a first night on a real phone.
 
 **The first member's onboarding is still open.** Three private diary questions and the phone
@@ -1490,9 +1496,15 @@ it renders — and report what was observed rather than what passed.
    own trigger. The digest is decided once per London day, so a run after the morning's leaves it
    alone. A new alert's push is queued, not sent, until the next delivery (the IMAX's of 19:59
    on 13 Dec went at 03:00). Nothing withdraws a queued push whose alert has since cleared.
+37. **Two sessions' full test runs at once are too much for the Mac.** On 20 Dec the web and API
+   suites of two sessions took the load past 200 on four cores, and the Mac was forced off at 12:40
+   (its log gives shutdown cause 3). A restart empties `/private/tmp`, the sessions' scratch folders
+   included, and stops any throwaway Postgres. Read `uptime` first, run three heavy things at once
+   at most, and keep scripts you will need again in the checkout's own ignored `scratchpad/`.
 
 ## Log
 
+- **20 Dec, 15:26 GMT — fix shipped (`973b3a9`, PR 209, #429): somebody who turns notifications on is believed at once, a push that was never tried does not count against a phone, and nobody is promised word of a match their phone will not bring.** Found on the last walk of Group AL; older than it, and made likelier by AL4.
 - **20 Dec, 12:33 GMT — read-only collection values shipped (`acfff3f`, PR 204, #428).**
   Members can see three stored collection figures. The first CI run caught an entry bundle
   63 bytes above budget. Loading the summary with Home put it back under.
