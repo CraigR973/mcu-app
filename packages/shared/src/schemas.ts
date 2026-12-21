@@ -2832,6 +2832,10 @@ export const nextTripSchema = z.object({
   startsAtUtc: tripUtcSchema,
   /** Everyone else going, the proposer first. */
   withNames: z.array(z.string()),
+  /** AN1 (#430): how many of the people going (the proposer counted) have said they have a ticket
+   *  for this time. */
+  ticketsBooked: z.number().int().nonnegative().default(0),
+  peopleGoing: z.number().int().min(1).default(1),
 })
 // AD1: explicit review observations; answers do not correct catalogue records. The admin assigns
 // these three.
@@ -3215,6 +3219,20 @@ export const cinemaTripSchema = z.object({
   createdAtUtc: tripUtcSchema,
   movedAtUtc: tripUtcSchema.nullable(),
   cancelledAtUtc: tripUtcSchema.nullable(),
+  /** AN1 (#430): who has said they have a ticket, by somebody's word (the cinema says nothing back):
+   *  for the trip's time now (`current`), and for an earlier time not yet taken back. */
+  tickets: z.array(tripPersonSchema.extend({
+    /** Shared by the tickets one answer wrote; Undo names it. */
+    answerId: z.string().uuid(),
+    saidById: z.string().uuid().nullable(),
+    saidByName: z.string().nullable(),
+    saidByYou: z.boolean(),
+    forEveryone: z.boolean(),
+    current: z.boolean(),
+    /** The time it is for, as the trip had it then. */
+    startsAtUtc: tripUtcSchema,
+    venueName: z.string(),
+  })).default([]),
 })
 export const cinemaTripListSchema = z.object({
   /** Soonest first. */
@@ -3230,6 +3248,7 @@ export const invitablePeopleSchema = z.object({ people: z.array(invitablePersonS
 export type CinemaTrip = z.infer<typeof cinemaTripSchema>
 export type CinemaTripList = z.infer<typeof cinemaTripListSchema>
 export type CinemaTripInvitee = CinemaTrip['invitees'][number]
+export type CinemaTripTicket = CinemaTrip['tickets'][number]
 export type TripReply = z.infer<typeof tripReplySchema>
 export type TripPerson = z.infer<typeof tripPersonSchema>
 export type InvitablePeople = z.infer<typeof invitablePeopleSchema>

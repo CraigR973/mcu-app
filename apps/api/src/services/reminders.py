@@ -39,7 +39,7 @@ from src.models.release_calendar import (
     ReleaseCalendarEntry,
 )
 from src.services.audiences import full_access_people, overdue_audience
-from src.services.cinema_trips.trips import remind_today
+from src.services.cinema_trips.trips import remind_today, remind_unbooked
 from src.services.movie_night.reminding import remind_planned
 from src.services.notifications import queue_notification
 from src.services.sale_seasons import SALE_EVENT_TYPE, seed_year
@@ -65,6 +65,8 @@ class ReminderSummary:
     cinema_trips: int = 0
     #: AL5 (#422): movie nights planned for today, reminded on its morning.
     movie_nights: int = 0
+    #: AN1 (#430): trips tomorrow that nobody going has said they have tickets for.
+    unbooked_trips: int = 0
     seasons_seeded: int = 0
     #: Notifications actually written. Lower than the sum above when a category is off,
     #: because a suppressed notification is still a row but a deduplicated one is not.
@@ -267,6 +269,10 @@ async def run_reminders(
     reminded, written = await remind_today(db, now)
     summary.cinema_trips += reminded
     summary.queued += written
+    # AN1: the day before, if nobody going has said they have a ticket.
+    reminded, written = await remind_unbooked(db, now)
+    summary.unbooked_trips += reminded
+    summary.queued += written
     # AL5: the same of a night at home, for the same reason.
     reminded, written = await remind_planned(db, now)
     summary.movie_nights += reminded
@@ -280,6 +286,7 @@ async def run_reminders(
         overdue_loans=summary.overdue_loans,
         cinema_trips=summary.cinema_trips,
         movie_nights=summary.movie_nights,
+        unbooked_trips=summary.unbooked_trips,
         queued=summary.queued,
     )
     return summary

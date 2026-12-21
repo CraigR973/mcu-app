@@ -34,11 +34,11 @@ from sqlalchemy.ext.asyncio import (
 from src.clock import utcnow
 from src.config import Settings
 from src.models.cinema import CinemaFilm, CinemaScreening
-from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee
+from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket
 from src.models.notification import Notification
 from src.models.profile import Profile, UserRole
-from src.schemas.cinema_trips import ProposeTrip, ReplyToTrip
-from src.services.cinema_trips import trips
+from src.schemas.cinema_trips import BookTickets, ProposeTrip, ReplyToTrip
+from src.services.cinema_trips import tickets, trips
 from src.services.cinemas.venues import BY_SLUG
 from tests.conftest import DATABASE_URL
 
@@ -196,3 +196,62 @@ async def test_two_replies_at_once_both_land_and_the_second_push_counts_the_firs
         outcomes.append(f"round {round_} ({'widened' if widen else 'natural'}): {tallies}")
         assert sorted(replies) == ["going", "going"], "\n".join(outcomes)
         assert tallies == ["2 of 3 going.", "3 of 3 going."], "\n".join(outcomes)
+
+
+async def _book_for_everyone(
+    sessionmaker: async_sessionmaker[AsyncSession], trip_id: uuid.UUID, person: uuid.UUID
+) -> None:
+    """One phone's "For everyone going", as the tickets endpoint makes it."""
+    async with sessionmaker() as db:
+        user = await db.get(Profile, person)
+        assert user is not None
+        await tickets.book(db, user, trip_id, BookTickets(revision=1, forEveryone=True), utcnow())
+        await db.commit()
+
+
+async def test_two_people_booking_for_everyone_at_once_make_one_answer_and_one_push(
+    engine: AsyncEngine, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AN1 (#430): the trip's row is locked first. Without it, both phones find nobody booked,
+    both write (the unique key keeps one row a person) and both push."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    real_tickets_of = tickets.tickets_of
+    widen = False
+
+    async def tickets_of(
+        db: AsyncSession, trip_ids: list[uuid.UUID]
+    ) -> dict[uuid.UUID, list[CinemaTripTicket]]:
+        # Between reading who has a ticket and writing: the gap the race lives in.
+        found = await real_tickets_of(db, trip_ids)
+        if widen:
+            await asyncio.sleep(PAUSE_SECONDS)
+        return found
+
+    monkeypatch.setattr(tickets, "tickets_of", tickets_of)
+    outcomes: list[str] = []
+    for round_ in range(ROUNDS * 2):
+        widen = round_ >= ROUNDS
+        trip_id = await _trip(sessionmaker, world)
+        await _going(sessionmaker, trip_id, world.mark)
+        await asyncio.gather(
+            _book_for_everyone(sessionmaker, trip_id, world.craig),
+            _book_for_everyone(sessionmaker, trip_id, world.mark),
+        )
+        async with sessionmaker() as db:
+            answers = (
+                await db.scalars(
+                    select(CinemaTripTicket.answer_id).where(CinemaTripTicket.trip_id == trip_id)
+                )
+            ).all()
+            told = (
+                await db.scalars(
+                    select(Notification.id).where(
+                        Notification.dedupe_key.like(f"cinema-trip-tickets:{trip_id}:%")
+                    )
+                )
+            ).all()
+        outcomes.append(
+            f"round {round_}: {len(answers)} rows, {len(set(answers))} answers, {len(told)} pushes"
+        )
+        assert len(answers) == 2 and len(set(answers)) == 1, "\n".join(outcomes)
+        assert len(told) == 1, "\n".join(outcomes)

@@ -1005,12 +1005,15 @@ async def test_the_morning_reminder_goes_once_to_the_proposer_and_everyone_going
             (
                 craig.id,
                 "Cinema today: Wild Horse Nine",
-                f"20:10 at ODEON Glasgow Quay, with {mark.display_name}.",
+                # AN1 (#430): the morning-of reminder says whether tickets are booked.
+                f"20:10 at ODEON Glasgow Quay, with {mark.display_name}."
+                " Nobody has said they booked tickets.",
             ),
             (
                 mark.id,
                 "Cinema today: Wild Horse Nine",
-                f"20:10 at ODEON Glasgow Quay, with {craig.display_name}.",
+                f"20:10 at ODEON Glasgow Quay, with {craig.display_name}."
+                " Nobody has said they booked tickets.",
             ),
         ]
     )
@@ -1062,6 +1065,7 @@ async def test_the_reminder_names_two_others_then_counts_and_says_the_cinema_wit
     assert mine.body == (
         f"20:10 at ODEON Glasgow Quay, with {first}, {second} and 2 others."
         " The cinema no longer lists this time; check before you go."
+        " Nobody has said they booked tickets."
     )
 
 
@@ -1227,7 +1231,11 @@ def test_the_push_wording_reads_times_formats_names_and_tallies_as_approved() ->
 
 
 def _migration_072() -> ModuleType:
-    path = Path(__file__).resolve().parents[1] / "migrations/versions/072_cinema_trips.py"
+    return _migration("072_cinema_trips.py")
+
+
+def _migration(name: str) -> ModuleType:
+    path = Path(__file__).resolve().parents[1] / "migrations/versions" / name
     spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -1247,6 +1255,9 @@ async def test_072_will_not_drop_a_trip_and_round_trips_when_there_is_none(
     db_conn: AsyncConnection,
 ) -> None:
     migration = _migration_072()
+    # AN1's tickets hang on a trip: 089 comes off first, and goes back on after (no ticket here).
+    tickets = _migration("089_cinema_trip_tickets.py")
+    await db_conn.run_sync(_run(tickets.downgrade))
     proposer = uuid.uuid4()
     await db_conn.execute(
         text("INSERT INTO profiles (id, display_name, role) VALUES (:id, :name, 'viewer')"),
@@ -1270,6 +1281,7 @@ async def test_072_will_not_drop_a_trip_and_round_trips_when_there_is_none(
     gone = await db_conn.scalar(text("SELECT to_regclass('cinema_trips')"))
     assert gone is None
     await db_conn.run_sync(_run(migration.upgrade))
+    await db_conn.run_sync(_run(tickets.upgrade))
     names = (
         (
             await db_conn.execute(

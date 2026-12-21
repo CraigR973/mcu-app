@@ -24,7 +24,7 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import HTTPException, status
@@ -33,7 +33,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.cinema import CinemaFilm, CinemaScreening, CinemaVenue
-from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee
+from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket
 from src.models.movie import Movie
 from src.models.notification import Notification, NotificationCategory
 from src.models.profile import Profile
@@ -56,6 +56,7 @@ from src.schemas.cinema_trips import (
     TripShowing,
     TripStatus,
     TripSuggestion,
+    TripTicket,
 )
 from src.schemas.cinemas import ProgrammeVenue
 from src.schemas.needs_you import NeedsYouTripItem, NextTrip
@@ -188,6 +189,64 @@ async def _profiles(db: AsyncSession, ids: set[uuid.UUID]) -> dict[uuid.UUID, Pr
     return {p.id: p for p in (await db.scalars(select(Profile).where(Profile.id.in_(ids)))).all()}
 
 
+async def tickets_of(
+    db: AsyncSession, trip_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, list[CinemaTripTicket]]:
+    """AN1 (#430): every ticket somebody has said there is, by trip, for any of its times."""
+    if not trip_ids:
+        return {}
+    rows = await db.scalars(
+        select(CinemaTripTicket)
+        .where(CinemaTripTicket.trip_id.in_(trip_ids))
+        .order_by(CinemaTripTicket.created_at, CinemaTripTicket.id)
+        .execution_options(populate_existing=True)
+    )
+    by_trip: dict[uuid.UUID, list[CinemaTripTicket]] = defaultdict(list)
+    for ticket in rows.all():
+        by_trip[ticket.trip_id].append(ticket)
+    return by_trip
+
+
+def current_tickets(
+    trip: CinemaTrip, tickets: list[CinemaTripTicket]
+) -> dict[uuid.UUID, CinemaTripTicket]:
+    """Whose ticket is for the time the trip has now, by person."""
+    return {t.profile_id: t for t in tickets if t.trip_revision == trip.revision}
+
+
+def going_people(proposer: Profile, rows: list[tuple[CinemaTripInvitee, Profile]]) -> list[Profile]:
+    """Everyone going: the proposer, who always is (#345), then each invitee replying Going."""
+    return [proposer] + [p for i, p in rows if i.reply == "going" and p.id != proposer.id]
+
+
+def tickets_sentence(
+    going: list[Profile], tickets: dict[uuid.UUID, CinemaTripTicket], reader: uuid.UUID
+) -> str:
+    """What the morning-of reminder says about tickets, to ``reader`` (AN1, #430)."""
+
+    def name(person: Profile) -> str:
+        return "you" if person.id == reader else person.display_name
+
+    have = [p for p in going if p.id in tickets]
+    if not have:
+        return " Nobody has said they booked tickets."
+    if len(have) == len(going):
+        answers = {tickets[p.id].answer_id for p in going}
+        first = tickets[going[0].id]
+        if len(answers) == 1 and first.for_everyone and first.said_by is not None:
+            sayer = next((p for p in going if p.id == first.said_by), None)
+            who = name(sayer) if sayer is not None else "Somebody"
+            return f" Tickets: {who} booked for everyone."
+        return " Tickets: everyone going has one."
+    lacking = [p for p in going if p.id not in tickets]
+    has = "has" if len(have) == 1 and have[0].id != reader else "have"
+    hasnt = "has" if len(lacking) == 1 and lacking[0].id != reader else "have"
+    return (
+        f" Tickets: {words.names([name(p) for p in have])} {has} one;"
+        f" {words.names([name(p) for p in lacking])} {hasnt} not said."
+    )
+
+
 @dataclass
 class _Live:
     """The programme's current rows for a set of trips, and their window for ticket links."""
@@ -306,6 +365,18 @@ async def describe(
         return []
     invitees = await _invitees(db, [t.id for t in trips])
     proposers = await _profiles(db, {t.proposer_id for t in trips})
+    tickets = await tickets_of(db, [t.id for t in trips])
+    known = dict(proposers) | {p.id: p for rows in invitees.values() for _, p in rows}
+    known |= await _profiles(
+        db,
+        {
+            who
+            for rows in tickets.values()
+            for t in rows
+            for who in (t.profile_id, t.said_by)
+            if who is not None and who not in known
+        },
+    )
     ids = {t.showing_id for t in trips if t.showing_id} | {
         i.suggested_showing_id
         for rows in invitees.values()
@@ -367,9 +438,50 @@ async def describe(
                 createdAtUtc=trip.created_at,
                 movedAtUtc=trip.moved_at_utc,
                 cancelledAtUtc=trip.cancelled_at_utc,
+                tickets=_tickets_on(trip, tickets.get(trip.id, []), known, user),
             )
         )
     return described
+
+
+def _tickets_on(
+    trip: CinemaTrip,
+    tickets: list[CinemaTripTicket],
+    known: dict[uuid.UUID, Profile],
+    user: Profile,
+) -> list[TripTicket]:
+    """The trip's tickets as its reader sees them: the time now first, the proposer's first,
+    then by name."""
+    out = []
+    for ticket in tickets:
+        holder = known.get(ticket.profile_id)
+        sayer = known.get(ticket.said_by) if ticket.said_by is not None else None
+        if holder is None:
+            continue
+        out.append(
+            TripTicket(
+                profileId=holder.id,
+                displayName=holder.display_name,
+                isYou=holder.id == user.id,
+                answerId=ticket.answer_id,
+                saidById=ticket.said_by,
+                saidByName=sayer.display_name if sayer is not None else None,
+                saidByYou=ticket.said_by == user.id,
+                forEveryone=ticket.for_everyone,
+                current=ticket.trip_revision == trip.revision,
+                startsAtUtc=ticket.starts_utc,
+                venueName=ticket.venue_name,
+            )
+        )
+    out.sort(
+        key=lambda t: (
+            not t.current,
+            t.profileId != trip.proposer_id,
+            t.displayName.casefold(),
+            str(t.profileId),
+        )
+    )
+    return out
 
 
 def _mine(user: Profile) -> ColumnElement[bool]:
@@ -1072,6 +1184,8 @@ async def next_trip(db: AsyncSession, person: Profile, now: datetime) -> NextTri
     assert proposer is not None
     others = [proposer.display_name] if proposer.id != person.id else []
     others += [p.display_name for i, p in rows if i.reply == "going" and p.id != person.id]
+    going = going_people(proposer, rows)
+    booked = current_tickets(trip, (await tickets_of(db, [trip.id])).get(trip.id, []))
     return NextTrip(
         tripId=trip.id,
         filmTitle=trip.film_title,
@@ -1079,6 +1193,8 @@ async def next_trip(db: AsyncSession, person: Profile, now: datetime) -> NextTri
         venueTimezone=trip.venue_timezone,
         startsAtUtc=trip.starts_utc,
         withNames=others,
+        ticketsBooked=sum(1 for p in going if p.id in booked),
+        peopleGoing=len(going),
     )
 
 
@@ -1110,6 +1226,7 @@ async def remind_today(db: AsyncSession, now: datetime) -> tuple[int, int]:
         return 0, 0
     invitees = await _invitees(db, [t.id for t in today])
     proposers = await _profiles(db, {t.proposer_id for t in today})
+    tickets = await tickets_of(db, [t.id for t in today])
     rows = {
         s.id: s
         for s in (
@@ -1123,7 +1240,8 @@ async def remind_today(db: AsyncSession, now: datetime) -> tuple[int, int]:
     written = 0
     for trip in today:
         proposer = proposers[trip.proposer_id]
-        going = [proposer] + [p for i, p in invitees.get(trip.id, []) if i.reply == "going"]
+        going = going_people(proposer, invitees.get(trip.id, []))
+        booked = current_tickets(trip, tickets.get(trip.id, []))
         told = await _told(db, {p.id for p in going})
         showing_flag = flag(rows.get(trip.showing_id) if trip.showing_id else None, trip.starts_utc)
         at = words.clock(trip.starts_utc, trip.venue_timezone, trip.formats)
@@ -1137,7 +1255,10 @@ async def remind_today(db: AsyncSession, now: datetime) -> tuple[int, int]:
                 user_id=person.id,
                 category=NotificationCategory.movie_night,
                 title=words.title(f"Cinema today: {trip.film_title}"),
-                body=f"{at} at {trip.venue_name}{company}.{words.flag_sentence(showing_flag)}",
+                body=(
+                    f"{at} at {trip.venue_name}{company}.{words.flag_sentence(showing_flag)}"
+                    f"{tickets_sentence(going, booked, person.id)}"
+                ),
                 url=trip_url(trip),
                 dedupe_key=f"cinema-trip-reminder:{trip.id}:{trip.revision}:{person.id}",
                 now=now,
@@ -1145,3 +1266,55 @@ async def remind_today(db: AsyncSession, now: datetime) -> tuple[int, int]:
             )
             written += notification is not None
     return len(today), written
+
+
+async def remind_unbooked(db: AsyncSession, now: datetime) -> tuple[int, int]:
+    """AN1 (#430): on the day before the showing, by the cinema's own date, remind whoever proposed
+    the trip, once, if nobody going has said they have a ticket for its time. Rides the same 08:00
+    UTC pass as the morning-of reminder. Worth nothing once the showing starts, so one that quiet
+    hours or digest mode would hold past then is written as not sent. Returns (trips reminded,
+    notifications written)."""
+    candidates = list(
+        (
+            await db.scalars(
+                select(CinemaTrip)
+                .where(CinemaTrip.cancelled_at_utc.is_(None), CinemaTrip.starts_utc > now)
+                .order_by(CinemaTrip.starts_utc, CinemaTrip.id)
+            )
+        ).all()
+    )
+    tomorrow = [
+        t
+        for t in candidates
+        if _local_date(t.starts_utc, t.venue_timezone)
+        == _local_date(now, t.venue_timezone) + timedelta(days=1)
+    ]
+    if not tomorrow:
+        return 0, 0
+    invitees = await _invitees(db, [t.id for t in tomorrow])
+    proposers = await _profiles(db, {t.proposer_id for t in tomorrow})
+    tickets = await tickets_of(db, [t.id for t in tomorrow])
+    reminded = written = 0
+    for trip in tomorrow:
+        proposer = proposers[trip.proposer_id]
+        going = going_people(proposer, invitees.get(trip.id, []))
+        booked = current_tickets(trip, tickets.get(trip.id, []))
+        if any(p.id in booked for p in going):
+            continue
+        reminded += 1
+        if proposer.id not in await _told(db, {proposer.id}):
+            continue
+        at = words.clock(trip.starts_utc, trip.venue_timezone, trip.formats)
+        notification = await queue_notification(
+            db,
+            user_id=proposer.id,
+            category=NotificationCategory.movie_night,
+            title=words.title(f"Nobody has booked tickets for {trip.film_title} tomorrow"),
+            body=f"{at} at {trip.venue_name}. If you have, say so on the trip.",
+            url=trip_url(trip),
+            dedupe_key=f"cinema-trip-unbooked:{trip.id}:{trip.revision}:{proposer.id}",
+            now=now,
+            deliver_by_utc=trip.starts_utc,
+        )
+        written += notification is not None
+    return reminded, written

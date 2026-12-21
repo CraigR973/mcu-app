@@ -117,6 +117,9 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/cinema-trips/{trip_id}/keep",
         "/api/v1/cinema-trips/{trip_id}/invitees",
         "/api/v1/cinema-trips/{trip_id}/cancel",
+        # AN1 (#430): tickets booked, the same members only.
+        "/api/v1/cinema-trips/{trip_id}/tickets",
+        "/api/v1/cinema-trips/{trip_id}/tickets/undo",
         "/api/v1/health/ready",
         "/api/v1/auth/login",
         "/api/v1/auth/refresh",

@@ -398,7 +398,7 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     kind: 'tripInvite' as const, tripId: TRIP, filmTitle: 'Wild Horse Nine', posterPath: null, venueName: 'ODEON Glasgow Quay',
     venueTimezone: 'Europe/London', startsAtUtc: '2026-11-09T20:10:00Z', proposerName: 'Craig', fromName: null, flag: null,
   }
-  const nextTrip = { tripId: TRIP, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: '2026-11-09T20:10:00Z', withNames: ['Craig'] }
+  const nextTrip = { tripId: TRIP, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: '2026-11-09T20:10:00Z', withNames: ['Craig'], ticketsBooked: 0, peopleGoing: 2 }
   const screening = (plannedStart: string) => ({ sessionId: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', plannedStart, withNames: ['Craig'], matchTitle: null })
 
   it('puts a trip waiting for the reader’s reply before the discs, opening the trip', async () => {
@@ -418,6 +418,18 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     const card = await screen.findByRole('link', { name: 'Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Craig' })
     expect(card.getAttribute('href')).toBe(`/movie-night/trips/${TRIP}`)
     expect(screen.queryByText(/Next movie night/)).toBeNull()
+    // AN1 (#430): whether the people going have tickets, said and described.
+    expect(document.getElementById(card.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Tickets not booked yet')
+  })
+
+  it('says on the next trip when tickets are booked, or for how many (AN1, #430)', async () => {
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip: { ...nextTrip, ticketsBooked: 2 } })
+    renderRow()
+    expect(await screen.findByText('Tickets booked')).toBeTruthy()
+    cleanup()
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip: { ...nextTrip, ticketsBooked: 1, peopleGoing: 3 } })
+    renderRow()
+    expect(await screen.findByText('Tickets booked for 1 of 3')).toBeTruthy()
   })
 
   it('keeps the screening in the slot when the screening is sooner', async () => {

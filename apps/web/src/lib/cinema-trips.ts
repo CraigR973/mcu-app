@@ -1,4 +1,4 @@
-import type { CinemaFilmDetail, CinemaTrip, NeedsYouTripItem, NextScreening, NextTrip, TripReply, TripShowingFlag } from '@mcu/shared'
+import type { CinemaFilmDetail, CinemaTrip, CinemaTripTicket, NeedsYouTripItem, NextScreening, NextTrip, TripPerson, TripReply, TripShowingFlag } from '@mcu/shared'
 
 import { showingFormats, type ProgrammeShowing, type ProgrammeVenue } from './cinemas'
 import { describeError, classifyError } from './describe-error'
@@ -204,4 +204,128 @@ export function pickedTime(days: TripDay[], showingId: string | null): { when: s
     }
   }
   return null
+}
+
+// ---------------------------------------------------------------------------
+// AN1 (#430): tickets booked. The app takes people's word for it: the cinema says nothing back.
+// ---------------------------------------------------------------------------
+
+/** Everyone going: the organiser, who always is, then each invitee whose reply is Going. */
+export function goingPeople(trip: Pick<CinemaTrip, 'proposer' | 'invitees'>): TripPerson[] {
+  return [trip.proposer, ...trip.invitees.filter((person) => person.reply === 'going')]
+}
+
+/** The tickets for the trip's time now, by whose they are. */
+export function currentTickets(trip: Pick<CinemaTrip, 'tickets'>): Map<string, CinemaTripTicket> {
+  return new Map(trip.tickets.filter((ticket) => ticket.current).map((ticket) => [ticket.profileId, ticket]))
+}
+
+/** Whether everyone going has said they have a ticket for the trip's time. */
+export function everyoneHasTicket(trip: Pick<CinemaTrip, 'proposer' | 'invitees' | 'tickets'>): boolean {
+  const have = currentTickets(trip)
+  return goingPeople(trip).every((person) => have.has(person.profileId))
+}
+
+function joinNames(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`
+}
+
+/** "Tickets: Craig booked for everyone", or person by person, "Mark has a ticket · Sam: not yet". */
+export function ticketsLine(trip: Pick<CinemaTrip, 'proposer' | 'invitees' | 'tickets'>): string {
+  const going = goingPeople(trip)
+  const have = currentTickets(trip)
+  if (![...have.keys()].length) return 'Tickets: not booked yet'
+  const tickets = going.map((person) => have.get(person.profileId))
+  const [first] = tickets
+  if (first && first.forEveryone && tickets.every((ticket) => ticket?.answerId === first.answerId)) {
+    return `Tickets: ${first.saidByYou ? 'you' : (first.saidByName ?? 'somebody')} booked for everyone`
+  }
+  const holders = [...going, ...[...have.values()].filter((ticket) => !going.some((person) => person.profileId === ticket.profileId))]
+  const parts = holders.map((person) => {
+    const has = have.has(person.profileId)
+    if (person.isYou) return has ? 'You have a ticket' : 'You: not yet'
+    return has ? `${person.displayName} has a ticket` : `${person.displayName}: not yet`
+  })
+  return `Tickets: ${parts.join(' · ')}`
+}
+
+/** A card's few words: "Tickets booked", "Tickets not booked yet", or how many of how many. */
+export function ticketsStatus(booked: number, going: number): string {
+  if (booked >= going) return 'Tickets booked'
+  if (booked === 0) return 'Tickets not booked yet'
+  return `Tickets booked for ${String(booked)} of ${String(going)}`
+}
+
+export function tripTicketsStatus(trip: Pick<CinemaTrip, 'proposer' | 'invitees' | 'tickets'>): string {
+  const have = currentTickets(trip)
+  const going = goingPeople(trip)
+  return ticketsStatus(going.filter((person) => have.has(person.profileId)).length, going.length)
+}
+
+/** "Craig has booked tickets", "You and Mark have booked tickets": whoever said so for the time
+ *  now. Null when nobody has. */
+export function ticketsBookedBy(trip: Pick<CinemaTrip, 'tickets'>): string | null {
+  const sayers = new Map<string, { name: string; you: boolean }>()
+  for (const ticket of trip.tickets) {
+    if (!ticket.current || ticket.saidById === null) continue
+    sayers.set(ticket.saidById, { name: ticket.saidByYou ? 'You' : (ticket.saidByName ?? 'Somebody'), you: ticket.saidByYou })
+  }
+  if (!sayers.size) return null
+  const people = [...sayers.values()].sort((a, b) => Number(b.you) - Number(a.you))
+  const names = people.map((person, index) => (index > 0 && person.you ? 'you' : person.name))
+  const single = people.length === 1 && !people[0]?.you
+  return `${joinNames(names)} ${single ? 'has' : 'have'} booked tickets`
+}
+
+/** What moving the trip says first: "Craig has booked tickets for 19:10. Moving the trip does
+ *  not change them." */
+export function moveTicketsWarning(trip: Pick<CinemaTrip, 'tickets' | 'showing'>): string | null {
+  const by = ticketsBookedBy(trip)
+  return by ? `${by} for ${formatLondonClock(trip.showing.startsAtUtc)}. Moving the trip does not change them.` : null
+}
+
+/** What calling the trip off says too: "Craig has booked tickets. Cancelling the trip does not
+ *  cancel them." */
+export function cancelTicketsWarning(trip: Pick<CinemaTrip, 'tickets'>): string | null {
+  const by = ticketsBookedBy(trip)
+  return by ? `${by}. Cancelling the trip does not cancel them.` : null
+}
+
+/** One answer's tickets, as a line: who has them, and whether the reader gave it. */
+export interface TicketAnswer { answerId: string; current: boolean; saidByYou: boolean; forEveryone: boolean; holders: CinemaTripTicket[] }
+
+export function ticketAnswers(trip: Pick<CinemaTrip, 'tickets'>): TicketAnswer[] {
+  const answers = new Map<string, TicketAnswer>()
+  for (const ticket of trip.tickets) {
+    const answer = answers.get(ticket.answerId) ?? { answerId: ticket.answerId, current: ticket.current, saidByYou: ticket.saidByYou, forEveryone: ticket.forEveryone, holders: [] }
+    answer.holders.push(ticket)
+    answers.set(ticket.answerId, answer)
+  }
+  return [...answers.values()]
+}
+
+/** A ticket for a time the trip has been moved from: "Craig and Mark have tickets for the old
+ *  time, Mon 9 Nov 19:00 at ODEON Glasgow Quay". */
+export function oldTicketsLine(answer: TicketAnswer): string {
+  const names = answer.holders.map((ticket) => (ticket.isYou ? 'You' : ticket.displayName))
+  const youFirst = names.includes('You') ? ['You', ...names.filter((name) => name !== 'You')] : names
+  const words = youFirst.map((name, index) => (index > 0 && name === 'You' ? 'you' : name))
+  const [first] = answer.holders
+  const when = first ? `${tripWhen(first.startsAtUtc)} at ${first.venueName}` : ''
+  const have = words.length > 1 ? 'have tickets' : words[0] === 'You' ? 'have a ticket' : 'has a ticket'
+  return `${joinNames(words)} ${have} for the old time, ${when}`
+}
+
+/** What Undo takes back, for a screen reader: "Undo: booked for everyone" or "Undo: your ticket". */
+export function undoLabel(answer: TicketAnswer): string {
+  return answer.forEveryone ? 'Undo: booked for everyone' : 'Undo: your ticket'
+}
+
+/** Whether the reader can say they have booked: they are going, the showing is still to come, and
+ *  not everyone going has a ticket. Which of the two answers would write anything. */
+export function ticketChoices(trip: Pick<CinemaTrip, 'proposer' | 'invitees' | 'tickets'>): { forEveryone: boolean; justMine: boolean } | null {
+  const going = goingPeople(trip)
+  const me = going.find((person) => person.isYou)
+  if (!me || everyoneHasTicket(trip)) return null
+  return { forEveryone: true, justMine: !currentTickets(trip).has(me.profileId) }
 }

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { CinemaTrip, NeedsYouTripItem } from '@mcu/shared'
 
 import { detailFixture, ODEON, showingFixture, VUE } from '../pages/cinema-films-fixture'
-import { tripFixture } from '../pages/cinema-trip-fixture'
+import { ALEX, CRAIG, MARK, ticketFixture, tripFixture } from '../pages/cinema-trip-fixture'
 import { ApiError, NetworkError } from './api'
-import { aroundShowing, countTimes, eveningTimes, flagWords, nextTripWords, notToldYet, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
+import { aroundShowing, cancelTicketsWarning, countTimes, everyoneHasTicket, goingPeople, moveTicketsWarning, oldTicketsLine, ticketAnswers, ticketChoices, ticketsLine, ticketsStatus, tripTicketsStatus, undoLabel, eveningTimes, flagWords, nextTripWords, notToldYet, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
 
 // AC5 (#345): the worked example, Wild Horse Nine on Mon 9 Nov at 20:10 at ODEON Glasgow Quay.
 const MONDAY = '2026-11-09T20:10:00Z'
@@ -67,7 +67,7 @@ describe('a trip in words', () => {
   })
 
   it('writes Home’s top slot, and gives it to the trip only when the trip is sooner', () => {
-    const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: ['Mark'] }
+    const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: ['Mark'], ticketsBooked: 0, peopleGoing: 2 }
     expect(nextTripWords(trip).sentence).toBe('Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark')
     expect(nextTripWords({ ...trip, withNames: [] }).detail).toBe('Mon 9 Nov 20:10 at ODEON Glasgow Quay')
     const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null, settled: false })
@@ -128,5 +128,76 @@ describe('the times a trip can take', () => {
     const listed = trip(`listing-${id}`, 'showing-1')
     const elsewhere = trip('tmdb-2001', 'showing-9')
     expect(tripsForFilm([own, listed, elsewhere], 'tmdb-1417', new Set(['showing-1']))).toEqual([own, listed])
+  })
+})
+
+describe('tickets booked (AN1, #430)', () => {
+  // Craig organising; Mark (the reader) and Alex both going.
+  const craig = { profileId: CRAIG, displayName: 'Craig' }
+  const mark = { profileId: MARK, displayName: 'Mark', isYou: true }
+  const alex = { profileId: ALEX, displayName: 'Alex' }
+  const going = (tickets: CinemaTrip['tickets'], asCraig = false) => {
+    const base = tripFixture({ asCraig })
+    return tripFixture({
+      asCraig,
+      tickets,
+      invitees: base.invitees.map((person) => ({ ...person, reply: 'going' as const, replyRevision: 1 })),
+      counts: { going: 3, notGoing: 0, anotherTime: 0, invited: 0 },
+    })
+  }
+  const all = 'a0000000-0000-4000-8000-000000000001'
+
+  it('counts the organiser and everyone whose reply is Going', () => {
+    expect(goingPeople(tripFixture()).map((person) => person.displayName)).toEqual(['Craig'])
+    expect(goingPeople(going([])).map((person) => person.displayName)).toEqual(['Craig', 'Alex', 'Mark'])
+  })
+
+  it('says one answer for everyone as who booked, and otherwise person by person', () => {
+    expect(ticketsLine(going([]))).toBe('Tickets: not booked yet')
+    const forAll = [craig, alex, mark].map((holder) => ticketFixture(holder, { by: craig, everyone: true, answer: all }))
+    expect(ticketsLine(going(forAll))).toBe('Tickets: Craig booked for everyone')
+    const mine = [craig, alex, mark].map((holder) => ticketFixture(holder, { by: { ...craig, isYou: true }, everyone: true, answer: all }))
+    expect(ticketsLine(going(mine, true))).toBe('Tickets: you booked for everyone')
+    expect(ticketsLine(going([ticketFixture(alex)]))).toBe('Tickets: Craig: not yet · Alex has a ticket · You: not yet')
+    expect(ticketsLine(going([ticketFixture(mark), ticketFixture(alex)]))).toBe('Tickets: Craig: not yet · Alex has a ticket · You have a ticket')
+    // A ticket for a time the trip has moved from is not a ticket for now.
+    expect(ticketsLine(going([ticketFixture(alex, { current: false })]))).toBe('Tickets: not booked yet')
+  })
+
+  it('says on a card whether the people going have tickets', () => {
+    expect(ticketsStatus(0, 2)).toBe('Tickets not booked yet')
+    expect(ticketsStatus(2, 2)).toBe('Tickets booked')
+    expect(ticketsStatus(1, 3)).toBe('Tickets booked for 1 of 3')
+    expect(tripTicketsStatus(going([ticketFixture(alex)]))).toBe('Tickets booked for 1 of 3')
+    expect(everyoneHasTicket(going([craig, alex, mark].map((holder) => ticketFixture(holder))))).toBe(true)
+  })
+
+  it('warns before a move or a cancel that tickets were booked, naming who said so', () => {
+    const one = going([ticketFixture(craig, { by: craig, everyone: true, answer: all }), ticketFixture(alex, { by: craig, everyone: true, answer: all })])
+    expect(moveTicketsWarning(one)).toBe('Craig has booked tickets for 21:00. Moving the trip does not change them.')
+    expect(cancelTicketsWarning(one)).toBe('Craig has booked tickets. Cancelling the trip does not cancel them.')
+    const two = going([ticketFixture(alex), ticketFixture(mark)])
+    expect(moveTicketsWarning(two)).toBe('You and Alex have booked tickets for 21:00. Moving the trip does not change them.')
+    expect(moveTicketsWarning(going([]))).toBeNull()
+    expect(cancelTicketsWarning(going([ticketFixture(alex, { current: false })]))).toBeNull()
+  })
+
+  it('shows a ticket for the old time as for that time, with Undo words for each answer', () => {
+    const old = going([ticketFixture(craig, { by: mark, everyone: true, answer: all, current: false, startsAtUtc: '2026-11-03T19:00:00Z' }), ticketFixture(mark, { by: mark, everyone: true, answer: all, current: false, startsAtUtc: '2026-11-03T19:00:00Z' })])
+    const [answer] = ticketAnswers(old)
+    expect(answer).toMatchObject({ answerId: all, current: false, saidByYou: true, forEveryone: true })
+    expect(oldTicketsLine(answer!)).toBe('You and Craig have tickets for the old time, Tue 3 Nov 19:00 at ODEON Kilmarnock')
+    expect(undoLabel(answer!)).toBe('Undo: booked for everyone')
+    const [alone] = ticketAnswers(going([ticketFixture(alex, { current: false })]))
+    expect(oldTicketsLine(alone!)).toBe('Alex has a ticket for the old time, Tue 3 Nov 21:00 at ODEON Kilmarnock')
+    expect(undoLabel(alone!)).toBe('Undo: your ticket')
+  })
+
+  it('offers the answers only to somebody going, and only what would write something', () => {
+    expect(ticketChoices(tripFixture())).toBeNull() // Mark, asked and not going
+    expect(ticketChoices(going([]))).toEqual({ forEveryone: true, justMine: true })
+    expect(ticketChoices(going([ticketFixture(mark)]))).toEqual({ forEveryone: true, justMine: false })
+    expect(ticketChoices(going([craig, alex, mark].map((holder) => ticketFixture(holder))))).toBeNull()
+    expect(ticketChoices(tripFixture({ asCraig: true }))).toEqual({ forEveryone: true, justMine: true })
   })
 })

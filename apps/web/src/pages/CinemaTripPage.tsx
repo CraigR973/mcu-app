@@ -17,6 +17,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useProgrammeClock } from '@/hooks/useProgrammeClock'
 import {
   ApiError,
+  bookCinemaTripTickets,
   cancelCinemaTrip,
   fetchCinemaFilm,
   fetchCinemaTrip,
@@ -25,11 +26,20 @@ import {
   keepCinemaTripTime,
   moveCinemaTrip,
   replyToCinemaTrip,
+  undoCinemaTripTickets,
 } from '@/lib/api'
 import { cinemaFilmPath, londonDate, showingBooking, showingScreen } from '@/lib/cinemas'
 import {
   aroundShowing,
+  cancelTicketsWarning,
+  everyoneHasTicket,
   flagWords,
+  moveTicketsWarning,
+  oldTicketsLine,
+  ticketAnswers,
+  ticketChoices,
+  ticketsLine,
+  undoLabel,
   notToldYet,
   pickableTimes,
   REPLY_LABELS,
@@ -47,6 +57,29 @@ import { toldLine, untoldOnTrip } from '@/lib/told'
 import { cn } from '@/lib/utils'
 
 type Picker = 'anotherTime' | 'move' | 'invite' | 'cancel' | null
+
+/** AN1 (#430): Check tickets was tapped for this time of this trip, so the page asks "Did you book?"
+ *  when the reader comes back to it, even after the phone reloads the page. */
+function checkedKey(trip: Pick<CinemaTrip, 'id' | 'revision'>): string {
+  return `mcu.trip-tickets-checked:${trip.id}:${String(trip.revision)}`
+}
+
+function readChecked(key: string): boolean {
+  try {
+    return window.sessionStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeChecked(key: string, on: boolean) {
+  try {
+    if (on) window.sessionStorage.setItem(key, '1')
+    else window.sessionStorage.removeItem(key)
+  } catch {
+    // A private window may refuse storage: the question still shows until the page is left.
+  }
+}
 
 /**
  * One cinema trip — AC5 (#345 §6), behind sign-in and for the people on it only. The film, the
@@ -104,12 +137,21 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
   const upcoming = trip.status === 'upcoming' && Date.parse(trip.showing.startsAtUtc) > now
   const organiser = trip.proposer.isYou
   const me = trip.invitees.find((person) => person.isYou) ?? null
+  const choices = upcoming ? ticketChoices(trip) : null
+  const allBooked = everyoneHasTicket(trip)
+  const key = checkedKey(trip)
+  const [checked, setCheckedState] = useState(() => readChecked(key))
+  const setChecked = (on: boolean) => {
+    writeChecked(key, on)
+    setCheckedState(on)
+  }
 
   const write = useMutation({
     mutationFn: (run: () => Promise<CinemaTrip>) => run(),
     onSuccess: (next) => {
       queryClient.setQueryData(['cinema-trip', profile?.id, trip.id], next)
       void queryClient.invalidateQueries({ queryKey: ['cinema-trips'] })
+      void queryClient.invalidateQueries({ queryKey: ['needs-you'] })
       setPicker(null)
       setTime(null)
       setChosen(new Set())
@@ -158,7 +200,10 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
           if (!live || !venue || !showingBooking(live, venue, Date.now(), online)) {
             event.preventDefault()
             tick()
+            return
           }
+          // Back on this page, it asks whether they booked (AN1).
+          if (choices) setChecked(true)
         }}
       >
         {/* The cinema is named just above. Its whole name ran off both ends of the button (AL3). */}
@@ -166,6 +211,14 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
       </a>
     </Button>
   ) : null)
+
+  const book = (forEveryone: boolean) => {
+    setChecked(false)
+    write.mutate(() => bookCinemaTripTickets(trip.id, { revision: trip.revision, forEveryone }))
+  }
+  const undo = (answerId: string) => write.mutate(() => undoCinemaTripTickets(trip.id, { revision: trip.revision, answerId }))
+  // Once everyone going has a ticket, Check tickets is a plain link (AN1).
+  const mainTickets = tickets(allBooked ? 'link' : 'default')
 
   function open(next: Picker) {
     write.reset()
@@ -204,6 +257,10 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
         </div>
       ) : null}
 
+      {checked && choices ? (
+        <DidYouBook choices={choices} busy={busy} onBook={book} onNotYet={() => setChecked(false)} />
+      ) : null}
+
       {me && upcoming ? (
         <YourReply
           trip={trip}
@@ -211,9 +268,9 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
           busy={busy}
           onReply={(reply) => write.mutate(() => replyToCinemaTrip(trip.id, { revision: trip.revision, reply }))}
           onAnotherTime={() => open('anotherTime')}
-          tickets={tickets('default')}
+          tickets={mainTickets}
         />
-      ) : tickets('default')}
+      ) : mainTickets}
 
       <section aria-labelledby="whos-going" className="space-y-2">
         <h2 id="whos-going" className="section-heading text-lg">Who’s going</h2>
@@ -262,6 +319,9 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
             />
           ))}
         </ul>
+        {trip.status !== 'cancelled' ? (
+          <Tickets trip={trip} upcoming={upcoming} choices={checked ? null : choices} busy={busy} onBook={book} onUndo={undo} />
+        ) : null}
         {/* AL3 (#422): nobody is waiting for a reply from somebody who was never asked. */}
         {organiser && missed ? (
           <div className="space-y-2 px-4 pb-4 text-xs text-muted-foreground">
@@ -288,7 +348,7 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
         <TripSheet
           {...sheet}
           title="Move the trip"
-          detail={`Now ${tripWhen(trip.showing.startsAtUtc)}. Everyone is asked again.`}
+          detail={[moveTicketsWarning(trip), `Now ${tripWhen(trip.showing.startsAtUtc)}. Everyone is asked again.`].filter(Boolean).join(' ')}
           action="Move the trip"
           onSubmit={() => {
             if (time) write.mutate(() => moveCinemaTrip(trip.id, { revision: trip.revision, showingId: time }))
@@ -334,6 +394,7 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
           {picker === 'cancel' ? (
             <div className="space-y-3 rounded-md border border-destructive/30 bg-destructive/10 p-3">
               <p className="text-sm font-semibold">Cancel this trip? Everyone still able to go is told.</p>
+              {cancelTicketsWarning(trip) ? <p className="text-sm">{cancelTicketsWarning(trip)}</p> : null}
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="destructive" disabled={busy} onClick={() => write.mutate(() => cancelCinemaTrip(trip.id))}>
                   Cancel the trip
@@ -357,6 +418,67 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
         </div>
       ) : null}
     </article>
+  )
+}
+
+/** AN1 (#430): back from Check tickets, the page leads with this. */
+function DidYouBook({ choices, busy, onBook, onNotYet }: {
+  choices: { forEveryone: boolean; justMine: boolean }
+  busy: boolean
+  onBook: (forEveryone: boolean) => void
+  onNotYet: () => void
+}) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+  return (
+    <section aria-label="Did you book?" className="space-y-3 rounded-lg border border-primary/40 bg-primary/10 p-4">
+      <h2 ref={heading} tabIndex={-1} className="section-heading focus:outline-none">Did you book?</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {choices.forEveryone ? <Button type="button" className="col-span-2" disabled={busy} onClick={() => onBook(true)}>For everyone going</Button> : null}
+        {choices.justMine ? <Button type="button" variant="outline" disabled={busy} onClick={() => onBook(false)}>Just mine</Button> : null}
+        <Button type="button" variant="outline" disabled={busy} onClick={onNotYet}>Not yet</Button>
+      </div>
+    </section>
+  )
+}
+
+/** AN1 (#430): who has a ticket, under Who’s going, for everyone on the trip. Offers the two
+ *  answers to anybody going until everyone going has one; Undo is whoever said it. A ticket for a
+ *  time the trip has moved from shows as for that time until taken back. */
+function Tickets({ trip, upcoming, choices, busy, onBook, onUndo }: {
+  trip: CinemaTrip
+  upcoming: boolean
+  choices: { forEveryone: boolean; justMine: boolean } | null
+  busy: boolean
+  onBook: (forEveryone: boolean) => void
+  onUndo: (answerId: string) => void
+}) {
+  const answers = ticketAnswers(trip)
+  const mine = upcoming ? answers.filter((answer) => answer.current && answer.saidByYou) : []
+  const old = answers.filter((answer) => !answer.current)
+  return (
+    <div aria-label="Tickets" role="group" className="space-y-2 border-t border-border px-4 py-3 text-sm">
+      <p className="flex items-center gap-2 font-semibold"><Ticket className="size-4 shrink-0 text-muted-foreground" aria-hidden />{ticketsLine(trip)}</p>
+      {choices ? (
+        <div className="flex flex-wrap gap-2">
+          {choices.forEveryone ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onBook(true)}>I booked for everyone going</Button> : null}
+          {choices.justMine ? <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => onBook(false)}>I booked just mine</Button> : null}
+        </div>
+      ) : null}
+      {mine.map((answer) => (
+        <Button key={answer.answerId} type="button" size="sm" variant="link" className="h-auto px-0" disabled={busy} aria-label={undoLabel(answer)} onClick={() => onUndo(answer.answerId)}>
+          Undo
+        </Button>
+      ))}
+      {old.map((answer) => (
+        <p key={answer.answerId} className="text-xs text-muted-foreground">
+          {oldTicketsLine(answer)}
+          {upcoming && answer.saidByYou ? (
+            <> · <Button type="button" size="sm" variant="link" className="h-auto px-0 text-xs" disabled={busy} aria-label={`${undoLabel(answer)} for the old time`} onClick={() => onUndo(answer.answerId)}>Undo</Button></>
+          ) : null}
+        </p>
+      ))}
+    </div>
   )
 }
 

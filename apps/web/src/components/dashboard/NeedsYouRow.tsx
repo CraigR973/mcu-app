@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, ChevronRight, Clapperboard, ListChecks, Popcorn } from 'lucide-react'
 import { Link } from 'react-router'
@@ -12,7 +13,7 @@ import { stillAsking, useDidYouWatch } from '@/lib/did-you-watch'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
-import { nextTripWords, tripIsSooner, tripPath } from '@/lib/cinema-trips'
+import { nextTripWords, ticketsStatus, tripIsSooner, tripPath } from '@/lib/cinema-trips'
 import { progressWords } from '@/lib/night-words'
 import { NeedsYouList } from './NeedsYouList'
 import { formatLondonDateTime } from '@/lib/utils'
@@ -91,10 +92,12 @@ function NightInProgressCard({ night }: { night: NightInProgress }) {
  *  next planned screening. Read from the same answer, so Home makes no new request. */
 function NextTripCard({ trip }: { trip: NextTrip }) {
   const words = nextTripWords(trip)
+  const status = useId()
   return (
     <Link
       to={tripPath(trip.tripId)}
       aria-label={words.sentence}
+      aria-describedby={status}
       className="archive-panel flex min-h-14 items-center gap-3 p-4 text-foreground hover:text-primary"
     >
       <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
@@ -104,6 +107,8 @@ function NextTripCard({ trip }: { trip: NextTrip }) {
         <span className="metadata-label block">Next</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{trip.filmTitle}</span>
         <span className="block text-xs text-muted-foreground">{words.detail}</span>
+        {/* AN1 (#430) */}
+        <span id={status} className="block text-xs text-muted-foreground">{ticketsStatus(trip.ticketsBooked, trip.peopleGoing)}</span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>

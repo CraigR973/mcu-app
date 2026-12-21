@@ -137,6 +137,19 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
     expect(card.textContent).toContain('1 going · 1 no reply yet · Alex not told yet')
   })
 
+  it('says on a trip’s card whether tickets are booked, and nothing on a past one (AN1, #430)', async () => {
+    const { CRAIG, ticketFixture, tripFixture } = await import('./cinema-trip-fixture')
+    const booked = tripFixture({ id: '00000000-0000-4000-8000-000000000778', tickets: [ticketFixture({ profileId: CRAIG, displayName: 'Craig' })] })
+    mocks.fetchCinemaTrips.mockResolvedValue({
+      upcoming: [tripFixture(), booked],
+      past: [tripFixture({ id: '00000000-0000-4000-8000-000000000777', status: 'past' })],
+    })
+    renderPage()
+    const [unbooked, done] = await screen.findAllByRole('link', { name: /A returning favourite, Tue 3 Nov/ })
+    expect(document.getElementById(unbooked!.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Tickets not booked yet')
+    expect(document.getElementById(done!.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Tickets booked')
+  })
+
   it('draws nothing until both have been read, so nothing moves under a thumb (CI, 11 Nov, 15 Dec)', async () => {
     let nights!: (value: unknown) => void
     let trips!: (value: unknown) => void

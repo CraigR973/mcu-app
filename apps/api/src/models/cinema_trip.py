@@ -23,6 +23,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -175,3 +176,45 @@ class CinemaTripInvitee(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<CinemaTripInvitee {self.profile_id} {self.reply} r{self.reply_revision}>"
+
+
+CINEMA_TRIP_TICKETS_TABLE = "cinema_trip_tickets"
+
+
+class CinemaTripTicket(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
+    """AN1 (#430): one person's ticket for one of the trip's times, and who said so.
+
+    The app never hears from the cinema, so this is somebody's word. A ticket is for the time the
+    trip had when it was said (``trip_revision``): a move asks again, and the old ticket stays, as
+    for the old time, until whoever said it takes it back. ``answer_id`` is shared by the rows one
+    answer wrote ("For everyone going" writes one per person going), so Undo removes exactly those.
+    """
+
+    __tablename__ = CINEMA_TRIP_TICKETS_TABLE
+    __table_args__ = (
+        UniqueConstraint("trip_id", "profile_id", "trip_revision", name="uq_cinema_trip_ticket"),
+        CheckConstraint("trip_revision >= 1", name="ck_cinema_trip_ticket_revision"),
+        Index("ix_cinema_trip_tickets_trip", "trip_id", "trip_revision"),
+        Index("ix_cinema_trip_tickets_answer", "answer_id"),
+    )
+
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cinema_trips.id", ondelete="CASCADE"), nullable=False
+    )
+    #: Whose ticket it is.
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    #: Who said so: themselves, or whoever booked for everyone going.
+    said_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    answer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    for_everyone: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    trip_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    #: The time it is for, as the trip had it when it was said.
+    starts_utc: Mapped[datetime] = mapped_column(DateTime(timezone=False), nullable=False)
+    venue_name: Mapped[str] = mapped_column(String(200), nullable=False)
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"<CinemaTripTicket {self.profile_id} r{self.trip_revision}>"

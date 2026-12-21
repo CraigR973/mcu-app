@@ -2865,6 +2865,22 @@ export async function cancelCinemaTrip(id: string): Promise<CinemaTrip> {
   )
 }
 
+/** AN1 (#430): somebody going says they have booked, "For everyone going" or "Just mine". */
+export async function bookCinemaTripTickets(id: string, input: { revision: number; forEveryone: boolean }): Promise<CinemaTrip> {
+  return parseOrThrowApiError(
+    await send(`/cinema-trips/${encodeURIComponent(id)}/tickets`, { method: 'POST', body: JSON.stringify(input) }),
+    cinemaTripSchema,
+  )
+}
+
+/** Whoever said it takes it back: exactly the tickets that answer wrote. */
+export async function undoCinemaTripTickets(id: string, input: { revision: number; answerId: string }): Promise<CinemaTrip> {
+  return parseOrThrowApiError(
+    await send(`/cinema-trips/${encodeURIComponent(id)}/tickets/undo`, { method: 'POST', body: JSON.stringify(input) }),
+    cinemaTripSchema,
+  )
+}
+
 
 export async function fetchAssignedReviews(allAssignees = false): Promise<AssignedReview[]> {
   return parseResponse(await authFetch(`/needs-you/reviews?allAssignees=${String(allAssignees)}`), assignedReviewListSchema)

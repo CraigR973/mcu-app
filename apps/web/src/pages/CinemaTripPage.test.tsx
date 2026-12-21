@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { detailFixture } from './cinema-films-fixture'
-import { ALEX, CINEMA_NOW, CRAIG, MARK, TRIP, tripFixture } from './cinema-trip-fixture'
+import { ALEX, CINEMA_NOW, CRAIG, MARK, TRIP, ticketFixture, tripFixture } from './cinema-trip-fixture'
 
 const state = vi.hoisted(() => ({ online: true }))
 const api = vi.hoisted(() => ({
@@ -17,6 +17,8 @@ const api = vi.hoisted(() => ({
   keepCinemaTripTime: vi.fn(),
   inviteToCinemaTrip: vi.fn(),
   cancelCinemaTrip: vi.fn(),
+  bookCinemaTripTickets: vi.fn(),
+  undoCinemaTripTickets: vi.fn(),
 }))
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ profile: { id: 'reader', role: 'viewer' } }) }))
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => state.online }))
@@ -41,6 +43,7 @@ beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(CINEMA_NOW)
   for (const fn of Object.values(api)) fn.mockReset()
   api.fetchCinemaFilm.mockResolvedValue(detailFixture())
+  window.sessionStorage.clear()
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
@@ -327,5 +330,120 @@ describe('a cinema trip, as its organiser reads it (AC5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel the trip' }))
     await waitFor(() => expect(api.cancelCinemaTrip).toHaveBeenCalledWith(TRIP))
     expect(await screen.findByText('You cancelled this trip.')).toBeTruthy()
+  })
+})
+
+describe('tickets booked on a cinema trip (AN1, #430)', () => {
+  const craig = { profileId: CRAIG, displayName: 'Craig' }
+  const mark = { profileId: MARK, displayName: 'Mark', isYou: true }
+  const alex = { profileId: ALEX, displayName: 'Alex' }
+  /** Mark reading, Mark going; Alex still to reply unless `alexGoing`. */
+  const going = (tickets: ReturnType<typeof ticketFixture>[] = [], { alexGoing = false, revision = 1 } = {}) => {
+    const base = tripFixture()
+    return tripFixture({
+      revision,
+      yourReply: 'going',
+      tickets,
+      invitees: base.invitees.map((person) => (person.isYou || alexGoing ? { ...person, reply: 'going' as const, replyRevision: 1 } : person)),
+      counts: { going: alexGoing ? 3 : 2, notGoing: 0, anotherTime: 0, invited: alexGoing ? 0 : 1 },
+    })
+  }
+
+  it('leads with Did you book? back from Check tickets, and books against the revision', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(going([], { revision: 4 }))
+    const answer = '00000000-0000-4000-8000-000000000997'
+    api.bookCinemaTripTickets.mockResolvedValue(going([ticketFixture(craig, { by: mark, everyone: true, answer }), ticketFixture(mark, { by: mark, everyone: true, answer })], { revision: 4 }))
+    setup()
+    await screen.findByRole('heading', { name: 'You’re going' })
+    expect(screen.queryByRole('region', { name: 'Did you book?' })).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: /Check tickets/ }))
+    const asked = await screen.findByRole('region', { name: 'Did you book?' })
+    // It leads: before the reader's own answer.
+    expect(asked.compareDocumentPosition(screen.getByRole('region', { name: 'Your reply' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(asked).getAllByRole('button').map((button) => button.textContent)).toEqual(['For everyone going', 'Just mine', 'Not yet'])
+    fireEvent.click(within(asked).getByRole('button', { name: 'For everyone going' }))
+    await waitFor(() => expect(api.bookCinemaTripTickets).toHaveBeenCalledWith(TRIP, { revision: 4, forEveryone: true }))
+    expect(await screen.findByText('Tickets: you booked for everyone')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Did you book?' })).toBeNull()
+  })
+
+  it('puts the question away on Not yet, and still asks after the page reloads', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(going())
+    setup()
+    await screen.findByRole('heading', { name: 'You’re going' })
+    fireEvent.click(screen.getByRole('link', { name: /Check tickets/ }))
+    expect(await screen.findByRole('region', { name: 'Did you book?' })).toBeTruthy()
+    cleanup()
+    setup()
+    const asked = await screen.findByRole('region', { name: 'Did you book?' })
+    fireEvent.click(within(asked).getByRole('button', { name: 'Not yet' }))
+    expect(screen.queryByRole('region', { name: 'Did you book?' })).toBeNull()
+    expect(api.bookCinemaTripTickets).not.toHaveBeenCalled()
+  })
+
+  it('offers the Tickets line under Who’s going until everyone going has one', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(going([ticketFixture(alex)], { alexGoing: true }))
+    api.bookCinemaTripTickets.mockResolvedValue(going([ticketFixture(alex), ticketFixture(mark)], { alexGoing: true }))
+    setup()
+    const line = within(await screen.findByRole('group', { name: 'Tickets' }))
+    expect(line.getByText('Tickets: Craig: not yet · Alex has a ticket · You: not yet')).toBeTruthy()
+    fireEvent.click(line.getByRole('button', { name: 'I booked just mine' }))
+    await waitFor(() => expect(api.bookCinemaTripTickets).toHaveBeenCalledWith(TRIP, { revision: 1, forEveryone: false }))
+    expect(await screen.findByText('Tickets: Craig: not yet · Alex has a ticket · You have a ticket')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'I booked just mine' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'I booked for everyone going' })).toBeTruthy()
+  })
+
+  it('makes Check tickets a plain link once everyone going has a ticket, and asks nothing', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(going([ticketFixture(craig, { by: craig, everyone: true, answer: TRIP }), ticketFixture(mark, { by: craig, everyone: true, answer: TRIP })]))
+    setup()
+    expect(await screen.findByText('Tickets: Craig booked for everyone')).toBeTruthy()
+    const link = screen.getByRole('link', { name: /Check tickets/ })
+    expect(link.className).not.toContain('bg-primary')
+    fireEvent.click(link)
+    expect(screen.queryByRole('region', { name: 'Did you book?' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /I booked/ })).toBeNull()
+    // Not Mark's answer: no Undo for him.
+    expect(screen.queryByRole('button', { name: /^Undo/ })).toBeNull()
+  })
+
+  it('lets whoever said it take it back, exactly that answer', async () => {
+    const answer = '00000000-0000-4000-8000-000000000999'
+    api.fetchCinemaTrip.mockResolvedValue(going([ticketFixture(mark, { answer })]))
+    api.undoCinemaTripTickets.mockResolvedValue(going())
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo: your ticket' }))
+    await waitFor(() => expect(api.undoCinemaTripTickets).toHaveBeenCalledWith(TRIP, { revision: 1, answerId: answer }))
+    expect(await screen.findByText('Tickets: not booked yet')).toBeTruthy()
+  })
+
+  it('shows a ticket for the old time as for that time, with its Undo', async () => {
+    const answer = '00000000-0000-4000-8000-000000000998'
+    api.fetchCinemaTrip.mockResolvedValue(going([ticketFixture(mark, { answer, current: false, startsAtUtc: '2026-11-03T19:00:00Z' })], { revision: 2 }))
+    setup()
+    expect(await screen.findByText(/^You have a ticket for the old time, Tue 3 Nov 19:00 at ODEON Kilmarnock/)).toBeTruthy()
+    expect(screen.getByText('Tickets: not booked yet')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo: your ticket for the old time' }))
+    await waitFor(() => expect(api.undoCinemaTripTickets).toHaveBeenCalledWith(TRIP, { revision: 2, answerId: answer }))
+  })
+
+  it('warns the organiser before moving or cancelling a trip with tickets', async () => {
+    const booked = tripFixture({ asCraig: true, tickets: [ticketFixture({ ...craig, isYou: true })] })
+    api.fetchCinemaTrip.mockResolvedValue(booked)
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Move to another time' }))
+    expect(await screen.findByText('You have booked tickets for 21:00. Moving the trip does not change them. Now Tue 3 Nov 21:00. Everyone is asked again.')).toBeTruthy()
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel trip' }))
+    expect(screen.getByText('You have booked tickets. Cancelling the trip does not cancel them.')).toBeTruthy()
+  })
+
+  it('asks nothing once the showing has started', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-03T21:30:00Z'))
+    api.fetchCinemaTrip.mockResolvedValue(going())
+    setup()
+    expect(await screen.findByText('This showing has started.')).toBeTruthy()
+    expect(screen.getByText('Tickets: not booked yet')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /I booked/ })).toBeNull()
   })
 })

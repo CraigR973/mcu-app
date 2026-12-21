@@ -40,12 +40,29 @@ const trip = {
   counts: { going: 1, notGoing: 0, anotherTime: 1, invited: 1 },
   yourReply: 'anotherTime', createdAtUtc: '2026-11-08T18:00:00Z', movedAtUtc: '2026-11-09T07:30:00Z',
   cancelledAtUtc: null,
+  // AN1 (#430): Craig said he booked for everyone at the time the trip had before it moved.
+  tickets: [
+    { profileId: id, displayName: 'Craig', isYou: false, answerId: other, saidById: id, saidByName: 'Craig',
+      saidByYou: false, forEveryone: true, current: false, startsAtUtc: '2026-11-09T19:00:00Z',
+      venueName: 'ODEON Glasgow Quay' },
+  ],
 }
 
 describe('a cinema trip', () => {
   it('reads every reply, the suggestion and the live showing as the API sends them', () => {
     expect(cinemaTripSchema.parse(trip)).toEqual(trip)
     expect(cinemaTripListSchema.parse({ upcoming: [trip], past: [] }).upcoming).toHaveLength(1)
+  })
+
+  it('reads a trip from before AN1 as nobody having said they booked (#430)', () => {
+    const { tickets: _tickets, ...before } = trip
+    expect(cinemaTripSchema.parse(before).tickets).toEqual([])
+  })
+
+  it('refuses a ticket with no answer to take back', () => {
+    const [ticket] = trip.tickets
+    const { answerId: _answerId, ...broken } = ticket!
+    expect(cinemaTripSchema.safeParse({ ...trip, tickets: [broken] }).success).toBe(false)
   })
 
   it('reads a trip from before AL3 as not knowing who has been told (#422)', () => {
@@ -109,6 +126,8 @@ describe('Needs you, with trips (AC5)', () => {
     // before AL3 (#422) does not say whether they have been told.
     expect(parsed.trips[0]).toEqual({ ...item, fromName: null, flag: null, owner: null, told: null })
     expect(parsed.nextTrip?.withNames).toEqual(['Mark'])
+    // AN1 (#430): a next trip from before AN1 reads as nobody booked, the proposer going.
+    expect([parsed.nextTrip?.ticketsBooked, parsed.nextTrip?.peopleGoing]).toEqual([0, 1])
     expect(needsYouSchema.safeParse({ items: [], trips: [{ ...item, kind: 'tripMaybe' }] }).success).toBe(false)
   })
 

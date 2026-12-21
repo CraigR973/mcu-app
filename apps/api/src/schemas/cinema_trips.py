@@ -80,6 +80,23 @@ class TripCounts(BaseModel):
     invited: int = Field(ge=0)
 
 
+class TripTicket(TripPerson):
+    """AN1 (#430): one person's ticket, by somebody's word. ``profileId`` is whose it is."""
+
+    #: Shared by the tickets one answer wrote; Undo names it.
+    answerId: uuid.UUID
+    saidById: uuid.UUID | None
+    saidByName: str | None
+    saidByYou: bool
+    #: "For everyone going", or "Just mine".
+    forEveryone: bool
+    #: For the trip's time now; false for a time it has since been moved from.
+    current: bool
+    #: The time it is for, as the trip had it then.
+    startsAtUtc: UtcDatetime
+    venueName: str
+
+
 class CinemaTripResponse(BaseModel):
     id: uuid.UUID
     filmKey: str
@@ -97,6 +114,9 @@ class CinemaTripResponse(BaseModel):
     createdAtUtc: UtcDatetime
     movedAtUtc: UtcDatetime | None
     cancelledAtUtc: UtcDatetime | None
+    #: AN1 (#430): who has said they have a ticket, for the time now and for any earlier one
+    #: not yet taken back. The proposer's first, then by name.
+    tickets: list[TripTicket] = []
 
 
 class CinemaTripList(BaseModel):
@@ -164,3 +184,17 @@ class KeepTime(BaseModel):
 class InviteMore(BaseModel):
     #: Nobody named is refused in words, as when proposing.
     profileIds: list[uuid.UUID] = Field(max_length=MAX_NAMED)
+
+
+class BookTickets(BaseModel):
+    """AN1 (#430): "For everyone going" or "Just mine", said against the trip's revision."""
+
+    revision: int = Field(ge=1)
+    forEveryone: bool
+
+
+class UndoTickets(BaseModel):
+    """Take back one answer: exactly the tickets it wrote."""
+
+    revision: int = Field(ge=1)
+    answerId: uuid.UUID

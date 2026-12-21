@@ -105,6 +105,10 @@ class NextTrip(BaseModel):
     startsAtUtc: UtcDatetime
     #: Everyone else going, the proposer first.
     withNames: list[str]
+    #: AN1 (#430): how many of the people going have said they have a ticket for this time, of
+    #: how many are going (the proposer counted).
+    ticketsBooked: int = Field(default=0, ge=0)
+    peopleGoing: int = Field(default=1, ge=1)
 
 
 class NightInvite(BaseModel):

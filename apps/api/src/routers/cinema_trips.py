@@ -16,6 +16,7 @@ from src.models.cinema_trip import FILM_KEY_PATTERN, CinemaTrip
 from src.models.profile import Profile
 from src.routers.movies import Database
 from src.schemas.cinema_trips import (
+    BookTickets,
     CinemaTripList,
     CinemaTripResponse,
     InvitablePeople,
@@ -24,8 +25,9 @@ from src.schemas.cinema_trips import (
     MoveTrip,
     ProposeTrip,
     ReplyToTrip,
+    UndoTickets,
 )
-from src.services.cinema_trips import trips
+from src.services.cinema_trips import tickets, trips
 from src.services.movie_night.sessions import deliver_now
 
 router = APIRouter(prefix="/api/v1/cinema-trips", tags=["cinema-trips"])
@@ -113,4 +115,23 @@ async def invite_more(
 async def cancel_trip(trip_id: uuid.UUID, user: SignedInUser, db: Database) -> CinemaTripResponse:
     """The proposer cancels. Cancelling again changes nothing."""
     trip, told = await trips.cancel(db, user, trip_id, utcnow())
+    return await _answer(db, user, trip, told)
+
+
+@router.post("/{trip_id}/tickets", response_model=CinemaTripResponse)
+async def book_tickets(
+    trip_id: uuid.UUID, payload: BookTickets, user: SignedInUser, db: Database
+) -> CinemaTripResponse:
+    """AN1 (#430): somebody going says they have booked, for everyone going or just themselves.
+    The others going are told once. The same answer again changes nothing."""
+    trip, told = await tickets.book(db, user, trip_id, payload, utcnow())
+    return await _answer(db, user, trip, told)
+
+
+@router.post("/{trip_id}/tickets/undo", response_model=CinemaTripResponse)
+async def undo_tickets(
+    trip_id: uuid.UUID, payload: UndoTickets, user: SignedInUser, db: Database
+) -> CinemaTripResponse:
+    """Whoever said it takes it back: exactly the tickets that answer wrote."""
+    trip, told = await tickets.undo(db, user, trip_id, payload, utcnow())
     return await _answer(db, user, trip, told)

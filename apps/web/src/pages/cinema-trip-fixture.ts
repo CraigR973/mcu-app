@@ -37,6 +37,34 @@ export function tripFixture({ asCraig = false, ...changes }: Partial<CinemaTrip>
     createdAtUtc: '2026-11-03T12:00:00Z',
     movedAtUtc: null,
     cancelledAtUtc: null,
+    tickets: [],
     ...changes,
+  }
+}
+
+/** AN1 (#430): a ticket on the fixture's trip. `by` defaults to its holder ("Just mine"). */
+export function ticketFixture(
+  holder: { profileId: string; displayName: string; isYou?: boolean },
+  { by = holder, everyone = false, answer, current = true, startsAtUtc = '2026-11-03T21:00:00Z', youSaid }: {
+    by?: { profileId: string; displayName: string; isYou?: boolean }
+    everyone?: boolean
+    answer?: string
+    current?: boolean
+    startsAtUtc?: string
+    youSaid?: boolean
+  } = {},
+): CinemaTrip['tickets'][number] {
+  return {
+    profileId: holder.profileId,
+    displayName: holder.displayName,
+    isYou: holder.isYou ?? false,
+    answerId: answer ?? uid(800 + Number(holder.profileId.slice(-3)) % 100),
+    saidById: by.profileId,
+    saidByName: by.displayName,
+    saidByYou: youSaid ?? by.isYou ?? false,
+    forEveryone: everyone,
+    current,
+    startsAtUtc,
+    venueName: 'ODEON Kilmarnock',
   }
 }
