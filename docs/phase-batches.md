@@ -5522,6 +5522,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208), then a fix (`973b3a9`, PR 209, #429) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
+| **AN** | AN1 → AN2 | By batch: Group AN table | By batch: Group AN table | **Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7056,3 +7057,81 @@ Finding 8 and the rest of the smaller ones.
   existing access rules.
 - The member's collection summary reads stored values. It never starts a run, changes a run's
   state or calls eBay. The phone-width browser check uses a signed-in member.
+
+## Group AN — cinema trips, before and after, drafted 21 Dec
+
+**Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?" on 20 Dec.
+The owner said "Yes, build it" on 21 Dec, to a question that asked to write this up then, and to build
+it and put it live when the weekly Claude limit resets on 25 Dec (#430).** The batches run one at a
+time, in this order, each closing out automatically after a green gate (#24). Criteria authored 21
+Dec, so `DECISIONS.md` #54 does not apply. The first trip it serves is the one on 28 Dec; nothing
+about that trip is changed by hand. Examples use the test accounts' names, never a member's.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AN1 | Tickets booked: who has a ticket, said once, seen by everyone going (**migration, additive**) | 🟡 ~2 hours | Opus 5.5 `high` | - |
+| AN2 | "Did you watch it?" the morning after a trip, as after a night (**migration, additive**) | 🟡 ~1½ hours | Opus 5.5 `high` | - |
+
+*Why those settings.* Both add a table to live data and change what a trip shows; AN1 adds pushes and
+a reminder.
+
+**Time:** about 3½ hours of running time, about an hour of each batch waiting for CI and the deploy
+check, going by Group AL.
+
+### AN1 — tickets booked
+
+Check tickets opens the cinema's own page, and the app never learns what happened there, so nobody
+can see whether anyone has booked. On 21 Dec three people were going to the 28 Dec trip, with nothing
+to say whether there were tickets.
+
+- **Anyone going can say they have booked:** whoever proposed the trip (who always counts as going)
+  or anyone whose reply is Going. Two answers: "For everyone going" and "Just mine". A ticket is kept
+  per person, with who said so and the trip's revision. "For everyone going" covers everyone going at
+  that moment, and nobody who says Going afterwards.
+- **It is asked when it is likely to be true:** back on the trip's page after Check tickets, the page
+  leads with "Did you book?" ("For everyone going", "Just mine", "Not yet"). Otherwise a Tickets line
+  under Who's going offers it until everyone going has a ticket.
+- **Everyone going sees it:** on the trip, "Tickets: Craig booked for everyone", or per person ("Mark
+  has a ticket · Sam: not yet"). The next-trip card on Home and the trip's line on the Movie night tab
+  say "Tickets booked" or "Tickets not booked yet". Check tickets stays, as a plain link once
+  everyone going has a ticket.
+- **The others going are told once**, under the Movie night switch and its quiet hours, never
+  whoever said it: "Craig booked the tickets for <film>" (for everyone) or "Mark booked a ticket for
+  <film>" (just theirs). A retry sends nothing twice; the push's key carries the trip's revision.
+- **Nobody forgets:** if nobody going has a ticket at the 08:00 pass on the day before the showing (by
+  the cinema's own date), whoever proposed the trip is reminded once: "Nobody has booked tickets for
+  <film> tomorrow". The morning-of reminder adds "Tickets: Craig booked for everyone." or "Nobody has
+  said they booked tickets."
+- **Mistakes and changes:** whoever said it can take it back (Undo), which removes exactly what that
+  answer wrote. Moving a trip that has tickets warns first ("Craig has booked tickets for 19:10.
+  Moving the trip does not change them."); the new time asks again, and the old tickets show as for
+  the old time until taken back. Calling one off warns that tickets were booked. Nothing is asked once
+  the showing has started.
+- **Every write as every trip write** (#346): the trip's row is locked first, the write names the
+  revision it was made against, and one against an old time is refused in words.
+- **Data:** one new table, additive, with the guarded grants to `mcu_readonly` and `mcu_backup` (#268,
+  `CLAUDE.md`); it holds no credential. Its downgrade refuses while a ticket exists, as 072's does.
+- **Tests:** API (who may say it, for everyone and just mine, the revision, one push, the day-before
+  reminder only when nobody has a ticket, the morning-of words, Undo, move and cancel), web (each
+  wording), and a browser case as the proposer and as somebody asked, at 390 × 844.
+
+### AN2 — "Did you watch it?" after a trip
+
+Only nights at home ask it (#427). A trip that went ahead is never followed up, so nothing reaches
+anyone's diary.
+
+- **Asked the morning after:** from 06:00 London on the day after the showing (the cinema's own date),
+  in Home's Needs you, of everyone who was going, for a week and for as long as nobody has said on the
+  trip's page; no push. Not for a cancelled trip, and not of somebody whose diary already has the film
+  that day.
+- **The same answers and rules as a night's** (#427): everyone, just me, or we didn't. The first
+  answer stands and a contrary one is refused in words; "Just me" leaves the others to be asked; Undo
+  removes exactly what that answer wrote; the viewing is dated the showing's date, and is a rewatch
+  as a night's would be.
+- **Only for a film:** a trip whose film key is a TMDB film is asked. A cinema listing with no TMDB
+  film (an event or a live screening) is not.
+- **The trip's page after the showing** says what was said ("You and Mark saw it"), with Undo for
+  whoever answered.
+- **Data:** additive, with the guarded grants (#268); no credential.
+- **Tests:** API (who is asked and when, the first answer, just me, Undo, a cancelled trip, a listing
+  with no film, somebody whose diary already has it), web, and a browser case at 390 × 844.

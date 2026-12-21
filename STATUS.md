@@ -2,6 +2,11 @@
 
 ## Now
 
+**21 Dec, 14:16 GMT: Group AN drafted, cinema trips before and after (#430).** A trip will say who has
+booked tickets, and ask "Did you watch it?" the morning after. The owner said "Yes, build it", to a
+build once the weekly Claude limit resets at 02:00 on 25 Dec (93% used on 21 Dec). A scheduled task
+on the Mac, `build-group-an`, starts it at 02:10 on 25 Dec, and the Mac is held awake until then.
+
 **20 Dec, 15:26 GMT: what the app says of your own phone is true (`973b3a9`, PR 209, #429).** Found on the
 last walk of the movie night flow. Somebody who turned notifications on went on being told, for up to
 three days, that nothing was arriving; a push too late to be worth sending counted as a broken phone;
@@ -1023,6 +1028,10 @@ remain unchanged.
 
 ## Next
 
+**Group AN, cinema trips before and after, is next (#430):** AN1 tickets booked, then AN2 "Did you
+watch it?" after a trip. The scheduled task `build-group-an` starts it at 02:10 on 25 Dec, when the
+weekly Claude limit resets; the trip of 28 Dec is the first it serves.
+
 **Group AL, the movie night flow, is done (19 and 20 Dec, #422):** AL1 trip times (`4eb8f8b`, #423),
 AL2 films first (`91b3a3c`, #424), AL3 honest asking (`9aba7fb`, #425), AL4 who's in (`f780778`,
 #426) and AL5 before and after (`b99f97d`, #427), then one fix to what it says of your own phone
@@ -1504,6 +1513,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **21 Dec, 14:16 GMT — Group AN drafted (#430): tickets booked on a cinema trip, and "Did you watch it?" after one; to be built from 02:10 on 25 Dec, when the weekly Claude limit resets.**
 - **20 Dec, 15:26 GMT — fix shipped (`973b3a9`, PR 209, #429): somebody who turns notifications on is believed at once, a push that was never tried does not count against a phone, and nobody is promised word of a match their phone will not bring.** Found on the last walk of Group AL; older than it, and made likelier by AL4.
 - **20 Dec, 12:33 GMT — read-only collection values shipped (`acfff3f`, PR 204, #428).**
   Members can see three stored collection figures. The first CI run caught an entry bundle

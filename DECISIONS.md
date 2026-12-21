@@ -10053,3 +10053,23 @@ contemporaneous.
        nothing sets the night's own field in place of the second request, with the same words. New: a
        browser case as somebody with no phone who turns notifications on. One test file now loads its
        sheet before it starts, because on a busy computer the load alone can outlast a test's wait.
+430. **Cinema trips, before and after: tickets booked, and "Did you watch it?" after a trip (21 Dec).**
+     On 20 Dec the owner asked "what about confirming if tickets were booked?". Nothing on a trip says
+     so: Check tickets opens the cinema's own page and the app never hears back. On 21 Dec the owner
+     said "Yes, build it" to "write this up as the next piece of work now, then build it and put it
+     live when your weekly limit resets on 25 Dec". Group AN in `docs/phase-batches.md` holds the
+     criteria; each batch closes out after a green gate (#24).
+     - **Why it waits:** the weekly Claude limit stood at 93% on 21 Dec, after the movie night work,
+       and a build started then would have stopped part-way. It resets at 02:00 on 25 Dec, three days
+       before the first trip it serves. A scheduled task on the Mac (`build-group-an`) starts it at
+       02:10, and the Mac is held awake until then.
+     - **Choices made on the owner's behalf, open to overrule:** a ticket is kept per person, so two
+       people who buy their own are both right (one tick for the whole trip was rejected for that);
+       "For everyone going" covers only those going at that moment; the others going are told once
+       by push; whoever proposed the trip is reminded the day before if nobody has a ticket; a move
+       keeps the old tickets in view as for the old time and asks again; the app takes people's word
+       for it, since the cinemas say nothing back.
+     - **In the same go:** "Did you watch it?" after a trip, by #427's rules, because a trip that went
+       ahead was never followed up. It was in the message the owner answered.
+     - **Still not decided:** a night with picks, or a match, that nobody settles (#427). It was
+       offered on 20 Dec, and that week's limit ruled it out.
