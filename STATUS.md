@@ -1535,6 +1535,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — the owner: email import (Group K, batches 33–34) stays parked; the four optional tweaks (API keep-alive 75 s, no percentage on New-ask deals, 18:00 summary all year, Vercel preview env) are not wanted, since none offers a benefit.**
 - **22 Dec — the pages' calls and schemas left the web's entry chunk (`028683f`, PR 214, #436): 779,681 → 704,167 bytes, budget unchanged; Administration is a lazy page; `entry-imports.test.ts` guards the split.**
 - **22 Dec — Zavvi removed at the owner's word (www.zavvi.com no longer resolves): the app's own remove-shop route, run as Craig inside the live API container over `railway ssh`; soft delete with one `admin_actions` row, read back with 9 shops left.**
 - **22 Dec — owner actions walked through with the owner, one at a time: Mark's member-access talk done; the first member's phone checks dropped (3 diary cards stay theirs); both "tell Mark" items and the Letterboxd backup dropped; Zavvi to be removed (www.zavvi.com no longer resolves); pushes reach Craig's phone, so AC6's digest arrives, and its tap is checked on the next one (none since 16 Dec: no new films for him); a disc-specs rules dry run and a fuller sale-pages batch draft asked for. Mark's Titanic card had already left Needs you (its disc kept, Nov).**

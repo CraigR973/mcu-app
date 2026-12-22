@@ -97,7 +97,7 @@ All four batches shipped by 12 Dec. What is yours:
 
 ## Production's idle connections — 2 Dec (#404)
 
-- [ ] **Optional, yours to choose: let production's API keep an idle connection 75 s, not 5 s.**
+- [x] ~~**Optional, yours to choose: let production's API keep an idle connection 75 s, not 5 s.**~~ **Not wanted, the owner said 22 Dec.**
       The end-to-end suite's random reds came from uvicorn closing a connection after five idle
       seconds just as the other side used it again (#404). Production runs the same default behind
       Railway's edge, which could meet the same race and answer a 502; a week of its HTTP logs
@@ -124,10 +124,10 @@ All four batches shipped by 12 Dec. What is yours:
 - [x] ~~**Say yes (or no) to AG6's one live write.**~~ **Done 26 Nov, 15:00 GMT** at your word
       ("Yes, run it"): 554 stored push rows rewritten in the films' words, and both of you given
       quiet hours 22:00–07:00; read back, and a second dry run reads 0. Change yours in Settings.
-- [ ] **Optional, yours to choose:** deal percentages now need 5+ asks or 3+ sales. A figure
+- [x] ~~**Optional, yours to choose:** deal percentages now need 5+ asks or 3+ sales.~~ **Not wanted, 22 Dec.** A figure
       scaled from New asks counts as asks; the review found those the least reliable. Say if
       you want them never to carry a percentage.
-- [ ] **Optional:** the 18:00 summary comes at 18:20 in winter and 19:20 in summer time (from 28
+- [x] ~~**Optional:** the 18:00 summary comes at 18:20 in winter~~ **Not wanted, 22 Dec.** and 19:20 in summer time (from 28
       Mar). An 18:00 arrival all year needs an extra eBay pass at 17:05 UTC, a Railway change.
 
 ## Mark's answers — 24 Nov (#396)
@@ -2290,7 +2290,7 @@ already invalid, so a rewrite would cost more than it buys.
 
 ### 10. `VITE_API_URL` for Vercel preview deploys
 
-- [ ] Add it in the Vercel dashboard — **only if you want preview deploys to work**
+- [x] ~~Add it in the Vercel dashboard — **only if you want preview deploys to work**~~ **Not wanted, the owner said 22 Dec.**
 
 It's currently set for Production only. Production is fine; previews would white-screen.
 
