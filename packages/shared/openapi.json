@@ -3475,6 +3475,16 @@
       "title": "Tickets",
       "type": "array"
      },
+     "watched": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WatchedResponse"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
      "yourReply": {
       "anyOf": [
        {
@@ -10278,6 +10288,13 @@
       "title": "Reviews",
       "type": "array"
      },
+     "tripDidYouWatch": {
+      "items": {
+       "$ref": "#/components/schemas/TripDidYouWatch"
+      },
+      "title": "Tripdidyouwatch",
+      "type": "array"
+     },
      "trips": {
       "items": {
        "$ref": "#/components/schemas/NeedsYouTripItem"
@@ -14309,6 +14326,32 @@
     "title": "RewatchedFilmResponse",
     "type": "object"
    },
+   "SayTripWatched": {
+    "description": "AN2 (#430): \"Did you watch it?\" after a trip, answered as a night's is (#427). A null\n``watched`` takes back the answer the caller gave, or the one given for them.",
+    "properties": {
+     "everyone": {
+      "default": true,
+      "title": "Everyone",
+      "type": "boolean"
+     },
+     "watched": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watched"
+     }
+    },
+    "required": [
+     "watched"
+    ],
+    "title": "SayTripWatched",
+    "type": "object"
+   },
    "ScrapeOutcomeResponse": {
     "properties": {
      "currency": {
@@ -18084,6 +18127,85 @@
      "invited"
     ],
     "title": "TripCounts",
+    "type": "object"
+   },
+   "TripDidYouWatch": {
+    "description": "AN2 (#430): a cinema trip whose showing has gone, for the reader to say whether they watched\nthe film, as a night's is asked (#427). Only ever the reader's own. The same words as a night's\nwhere they mean the same, so one row on Home can ask either.",
+    "properties": {
+     "day": {
+      "format": "date",
+      "title": "Day",
+      "type": "string"
+     },
+     "justYou": {
+      "default": false,
+      "title": "Justyou",
+      "type": "boolean"
+     },
+     "movieId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Movieid"
+     },
+     "plannedStart": {
+      "title": "Plannedstart",
+      "type": "string"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tripId": {
+      "format": "uuid",
+      "title": "Tripid",
+      "type": "string"
+     },
+     "venueName": {
+      "title": "Venuename",
+      "type": "string"
+     },
+     "watchedNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Watchednames",
+      "type": "array"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     }
+    },
+    "required": [
+     "tripId",
+     "title",
+     "day",
+     "plannedStart",
+     "venueName",
+     "withNames"
+    ],
+    "title": "TripDidYouWatch",
     "type": "object"
    },
    "TripInvitee": {
@@ -23113,6 +23235,65 @@
      }
     ],
     "summary": "Undo Tickets",
+    "tags": [
+     "cinema-trips"
+    ]
+   }
+  },
+  "/api/v1/cinema-trips/{trip_id}/watched": {
+   "post": {
+    "description": "AN2 (#430): \"Did you watch it?\", from the morning after the showing, answered as a night's\nis (#427): for everyone going who has not said, for the caller alone, or neither. A null\n``watched`` takes back the caller's answer. Nobody is told.",
+    "operationId": "say_whether_watched_api_v1_cinema_trips__trip_id__watched_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "trip_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Trip Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SayTripWatched"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CinemaTripResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Say Whether Watched",
     "tags": [
      "cinema-trips"
     ]
