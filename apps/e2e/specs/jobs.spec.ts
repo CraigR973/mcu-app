@@ -93,9 +93,10 @@ test.describe('the cron jobs, run as Railway runs them', () => {
       // revision and the person).
       expect(db.scalar(`SELECT string_agg(p.display_name || '|' || n.status || '|' || n.body, ';' ORDER BY p.display_name)
         FROM notifications n JOIN profiles p ON p.id = n.user_id WHERE n.dedupe_key LIKE 'cinema-trip-reminder:${trip}:%'`))
-        .toBe(`Craig|sent|${clock} at ODEON Glasgow Quay, with Mark.;Mark|sent|${clock} at ODEON Glasgow Quay, with Craig.`)
+        // AN1 (#430): the morning-of reminder says whether anybody has said they booked.
+        .toBe(`Craig|sent|${clock} at ODEON Glasgow Quay, with Mark. Nobody has said they booked tickets.;Mark|sent|${clock} at ODEON Glasgow Quay, with Craig. Nobody has said they booked tickets.`)
       const reminders = pushesTo(markPhone).filter((p) => p.title === 'Cinema today: AC5 Reminder Film')
-      expect(reminders.map((p) => [p.body, p.url])).toEqual([[`${clock} at ODEON Glasgow Quay, with Craig.`, `/movie-night/trips/${trip}`]])
+      expect(reminders.map((p) => [p.body, p.url])).toEqual([[`${clock} at ODEON Glasgow Quay, with Craig. Nobody has said they booked tickets.`, `/movie-night/trips/${trip}`]])
     } finally {
       db.sql(`DELETE FROM cinema_trips WHERE id='${trip}'; DELETE FROM cinema_films WHERE id='${film}'`)
       // runJob blocks Node while the real command runs. Its previously idle HTTP socket
