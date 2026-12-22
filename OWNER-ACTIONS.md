@@ -35,11 +35,12 @@ Drafted from your answers; nothing runs until you say go. What is yours:
       15 Dec (PRs 196–199).
 - [x] **AJ4, yes or no:** yes, 14 Dec, for people who use Letterboxd: they bring their diary in
       from its export. Nothing new is built for people who don't (#412, #413).
-- [ ] **A word with Mark about member access.** It is Mark's collection that new people will
+- [x] **A word with Mark about member access.** Done: the owner said on 22 Dec he has talked to Mark. It is Mark's collection that new people will
       browse. On 19 Dec the owner approved showing members the three stored collection figures (#428).
 - [x] **The first member's setup and approved Letterboxd import.** Setup completed 18 Dec.
       Read-back on 19 Dec found 729 watches. Three remaining viewings have private diary cards.
-- [ ] **Close the first member's onboarding.** Ask the member to answer the three cards in
+- [ ] **Close the first member's onboarding.** *22 Dec: the phone checks are dropped at the owner's word;
+      only the member's 3 diary cards (19 Dec) remain, and only the member can answer them.* Ask the member to answer the three cards in
       You → Needs you. Confirm on the member's phone that they can start a movie night,
       see the figures on Home and Owned copies, have no Add a disc or edit controls, and
       whether the phone is registered under Notifications → Devices.
@@ -59,7 +60,7 @@ All four batches shipped by 12 Dec. What is yours:
 - [ ] **Disc specs: 199 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
       02:03 run on 12 Dec settled 94 by rule, and your tap on 13 Dec 134 more (333 before it); 3
       that the rules picked failed the year check on their page, so they wait for you with the reason.
-- [ ] **Tell Mark his 10 diary questions are done.** At your word ("Go for 1–3"), all 10 of
+- [x] ~~**Tell Mark his 10 diary questions are done.**~~ **Dropped 22 Dec at the owner's word.** At your word ("Go for 1–3"), all 10 of
       his were settled by rule on 12 Dec, 12:30 GMT (#407); they sit under his "Diary questions
       done". No push was sent. Your own 72 are all answered: 69 by rule, and your last 3 by you on
       13 Dec.
@@ -161,7 +162,7 @@ About 10 minutes, in any order. No agent does these.
       read "Closed by Craig · 25 Nov" in the question list on Needs you, with Reopen for you.
 - [x] ~~**AH1's go** (Mark adds to Wanted), after its brief: it changes who may write.~~ **Given and
       shipped 24 Nov** (`b9b85d8`, #397).
-- [ ] **Tell Mark he can add to Wanted now:** the Wanted page's Add a film, Add to Wanted on a set's
+- [x] ~~**Tell Mark he can add to Wanted now:**~~ **Dropped 22 Dec at the owner's word.** the Wanted page's Add a film, Add to Wanted on a set's
       missing films, or by asking the assistant. Since #398 he changes and removes any want, yours
       included; a removed want goes to the Trash, where you can restore it. 1 minute.
 - Nothing to do: *Titanic* (Mark kept it as 1953 on 15 Nov), *Contagion* (its Blu-ray has been in
@@ -202,7 +203,9 @@ order. No agent does these.
 - [x] ~~**Ask the viewer about pushes before AG6 (from 25 Nov):** Wanted finds and finds of 40% or more
       at once, upgrades as one 18:00 summary, quiet hours 22:00–07:00, and Wanted-only for anyone who
       prefers it (#383).~~ **Done 24 Nov:** Mark is happy with the plan (#396).
-- [ ] **Re-check Zavvi from mid-December.** On 18 Nov its own site sent every visitor with no
+- [ ] **Remove Zavvi: Retailers → Zavvi → Remove** (the owner's choice, 22 Dec). Read 22 Dec: zavvi.com
+      redirects to www.zavvi.com, which no longer resolves in DNS; 6 old deals stay on record.
+      ~~**Re-check Zavvi from mid-December.**~~ On 18 Nov its own site sent every visitor with no
       cookies, a browser as much as the app, from its search and its home page to a dead October
       page (404). There was nothing to fix in the app, and the shop switches itself off after its
       third failing night (20 Nov, 03:00 UTC) unless the site recovers first. When zavvi.com's search
@@ -965,7 +968,9 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
 
 ### 1e. Check the sale pages, then save them — §5.9's acceptance *(two taps since Batch 22b, 30 Sep)*
 
-- [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.**
+- [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *22 Dec: live holds
+      6 shop deals, all Zavvi; the owner asked for a batch draft for a fuller check (more pages per shop,
+      more shops) before this is run.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip
@@ -1150,7 +1155,7 @@ nothing that already exists changes. **Done 2026-09-15.**
 cd /Users/craigrobinson/mcu_app && DATABASE_URL="$(grep '^DATABASE_URL=' apps/api/.env.local | cut -d= -f2-)" JWT_ACCESS_SECRET="$(grep '^JWT_ACCESS_SECRET=' apps/api/.env.local | cut -d= -f2-)" JWT_REFRESH_SECRET="$(grep '^JWT_REFRESH_SECRET=' apps/api/.env.local | cut -d= -f2-)" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.import_watch_history --csv .letterboxd-export/craig-diary.csv --user Craig --write
 ```
 
-- [ ] **Step 2 — identify the films. NOT RUN.** Add `--identify` to the commands above,
+- [x] ~~**Step 2 — identify the films. NOT RUN.**~~ **Superseded: the 12 Nov backfill (#369) wrote both diaries.** Add `--identify` to the commands above,
       and run it for **both** diaries — Craig's covers 477 distinct films and Mark's 869,
       and the 396 that need identifying are spread across the two.
 
@@ -1349,7 +1354,7 @@ Net effect: nothing refreshed, and a scattering of orphan film rows.
 **cannot** back-fill a `tmdb_id` onto an existing row — it only ever inserts. Nothing will
 identify those 754 rows except item 1i step 2, or the identify button on a film's page.
 
-- [ ] **Back up `.letterboxd-export/` somewhere off this machine.** Not into the repo — it
+- [x] ~~**Back up `.letterboxd-export/` somewhere off this machine.**~~ **Not needed, the owner said 22 Dec.** Not into the repo — it
       is personal watch history and stays gitignored (#161). But paths 2 and 3 above lean on
       rebuilding the watch rows from those CSVs, and the retrieval that produced them was a
       deliberate one-off that nothing in the product repeats (#160, #193). Losing them does
