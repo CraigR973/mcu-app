@@ -366,8 +366,9 @@ def test_no_answer_to_a_members_write_names_money() -> None:
             leaks += [f"{context.path} {field}" for field in _money_fields(model, "", frozenset())]
     assert leaks == []
     # AJ1's 39 signed-in writes, its 4 public ones, AJ3's 2 setup calls, AJ4's 3 import calls,
-    # AL4's 3 answers to a movie night, and AL5's new time for one and stars for a viewing.
-    assert checked == 53
+    # AL4's 3 answers to a movie night, AL5's new time for one and stars for a viewing, and AN1's
+    # 2 ticket calls on a cinema trip.
+    assert checked == 55
 
 
 def test_a_hidden_field_keeps_the_shape_the_web_parses() -> None:
