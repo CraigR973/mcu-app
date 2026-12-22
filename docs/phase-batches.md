@@ -2625,11 +2625,11 @@ batches keep their gates unchanged.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| V1 | Snags 7, 5 and 3: the top bar's background and the tints, back arrows, Loans always shown | 🟡 | mid tier · high | mid tier · High |
-| V3 | Snag 4: movie night on one screen | 🟡 | mid tier · high | mid tier · High |
-| V4 | Snag 6: Craig's house | 🟡 | top tier · high | top tier · High |
-| V5 | Snag 9: Highlights on Home | 🟡 | mid tier · high | mid tier · High |
-| V6 | Snag 2, step one: the bid trial | 🟡 | top tier · xhigh | top tier · Extra High |
+| ~~V1~~ | ~~Snags 7, 5 and 3: the top bar's background and the tints, back arrows, Loans always shown~~ | ~~🟡~~ | ~~mid tier · high~~ | **Shipped 30 Sep** (`13791c2`, [#6](https://github.com/CraigR973/mcu-app/pull/6)). |
+| ~~V3~~ | ~~Snag 4: movie night on one screen~~ | ~~🟡~~ | ~~mid tier · high~~ | **Shipped 1 Oct** (`0b29e58`, [#8](https://github.com/CraigR973/mcu-app/pull/8)). |
+| ~~V4~~ | ~~Snag 6: Craig's house~~ | ~~🟡~~ | ~~top tier · high~~ | **Shipped 1 Oct** (`f7a66f8`, [#10](https://github.com/CraigR973/mcu-app/pull/10)). |
+| ~~V5~~ | ~~Snag 9: Highlights on Home~~ | ~~🟡~~ | ~~mid tier · high~~ | **Shipped 1 Oct** (`f1b497c`, [#12](https://github.com/CraigR973/mcu-app/pull/12)). |
+| ~~V6~~ | ~~Snag 2, step one: the bid trial~~ | ~~🟡~~ | ~~top tier · xhigh~~ | **Shipped 1 Oct** (`153d45b`, [#14](https://github.com/CraigR973/mcu-app/pull/14)). Craig ran the trial and picked neither (#237). |
 | ~~V7~~ | ~~Snag 2: value from live bids~~ **shelved 1 Oct, #237** | 🔴 | top tier · xhigh | top tier · Extra High |
 | ~~V8~~ | ~~Snag 1: the Deals "usual" price~~ **shipped 2 Oct (`37e7c0a`)** | 🟡 | top tier · high | top tier · High |
 | ~~V9~~ | ~~Snag 8, and V5's fourth row: reviews~~ **shipped 3 Oct (`d1c3bf7`)** | 🔴 | top tier · max | top tier · Max |

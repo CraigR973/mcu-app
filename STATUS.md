@@ -1524,6 +1524,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — records: Group V's five batch rows (V1, V3–V6) struck in the batch plan; they shipped 30 Sep–1 Oct (PRs 6–14) but were never crossed out.**
 - **22 Dec — AN2 shipped (`3d684f3`, PR 212, #433): a cinema trip asks "Did you watch it?" the morning after; Group AN done, ahead of the 25 Dec schedule. Its first CI run caught a test comment one character over the line limit.**
 - **22 Dec — AN1 shipped (`be12ff0`, PR 210, #432): a cinema trip says who has booked tickets, ahead of the 25 Dec schedule. Its first CI runs caught a type error in the new browser case and the morning-of reminder case still expecting the old words.**
 - **22 Dec — fix (#431): CI's dependency audit ignores GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath, unused here, no fix yet) on the owner's word; remove it when a fixed Pillow ships.**
