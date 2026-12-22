@@ -10106,3 +10106,31 @@ contemporaneous.
        sentence, in the API tests and the browser suite's jobs case (its first CI run caught the
        second); the route lists and counts gained the two ticket calls; the 072 round trip takes 089
        off first, as its foreign key now holds a trip.
+433. **AN2 shipped: a cinema trip asks "Did you watch it?" the morning after (22 Dec), ahead of the 25 Dec schedule.**
+     Built on 22 Dec, straight after AN1, three days before the scheduled task `build-group-an` was
+     due to start Group AN, by #427's rules for a movie night.
+     - **What it does:** from 06:00 London the day after the showing, for a week, Home and Needs you
+       ask everyone who was going (the proposer, and invitees replying Going) "Did you watch it?",
+       with a night's three answers: yes for everyone going, just me, or we didn't. The trip's page
+       shows the same question, then who saw it ("You and Mark saw it"), with Undo and stars. A yes
+       writes a diary viewing dated the showing's day, a rewatch if the person had seen it before.
+       The first answer stands; Undo takes back exactly what that person said and leaves anybody
+       else's viewing that has since been rated, reviewed or matched to Letterboxd. Migration 090
+       adds `cinema_trip_watches`, additive, with the guarded grants; its downgrade refuses while
+       any answer exists.
+     - **Not asked:** a cancelled trip; a showing with no film (an event or live screening, whose key
+       is not a TMDB or collection film); somebody whose diary already has the film within the
+       viewing window; anybody who was not going.
+     - **Choices made on the owner's behalf, open to overrule:** a trip for a film in the collection
+       with no TMDB id is asked too; the answer takes no trip revision, since a trip cannot change
+       once its showing has started; the question uses a night's words, and only the confirmation
+       differs ("saw it" in place of "Logged for"); Home gets its own `tripDidYouWatch` list beside
+       the nights' rather than one merged list; no push is sent, as after a night; the night's
+       answer schema moved to the shared schemas so both use it, and the trip call sits with the
+       night calls to keep the entry bundle under budget (779.38 kB of 780 kB).
+     - **Tests changed on purpose:** the route lists and counts gained the one call; the two
+       exact-shape Needs you tests gained the empty `tripDidYouWatch`; the 072 round trip also takes
+       090 off. New: 15 API tests, a race between two people answering at once (it failed without
+       the trip lock), web tests, and a browser case at 390 × 844. The whole browser suite passed
+       locally before the PR (Chromium 150, Firefox 149 and its usual dictation skip, jobs 12). Its first CI run
+       caught a test comment one character over the line limit, which the local lint had run before.

@@ -5522,7 +5522,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AK** | ~~AK1~~ (`9ca136b`, PR 201) → ~~AK2~~ (`414e50b`, PR 202) | By batch: Group AK table | By batch: Group AK table | **Drafted 15 Dec from the monthly delta review (D55-01, D55-02); the owner said "Yes to all four" the same day (#418).** One at a time, each closing out after a green gate. AK1's live effect is the next 08:00 check; AK2 lands before the first person is added |
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208), then a fix (`973b3a9`, PR 209, #429) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
-| **AN** | AN1 → AN2 | By batch: Group AN table | By batch: Group AN table | **Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
+| ~~**AN**~~ | ~~AN1 → AN2~~ | By batch: Group AN table | By batch: Group AN table | **Shipped 22 Dec, ahead of the 25 Dec schedule (#432, #433).** Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7070,7 +7070,7 @@ about that trip is changed by hand. Examples use the test accounts' names, never
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | ~~AN1~~ | ~~Tickets booked: who has a ticket, said once, seen by everyone going (**migration, additive**)~~ | ~~🟡 ~2 hours~~ | ~~Opus 5.5 `high`~~ | **Shipped 22 Dec** (`be12ff0`, PR 210, #432), ahead of the 25 Dec schedule |
-| AN2 | "Did you watch it?" the morning after a trip, as after a night (**migration, additive**) | 🟡 ~1½ hours | Opus 5.5 `high` | - |
+| ~~AN2~~ | ~~"Did you watch it?" the morning after a trip, as after a night (**migration, additive**)~~ | ~~🟡 ~1½ hours~~ | ~~Opus 5.5 `high`~~ | **Shipped 22 Dec** (`3d684f3`, PR 212, #433), ahead of the 25 Dec schedule |
 
 *Why those settings.* Both add a table to live data and change what a trip shows; AN1 adds pushes and
 a reminder.
@@ -7115,7 +7115,7 @@ to say whether there were tickets.
   reminder only when nobody has a ticket, the morning-of words, Undo, move and cancel), web (each
   wording), and a browser case as the proposer and as somebody asked, at 390 × 844.
 
-### AN2 — "Did you watch it?" after a trip
+### ~~AN2 — "Did you watch it?" after a trip~~ 🟡 **shipped 22 Dec (`3d684f3`, [PR 212](https://github.com/CraigR973/mcu-app/pull/212), #433)**
 
 Only nights at home ask it (#427). A trip that went ahead is never followed up, so nothing reaches
 anyone's diary.
