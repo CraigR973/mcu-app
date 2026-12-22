@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from src.schemas.assigned_reviews import AssignedReviewResponse
 from src.schemas.cinema_trips import ShowingFlag
+from src.schemas.movie_night import WatchChoice
 from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime
 
@@ -168,6 +169,8 @@ class DidYouWatch(BaseModel):
     #: Whether the reader answers only for themselves: nobody else was in, or somebody has already
     #: answered for themselves alone.
     justYou: bool = False
+    #: AO1 (#434), a night nobody settled: the films to say which of. ``title`` names them all.
+    choices: list[WatchChoice] = Field(default_factory=list)
 
 
 class TripDidYouWatch(BaseModel):

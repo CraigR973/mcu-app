@@ -117,8 +117,19 @@ class OwnViewingResponse(BaseModel):
     rating: float | None = Field(default=None, ge=0.5, le=5)
 
 
+class WatchChoice(BaseModel):
+    """A film a night nobody settled asks about, the morning after (AO1, #434)."""
+
+    suggestionId: uuid.UUID
+    #: Null for a film nobody owns.
+    movieId: uuid.UUID | None = None
+    title: str
+    posterPath: str | None = None
+
+
 class WatchedResponse(BaseModel):
-    """The day after a settled night: whether they watched it (AL5, #422)."""
+    """The day after a settled night: whether they watched it (AL5, #422). Since AO1 (#434), of a
+    night nobody settled too: which film it was, if any."""
 
     #: The evening it was for, in London.
     day: date
@@ -135,6 +146,11 @@ class WatchedResponse(BaseModel):
     by: list[PersonResponse] = Field(default_factory=list)
     #: Only on the night's own page, and only once the reader has watched it.
     viewing: OwnViewingResponse | None = None
+    #: AO1 (#434), a night nobody settled: the films to say which of, the night's only match alone
+    #: or else the films everyone picked or the most picked. Empty once a film is said.
+    choices: list[WatchChoice] = Field(default_factory=list)
+    #: Whether the film is the night's only match, taken as its film by rule (#407).
+    byRule: bool = False
 
 
 class ClosestFilmResponse(BaseModel):
@@ -299,6 +315,8 @@ class WatchedRequest(BaseModel):
     watched: bool | None = True
     #: For everyone who was in and has not said, or for the caller alone.
     everyone: bool = True
+    #: AO1 (#434): for a night nobody settled, which of its films was watched.
+    suggestionId: uuid.UUID | None = None
 
 
 class VoteRequest(BaseModel):

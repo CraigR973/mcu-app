@@ -94,14 +94,17 @@ from src.services.movie_night.details import (
 )
 from src.services.movie_night.diary import (
     FilmInTrash,
+    afterwards,
     for_themselves,
     london_day,
     say_watched,
     spoke_for_everyone,
+    still_to_choose,
     still_to_say,
     take_it_back,
     viewings_that_evening,
 )
+from src.services.movie_night.home import watch_choices
 from src.services.movie_night.inviting import about_the_films, with_the_time
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.realtime import broadcaster
@@ -341,7 +344,10 @@ async def _watched(
     whole: bool,
 ) -> WatchedResponse | None:
     """AL5 (#422): from the morning after a settled night, whether they watched it. Also of a night
-    logged before then, by the button that spoke for everyone who was in."""
+    logged before then, by the button that spoke for everyone who was in. Since AO1 (#434), from
+    the morning after a night nobody settled, which film it was, if any."""
+    if session.settled_suggestion_id is None and session.logged_at_utc is None:
+        return await _which_was_it(db, session, reader, how_far, now)
     evening = the_evening(session)
     gone = evening is not None and evening[1] <= now
     film_id = session.settled_suggestion_id or session.logged_suggestion_id
@@ -373,6 +379,32 @@ async def _watched(
             if whole and own is not None
             else None
         ),
+        byRule=session.settled_late_at_utc is not None and session.settled_by is None,
+    )
+
+
+async def _which_was_it(
+    db: Database,
+    session: MovieNightSession,
+    reader: Profile,
+    how_far: dict[uuid.UUID, Progress],
+    now: datetime,
+) -> WatchedResponse | None:
+    """AO1 (#434): the morning after a night nobody settled, which of its films it was, if any:
+    asked of whoever was in until somebody says a film, and then the night is settled on it. "None
+    of these" stays said here, with its Undo."""
+    after = await afterwards(db, session, how_far)
+    if after is None or after.gone > now:
+        return None
+    mine = how_far.get(reader.id, Progress())
+    return WatchedResponse(
+        day=after.day,
+        asked=still_to_choose(after, how_far, reader.id, now),
+        justYou=for_themselves(how_far, reader.id, after.diary),
+        you=mine.watched,
+        canUndo=mine.watched is not None,
+        choices=await watch_choices(db, after.films),
+        byRule=after.by_rule,
     )
 
 
@@ -1108,7 +1140,12 @@ async def say_whether_watched(
             await take_it_back(db, session=session, user=user)
         else:
             await say_watched(
-                db, session=session, user=user, watched=said.watched, everyone=said.everyone
+                db,
+                session=session,
+                user=user,
+                watched=said.watched,
+                everyone=said.everyone,
+                suggestion_id=said.suggestionId,
             )
     except (NightRefused, FilmInTrash) as exc:
         raise _refused(exc) from exc

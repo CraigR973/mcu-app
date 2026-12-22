@@ -26,29 +26,46 @@ viewing logged here (`services/letterboxd/importer.claim_app_viewing`).
 **A film nobody owns gets its row, with no copy**, as the Letterboxd sync already does for a
 film it does not know (#269): a rented film is still watched, and a viewing needs a film to
 hang on.
+
+**A night nobody settled is asked about too** (AO1, #434), from six the morning after its
+evening (`closing.py`). What a rule can settle is not put to anybody (#407): the night's only
+match is its film, and somebody whose diary has exactly one of its films that evening has said.
+Otherwise the question lists the films everyone picked, or with no match the three most picked,
+and "None of these". The first answer that says a film settles the night on it, as of its
+evening, in the name of whoever chose it (nobody's, for the only match); "None of these" speaks
+for everyone who was in, as "We didn't" does. Taking back the last answer takes the film back
+with it, so the question is asked again as it was.
 """
 
 from __future__ import annotations
 
 import uuid
 from collections.abc import Container, Iterable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import exists, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
 from src.models.movie import Movie
-from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
+from src.models.movie_night import (
+    MovieNightParticipant,
+    MovieNightSession,
+    MovieNightSuggestion,
+    MovieNightVote,
+)
 from src.models.profile import Profile
 from src.models.watch_log import WatchLog
 from src.services.letterboxd.importer import APP_VIEWING_WINDOW_DAYS
+from src.services.movie_night.agreement import agreed_films, most_picked
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.sessions import (
     NightRefused,
     called_off,
     hold,
+    morning_after,
     publish,
     the_evening,
 )
@@ -164,6 +181,92 @@ def for_themselves(
     return not others or any(people[who].watched is not None or who in seen for who in others)
 
 
+@dataclass(frozen=True)
+class Afterwards:
+    """A night somebody voted on and nobody settled, as the morning after asks about it (AO1)."""
+
+    #: The evening it was for, in London; when that evening had gone; and the time the evening is
+    #: kept as when a film is said for it: the time planned, or the last vote if that came later.
+    day: date
+    gone: datetime
+    evening: datetime
+    #: What to choose from: the films everyone who was in picked, or with none, the most picked.
+    films: list[MovieNightSuggestion]
+    #: Whether ``films`` is the night's only match, which is its film by rule (#407).
+    by_rule: bool
+    #: Each person whose diary has exactly one of ``films`` that evening, and which: their answer.
+    diary: dict[uuid.UUID, uuid.UUID]
+
+
+async def afterwards(
+    db: AsyncSession, session: MovieNightSession, people: dict[uuid.UUID, Progress]
+) -> Afterwards | None:
+    """What the morning after a night nobody settled asks about. None for a night with a film, one
+    called off, one nobody voted on, and one with no film anybody who was in picked."""
+    if session.settled_suggestion_id is not None or called_off(session):
+        return None
+    last = await db.scalar(
+        select(func.max(MovieNightVote.created_at_utc)).where(
+            MovieNightVote.session_id == session.id
+        )
+    )
+    if last is None:
+        return None
+    evening = max(last, session.planned_start_utc or last)
+    gone = morning_after(evening)
+    who = [person for person, part in people.items() if part.is_in]
+    agreed = [found.film for found in await agreed_films(db, session_id=session.id, who=who)]
+    films = agreed or await most_picked(db, session_id=session.id, who=who)
+    if not films:
+        return None
+    day = london_day(gone) - timedelta(days=1)
+    found: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for film in films:
+        for person in await viewings_that_evening(db, film, people, day):
+            found.setdefault(person, set()).add(film.id)
+    return Afterwards(
+        day=day,
+        gone=gone,
+        evening=evening,
+        films=films,
+        by_rule=len(agreed) == 1,
+        diary={person: next(iter(ids)) for person, ids in found.items() if len(ids) == 1},
+    )
+
+
+def still_to_choose(
+    after: Afterwards, people: dict[uuid.UUID, Progress], person: uuid.UUID, now: datetime
+) -> bool:
+    """Whether which film it was, if any, is this person's to say: the evening has gone, they were
+    in, nobody has said for them, and their diary does not already say."""
+    part = people.get(person, Progress())
+    return after.gone <= now and part.is_in and part.watched is None and person not in after.diary
+
+
+async def _none_of_these(
+    db: AsyncSession,
+    *,
+    session: MovieNightSession,
+    people: dict[uuid.UUID, Progress],
+    after: Afterwards,
+    user: Profile,
+    everyone: bool,
+) -> None:
+    """ "None of these": as "We didn't", for everyone who was in and has not said, or for ``user``
+    alone. It settles no film. Not said of somebody whose diary says they watched one."""
+    whom = [user.id]
+    if everyone:
+        whom = [
+            who
+            for who, part in people.items()
+            if part.is_in and part.watched is None and (who == user.id or who not in after.diary)
+        ]
+    for person in whom:
+        await _keep(db, session, person, watched=False, watched_said_by=user.id, viewing_id=None)
+    await db.flush()
+    await publish(db, session.id, "logged", {})
+
+
 async def _already_said(db: AsyncSession, part: Progress, user: Profile, watched: bool) -> None:
     """Refuse an answer that goes against the one there is. The same one again changes nothing."""
     said = part.watched is not False
@@ -187,20 +290,59 @@ async def say_watched(
     user: Profile,
     watched: bool,
     everyone: bool,
+    suggestion_id: uuid.UUID | None = None,
     now: datetime | None = None,
 ) -> None:
     """Whether the film settled on was watched, for everyone who was in and has not said, or for
-    ``user`` alone. The caller commits."""
+    ``user`` alone. The caller commits.
+
+    For a night nobody settled (AO1, #434), ``suggestion_id`` says which of the films it asks about
+    was watched, and settles the night on it; with only one, it need not. Not watched is "None of
+    these"."""
     now = now or utcnow()
     await hold(db, session)
+    if called_off(session):
+        raise NightRefused("That movie night was called off")
+    skip: set[uuid.UUID] = set()
+    if session.settled_suggestion_id is None:
+        people = await progress(db, session)
+        after = await afterwards(db, session, people)
+        if after is None or after.gone > now:
+            raise NightRefused("Nobody settled on a film for that night")
+        me = people[user.id]
+        if not me.is_in:
+            raise NightRefused("Only whoever was in can say")
+        if me.watched is not None:
+            await _already_said(db, me, user, watched)
+            return
+        if not watched:
+            await _none_of_these(
+                db, session=session, people=people, after=after, user=user, everyone=everyone
+            )
+            return
+        chosen = suggestion_id or (after.films[0].id if len(after.films) == 1 else None)
+        if chosen is None:
+            raise NightRefused("Say which film you watched")
+        choice = next((film for film in after.films if film.id == chosen), None)
+        if choice is None:
+            raise NightRefused("That film is not one of the night's")
+        session.settled_suggestion_id = choice.id
+        session.settled_at_utc = after.evening
+        session.settled_by = None if after.by_rule else user.id
+        session.settled_late_at_utc = now
+        session.matched_suggestion_id = choice.id
+        await db.flush()
+        await publish(db, session.id, "settled", {})
+        # Somebody whose diary has another of the night's films watched that one.
+        skip = {who for who, film in after.diary.items() if film != choice.id and who != user.id}
+    elif suggestion_id is not None and suggestion_id != session.settled_suggestion_id:
+        raise NightRefused("Somebody has already said which film it was")
     evening = the_evening(session)
     film = (
         await db.get(MovieNightSuggestion, session.settled_suggestion_id)
         if session.settled_suggestion_id is not None
         else None
     )
-    if called_off(session):
-        raise NightRefused("That movie night was called off")
     if evening is None or film is None:
         raise NightRefused("Nobody settled on a film for that night")
     if session.planned_start_utc is not None and session.planned_start_utc > now:
@@ -222,7 +364,10 @@ async def say_watched(
         whom = [
             who
             for who, part in people.items()
-            if part.is_in and part.watched is None and (watched or who not in seen)
+            if part.is_in
+            and part.watched is None
+            and who not in skip
+            and (watched or who not in seen)
         ]
     for person in whom:
         viewing = None
@@ -280,10 +425,25 @@ async def take_it_back(
                 viewing.deleted_at = now
         await _keep(db, session, person, watched=None, watched_said_by=None, viewing_id=None)
     await db.flush()
-    if not any(part.watched for part in (await progress(db, session)).values()):
+    left = await progress(db, session)
+    if not any(part.watched for part in left.values()):
         session.logged_suggestion_id = None
         session.logged_at_utc = None
         await db.flush()
+    if session.settled_late_at_utc is not None and all(
+        part.watched is None for part in left.values()
+    ):
+        # A film said after the night was over (AO1) goes with the last answer that said it.
+        session.settled_suggestion_id = None
+        session.settled_at_utc = None
+        session.settled_by = None
+        session.settled_late_at_utc = None
+        agreed = await agreed_films(
+            db, session_id=session.id, who=[who for who, part in left.items() if part.is_in]
+        )
+        session.matched_suggestion_id = agreed[0].film.id if agreed else None
+        await db.flush()
+        await publish(db, session.id, "settled", {})
     await publish(db, session.id, "logged", {})
 
 

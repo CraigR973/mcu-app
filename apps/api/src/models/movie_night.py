@@ -48,6 +48,10 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
             "(settled_suggestion_id IS NULL) = (settled_at_utc IS NULL)",
             name="ck_movie_night_sessions_settled",
         ),
+        CheckConstraint(
+            "settled_late_at_utc IS NULL OR settled_suggestion_id IS NOT NULL",
+            name="ck_movie_night_sessions_settled_late",
+        ),
     )
 
     created_by: Mapped[uuid.UUID] = mapped_column(
@@ -102,6 +106,13 @@ class MovieNightSession(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
         UUID(as_uuid=True),
         ForeignKey("profiles.id", ondelete="SET NULL", name="fk_movie_night_sessions_settled_by"),
         nullable=True,
+    )
+    #: AO1 (#434): when the film was said after the night closed, by the first answer to "Did you
+    #: watch it?": then ``settled_at_utc`` is the evening's own time, and ``settled_by`` is null
+    #: for the night's only match, taken by rule. Taking that answer back takes the film back too.
+    #: Migration 091.
+    settled_late_at_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
     )
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid

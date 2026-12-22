@@ -33,7 +33,7 @@ from typing import Any
 
 import pytest
 import pytest_asyncio
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
@@ -945,3 +945,118 @@ async def test_yes_for_both_as_the_other_says_they_didnt_leaves_one_story(
         assert said == {craig: True, mark: not not_me}, f"night {round_}"
         assert sorted(diaries) == sorted([craig] if not_me else people), f"night {round_}"
     assert seen == {True, False}, "each got there first at least once"
+
+
+# ---------------------------------------------------------------------------
+# AO1 (#434): which film it was, said by two people in the same moment
+# ---------------------------------------------------------------------------
+
+#: The second film of a night nobody settled, as nobody owns it until it is logged.
+OTHER_TMDB_ID = 1204
+
+
+@pytest_asyncio.fixture
+async def two_logged_films(engine: AsyncEngine) -> AsyncIterator[None]:
+    """Logging either makes its row, so take both away again, with what hangs off them."""
+    yield
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    async with sessionmaker() as db:
+        await db.execute(text("SET LOCAL app.permanent_delete = 'on'"))
+        films = select(Movie.id).where(Movie.tmdb_id.in_([WATCHED_TMDB_ID, OTHER_TMDB_ID]))
+        await db.execute(delete(WatchLog).where(WatchLog.movie_id.in_(films)))
+        await db.execute(delete(Movie).where(Movie.tmdb_id.in_([WATCHED_TMDB_ID, OTHER_TMDB_ID])))
+        await db.commit()
+
+
+async def _unsettled_last_night(
+    sessionmaker: async_sessionmaker[AsyncSession], *people: uuid.UUID
+) -> tuple[uuid.UUID, list[uuid.UUID]]:
+    """A night on which both picked both films, nobody settled, and the picks were yesterday."""
+    session_id, _ = await _night(sessionmaker, (people[0], people[1]))
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        creator = await db.get(Profile, people[0])
+        assert session is not None and creator is not None
+        cards = [
+            await night.add_suggestion(
+                db, session=session, user=creator, tmdb_id=tmdb_id, title=title, year=2016
+            )
+            for tmdb_id, title in (
+                (WATCHED_TMDB_ID, "Attic Ballad"),
+                (OTHER_TMDB_ID, "Cellar Song"),
+            )
+        ]
+        for person in people:
+            user = await db.get(Profile, person)
+            assert user is not None
+            for card in cards:
+                await night.record_vote(db, session=session, user=user, suggestion=card, liked=True)
+        await db.execute(
+            update(MovieNightVote)
+            .where(MovieNightVote.session_id == session_id)
+            .values(created_at_utc=utcnow() - timedelta(hours=26))
+        )
+        await db.commit()
+    return session_id, [card.id for card in cards]
+
+
+async def _choose(
+    sessionmaker: async_sessionmaker[AsyncSession],
+    session_id: uuid.UUID,
+    person: uuid.UUID,
+    card: uuid.UUID,
+) -> bool:
+    """ "We watched this", for everyone, on one phone. False when somebody has already said."""
+    async with sessionmaker() as db:
+        session = await db.get(MovieNightSession, session_id)
+        user = await db.get(Profile, person)
+        assert session is not None and user is not None
+        try:
+            await diary.say_watched(
+                db, session=session, user=user, watched=True, everyone=True, suggestion_id=card
+            )
+        except night.NightRefused:
+            await db.rollback()
+            return False
+        await db.commit()
+        return True
+
+
+async def test_two_people_saying_different_films_at_once_leave_one(
+    engine: AsyncEngine,
+    people: tuple[uuid.UUID, uuid.UUID],
+    two_logged_films: None,
+    slow_reads: None,
+) -> None:
+    """Whichever came first is the night's film, and the other is refused in words: never two
+    films settled, or one film's viewings with the other film settled."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    craig, mark = people
+    for round_ in range(NIGHTS // 2):
+        session_id, (first, second) = await _unsettled_last_night(sessionmaker, *people)
+
+        answers = await _together(
+            round_,
+            _choose(sessionmaker, session_id, craig, first),
+            _choose(sessionmaker, session_id, mark, second),
+        )
+
+        assert sorted(answers) == [False, True], f"night {round_}"
+        settled = (await _stored(sessionmaker, session_id)).settled_suggestion_id
+        assert settled == (first if answers[0] else second), f"night {round_}"
+        async with sessionmaker() as db:
+            card = await db.get(MovieNightSuggestion, settled)
+            assert card is not None
+            logged = set(
+                await db.scalars(
+                    select(Movie.tmdb_id)
+                    .join(WatchLog, WatchLog.movie_id == Movie.id)
+                    .where(WatchLog.user_id.in_(people), WatchLog.deleted_at.is_(None))
+                    .where(Movie.tmdb_id.in_([WATCHED_TMDB_ID, OTHER_TMDB_ID]))
+                )
+            )
+            assert logged == {card.tmdb_id}, f"night {round_}"
+            await db.execute(text("SET LOCAL app.permanent_delete = 'on'"))
+            films = select(Movie.id).where(Movie.tmdb_id.in_([WATCHED_TMDB_ID, OTHER_TMDB_ID]))
+            await db.execute(delete(WatchLog).where(WatchLog.movie_id.in_(films)))
+            await db.commit()

@@ -6158,6 +6158,13 @@
    "DidYouWatch": {
     "description": "A settled night whose evening has gone, for the reader to say whether they watched the film\n(AL5, #422). Only ever the reader's own.",
     "properties": {
+     "choices": {
+      "items": {
+       "$ref": "#/components/schemas/WatchChoice"
+      },
+      "title": "Choices",
+      "type": "array"
+     },
      "day": {
       "format": "date",
       "title": "Day",
@@ -19653,6 +19660,49 @@
     "title": "WantedUpdateRequest",
     "type": "object"
    },
+   "WatchChoice": {
+    "description": "A film a night nobody settled asks about, the morning after (AO1, #434).",
+    "properties": {
+     "movieId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Movieid"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "suggestionId": {
+      "format": "uuid",
+      "title": "Suggestionid",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "suggestionId",
+     "title"
+    ],
+    "title": "WatchChoice",
+    "type": "object"
+   },
    "WatchHistoryStatusResponse": {
     "description": "Everything the panel shows before anybody presses anything.",
     "properties": {
@@ -19956,6 +20006,18 @@
       "title": "Everyone",
       "type": "boolean"
      },
+     "suggestionId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggestionid"
+     },
      "watched": {
       "anyOf": [
        {
@@ -19973,7 +20035,7 @@
     "type": "object"
    },
    "WatchedResponse": {
-    "description": "The day after a settled night: whether they watched it (AL5, #422).",
+    "description": "The day after a settled night: whether they watched it (AL5, #422). Since AO1 (#434), of a\nnight nobody settled too: which film it was, if any.",
     "properties": {
      "asked": {
       "title": "Asked",
@@ -19986,10 +20048,22 @@
       "title": "By",
       "type": "array"
      },
+     "byRule": {
+      "default": false,
+      "title": "Byrule",
+      "type": "boolean"
+     },
      "canUndo": {
       "default": false,
       "title": "Canundo",
       "type": "boolean"
+     },
+     "choices": {
+      "items": {
+       "$ref": "#/components/schemas/WatchChoice"
+      },
+      "title": "Choices",
+      "type": "array"
      },
      "day": {
       "format": "date",

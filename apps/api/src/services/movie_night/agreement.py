@@ -128,3 +128,35 @@ async def lapsed_for(
             .order_by(*list_order())
         )
     )
+
+
+async def most_picked(
+    db: AsyncSession, *, session_id: uuid.UUID, who: Collection[uuid.UUID], limit: int = 3
+) -> list[MovieNightSuggestion]:
+    """AO1 (#434): the films most of ``who`` picked, at most ``limit`` of them, for a night nobody
+    settled and nothing matched: the most picks first, and a tie to the film picked first."""
+    if not who:
+        return []
+    counted = (
+        select(
+            MovieNightVote.suggestion_id.label("film"),
+            func.count(func.distinct(MovieNightVote.user_id)).label("pickers"),
+            func.min(MovieNightVote.created_at_utc).label("first"),
+        )
+        .where(
+            MovieNightVote.session_id == session_id,
+            MovieNightVote.liked.is_(True),
+            MovieNightVote.user_id.in_(who),
+            MovieNightVote.suggestion_id.is_not(None),
+        )
+        .group_by(MovieNightVote.suggestion_id)
+        .subquery()
+    )
+    return list(
+        await db.scalars(
+            select(MovieNightSuggestion)
+            .join(counted, counted.c.film == MovieNightSuggestion.id)
+            .order_by(counted.c.pickers.desc(), counted.c.first.asc(), MovieNightSuggestion.id)
+            .limit(limit)
+        )
+    )

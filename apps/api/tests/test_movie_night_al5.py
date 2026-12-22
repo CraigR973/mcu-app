@@ -156,6 +156,8 @@ async def test_everyone_who_was_in_is_asked_the_morning_after(
         "withNames": [mark.display_name],
         "watchedNames": [],
         "justYou": False,
+        # AO1 (#434): only a night nobody settled has films to choose from.
+        "choices": [],
     }
     assert [ask["withNames"] for ask in await _asked(db, mark)] == [[craig.display_name]]
     assert await _asked(db, sam) == [], "Sam couldn't make it"
@@ -227,13 +229,17 @@ async def test_the_nights_own_page_goes_on_asking(
         "canUndo": False,
         "by": [],
         "viewing": None,
+        # AO1 (#434): only a night nobody settled has films to choose from, or a film by rule.
+        "choices": [],
+        "byRule": False,
     }
 
 
 async def test_a_night_with_nothing_settled_asks_nobody(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
-    """A match is not an answer to which film it was: four were agreed on, one evening."""
+    """A match is not an answer to which film it was: two were agreed on, and their evening has
+    not gone, as the picks were made just now. Once it has, AO1 (#434) asks which."""
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
     night, _ = await _agreed(db, craig, mark)
     night.created_at = utcnow() - timedelta(days=3)
@@ -805,13 +811,17 @@ async def test_a_settled_night_closes_by_itself_the_next_morning(
     assert told == ["ended"]
 
 
-async def test_a_night_with_picks_and_no_film_settled_stays_open(
+async def test_a_night_with_picks_and_no_film_settled_closes_the_morning_after(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
+    """AO1 (#434) changed this on purpose: such a night stayed open until somebody ended it. Now it
+    closes at six the morning after its last vote, and asks which film it was
+    (`test_movie_night_ao1.py`)."""
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
     night, _ = await _agreed(db, craig, mark)
 
-    assert night.id not in await close_due(db, now=utcnow() + timedelta(days=60))
+    assert night.id not in await close_due(db, now=utcnow())
+    assert night.id in await close_due(db, now=utcnow() + timedelta(days=2))
 
 
 async def test_a_night_that_has_closed_itself_is_on_home_only_as_a_question(
