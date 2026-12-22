@@ -1574,6 +1574,26 @@
     "title": "Body_upload_photo_api_v1_profile_photos_me_put",
     "type": "object"
    },
+   "BookTickets": {
+    "description": "AN1 (#430): \"For everyone going\" or \"Just mine\", said against the trip's revision.",
+    "properties": {
+     "forEveryone": {
+      "title": "Foreveryone",
+      "type": "boolean"
+     },
+     "revision": {
+      "minimum": 1.0,
+      "title": "Revision",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "revision",
+     "forEveryone"
+    ],
+    "title": "BookTickets",
+    "type": "object"
+   },
    "BoxSetCreateRequest": {
     "additionalProperties": false,
     "description": "Optionally seeds the set with items, so \"create with 4 items\" is one call.\n\n§11.3's acceptance is *\"Admin creates 'Columbia Noir Vol 4' with 4 items\"*. Two calls\nwould leave a half-built set behind whenever the second failed; one transaction\ncannot.",
@@ -3446,6 +3466,14 @@
       ],
       "title": "Status",
       "type": "string"
+     },
+     "tickets": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/TripTicket"
+      },
+      "title": "Tickets",
+      "type": "array"
      },
      "yourReply": {
       "anyOf": [
@@ -10527,9 +10555,21 @@
       "title": "Filmtitle",
       "type": "string"
      },
+     "peopleGoing": {
+      "default": 1,
+      "minimum": 1.0,
+      "title": "Peoplegoing",
+      "type": "integer"
+     },
      "startsAtUtc": {
       "title": "Startsatutc",
       "type": "string"
+     },
+     "ticketsBooked": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Ticketsbooked",
+      "type": "integer"
      },
      "tripId": {
       "format": "uuid",
@@ -18319,6 +18359,108 @@
     "title": "TripSuggestion",
     "type": "object"
    },
+   "TripTicket": {
+    "description": "AN1 (#430): one person's ticket, by somebody's word. ``profileId`` is whose it is.",
+    "properties": {
+     "answerId": {
+      "format": "uuid",
+      "title": "Answerid",
+      "type": "string"
+     },
+     "current": {
+      "title": "Current",
+      "type": "boolean"
+     },
+     "displayName": {
+      "title": "Displayname",
+      "type": "string"
+     },
+     "forEveryone": {
+      "title": "Foreveryone",
+      "type": "boolean"
+     },
+     "isYou": {
+      "title": "Isyou",
+      "type": "boolean"
+     },
+     "profileId": {
+      "format": "uuid",
+      "title": "Profileid",
+      "type": "string"
+     },
+     "saidById": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saidbyid"
+     },
+     "saidByName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Saidbyname"
+     },
+     "saidByYou": {
+      "title": "Saidbyyou",
+      "type": "boolean"
+     },
+     "startsAtUtc": {
+      "title": "Startsatutc",
+      "type": "string"
+     },
+     "venueName": {
+      "title": "Venuename",
+      "type": "string"
+     }
+    },
+    "required": [
+     "profileId",
+     "displayName",
+     "isYou",
+     "answerId",
+     "saidById",
+     "saidByName",
+     "saidByYou",
+     "forEveryone",
+     "current",
+     "startsAtUtc",
+     "venueName"
+    ],
+    "title": "TripTicket",
+    "type": "object"
+   },
+   "UndoTickets": {
+    "description": "Take back one answer: exactly the tickets it wrote.",
+    "properties": {
+     "answerId": {
+      "format": "uuid",
+      "title": "Answerid",
+      "type": "string"
+     },
+     "revision": {
+      "minimum": 1.0,
+      "title": "Revision",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "revision",
+     "answerId"
+    ],
+    "title": "UndoTickets",
+    "type": "object"
+   },
    "UsageResponse": {
     "description": "§9.7's counters, as the settings page and the chat header show them.",
     "properties": {
@@ -22853,6 +22995,124 @@
      }
     ],
     "summary": "Reply To Trip",
+    "tags": [
+     "cinema-trips"
+    ]
+   }
+  },
+  "/api/v1/cinema-trips/{trip_id}/tickets": {
+   "post": {
+    "description": "AN1 (#430): somebody going says they have booked, for everyone going or just themselves.\nThe others going are told once. The same answer again changes nothing.",
+    "operationId": "book_tickets_api_v1_cinema_trips__trip_id__tickets_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "trip_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Trip Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/BookTickets"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CinemaTripResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Book Tickets",
+    "tags": [
+     "cinema-trips"
+    ]
+   }
+  },
+  "/api/v1/cinema-trips/{trip_id}/tickets/undo": {
+   "post": {
+    "description": "Whoever said it takes it back: exactly the tickets that answer wrote.",
+    "operationId": "undo_tickets_api_v1_cinema_trips__trip_id__tickets_undo_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "trip_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Trip Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UndoTickets"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CinemaTripResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Undo Tickets",
     "tags": [
      "cinema-trips"
     ]
