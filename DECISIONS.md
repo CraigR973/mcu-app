@@ -10134,3 +10134,17 @@ contemporaneous.
        the trip lock), web tests, and a browser case at 390 × 844. The whole browser suite passed
        locally before the PR (Chromium 150, Firefox 149 and its usual dictation skip, jobs 12). Its first CI run
        caught a test comment one character over the line limit, which the local lint had run before.
+434. **Drafted, not approved: a night with picks that nobody settles (22 Dec).** #427 left it open: such
+     a night stays open until somebody taps End, stays on Home as in progress, and nobody is asked
+     whether they watched anything. The owner asked to "write up the unsettled movie night idea" on
+     22 Dec. Group AO in `docs/phase-batches.md` holds one batch, AO1, and three choices for him.
+     - **Why it matters:** in live data on 22 Dec, all 4 nights that ever had picks were never
+       settled, and each was ended by hand 3 to 14 days later. All four came before settling existed
+       (AL4), and no night has been started since 6 Nov, so the current flow has not met it yet.
+     - **Recommended, open to the owner's answer:** the night closes by itself at 06:00 London the
+       morning after its evening (or its last pick, with no planned time); a single match settles it
+       by rule (#407), as does a film already in somebody's diary; otherwise Home asks "Did you watch
+       one of these?" once, and AL5's answers follow. No nudge before.
+     - **Rejected in the draft:** closing two days after the last pick, which leaves Home stale; a
+       push to settle at the planned time, which repeats the match push.
+     - **Nothing starts** before the owner's go and his answers.

@@ -5523,6 +5523,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208), then a fix (`973b3a9`, PR 209, #429) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
 | ~~**AN**~~ | ~~AN1 → AN2~~ | By batch: Group AN table | By batch: Group AN table | **Shipped 22 Dec, ahead of the 25 Dec schedule (#432, #433).** Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
+| **AO** | AO1 | By batch: Group AO table | By batch: Group AO table | **Drafted 22 Dec, when the owner asked to write up a night with picks that nobody settles (#427, #434). Not approved:** it waits for the owner's go and his three choices. One batch, closing out after a green gate. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7135,3 +7136,85 @@ anyone's diary.
 - **Data:** additive, with the guarded grants (#268); no credential.
 - **Tests:** API (who is asked and when, the first answer, just me, Undo, a cancelled trip, a listing
   with no film, somebody whose diary already has it), web, and a browser case at 390 × 844.
+
+## Group AO — a night nobody settles, drafted 22 Dec
+
+**Drafted 22 Dec, when the owner asked to "write up the unsettled movie night idea". #427 left it
+open, and it was offered on 20 Dec. Not approved: nothing starts before the owner's go and his answers
+to the three choices below (#434).** One batch, closing out automatically after a green gate (#24).
+Criteria authored 22 Dec, so `DECISIONS.md` #54 does not apply. Examples use the test accounts'
+names, never a member's.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AO1 | A night with picks that nobody settles closes by itself, and the morning after asks what was watched (**no migration expected**) | 🟡 ~2½ hours | Opus 5.5 `high` | - |
+
+*Why those settings.* It changes when nights close, which every read of a night runs first, and it
+settles a film by rule for people who never chose one.
+
+**Time:** about 2½ hours of running time, about an hour of it waiting for CI and the deploy check.
+
+**What happens today** (`services/movie_night/closing.py`, #355, #427). A night closes by itself in two
+cases. With no picks at all, it closes two days after it started, or after its planned time. With a
+film settled, it closes at 06:00 London the next morning, when "Did you watch it?" begins. **A night
+where somebody picked a film but nobody settled on one stays open until somebody taps End.** Until
+then it is a night in progress on the Home of everyone who was in, its link still works, and nobody
+is ever asked whether they watched anything.
+
+**What live data shows** (read-only, 22 Dec). There have been 11 nights since 10 Sep, and none is
+open now. The 7 with no picks closed by themselves. **All 4 with picks were never settled**: the
+nights of 10 Sep, 11 Sep, 22 Sep and 11 Oct were each ended by hand, after 3, 11, 12 and 14 days. None
+had a match or logged a film. All four came before settling existed (AL4, 19 Dec), and no night has
+been started since 6 Nov, so the current flow has not yet met this case. AO1 changes no existing
+night.
+
+### The owner's three choices
+
+1. **What happens after.** *Recommended: C.*
+   - **A. Close only.** The night closes by itself and nothing is asked. About 1 hour. Home stops
+     showing a stale night, but a film watched that evening never reaches anyone's diary.
+   - **B. Close, and a single match settles by rule.** When everyone picked one film, the app takes
+     that as the film (#407), and AL5's "Did you watch it?" follows as usual. About 1½ hours.
+   - **C. B, plus one question when it is not that clear.** With several matches, or none, Home asks
+     "Did you watch one of these?" once. About 2½ hours.
+2. **When it closes.** *Recommended:* at 06:00 London on the morning after its planned evening; with no
+   planned time, at 06:00 on the morning after its last pick. A night is one evening, and that is when
+   a settled night closes too. *Rejected:* two days after the last pick, as an untouched night does,
+   which leaves Home showing a night in progress for two days after everyone has gone to bed.
+3. **A nudge before it closes.** *Recommended: none.* The alternative is a push at the planned time to
+   whoever started the night, when there is a match and no film: "You all picked Heat. Settle on it?"
+   It is left out because the match push already tells everyone the moment there is one, and the
+   morning-after rule catches what that misses.
+
+### AO1 — a night nobody settles (as recommended: 1C, 2, no nudge)
+
+- **It closes by itself:** an open night with at least one pick and no film settled closes at 06:00
+  London on the morning after its planned evening, or, with no planned time, the morning after its
+  last pick. Its `ended_at_utc` is when it became due, as now. This is worked out when nights are read,
+  with no new job (#355). Home's read leaves the night as it is (AL3), but stops showing it as in
+  progress once it is due.
+- **One match settles by rule (#407):** if exactly one film is a match at that moment (picked by
+  everyone who is in, at least two of them; `agreement.py`), the night is settled on it, by nobody,
+  as of the moment it closed. AL5's question then runs as for a night somebody settled: the same
+  people, from the same morning, for the same week, with the same answers and rules. The night's page
+  says "Settled by itself: everyone picked Heat."
+- **The diary settles it too (#407):** for each person, if exactly one of the films picked that night
+  is already in their diary within a day of the evening (from Letterboxd, say), that is their answer,
+  and they are not asked.
+- **Otherwise, one question:** with several matches, or with none, Home's Needs you asks everyone who
+  was in "Did you watch one of these?". It lists the matches, or, with no match, up to three films with
+  the most picks (ties go to the film picked first), and offers "None of these". Choosing a film settles
+  the night on it, in the name of whoever chose, and AL5's answers follow on the same card: for
+  everyone, just me, or we didn't. "None of these" speaks for everyone who was in, as "We didn't" does.
+  The first answer stands, and two at once make one, because the night's row is held while it is
+  written. It is asked for a week, with no push, as AL5's question is.
+- **Not asked:** anybody who said they can't make it.
+- **Mistakes:** whoever chose a film can take the choice back until anybody has answered "Did you watch
+  it?" for it. After that, AL5's Undo applies, as now.
+- **Data:** no migration is expected. The settled film, who settled it and each person's answer
+  already have columns (AL4, and migration 088). If the build finds it needs one, it is additive, with
+  the guarded grants (#268).
+- **Tests:** API: the closing time both ways, across both changes of the clocks; a single match settled
+  by rule; several matches; no match; the diary rule; "None of these"; two answers at once; somebody
+  who can't make it. Web: each wording. A browser case at 390 × 844 for a night closed with two
+  matches, from Home's question to the diary.

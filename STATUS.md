@@ -2,6 +2,11 @@
 
 ## Now
 
+**22 Dec: Group AO drafted, a night with picks that nobody settles (#434).** Waiting for the owner's go
+and three choices: what happens after (close only, settle a single match by rule, or also ask "Did you
+watch one of these?"), when it closes, and whether to nudge. All 4 nights that ever had picks were
+left unsettled and ended by hand 3 to 14 days later.
+
 **22 Dec: Group AN live, cinema trips before and after (AN1 `be12ff0` PR 210 #432, AN2 `3d684f3` PR 212
 #433).** Built ahead of the 25 Dec schedule. A trip says who has booked tickets, and from 06:00 the
 day after it asks everyone who went "Did you watch it?", as after a movie night. Next: nothing in
@@ -1524,6 +1529,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — Group AO drafted (#434): a night with picks that nobody settles closes by itself, and the morning after asks what was watched; waiting for the owner's go and three choices.**
 - **22 Dec — records: Group V's five batch rows (V1, V3–V6) struck in the batch plan; they shipped 30 Sep–1 Oct (PRs 6–14) but were never crossed out.**
 - **22 Dec — AN2 shipped (`3d684f3`, PR 212, #433): a cinema trip asks "Did you watch it?" the morning after; Group AN done, ahead of the 25 Dec schedule. Its first CI run caught a test comment one character over the line limit.**
 - **22 Dec — AN1 shipped (`be12ff0`, PR 210, #432): a cinema trip says who has booked tickets, ahead of the 25 Dec schedule. Its first CI runs caught a type error in the new browser case and the morning-of reminder case still expecting the old words.**
