@@ -10073,3 +10073,14 @@ contemporaneous.
        ahead was never followed up. It was in the message the owner answered.
      - **Still not decided:** a night with picks, or a match, that nobody settles (#427). It was
        offered on 20 Dec, and that week's limit ruled it out.
+431. **The dependency audit ignores one Pillow advisory until a fixed Pillow ships (22 Dec).**
+     GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), published at 00:26 on 22 Dec, says Pillow's ImageMath can
+     crash on an integer division or modulo. Every Pillow up to 13.0.0 has it and none fixes it yet, so
+     CI's `pip-audit` failed on every branch, `main` included. The owner said "Yes, ignore the pillow
+     advisory" on 22 Dec.
+     - **Why it is safe here:** the app uses Pillow only to open, rotate and shrink an uploaded photo
+       (`services/photos.py`); nothing calls ImageMath, and no request can reach it.
+     - **Rejected:** pinning an older Pillow, since every release is affected; waiting for a fix,
+       which would hold Group AN past the 28 Dec trip it serves.
+     - **To undo:** take `--ignore-vuln CVE-2026-137940` out of CI's audit step as soon as a fixed
+       Pillow ships, and move the lock to it. The flag ignores this one advisory and no other.
