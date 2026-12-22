@@ -12,7 +12,7 @@ import {
   type CollectionItemFields,
   type FilmReference,
   type UpdateCollectionItemInput,
-} from './api'
+} from './api-core'
 import {
   enqueue,
   listQueue,

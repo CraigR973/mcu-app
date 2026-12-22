@@ -7,7 +7,7 @@
  * external script permitted, so there is no third-party script to steal them.
  */
 
-import { tokenPairSchema } from '@mcu/shared'
+import { tokenPairSchema } from '@mcu/shared/core'
 
 import { shouldEndSession } from './session'
 

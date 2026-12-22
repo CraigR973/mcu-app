@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 
 import type { OwnAttention, PushSubscriptionList } from '@mcu/shared'
 
-import { fetchPushSubscriptions } from '@/lib/api'
+import { fetchPushSubscriptions } from '@/lib/api-core'
 import { healPush } from '@/lib/push-health'
 import { formatDayMonth } from '@/lib/utils'
 

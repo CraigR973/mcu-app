@@ -39,6 +39,13 @@ vi.mock('@/lib/api', async (original) => {
   const { ApiError, RATING_STEPS } = await original<typeof import('@/lib/api')>()
   return { ...mocks, ApiError, RATING_STEPS, posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg' }
 })
+// The search box and the poster are the shell's, and call through its module (#436).
+vi.mock('@/lib/api-core', async (original) => ({
+  ...(await original<typeof import('@/lib/api-core')>()),
+  fetchSearch: mocks.fetchSearch,
+  fetchSearchBeyond: mocks.fetchSearchBeyond,
+  posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg',
+}))
 
 vi.mock('@/context/auth', () => ({
   useAuth: () => ({ profile: { id: auth.id, displayName: auth.displayName, role: 'admin', hasPin: true, onboardingCompleted: true } }),

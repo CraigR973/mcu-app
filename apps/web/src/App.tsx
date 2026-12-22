@@ -1,10 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, Navigate, Routes, Route, useLocation } from 'react-router'
+import { Navigate, Routes, Route, useLocation } from 'react-router'
 import { ThemeProvider } from '@/context/theme'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/layouts/AppLayout'
 import ErrorBoundary from './components/ErrorBoundary'
-import { AssignReviewsPanel } from '@/components/admin/AssignReviewsPanel'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatePanel } from '@/components/ui/state-panel'
 import { BrandMark } from '@/components/brand/BrandMark'
@@ -58,24 +57,7 @@ const PersonPage = lazy(() => import('./pages/PersonPage'))
 const MovieNightSessionPage = lazy(() => import('./pages/MovieNightSessionPage'))
 const PeopleAdminPage = lazy(() => import('./pages/PeopleAdminPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
-
-function AdminPage() {
-  return (
-    <div className="page-shell">
-      <PageHeader eyebrow="Craig’s tools" title="Administration" description="Collection maintenance, audit and private sharing controls in one place." />
-      <div className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 xl:grid-cols-3">
-        {adminNavItems.filter((item) => item.path !== '/admin').map(({ label, path, icon: Icon }) => (
-          <Link key={path} to={path} className="group flex min-h-32 flex-col justify-between bg-card p-5 transition-colors hover:bg-muted">
-            <Icon className="h-5 w-5 text-primary" aria-hidden />
-            <span><span className="block font-display text-lg font-semibold text-foreground">{label}</span><span className="mt-1 block text-xs text-muted-foreground">Open {label.toLowerCase()}</span></span>
-          </Link>
-        ))}
-      </div>
-      {/* AG3 (UX54-03): assigning reviews is an admin's tool, not a card on Needs you. */}
-      <div className="mt-6"><AssignReviewsPanel /></div>
-    </div>
-  )
-}
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 /**
  * **Development builds only** — Batch U3, `DECISIONS.md` #221. Its button throws an error

@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ fetchProfilePhoto: vi.fn(), uploadProfilePhoto: vi.fn(), removeProfilePhoto: vi.fn() }))
 vi.mock('@/lib/api', () => api)
+// The avatar reads through the shell's module (#436), the editor through the pages' one.
+vi.mock('@/lib/api-core', () => api)
 import { ProfileAvatar } from './ProfileAvatar'
 import { ProfilePhotoEditor } from './ProfilePhotoEditor'
 

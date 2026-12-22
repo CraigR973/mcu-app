@@ -1,4 +1,4 @@
-import { fetchPushDeviceStatus, fetchVapidKey, registerPushSubscription } from '@/lib/api'
+import { fetchPushDeviceStatus, fetchVapidKey, registerPushSubscription } from '@/lib/api-core'
 
 /**
  * Batch X3 (DS44-02): make this phone's notifications true again, without being asked.

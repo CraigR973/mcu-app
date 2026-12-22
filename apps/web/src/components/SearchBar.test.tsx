@@ -8,8 +8,8 @@ const { fetchSearchMock, fetchSearchBeyondMock } = vi.hoisted(() => ({
   fetchSearchMock: vi.fn(),
   fetchSearchBeyondMock: vi.fn(),
 }))
-vi.mock('@/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api')>()),
+vi.mock('@/lib/api-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api-core')>()),
   fetchSearch: fetchSearchMock,
   fetchSearchBeyond: fetchSearchBeyondMock,
 }))

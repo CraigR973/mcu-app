@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/badge'
-import { formatLabel } from '@/lib/api'
+import { formatLabel } from '@/lib/api-core'
 import { cn } from '@/lib/utils'
 
 const formatTones: Record<string, string> = {

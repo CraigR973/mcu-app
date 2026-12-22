@@ -8,6 +8,11 @@
  * budget instead of growing unnoticed. Raising the budget is a decision, not a fix.
  *
  * Measured 20 Nov at `32cc3ce`: 756,905 bytes, 230,768 gzipped. The budget leaves 3–4%.
+ *
+ * 22 Dec (#436): it had grown to 779,681 bytes, 319 under. The pages' calls and schemas left it
+ * (`lib/api.ts` and `@mcu/shared`'s index load with the first page that needs them; the shell
+ * reads `lib/api-core.ts` and `@mcu/shared/core`), and so did Administration: 704,167 bytes,
+ * 221,597 gzipped, about 10% and 8% under. `entry-imports.test.ts` keeps the shell off them.
  */
 export const ENTRY_BUDGET = {
   /** Bytes of minified script. */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { posterUrl } from '@/lib/api'
+import { posterUrl } from '@/lib/api-core'
 import { cn } from '@/lib/utils'
 
 interface PosterProps {

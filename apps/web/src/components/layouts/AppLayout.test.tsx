@@ -11,8 +11,8 @@ vi.mock('@/lib/sync', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/sync')>()),
   startAutoFlush: () => () => undefined,
 }))
-vi.mock('@/lib/api', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/api')>()),
+vi.mock('@/lib/api-core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api-core')>()),
   fetchNavSections: vi.fn().mockResolvedValue({ boxSets: 0, collections: 0, deals: 0, loans: 0 }),
   fetchSmartCollections: vi.fn().mockResolvedValue({ items: [], total: 0 }),
   fetchSearch: vi.fn().mockResolvedValue({ query: '', total: 0, items: [] }),

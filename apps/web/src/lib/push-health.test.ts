@@ -5,7 +5,7 @@ const api = vi.hoisted(() => ({
   fetchVapidKey: vi.fn(),
   registerPushSubscription: vi.fn(),
 }))
-vi.mock('@/lib/api', () => api)
+vi.mock('@/lib/api-core', () => api)
 
 const { healPush } = await import('./push-health')
 

@@ -4,7 +4,7 @@ import {
   profileResponseSchema,
   tokenPairSchema,
   type ProfileResponse,
-} from '@mcu/shared'
+} from '@mcu/shared/core'
 
 import {
   API_BASE,

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
-import { fetchProfilePhoto } from '@/lib/api'
+import { fetchProfilePhoto } from '@/lib/api-core'
 import { cn } from '@/lib/utils'
 
 /** Private bytes deduplicated per person; every object URL is released on replacement/unmount. */

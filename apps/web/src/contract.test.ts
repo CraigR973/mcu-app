@@ -37,6 +37,7 @@ const spec = JSON.parse(readFileSync(root('../../../packages/shared/openapi.json
 // Keep the deferred API modules in the contract check alongside the entry API.
 const source = [
   './lib/api.ts',
+  './lib/api-core.ts',
   './lib/people-api.ts',
   './lib/diary-import-api.ts',
   './lib/movie-night-api.ts',

@@ -5,7 +5,8 @@ import { useNavigate } from 'react-router'
 
 import { FormatBadge } from '@/components/movies/FormatBadge'
 import { Poster } from '@/components/movies/Poster'
-import { fetchSearch, fetchSearchBeyond, type BeyondResult, type MovieListItem } from '@/lib/api'
+import type { BeyondResult, MovieListItem } from '@mcu/shared/core'
+import { fetchSearch, fetchSearchBeyond } from '@/lib/api-core'
 import { cn, formatShortDate } from '@/lib/utils'
 
 function highlight(text: string, query: string): ReactNode {
