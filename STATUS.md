@@ -2,6 +2,12 @@
 
 ## Now
 
+**22 Dec: AN1 live, a cinema trip says who has booked tickets (`be12ff0`, PR 210, #432).** Built ahead
+of the 25 Dec schedule. Anyone going says "For everyone going" or "Just mine"; Home and the Movie night
+tab say whether tickets are booked; the others going get one push; the proposer is reminded the day
+before if nobody has. AN2 ("Did you watch it?" after a trip) is next. The scheduled task
+`build-group-an` (02:10, 25 Dec) must be paused, or it will try to build Group AN again.
+
 **22 Dec: CI's dependency audit ignores one Pillow advisory (#431).** GHSA-rr9w-vmjp-9cg9, published at
 00:26, is in Pillow's ImageMath, which the app never calls, and no Pillow fixes it yet. It turned the
 audit red on every branch. The owner said to ignore it; take the flag out when a fixed Pillow ships.
@@ -1518,6 +1524,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — AN1 shipped (`be12ff0`, PR 210, #432): a cinema trip says who has booked tickets, ahead of the 25 Dec schedule. Its first CI runs caught a type error in the new browser case and the morning-of reminder case still expecting the old words.**
 - **22 Dec — fix (#431): CI's dependency audit ignores GHSA-rr9w-vmjp-9cg9 (Pillow ImageMath, unused here, no fix yet) on the owner's word; remove it when a fixed Pillow ships.**
 - **21 Dec, 14:16 GMT — Group AN drafted (#430): tickets booked on a cinema trip, and "Did you watch it?" after one; to be built from 02:10 on 25 Dec, when the weekly Claude limit resets.**
 - **20 Dec, 15:26 GMT — fix shipped (`973b3a9`, PR 209, #429): somebody who turns notifications on is believed at once, a push that was never tried does not count against a phone, and nobody is promised word of a match their phone will not bring.** Found on the last walk of Group AL; older than it, and made likelier by AL4.
