@@ -263,6 +263,8 @@ async def scrape_deals(
                 pageReasons=outcome.page_reasons,
                 rejectedReasons=outcome.rejected_reasons,
                 error=outcome.error,
+                pagesRead=outcome.pages_read,
+                stopReason=outcome.stop_reason,
             )
             for outcome in summary.outcomes
         ],

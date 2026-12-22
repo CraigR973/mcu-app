@@ -564,20 +564,30 @@ def test_only_the_sale_pages_checked_against_live_markup_are_verified() -> None:
     Batch 22 shipped all five unverified: the run that checks them was the owner's, and
     it found defects, as Batch 19's checkpoint had (#91, #92, #94). Batch 22b fixed Zavvi
     and Second Sight against pages captured on 28-30 Sep, and the tests above read those
-    captures. The other three are as Batch 22 left them.
+    captures. AP1 (#438) fixed Arrow and 101 Films against pages captured on 22 Dec, which
+    `test_sale_pages_ap1.py` reads. Powerhouse is as Batch 22 left it.
     """
-    assert set(unverified_deals_names()) == {"Arrow Video", "101 Films", "Powerhouse Films"}
+    assert set(unverified_deals_names()) == {"Powerhouse Films"}
 
 
-def test_arrow_powerhouse_and_101_films_sale_pages_are_as_batch_22_left_them() -> None:
-    """Craig's choice (28 Sep): Arrow and Powerhouse sell bundles ("2 for £40", "3 for 20%
-    off"), which a feed of one disc's was/now price cannot hold, and 101 Films' page was
-    right but had nothing on sale. Pinned, so a change to them is a decision, not a drift."""
+def test_arrow_powerhouse_and_101_films_sale_pages_are_as_decided() -> None:
+    """Pinned, so a change to them is a decision, not a drift.
+
+    Craig's choice (28 Sep) left Arrow and Powerhouse alone as bundle sellers and 101 Films
+    with nothing on sale. **AP1 (#438, approved 22 Dec) changed Arrow and 101 Films**: Arrow's
+    sale page had moved to two multibuy listings whose cards each carry a price and an RRP,
+    and 101 Films' "was" selector missed its struck-through price. Powerhouse is unchanged.
+    """
     assert deals_config_for("Arrow Video") == {
-        "url": "https://www.arrowfilms.com/collections/sale",
-        "was": "[data-testid='product-price'] .product-price__rrp, s .money, .price-item--regular",
+        "url": "https://www.arrowfilms.com/c/offers/multibuy/blu-ray/",
+        "listings": [
+            "https://www.arrowfilms.com/c/offers/multibuy/blu-ray/",
+            "https://www.arrowfilms.com/c/offers/multibuy/uhds/",
+        ],
+        "was": "[data-product-price='rrp']",
         "image": "img",
-        "verified": False,
+        "pages": {"param": "pageNumber", "max": 5},
+        "verified": True,
     }
     assert deals_config_for("Powerhouse Films") == {
         "url": "https://www.powerhousefilms.co.uk/collections/sale",
@@ -587,9 +597,10 @@ def test_arrow_powerhouse_and_101_films_sale_pages_are_as_batch_22_left_them() -
     }
     assert deals_config_for("101 Films") == {
         "url": "https://101-films-store.com/collections/sale",
-        "was": "s .money, .price--compare, .compare-at",
+        "was": ".was .money, s .money",
         "image": "img",
-        "verified": False,
+        "pages": {"param": "page", "max": 5},
+        "verified": True,
     }
 
 

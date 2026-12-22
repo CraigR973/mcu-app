@@ -36,6 +36,11 @@ from src.models.price_history import RETENTION_DAYS
 from src.services import heartbeat
 from src.services.push_transport import push_sender
 from src.services.scraping.daily import DailyRunSummary, failure_records, run_daily_scrape
+from src.services.scraping.deals_runner import (
+    SALE_PAGE_PAUSE_SECONDS,
+    DealsRunSummary,
+    run_deals_scrape,
+)
 
 
 def report(summary: DailyRunSummary, *, dry_run: bool) -> int:
@@ -86,6 +91,34 @@ def report(summary: DailyRunSummary, *, dry_run: bool) -> int:
     return 1 if real_failures(summary) else 0
 
 
+def report_deals(deals: DealsRunSummary | None, error: str | None) -> int:
+    """Print the night's sale-page check (AP1, #438) and return what it adds to the exit code.
+
+    **A shop's sale page failing is not the job failing.** A page that moved, a sale that
+    ended or a shop that refused is reported on its own line and leaves the exit code alone:
+    Powerhouse's stale sale page alone would otherwise turn every night red, which is what X2
+    undid for refusals. Only the check itself breaking (``error``) counts, as 1.
+    """
+    if error is not None:
+        print(f"  sale pages:    failed — {error}", file=sys.stderr)
+        return 1
+    if deals is None:
+        return 0
+    print(
+        f"  sale pages:    {deals.written} deals from {deals.retailers_with_deals} shops, "
+        f"{deals.skipped_owned} already owned"
+    )
+    for outcome in deals.outcomes:
+        if outcome.ok:
+            line = f"{outcome.pages_read} pages, {outcome.found} found, {outcome.kept} kept"
+            if outcome.stop_reason:
+                line += f" — {outcome.stop_reason}"
+        else:
+            line = outcome.error or "no usable result"
+        print(f"    - {outcome.retailer}: {line}")
+    return 0
+
+
 def real_failures(summary: DailyRunSummary) -> int:
     """Failed requests that were not a shop refusing: what the exit code is about."""
     return sum(
@@ -122,9 +155,29 @@ async def _run(*, dry_run: bool, retention_days: int) -> int:
                 await heartbeat.beat(
                     db, heartbeat.SCRAPE, outcome_word(summary), failures=real_failures(summary)
                 )
+            deals, deals_error = await _sale_pages(db, dry_run=dry_run)
     finally:
         await engine.dispose()
-    return report(summary, dry_run=dry_run)
+    code = report(summary, dry_run=dry_run)
+    return max(code, report_deals(deals, deals_error))
+
+
+async def _sale_pages(
+    db: AsyncSession, *, dry_run: bool
+) -> tuple[DealsRunSummary | None, str | None]:
+    """AP1 (#438): the sale-page check, nightly, after the price check has been saved.
+
+    Until AP1 only the button on /retailers ran it, and a deal expires two days after it was
+    last seen (X1), so one tap's deals were gone in two days. It runs after the price night is
+    committed, so its breaking cannot cost the night's prices, and after one pause, so the
+    first sale page is not asked for in the same breath as the shop's last search.
+    """
+    await asyncio.sleep(SALE_PAGE_PAUSE_SECONDS)
+    try:
+        return await run_deals_scrape(db, dry_run=dry_run), None
+    except Exception as exc:  # reported and counted; the price night is already saved
+        await db.rollback()
+        return None, str(exc)[:500]
 
 
 def main() -> int:

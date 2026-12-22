@@ -271,6 +271,37 @@ def check_deal_shape(
     return verdict
 
 
+#: The page-level reason for a page with no "was" price on any card. AP1 reads a listing's
+#: later pages, and treats this one reason differently there (``deals_runner``).
+NO_WAS_PRICE = (
+    "no card on the page has a 'was' price — the sale-price selector has "
+    "probably moved, which turns a sale page into a price list"
+)
+
+
+def is_flat_price_offer(candidates: list[DealCandidate]) -> bool:
+    """A page of different discs at one price: a flat-price sale, not a shared node — AP1.
+
+    Arrow's "3 for £45" listing sells each disc at £18, RRP £24.99, and 101 Films' later sale
+    pages are a flat £8 tier (#438). The two "same value on every card" guards refused both,
+    though nothing was read twice. **What a node read twice looks like is cards that are not
+    different**: one title or one link on every card. So a page passes those two guards only
+    when every card has its own title and link, no two cards share either, and at least
+    :data:`MIN_CARDS_FOR_POPULATION_CHECKS` of them carry a "was" price above their price. A
+    page with no "was" price at all is still refused, and so is one whose cards repeat.
+    """
+    if len(candidates) < MIN_CARDS_FOR_POPULATION_CHECKS:
+        return False
+    titles = [candidate.title for candidate in candidates]
+    links = [candidate.url for candidate in candidates]
+    if not all(titles) or not all(links):
+        return False
+    if len(set(titles)) != len(titles) or len(set(links)) != len(links):
+        return False
+    discounted = [c for c in candidates if c.discount_percent is not None]
+    return len(discounted) >= MIN_CARDS_FOR_POPULATION_CHECKS
+
+
 def check_page_shape(candidates: list[DealCandidate]) -> PageVerdict:
     """The assertion a per-result check cannot make — Batch 22's extension of #79.
 
@@ -291,20 +322,18 @@ def check_page_shape(candidates: list[DealCandidate]) -> PageVerdict:
 
     discounts = [candidate.discount_percent for candidate in candidates]
     present = [value for value in discounts if value is not None]
+    flat = is_flat_price_offer(candidates)
 
     if not present:
-        verdict.fail(
-            "no card on the page has a 'was' price — the sale-price selector has "
-            "probably moved, which turns a sale page into a price list"
-        )
-    elif len(set(present)) == 1 and len(present) >= MIN_CARDS_FOR_POPULATION_CHECKS:
+        verdict.fail(NO_WAS_PRICE)
+    elif len(set(present)) == 1 and len(present) >= MIN_CARDS_FOR_POPULATION_CHECKS and not flat:
         verdict.fail(
             f"every one of {len(present)} cards shows the same {present[0]}% discount — "
             "the 'was' selector is reading one shared node, probably a banner"
         )
 
     prices = [candidate.price for candidate in candidates if candidate.price is not None]
-    if len(set(prices)) == 1 and len(prices) >= MIN_CARDS_FOR_POPULATION_CHECKS:
+    if len(set(prices)) == 1 and len(prices) >= MIN_CARDS_FOR_POPULATION_CHECKS and not flat:
         verdict.fail(
             f"every one of {len(prices)} cards shows the same price — the price selector "
             "is reading one shared node"

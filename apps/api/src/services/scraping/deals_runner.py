@@ -22,10 +22,11 @@ offer is **not better than** what is already owned, using the same `FORMAT_RANK`
 from __future__ import annotations
 
 import asyncio
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 
 import structlog
 from sqlalchemy import select
@@ -37,7 +38,10 @@ from src.models.deal import Deal
 from src.models.movie import Movie
 from src.models.wanted import Retailer
 from src.services.scraping.deals import (
+    NO_WAS_PRICE,
+    REJECTED_REASON_EXAMPLES,
     DealCandidate,
+    PageVerdict,
     check_page_shape,
     deal_format,
     extract_deals,
@@ -91,6 +95,10 @@ class RetailerDealsOutcome:
     #: little says why.
     rejected_reasons: list[str] = field(default_factory=list)
     error: str | None = None
+    #: AP1 (#438). How many sale pages were read and passed, across the shop's listings.
+    pages_read: int = 0
+    #: AP1. Why reading stopped before the last page, when pages before it were kept.
+    stop_reason: str | None = None
 
 
 @dataclass
@@ -172,6 +180,32 @@ def narrowing_words(title: str) -> list[str]:
     return sorted(telling or words, key=lambda word: (-len(word), word))
 
 
+#: AP1 (#438): words a shop adds to a disc's own title that name a cut, not another film.
+#: Left out of :func:`own_title_words`, and nowhere else.
+CUT_WORDS = frozenset(
+    {"cut", "director", "directors", "final", "theatrical", "extended", "uncut", "unrated"}
+)
+
+#: Where a listing's own title ends and the shop's description begins: the first bracket,
+#: or a spaced dash ("Spectre - 4K Ultra HD").
+_OWN_TITLE_END = re.compile(r"\s[-\u2013\u2014]\s|[(\[]")
+
+
+def own_title_words(title: str) -> set[str]:
+    """The telling words of a listing's title before the shop's description — AP1.
+
+    "In The Name Of The King (2007) (Blu-ray)" gives *name* and *king*; "Spaceballs Limited
+    Edition 4K UHD" gives *spaceballs*, because format, edition and packaging words
+    (`TITLE_NOISE`), years and :data:`CUT_WORDS` are left out wherever they stand.
+    """
+    head = _OWN_TITLE_END.split(title, maxsplit=1)[0]
+    return {
+        word
+        for word in _normalise(head)
+        if word not in TITLE_NOISE and word not in CUT_WORDS and not YEAR_PATTERN.match(word)
+    }
+
+
 async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
     """The catalogued film a deal's title names, or ``None``.
 
@@ -188,6 +222,11 @@ async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
     words = _normalise(title)
     if not words:
         return None
+    # AP1 (#438): and the other direction, for the listing's own title. On 101 Films' sale
+    # page of 22 Dec "In The Name Of The King" matched "The King", whose words it holds; it
+    # names another film because its own title has words the film's has not. A listing whose
+    # title is all description (it starts with a bracket) is matched as before.
+    own = own_title_words(title)
     # A film of a different known year is not this listing's film, whatever its words: on
     # Zavvi's captured page "The Mummy (2017)" otherwise matched the 1999 film, owned on
     # Blu-ray, and came through as an upgrade of it while the 2017 film sat on the shelf in
@@ -216,9 +255,159 @@ async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
             if year is not None and movie.year is not None and movie.year != year:
                 continue
             film_words = _normalise(movie.title)
+            if own and not own <= film_words:
+                continue
             if film_words and film_words <= words and len(film_words) > best_size:
                 best, best_size = movie, len(film_words)
     return best
+
+
+#: AP1 (#438): the most pages one sale listing is read to, whatever its config asks.
+MAX_SALE_PAGES = 5
+
+#: AP1: what the fetcher says of a page that is not there. Past a listing's last page some
+#: shops answer this, where others answer a page with no cards.
+PAST_THE_LAST_PAGE = "The page answered 404"
+
+#: AP1: the wait between two requests to one shop, 20b's pacing for the price check.
+SALE_PAGE_PAUSE_SECONDS = 5.0
+
+
+@dataclass
+class SalePage:
+    """One sale page that passed :func:`check_page_shape`, with the cards new on it."""
+
+    number: int
+    listing: str
+    cards: list[DealCandidate]
+
+
+@dataclass
+class SaleRead:
+    """What reading one shop's sale pages produced, before any database work (AP1)."""
+
+    pages: list[SalePage] = field(default_factory=list)
+    found: int = 0
+    #: Why the first page was refused, when it was: nothing at all was read.
+    page_reasons: list[str] = field(default_factory=list)
+    #: Why reading stopped early after some pages were read; those pages are kept.
+    stop_reason: str | None = None
+    error: str | None = None
+
+
+def sale_listings(retailer: Retailer) -> list[str]:
+    """The shop's sale addresses: its config's ``listings``, else its ``deals_url`` (AP1)."""
+    config = retailer.scraper_config or {}
+    listed = config.get("listings") if isinstance(config, dict) else None
+    if isinstance(listed, list):
+        urls = [str(url) for url in listed if isinstance(url, str) and url]
+        if urls:
+            return urls
+    return [retailer.deals_url] if retailer.deals_url else []
+
+
+def page_plan(config: dict[str, object]) -> tuple[str | None, int]:
+    """The page parameter and how many pages to read: one page with no ``pages`` key."""
+    pages = config.get("pages")
+    if not isinstance(pages, dict):
+        return None, 1
+    param = pages.get("param")
+    count = pages.get("max")
+    if not isinstance(param, str) or not param:
+        return None, 1
+    wanted = count if isinstance(count, int) and count > 0 else MAX_SALE_PAGES
+    return param, min(wanted, MAX_SALE_PAGES)
+
+
+def page_address(listing: str, param: str | None, number: int) -> str:
+    """Page ``number`` of a listing: the listing itself for the first."""
+    if number == 1 or param is None:
+        return listing
+    parts = urlsplit(listing)
+    query = [(key, value) for key, value in parse_qsl(parts.query) if key != param]
+    query.append((param, str(number)))
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def _card_key(candidate: DealCandidate) -> str:
+    return candidate.url or candidate.title or ""
+
+
+def _where(listing: str, number: int, listings: list[str]) -> str:
+    if len(listings) == 1:
+        return f"Page {number}"
+    return f"Page {number} of {urlparse(listing).path or listing}"
+
+
+async def read_sale_pages(
+    name: str,
+    listings: list[str],
+    config: dict[str, object],
+    *,
+    pause: float = SALE_PAGE_PAUSE_SECONDS,
+) -> SaleRead:
+    """Every page of a shop's sale, up to its page limit — AP1 (#438). Network only.
+
+    Each listing is read from page 1 until a page with no cards, a page with no card not
+    already seen (a shop that answers every later page with its last), or the limit.
+    Requests to the shop are at least ``pause`` seconds apart. **Each page is judged on its
+    own:** a first page refused means nothing was read, as before; a later page refused, or
+    a request that fails or is refused, stops the shop there, keeps the pages before it and
+    says why.
+    """
+    read = SaleRead()
+    param, limit = page_plan(config)
+    seen: set[str] = set()
+    asked = False
+    for listing in listings:
+        for number in range(1, limit + 1):
+            url = page_address(listing, param, number)
+            where = _where(listing, number, listings)
+            if asked:
+                await _pause(pause)
+            asked = True
+            try:
+                page = await _fetch_sale_page(name, url)
+            except (FetchError, UnsafeUrlError) as exc:
+                if number > 1 and str(exc) == PAST_THE_LAST_PAGE:
+                    # A later page that is not there: the listing ended, as a page with no
+                    # cards says on the shops that answer 200.
+                    break
+                if not read.pages:
+                    read.error = str(exc)
+                    return read
+                read.stop_reason = (
+                    f"{where} could not be read ({exc}); the pages before it were kept."
+                )
+                return read
+            cards = extract_deals(page.html, config, page_url=page.final_url)
+            if read.pages and not cards:
+                break
+            new = [card for card in cards if _card_key(card) not in seen]
+            if read.pages and not new:
+                break
+            verdict = check_page_shape(cards)
+            # A later page with no "was" price is the full-price end of a sale collection, as
+            # Second Sight's pages 2-5 were on 22 Dec, not a moved selector: page 1 proved the
+            # selector with the same config. Its cards count as not discounted.
+            if not verdict.ok and read.pages and verdict.reasons == [NO_WAS_PRICE]:
+                verdict = PageVerdict(ok=True)
+            if not verdict.ok:
+                if not read.pages:
+                    read.page_reasons = verdict.reasons
+                    read.error = "; ".join(verdict.reasons)
+                    logger.warning(
+                        "deals_page_shape_failed", retailer=name, reasons=verdict.reasons
+                    )
+                    return read
+                read.stop_reason = (
+                    f"{where} was refused ({verdict.reasons[0]}); the pages before it were kept."
+                )
+                return read
+            seen.update(_card_key(card) for card in new)
+            read.found += len(new)
+            read.pages.append(SalePage(number=number, listing=listing, cards=new))
+    return read
 
 
 async def scrape_retailer_deals(
@@ -226,70 +415,58 @@ async def scrape_retailer_deals(
     retailer: Retailer,
     *,
     dry_run: bool = False,
+    read: SaleRead | None = None,
 ) -> RetailerDealsOutcome:
-    """One retailer's sale page, end to end."""
+    """One retailer's sale pages, end to end. ``read`` is its pages, when already read."""
     outcome = RetailerDealsOutcome(retailer=retailer.name, ok=False)
-
     if not retailer.deals_url:
         outcome.error = "no deals URL configured"
         return outcome
-
-    try:
-        page = await _fetch_sale_page(retailer.name, retailer.deals_url)
-    except (FetchError, UnsafeUrlError) as exc:
-        outcome.error = str(exc)
+    config = dict(retailer.scraper_config or {})
+    if read is None:
+        read = await read_sale_pages(retailer.name, sale_listings(retailer), config)
+    outcome.found = read.found
+    outcome.pages_read = len(read.pages)
+    outcome.stop_reason = read.stop_reason
+    if not read.pages:
+        outcome.page_reasons = read.page_reasons
+        outcome.error = read.error or "no sale page could be read"
         return outcome
-
-    candidates = extract_deals(
-        page.html, dict(retailer.scraper_config or {}), page_url=page.final_url
-    )
-    outcome.found = len(candidates)
-
-    page_verdict = check_page_shape(candidates)
-    if not page_verdict.ok:
-        # Every card is discarded, not just the failing ones. If the `was` selector is
-        # reading a banner, each discount is wrong in precisely the way that looks right.
-        outcome.page_reasons = page_verdict.reasons
-        outcome.error = "; ".join(page_verdict.reasons)
-        logger.warning(
-            "deals_page_shape_failed", retailer=retailer.name, reasons=page_verdict.reasons
-        )
-        return outcome
-
-    # A hostname, as the price runner passes it. Batch 22 passed the whole base URL, which
-    # failed every one of Second Sight's and 101 Films' own listings (`extract._host_of`).
-    judged = judge_cards(
-        candidates,
-        expected_currency=retailer.currency,
-        retailer_host=urlparse(retailer.base_url).hostname,
-    )
-    outcome.not_discounted = judged.not_discounted
-    outcome.rejected = judged.rejected
-    outcome.rejected_reasons = judged.rejected_reasons
-
     now = utcnow()
-    for candidate in judged.deals:
-        format_code = deal_format(candidate)
-        movie = await match_to_film(db, candidate.title or "")
-        if movie is not None:
-            outcome.matched += 1
-            if await already_owned(db, movie.id, format_code):
-                outcome.skipped_owned += 1
-                continue
-
-        if not dry_run:
-            await _upsert(db, retailer, candidate, movie, format_code, now)
-        outcome.kept += 1
-
+    for page in read.pages:
+        # A hostname, as the price runner passes it. Batch 22 passed the whole base URL,
+        # which failed every one of Second Sight's and 101 Films' own listings.
+        judged = judge_cards(
+            page.cards,
+            expected_currency=retailer.currency,
+            retailer_host=urlparse(retailer.base_url).hostname,
+        )
+        outcome.not_discounted += judged.not_discounted
+        outcome.rejected += judged.rejected
+        room = REJECTED_REASON_EXAMPLES - len(outcome.rejected_reasons)
+        outcome.rejected_reasons.extend(judged.rejected_reasons[: max(room, 0)])
+        for candidate in judged.deals:
+            format_code = deal_format(candidate)
+            movie = await match_to_film(db, candidate.title or "")
+            if movie is not None:
+                outcome.matched += 1
+                if await already_owned(db, movie.id, format_code):
+                    outcome.skipped_owned += 1
+                    continue
+            if not dry_run:
+                await _upsert(db, retailer, candidate, movie, format_code, now)
+            outcome.kept += 1
     outcome.ok = True
     logger.info(
         "deals_scraped",
         retailer=retailer.name,
+        pages=outcome.pages_read,
         found=outcome.found,
         kept=outcome.kept,
         skipped_owned=outcome.skipped_owned,
         not_discounted=outcome.not_discounted,
         rejected=outcome.rejected,
+        stopped=outcome.stop_reason,
     )
     return outcome
 
@@ -384,7 +561,9 @@ async def _upsert(
     )
 
 
-async def run_deals_scrape(db: AsyncSession, *, dry_run: bool = False) -> DealsRunSummary:
+async def run_deals_scrape(
+    db: AsyncSession, *, dry_run: bool = False, commit: bool = True
+) -> DealsRunSummary:
     """Every enabled retailer that has a sale page.
 
     **A retailer with no `deals_url` is reported, not skipped silently.** Four of the five
@@ -405,9 +584,24 @@ async def run_deals_scrape(db: AsyncSession, *, dry_run: bool = False) -> DealsR
         .all()
     )
 
+    # AP1: each shop's pages are read at once, each at its own pace, so the check takes as
+    # long as the slowest shop rather than all of them in turn. The database work after it
+    # stays one shop at a time, on the one session.
+    readable = [retailer for retailer in retailers if retailer.deals_url]
+    reads = await asyncio.gather(
+        *(
+            read_sale_pages(
+                retailer.name, sale_listings(retailer), dict(retailer.scraper_config or {})
+            )
+            for retailer in readable
+        )
+    )
+    by_id = {retailer.id: read for retailer, read in zip(readable, reads, strict=True)}
     for retailer in retailers:
-        summary.outcomes.append(await scrape_retailer_deals(db, retailer, dry_run=dry_run))
+        summary.outcomes.append(
+            await scrape_retailer_deals(db, retailer, dry_run=dry_run, read=by_id.get(retailer.id))
+        )
 
-    if not dry_run:
+    if not dry_run and commit:
         await db.commit()
     return summary

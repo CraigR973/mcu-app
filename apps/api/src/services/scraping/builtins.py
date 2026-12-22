@@ -109,13 +109,21 @@ BUILT_IN_SCRAPERS: dict[str, dict[str, Any]] = {
         ),
     },
     "Arrow Video": {
+        # **AP1, checked against pages captured 22 Dec (#438).** `/collections/sale` 404s: the
+        # shop moved to the platform Zavvi used, and its offers are two listings, "3 for £45"
+        # Blu-ray and "2 for £40" 4K. Each card carries its own price and an RRP span tagged
+        # `data-product-price="rrp"`, as Zavvi's did, so a single disc is a deal the feed can
+        # hold; the multibuy itself is not stored. Pages follow as `?pageNumber=2`.
         "deals": {
-            "url": "https://www.arrowfilms.com/collections/sale",
-            "was": (
-                "[data-testid='product-price'] .product-price__rrp, s .money, .price-item--regular"
-            ),
+            "url": "https://www.arrowfilms.com/c/offers/multibuy/blu-ray/",
+            "listings": [
+                "https://www.arrowfilms.com/c/offers/multibuy/blu-ray/",
+                "https://www.arrowfilms.com/c/offers/multibuy/uhds/",
+            ],
+            "was": "[data-product-price='rrp']",
             "image": "img",
-            "verified": False,
+            "pages": {"param": "pageNumber", "max": 5},
+            "verified": True,
         },
         # arrowvideo.com is the US storefront and correctly returns USD. Arrow's UK shop
         # is arrowfilms.com; using the US domain made the GBP shape guard reject every
@@ -142,11 +150,15 @@ BUILT_IN_SCRAPERS: dict[str, dict[str, Any]] = {
         "note": "Named by §5.3 but not among §3.16's seeded defaults; sells used stock.",
     },
     "101 Films": {
+        # **AP1, checked against pages captured 22 Dec (#438).** The struck-through price is
+        # `<span class="was"><span class="money">`, which Batch 22's guess missed, so a real
+        # sale of 155 discs read as a price list. Its later pages are a flat £8 tier.
         "deals": {
             "url": "https://101-films-store.com/collections/sale",
-            "was": "s .money, .price--compare, .compare-at",
+            "was": ".was .money, s .money",
             "image": "img",
-            "verified": False,
+            "pages": {"param": "page", "max": 5},
+            "verified": True,
         },
         "base": "https://101-films-store.com",
         "search": "https://101-films-store.com/search?q={query}&type=product",
@@ -170,6 +182,8 @@ BUILT_IN_SCRAPERS: dict[str, dict[str, Any]] = {
             "url": "https://secondsightfilms.co.uk/collections/sale",
             "was": ".price--on-sale s.price-item--regular",
             "image": "img",
+            # AP1 (#438): its sale collection runs to five pages, sixteen cards a page.
+            "pages": {"param": "page", "max": 5},
             "verified": True,
         },
         "base": "https://secondsightfilms.co.uk",
@@ -218,9 +232,9 @@ def deals_config_for(name: str) -> dict[str, Any] | None:
     found both halves wrong for Zavvi and the `was` selector wrong for Second Sight, as
     Batch 19's checkpoint had found defects before it (`DECISIONS.md` #91, #92, #94).
     **Batch 22b fixed those two against pages captured on 28-30 Sep at Craig's word**, and
-    they are marked verified. Arrow, Powerhouse and 101 Films are as Batch 22 left them:
-    the first two sell bundles rather than one disc at a lower price, and 101 Films had
-    nothing on sale to check against.
+    they are marked verified. **AP1 (#438) fixed Arrow and 101 Films against pages captured
+    on 22 Dec.** Powerhouse is as Batch 22 left it: it sells bundles rather than one disc at
+    a lower price, and its page held a sale that had ended.
     """
     entry = BUILT_IN_SCRAPERS.get(name)
     deals = entry.get("deals") if entry else None
@@ -229,19 +243,22 @@ def deals_config_for(name: str) -> dict[str, Any] | None:
 
 #: The sale-page keys `apply-built-ins` copies into a retailer's `scraper_config`. The rest
 #: of a `deals` entry is about the page, not the card: `url` is the page's address, and
-#: copied over the card's `url` selector it would match nothing.
-DEALS_CARD_KEYS = frozenset({"was", "image"})
+#: copied over the card's `url` selector it would match nothing. AP1 (#438) adds two that
+#: say which pages to read, not how to read a card: `listings`, a shop's sale addresses
+#: when it has more than one, and `pages`, its page parameter and how many to read.
+DEALS_CARD_KEYS = frozenset({"was", "image", "listings", "pages"})
 
 
 def applied_scraper_config(name: str) -> dict[str, Any] | None:
     """The `scraper_config` `apply-built-ins` writes for a seeded retailer.
 
-    The search card's selectors, plus the sale page's `was` and `image`: a sale card and a
-    search card are the same markup, so the deals extractor reads `item`/`title`/`price`/
-    `url` from the selectors Batch 19 verified and only needs the struck-through price
-    adding. **One definition, used by the endpoint and by the tests**, because a test
-    helper that merged the whole sale-page entry once put the page's address where the
-    card's `url` selector belongs (Batch 22b; `DECISIONS.md` #153 was drawn from it).
+    The search card's selectors, plus the sale page's `was` and `image` (and since AP1 its
+    `listings` and `pages`): a sale card and a search card are the same markup, so the deals
+    extractor reads `item`/`title`/`price`/`url` from the selectors Batch 19 verified and only
+    needs the struck-through price adding. **One definition, used by the endpoint and by the
+    tests**, because a test helper that merged the whole sale-page entry once put the page's
+    address where the card's `url` selector belongs (Batch 22b; `DECISIONS.md` #153 was drawn
+    from it).
     """
     entry = BUILT_IN_SCRAPERS.get(name)
     if entry is None:

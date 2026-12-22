@@ -179,6 +179,7 @@ function RunPanel() {
 /** One shop's line in a sale-page check: what it found and kept, or why it kept nothing. */
 function SalePageOutcome({ outcome }: { outcome: DealsRun['outcomes'][number] }) {
   const counts = [
+    outcome.pagesRead > 1 ? `${String(outcome.pagesRead)} pages` : null,
     `${String(outcome.found)} found`,
     `${String(outcome.kept)} kept`,
     outcome.skippedOwned > 0 ? `${String(outcome.skippedOwned)} already owned` : null,
@@ -186,8 +187,9 @@ function SalePageOutcome({ outcome }: { outcome: DealsRun['outcomes'][number] })
     outcome.rejected > 0 ? `${String(outcome.rejected)} rejected` : null,
   ].filter(Boolean)
   // A refused page carries its reasons twice, joined into `error` as well; show them once.
+  // AP1: a shop stopped part-way kept its earlier pages, and says where it stopped.
   const reasons = outcome.ok
-    ? outcome.rejectedReasons
+    ? [...(outcome.stopReason ? [outcome.stopReason] : []), ...outcome.rejectedReasons]
     : outcome.pageReasons.length > 0
       ? outcome.pageReasons
       : [outcome.error ?? 'no usable result']
@@ -308,8 +310,8 @@ function SalePagesPanel() {
 
       {check.isPending ? (
         <p className="text-xs text-muted-foreground">
-          Asking each shop for its sale page… A shop that asks the app to wait can add up to a
-          minute and a half.
+          Reading each shop's sale pages, five seconds apart, which takes about a minute. A shop
+          that asks the app to wait can add up to a minute and a half.
         </p>
       ) : null}
       {check.isError ? (

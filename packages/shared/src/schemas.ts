@@ -2147,6 +2147,11 @@ export const dealsRunSchema = z.object({
       /** Batch 22b. Why the first few rejected cards were rejected. */
       rejectedReasons: z.array(z.string()).default([]),
       error: z.string().nullable(),
+      /** AP1 (#438). Sale pages read and passed, across the shop's listings. Defaulted, as
+       *  `notDiscounted` is, so an API a deploy behind still parses. */
+      pagesRead: z.number().int().nonnegative().default(0),
+      /** AP1. Why reading stopped before the shop's last page; earlier pages were kept. */
+      stopReason: z.string().nullable().default(null),
     }),
   ),
 })

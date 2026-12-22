@@ -2201,7 +2201,11 @@ describe('Batch 22b — checking the sale pages', () => {
 
   it("reads a check's three numbers and each shop's counts", () => {
     const run = dealsRunSchema.parse(captured)
-    expect(run).toEqual(captured)
+    // Captured before AP1, so each line takes AP1's defaults: one page, not stopped.
+    expect(run).toEqual({
+      ...captured,
+      outcomes: captured.outcomes.map((outcome) => ({ ...outcome, pagesRead: 0, stopReason: null })),
+    })
     expect([run.written, run.retailersWithDeals, run.skippedOwned]).toEqual([5, 2, 7])
   })
 
@@ -2220,6 +2224,16 @@ describe('Batch 22b — checking the sale pages', () => {
   it('refuses a negative count', () => {
     const outcome = { ...captured.outcomes[0], notDiscounted: -1 }
     expect(() => dealsRunSchema.parse({ ...captured, outcomes: [outcome] })).toThrow()
+  })
+
+  it('reads AP1\'s pages read and where a shop stopped (#438)', () => {
+    const stopReason = 'Page 3 could not be read (The page answered 403); the pages before it were kept.'
+    const outcome = { ...captured.outcomes[0], pagesRead: 2, stopReason }
+    const run = dealsRunSchema.parse({ ...captured, outcomes: [outcome] })
+    expect([run.outcomes[0]?.pagesRead, run.outcomes[0]?.stopReason]).toEqual([2, stopReason])
+    expect(() =>
+      dealsRunSchema.parse({ ...captured, outcomes: [{ ...outcome, pagesRead: -1 }] }),
+    ).toThrow()
   })
 })
 
