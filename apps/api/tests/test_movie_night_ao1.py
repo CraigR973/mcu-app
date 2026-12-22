@@ -161,6 +161,25 @@ async def test_a_night_with_picks_closes_at_six_the_morning_after_its_last_vote(
     assert (await _reload(db, summer)).ended_at_utc == datetime(2031, 6, 16, 5, 0)
 
 
+async def test_it_closes_at_six_on_the_mornings_the_clocks_change(
+    db: AsyncSession, pushes: RecordingSender
+) -> None:
+    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
+    # The clocks go forward at 01:00 UTC on Sun 30 Mar 2031: six that morning is 05:00 UTC.
+    spring, _ = await _picked(db, {craig: ("Heat",), mark: ("Alien",)})
+    await _voted_at(db, spring, datetime(2031, 3, 29, 21, 0))
+    assert spring.id not in await close_due(db, now=datetime(2031, 3, 30, 4, 59))
+    assert spring.id in await close_due(db, now=datetime(2031, 3, 30, 5, 0))
+    assert (await _reload(db, spring)).ended_at_utc == datetime(2031, 3, 30, 5, 0)
+
+    # They go back at 01:00 UTC on Sun 26 Oct 2031: an evening on summer time, six on winter's.
+    autumn, _ = await _picked(db, {craig: ("Heat",), mark: ("Alien",)})
+    await _voted_at(db, autumn, datetime(2031, 10, 25, 20, 0))
+    assert autumn.id not in await close_due(db, now=datetime(2031, 10, 26, 5, 59))
+    assert autumn.id in await close_due(db, now=datetime(2031, 10, 26, 6, 0))
+    assert (await _reload(db, autumn)).ended_at_utc == datetime(2031, 10, 26, 6, 0)
+
+
 async def test_a_planned_night_with_picks_closes_the_morning_after_its_planned_evening(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
