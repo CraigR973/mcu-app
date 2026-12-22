@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MovieNightSession, MovieNightWatched } from '@mcu/shared/movie-night'
+import type { WatchChoice } from '@mcu/shared'
 
 import { tripFixture } from '@/pages/cinema-trip-fixture'
 
-import { loggedWords, questionOn, questionOnTrip, questionWords, sawWords, stillAsking, watchKey, whenItWas } from './did-you-watch'
+import { loggedWords, questionOn, questionOnTrip, questionWords, sawWords, severalFilms, stillAsking, watchKey, whenItWas } from './did-you-watch'
 
 // Sunday morning in London.
 const now = Date.parse('2026-12-20T09:00:00Z')
@@ -11,9 +12,9 @@ const CRAIG = { id: 'craig', displayName: 'Craig' }
 const MARK = { id: 'mark', displayName: 'Mark' }
 const SAM = { id: 'sam', displayName: 'Sam' }
 const ask = (changes: object = {}) => ({
-  sessionId: 'n', movieId: 'm', title: '1917', posterPath: null, day: '2026-12-19', plannedStart: null, withNames: ['Mark'], watchedNames: [], justYou: false, ...changes,
+  sessionId: 'n', movieId: 'm', title: '1917', posterPath: null, day: '2026-12-19', plannedStart: null, withNames: ['Mark'], watchedNames: [], justYou: false, choices: [], ...changes,
 })
-const said = (changes: object = {}): MovieNightWatched => ({ day: '2026-12-19', asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: null, ...changes })
+const said = (changes: object = {}): MovieNightWatched => ({ day: '2026-12-19', asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: null, choices: [], byRule: false, ...changes })
 
 describe('when it was (AL5, #422)', () => {
   it('is last night, or yesterday for an afternoon, and after that the day', () => {
@@ -94,5 +95,31 @@ describe('after a cinema trip (AN2, #430)', () => {
   it('keeps a trip and a night apart in one list, a night\'s key as it always was', () => {
     expect(watchKey(ask())).toBe('n')
     expect(watchKey({ ...ask(), sessionId: undefined, tripId: 'n' })).toBe('trip:n')
+  })
+})
+
+describe('a night nobody settled (AO1, #434)', () => {
+  const HEAT = { suggestionId: 's-heat', movieId: 'm-heat', title: 'Heat', posterPath: '/heat.jpg' }
+  const ALIEN = { suggestionId: 's-alien', movieId: null, title: 'Alien', posterPath: null }
+
+  it('asks which of several films, and offers none of them', () => {
+    expect(severalFilms(ask({ choices: [HEAT, ALIEN] }))).toBe(true)
+    expect(severalFilms(ask({ choices: [HEAT] }))).toBe(false)
+    expect(questionWords(ask({ title: 'Heat or Alien', choices: [HEAT, ALIEN] }), now)).toEqual({
+      title: 'Did you watch one of these last night?', detail: 'With Mark', yes: 'Yes, log it for us both', no: 'None of these',
+    })
+    // A lone film is asked about as a settled night's is.
+    expect(questionWords(ask({ title: 'Heat', choices: [HEAT] }), now).title).toBe('Did you watch Heat last night?')
+  })
+
+  it('reads the question off the night\'s page, from its films', () => {
+    const unsettled = (choices: WatchChoice[]) => ({
+      id: 'n', plannedStart: null, people: [{ ...CRAIG, isIn: true }, { ...MARK, isIn: true }],
+      match: { ...HEAT, year: null }, settled: null, watched: said({ asked: true, you: null, canUndo: false, by: [], choices }),
+    }) as unknown as MovieNightSession
+    expect(questionOn(unsettled([HEAT, ALIEN]), 'craig')).toMatchObject({ title: 'Heat or Alien', movieId: null, posterPath: '/heat.jpg', choices: [HEAT, ALIEN] })
+    expect(questionOn(unsettled([HEAT]), 'craig')).toMatchObject({ title: 'Heat', movieId: 'm-heat', choices: [HEAT] })
+    // With no match at all, the films are the question still.
+    expect(questionOn({ ...unsettled([HEAT, ALIEN]), match: null }, 'craig')?.choices).toEqual([HEAT, ALIEN])
   })
 })

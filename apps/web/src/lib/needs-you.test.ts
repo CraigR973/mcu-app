@@ -53,7 +53,7 @@ describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
 })
 
 describe('"Did you watch it?" on Needs you (AL5, #422)', () => {
-  const watch = (sessionId: string, title: string) => ({ sessionId, movieId: null, title, posterPath: '/a.jpg', day: '2020-01-01', plannedStart: null, withNames: ['Mark'], watchedNames: [], justYou: false })
+  const watch = (sessionId: string, title: string) => ({ sessionId, movieId: null, title, posterPath: '/a.jpg', day: '2020-01-01', plannedStart: null, withNames: ['Mark'], watchedNames: [], justYou: false, choices: [] })
 
   it('comes after the nights you were asked to, and before everything else', () => {
     const rows = needsYouRows(

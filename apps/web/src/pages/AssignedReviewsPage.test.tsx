@@ -103,7 +103,7 @@ it('lists everything waiting for both, labelled, the reader’s own first (AE8)'
 
 it('asks whether you watched a settled film, as Home does, and keeps what you said until you leave (AL5, #422)', async () => {
   const film = { suggestionId: 's', movieId: 'm', title: '1917', posterPath: null }
-  api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [{ sessionId: 'n1', movieId: 'm', title: '1917', posterPath: null, day: '2026-01-02', plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false }] })
+  api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [{ sessionId: 'n1', movieId: 'm', title: '1917', posterPath: null, day: '2026-01-02', plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, choices: [] }] })
   nights.sayWatched.mockImplementation(() => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [] })
     return Promise.resolve({

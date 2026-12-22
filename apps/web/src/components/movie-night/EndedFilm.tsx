@@ -11,6 +11,8 @@ import { whoPicked } from '@/lib/night-words'
  * The film of a night that is over, above its list: the one settled on, or else the last everyone
  * agreed on. From the morning after a settled night it asks whether they watched it, as Home does,
  * and then says what was answered (AL5, #422). The question stays here after Home stops asking.
+ * Since AO1 (#434) a night nobody settled whose only match was this film says it was taken as the
+ * film by itself.
  */
 export function EndedFilm({ night, film, you, onWatched }: {
   night: MovieNightSession
@@ -37,6 +39,7 @@ export function EndedFilm({ night, film, you, onWatched }: {
               <FilmFacts film={film} />
             </>
           )}
+          {said?.byRule ? <p className="text-sm text-muted-foreground">Settled by itself: everyone picked {film.title}.</p> : null}
           {film.movieId ? <Link to={`/movies/${film.movieId}`} className="list-link inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">About the film</Link> : null}
         </div>
       </div>

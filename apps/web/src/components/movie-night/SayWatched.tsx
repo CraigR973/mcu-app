@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
-import type { CinemaTrip } from '@mcu/shared'
+import type { CinemaTrip, WatchChoice } from '@mcu/shared'
 import type { MovieNightSession, MovieNightWatched } from '@mcu/shared/movie-night'
 
 import { Stars } from '@/components/movies/Stars'
 import { Button } from '@/components/ui/button'
 import { ApiError, fetchCinemaTrip } from '@/lib/api'
-import { loggedWords, questionWords, sawWords, stillAsking, type ShownWatch } from '@/lib/did-you-watch'
+import { loggedWords, questionWords, sawWords, severalFilms, stillAsking, type ShownWatch } from '@/lib/did-you-watch'
 import { listNames } from '@/lib/people'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -21,6 +21,8 @@ interface Answer {
   /** Null takes back what was said. */
   watched: boolean | null
   everyone: boolean
+  /** AO1 (#434): of a night nobody settled, which of its films. */
+  suggestionId: string | null
 }
 
 /**
@@ -29,6 +31,10 @@ interface Answer {
  *
  * Its calls are asked for on the tap: Home has no other use for a night's own. Since AN2 (#430) it
  * asks after a cinema trip too (an ask with a `tripId`), on Home and on the trip's page.
+ *
+ * Since AO1 (#434), of a night nobody settled with several films it could have been, it asks which
+ * first: a button for each, and "None of these". The film tapped is asked about as any night's is,
+ * and the answer says which; nothing is saved until then. With only one, it is that film.
  */
 export function SayWatched({ ask, you, onWatched, onTrip }: {
   ask: ShownWatch
@@ -44,8 +50,11 @@ export function SayWatched({ ask, you, onWatched, onTrip }: {
   // Whether it was answered here, just now: the words for that are not the ones for a later visit.
   // A list says so itself, for its row can be drawn afresh in the moment the answer lands.
   const [justNow, setJustNow] = useState(ask.justNow ?? false)
+  const [chosen, setChosen] = useState<WatchChoice | null>(null)
   const asking = stillAsking(ask.said)
   const words = questionWords(ask)
+  const several = severalFilms(ask)
+  const only = ask.choices.length === 1 ? ask.choices[0] : null
 
   const { tripId, sessionId = '' } = ask
   const landed = (done: Done | null) => {
@@ -55,11 +64,11 @@ export function SayWatched({ ask, you, onWatched, onTrip }: {
     else onWatched(done.night)
   }
   const answer = useMutation({
-    mutationFn: async ({ watched, everyone }: Answer): Promise<Done> => {
+    mutationFn: async ({ watched, everyone, suggestionId }: Answer): Promise<Done> => {
       const calls = await import('@/lib/movie-night-api')
       return tripId
         ? { trip: await calls.sayTripWatched(tripId, watched, everyone) }
-        : { night: await calls.sayWatched(sessionId, watched, everyone) }
+        : { night: await calls.sayWatched(sessionId, watched, everyone, suggestionId) }
     },
     onSuccess: (done) => {
       landed(done)
@@ -79,10 +88,30 @@ export function SayWatched({ ask, you, onWatched, onTrip }: {
     if (justNow) (asking ? yes : status).current?.focus({ preventScroll: true })
   }, [justNow, asking])
 
-  const say = (watched: boolean | null, everyone = true) => answer.mutate({ watched, everyone })
+  const film = chosen ?? only
+  const say = (watched: boolean | null, everyone = true) =>
+    answer.mutate({ watched, everyone, suggestionId: watched ? film?.suggestionId ?? null : null })
   return (
     <div className="space-y-2">
-      {asking ? (
+      {asking && several && !chosen ? (
+        <>
+          {ask.choices.map((choice, at) => (
+            <Button key={choice.suggestionId} ref={at === 0 ? yes : undefined} type="button" variant="outline" className="h-auto min-h-11 w-full justify-start whitespace-normal py-2 text-left" disabled={answer.isPending} onClick={() => setChosen(choice)}>
+              {choice.title}
+            </Button>
+          ))}
+          <Button type="button" variant="ghost" className="w-full" disabled={answer.isPending} onClick={() => say(false, !ask.justYou)}>{words.no}</Button>
+        </>
+      ) : asking && chosen ? (
+        <>
+          <p className="text-sm font-semibold">You watched {chosen.title}</p>
+          <Button ref={yes} type="button" className="w-full" disabled={answer.isPending} onClick={() => say(true, !ask.justYou)}>{words.yes}</Button>
+          <div className={ask.justYou ? '' : 'grid grid-cols-2 gap-2'}>
+            {ask.justYou ? null : <Button type="button" variant="outline" disabled={answer.isPending} onClick={() => say(true, false)}>Just me</Button>}
+            <Button type="button" variant="outline" className={ask.justYou ? 'w-full' : ''} disabled={answer.isPending} onClick={() => setChosen(null)}>Back</Button>
+          </div>
+        </>
+      ) : asking ? (
         <>
           <Button ref={yes} type="button" className="w-full" disabled={answer.isPending} onClick={() => say(true, !ask.justYou)}>{words.yes}</Button>
           {ask.justYou ? (
@@ -95,19 +124,21 @@ export function SayWatched({ ask, you, onWatched, onTrip }: {
           )}
         </>
       ) : ask.said ? (
-        <Said said={ask.said} title={ask.title} you={you} trip={Boolean(tripId)} justNow={justNow} statusRef={status} undoing={answer.isPending} onUndo={() => say(null)} />
+        <Said said={ask.said} title={ask.title} you={you} trip={Boolean(tripId)} several={several} justNow={justNow} statusRef={status} undoing={answer.isPending} onUndo={() => { setChosen(null); say(null) }} />
       ) : null}
       {answer.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(answer.error, 'That was not saved. Try again.')}</p> : null}
     </div>
   )
 }
 
-function Said({ said, title, you, trip, justNow, statusRef, undoing, onUndo }: {
+function Said({ said, title, you, trip, several, justNow, statusRef, undoing, onUndo }: {
   said: MovieNightWatched
   title: string
   you: string | undefined
   /** A trip's words: "You and Mark saw it", and no list to go back on. */
   trip: boolean
+  /** "None of these", said of a night nobody settled (AO1, #434). */
+  several: boolean
   justNow: boolean
   statusRef: React.RefObject<HTMLParagraphElement>
   undoing: boolean
@@ -134,7 +165,7 @@ function Said({ said, title, you, trip, justNow, statusRef, undoing, onUndo }: {
     return (
       <div className="flex items-center gap-3">
         <p ref={statusRef} role="status" tabIndex={-1} className={`${line} text-sm`}>
-          {justNow && !trip ? `No problem. ${title} is back on the list for next time.` : 'You didn’t watch it.'}
+          {several ? 'You didn’t watch any of them.' : justNow && !trip ? `No problem. ${title} is back on the list for next time.` : 'You didn’t watch it.'}
         </p>
         {undo}
       </div>

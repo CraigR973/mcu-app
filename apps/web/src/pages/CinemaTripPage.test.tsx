@@ -461,7 +461,7 @@ describe('"Did you watch it?" on a trip after its showing (AN2, #430)', () => {
       yourReply: 'going',
       invitees: base.invitees.map((person) => ({ ...person, reply: person.isYou ? 'going' as const : 'notGoing' as const, replyRevision: 1 })),
       counts: { going: 2, notGoing: 1, anotherTime: 0, invited: 0 },
-      watched: watched && { day: '2026-11-03', asked: true, justYou: false, you: null, canUndo: false, by: [], viewing: null, ...watched },
+      watched: watched && { day: '2026-11-03', asked: true, justYou: false, you: null, canUndo: false, by: [], viewing: null, choices: [], byRule: false, ...watched },
     })
   }
 

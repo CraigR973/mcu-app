@@ -231,7 +231,7 @@ describe('NeedsYouRow', () => {
   describe('"Did you watch it?", the morning after (AL5, #422)', () => {
     const YESTERDAY = new Date(Date.parse(londonDate()) - 86_400_000).toISOString().slice(0, 10)
     const ask = (sessionId: string, title: string, changes: object = {}) => ({
-      sessionId, movieId: 'm', title, posterPath: null, day: YESTERDAY, plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, ...changes,
+      sessionId, movieId: 'm', title, posterPath: null, day: YESTERDAY, plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, choices: [], ...changes,
     })
     const MARK = { id: 'p-mark', displayName: 'Mark' }
     const CRAIG = { id: 'p-craig', displayName: 'Craig' }
@@ -240,7 +240,7 @@ describe('NeedsYouRow', () => {
       const film = { suggestionId: 's', movieId: 'm', title, posterPath: null }
       return {
         id: sessionId, plannedStart: null, people: [{ ...CRAIG, isIn: true }, { ...MARK, isIn: true }], match: film, settled: { film },
-        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, ...watched },
+        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, choices: [], byRule: false, ...watched },
       }
     }
     const heading = () => screen.getByRole('heading', { name: 'Needs you' }).textContent
@@ -259,7 +259,7 @@ describe('NeedsYouRow', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Yes, log it for us both' }))
 
       const status = await screen.findByText('Logged for you and Craig')
-      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, true)
+      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, true, null)
       await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
       expect(document.activeElement).toBe(status)
       expect(screen.queryByText(/Did you watch/)).toBeNull()
@@ -281,7 +281,7 @@ describe('NeedsYouRow', () => {
       expect(await screen.findByText('Did you watch 1917 last night?')).toBeTruthy()
       // Undo has gone, and the question is in its place.
       expect(document.activeElement?.textContent).toBe('Yes, log it for us both')
-      expect(nights.sayWatched).toHaveBeenLastCalledWith('n1', null, true)
+      expect(nights.sayWatched).toHaveBeenLastCalledWith('n1', null, true, null)
       expect(heading()).toBe('Needs you1')
     })
 
@@ -301,17 +301,70 @@ describe('NeedsYouRow', () => {
       expect(within(second).getByText(/^Did you watch Heat on Fri 2 Jan/)).toBeTruthy()
     })
 
+    describe('a night nobody settled (AO1, #434)', () => {
+      const HEAT = { suggestionId: 's-heat', movieId: null, title: 'Heat', posterPath: null }
+      const ALIEN = { suggestionId: 's-alien', movieId: null, title: 'Alien', posterPath: null }
+      const which = () => ask('n9', 'Heat or Alien', { movieId: null, choices: [HEAT, ALIEN] })
+
+      it('asks which film, then asks about the one tapped, and says which', async () => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [which()] })
+        nights.sayWatched.mockResolvedValue({ ...answered('n9', 'Alien', {}), settled: { film: { ...ALIEN, movieId: 'm' } }, match: { ...ALIEN, movieId: 'm' } })
+        renderRow()
+        expect(await screen.findByText('Did you watch one of these last night?')).toBeTruthy()
+        expect(screen.getByText('With Craig')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'Alien' }))
+        expect(screen.getByText('You watched Alien')).toBeTruthy()
+        expect(nights.sayWatched).not.toHaveBeenCalled()
+        // Back to the films, and on again.
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Alien' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Yes, log it for us both' }))
+
+        expect(await screen.findByText('Logged for you and Craig')).toBeTruthy()
+        expect(nights.sayWatched).toHaveBeenCalledWith('n9', true, true, 's-alien')
+      })
+
+      it('says none of these for everyone, and takes it back', async () => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [which()] })
+        const unsettled = (watched: object) => ({
+          ...answered('n9', 'Heat', {}), match: null, settled: null,
+          watched: { day: YESTERDAY, asked: false, justYou: false, you: false, canUndo: true, by: [], viewing: null, choices: [HEAT, ALIEN], byRule: false, ...watched },
+        })
+        nights.sayWatched
+          .mockResolvedValueOnce(unsettled({}))
+          .mockResolvedValueOnce(unsettled({ asked: true, you: null, canUndo: false }))
+        renderRow()
+        fireEvent.click(await screen.findByRole('button', { name: 'None of these' }))
+
+        expect(await screen.findByText('You didn’t watch any of them.')).toBeTruthy()
+        expect(nights.sayWatched).toHaveBeenCalledWith('n9', false, true, null)
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+        expect(await screen.findByRole('button', { name: 'Heat' })).toBeTruthy()
+        expect(nights.sayWatched).toHaveBeenLastCalledWith('n9', null, true, null)
+      })
+
+      it('asks about a lone film as any night is, and names it', async () => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n9', 'Heat', { movieId: null, choices: [HEAT] })] })
+        nights.sayWatched.mockResolvedValue(answered('n9', 'Heat', {}))
+        renderRow()
+        fireEvent.click(await screen.findByRole('button', { name: 'Yes, log it for us both' }))
+
+        expect(await screen.findByText('Logged for you and Craig')).toBeTruthy()
+        expect(nights.sayWatched).toHaveBeenCalledWith('n9', true, true, 's-heat')
+      })
+    })
+
     describe('after a cinema trip (AN2, #430)', () => {
       const tripAsk = {
         tripId: 't1', movieId: null, title: 'Wild Horse Nine', posterPath: null, day: YESTERDAY,
-        plannedStart: `${YESTERDAY}T20:10:00Z`, venueName: 'ODEON Glasgow Quay', withNames: ['Craig'], watchedNames: [], justYou: false,
+        plannedStart: `${YESTERDAY}T20:10:00Z`, venueName: 'ODEON Glasgow Quay', withNames: ['Craig'], watchedNames: [], justYou: false, choices: [],
       }
       /** The trip as an answer leaves it: Craig's, with Mark going. */
       const tripAnswered = (watched: object) => tripFixture({
         id: 't1', filmTitle: 'Wild Horse Nine', status: 'past',
         proposer: { profileId: 'p-craig', displayName: 'Craig', isYou: false },
         invitees: [{ profileId: 'p-mark', displayName: 'Mark', isYou: true, reply: 'going', replyRevision: 1, repliedAtUtc: null, suggestion: null, told: null }],
-        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, ...watched },
+        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, choices: [], byRule: false, ...watched },
       })
 
       it('asks in the same list as a night, in the same words, and answers the trip', async () => {
@@ -351,7 +404,7 @@ describe('NeedsYouRow', () => {
       renderRow()
       fireEvent.click(await screen.findByRole('button', { name: 'Just me' }))
       expect((await screen.findByRole('alert')).textContent).toBe('That film is in the Trash')
-      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, false)
+      expect(nights.sayWatched).toHaveBeenCalledWith('n1', true, false, null)
       expect(screen.getByText('Did you watch 1917 last night?')).toBeTruthy()
       expect(nights.fetchMovieNight).not.toHaveBeenCalled()
     })

@@ -61,9 +61,9 @@ export async function createMovieNight(
 
 /** AL5 (#422): "Did you watch it?", answered for everyone who was in and has not said, or for
  *  yourself alone; with null, taken back. */
-export async function sayWatched(id: string, watched: boolean | null, everyone = true): Promise<MovieNightSession> {
+export async function sayWatched(id: string, watched: boolean | null, everyone = true, suggestionId: string | null = null): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/log`, { method: 'POST', body: JSON.stringify({ watched, everyone }) }),
+    await authFetch(`/movie-night/${id}/log`, { method: 'POST', body: JSON.stringify({ watched, everyone, suggestionId }) }),
     movieNightSessionSchema,
   )
 }

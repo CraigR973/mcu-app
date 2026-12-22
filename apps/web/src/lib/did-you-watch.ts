@@ -31,16 +31,26 @@ export function whenItWas(day: string, plannedStart: string | null, now = Date.n
   return at >= '06:00' && at < '17:00' ? 'yesterday' : 'last night'
 }
 
+/** Whether a question is which of a night's films it was (AO1, #434): a night nobody settled, with
+ *  more than one film it could have been. */
+export function severalFilms(ask: Pick<WatchAsk, 'choices'>): boolean {
+  return ask.choices.length > 1
+}
+
 /** The question, and what to tap. "Us both" and "us all" are everyone who was in. Once somebody has
- *  answered for themselves alone, so does each of the others. */
+ *  answered for themselves alone, so does each of the others. Of a night nobody settled with
+ *  several films it could have been, which one (AO1, #434). */
 export function questionWords(ask: WatchAsk, now = Date.now()): { title: string; detail: string; yes: string; no: string } {
   const when = whenItWas(ask.day, ask.plannedStart, now)
   const seen = ask.watchedNames
+  const several = severalFilms(ask)
   return {
-    title: seen.length > 0 ? `${listNames(seen)} watched ${ask.title} ${when}. Did you?` : `Did you watch ${ask.title} ${when}?`,
-    detail: seen.length < ask.withNames.length ? `With ${listNames(ask.withNames)}` : '',
+    title: several
+      ? `Did you watch one of these ${when}?`
+      : seen.length > 0 ? `${listNames(seen)} watched ${ask.title} ${when}. Did you?` : `Did you watch ${ask.title} ${when}?`,
+    detail: several || seen.length < ask.withNames.length ? `With ${listNames(ask.withNames)}` : '',
     yes: ask.justYou ? 'Yes, log it' : `Yes, log it for us ${ask.withNames.length > 1 ? 'all' : 'both'}`,
-    no: ask.justYou ? 'I didn’t' : 'We didn’t',
+    no: several ? 'None of these' : ask.justYou ? 'I didn’t' : 'We didn’t',
   }
 }
 
@@ -63,13 +73,18 @@ export function stillAsking(said: MovieNightWatched | null | undefined): boolean
 
 /** The question as a night's own page has it, for the same words as Home's. */
 export function questionOn(night: MovieNightSession, you: string | undefined): DidYouWatch | null {
-  const film = filmOf(night)
   const watched = night.watched ?? null
+  const choices = watched?.choices ?? []
+  // A night nobody settled asks which of its films it was (AO1, #434); one settled, about its film.
+  const film = choices.length > 0
+    ? { movieId: choices.length === 1 ? choices[0].movieId : null, title: choices.map((choice) => choice.title).join(' or '), posterPath: choices[0].posterPath }
+    : filmOf(night)
   if (!film || !watched) return null
   const others = othersIn(night, you).filter((person) => person.isIn ?? true)
   const seen = new Set(watched.by.map((person) => person.id))
   return {
     sessionId: night.id,
+    choices,
     movieId: film.movieId,
     title: film.title,
     posterPath: film.posterPath,
@@ -89,6 +104,7 @@ export function questionOnTrip(trip: CinemaTrip): ShownWatch | null {
   const seen = new Set(said.by.map((person) => person.id))
   return {
     tripId: trip.id,
+    choices: [],
     movieId: null,
     title: trip.filmTitle,
     posterPath: trip.posterPath,
