@@ -23,6 +23,8 @@ const api = vi.hoisted(() => ({
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ profile: { id: 'reader', role: 'viewer' } }) }))
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => state.online }))
 vi.mock('@/lib/api', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/api')>()), ...api }))
+const nights = vi.hoisted(() => ({ sayTripWatched: vi.fn(), rateViewing: vi.fn(), sayWatched: vi.fn(), fetchMovieNight: vi.fn() }))
+vi.mock('@/lib/movie-night-api', () => nights)
 
 import { ApiError } from '@/lib/api'
 import CinemaTripPage from './CinemaTripPage'
@@ -41,7 +43,7 @@ function setup() {
 beforeEach(() => {
   state.online = true
   vi.spyOn(Date, 'now').mockReturnValue(CINEMA_NOW)
-  for (const fn of Object.values(api)) fn.mockReset()
+  for (const fn of [...Object.values(api), ...Object.values(nights)]) fn.mockReset()
   api.fetchCinemaFilm.mockResolvedValue(detailFixture())
   window.sessionStorage.clear()
 })
@@ -445,5 +447,72 @@ describe('tickets booked on a cinema trip (AN1, #430)', () => {
     expect(await screen.findByText('This showing has started.')).toBeTruthy()
     expect(screen.getByText('Tickets: not booked yet')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /I booked/ })).toBeNull()
+  })
+})
+
+describe('"Did you watch it?" on a trip after its showing (AN2, #430)', () => {
+  const CRAIG_SAID = { id: CRAIG, displayName: 'Craig' }
+  const YOU = { id: 'reader', displayName: 'Mark' }
+  /** Mark reading, Mark and Craig going, the showing gone; Alex can't make it. */
+  const after = (watched: object | null) => {
+    const base = tripFixture()
+    return tripFixture({
+      status: 'past',
+      yourReply: 'going',
+      invitees: base.invitees.map((person) => ({ ...person, reply: person.isYou ? 'going' as const : 'notGoing' as const, replyRevision: 1 })),
+      counts: { going: 2, notGoing: 1, anotherTime: 0, invited: 0 },
+      watched: watched && { day: '2026-11-03', asked: true, justYou: false, you: null, canUndo: false, by: [], viewing: null, ...watched },
+    })
+  }
+
+  it('asks in Home’s words, with everyone going and nobody else, and answers for both', async () => {
+    const answered = after({ asked: false, you: true, canUndo: true, by: [CRAIG_SAID, YOU], viewing: { id: 'v', rating: null } })
+    // Read again after the answer, as the API then has it.
+    api.fetchCinemaTrip.mockResolvedValueOnce(after({})).mockResolvedValue(answered)
+    nights.sayTripWatched.mockResolvedValue(answered)
+    setup()
+    const asked = await screen.findByRole('region', { name: /^Did you watch A returning favourite/ })
+    expect(within(asked).getByText('With Craig')).toBeTruthy()
+    fireEvent.click(within(asked).getByRole('button', { name: 'Yes, log it for us both' }))
+    await waitFor(() => expect(nights.sayTripWatched).toHaveBeenCalledWith(TRIP, true, true))
+    const said = await screen.findByRole('region', { name: 'After the showing' })
+    expect(within(said).getByText('You and Craig saw it')).toBeTruthy()
+    expect(within(said).getByRole('button', { name: 'Undo' })).toBeTruthy()
+    expect(within(said).getByText('What did you think of A returning favourite?')).toBeTruthy()
+  })
+
+  it('says what somebody else said for you, with Undo for you alone', async () => {
+    api.fetchCinemaTrip.mockResolvedValueOnce(after({ asked: false, you: true, canUndo: true, by: [CRAIG_SAID, YOU] })).mockResolvedValue(after({}))
+    nights.sayTripWatched.mockResolvedValue(after({}))
+    setup()
+    const said = await screen.findByRole('region', { name: 'After the showing' })
+    expect(within(said).getByText('You and Craig saw it')).toBeTruthy()
+    fireEvent.click(within(said).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(nights.sayTripWatched).toHaveBeenCalledWith(TRIP, null, true))
+    expect(await screen.findByRole('region', { name: /^Did you watch/ })).toBeTruthy()
+  })
+
+  it('shows the refusal’s words, then what was said since', async () => {
+    api.fetchCinemaTrip.mockResolvedValueOnce(after({}))
+    api.fetchCinemaTrip.mockResolvedValue(after({ asked: false, you: false, canUndo: true, by: [] }))
+    nights.sayTripWatched.mockRejectedValue(new ApiError('Craig has already said you didn’t watch it', 409))
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, log it for us both' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('Craig has already said you didn’t watch it')
+    expect(await screen.findByText('You didn’t watch it.')).toBeTruthy()
+  })
+
+  it('asks nothing before the morning after, of a cancelled trip, or of a listing with no film', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(after(null))
+    setup()
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: /Did you watch|After the showing/ })).toBeNull()
+  })
+
+  it('says nothing to somebody not going while nobody going has said', async () => {
+    api.fetchCinemaTrip.mockResolvedValue(after({ asked: false }))
+    setup()
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: /Did you watch|After the showing/ })).toBeNull()
   })
 })

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, MessageSquareText } from 'lucide-react'
 import { Link } from 'react-router'
+import type { CinemaTrip } from '@mcu/shared'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { NightInviteRow } from '@/components/dashboard/NightInviteRow'
@@ -80,11 +81,13 @@ function Label({ row }: { row: NeedsYouRowData }) {
  *  is a link of its own, to that person's page, or to You for the reader's own. Since AF1 (#372)
  *  Craig's list carries the app's problems, labelled App, and the lines sent to him, with Clear.
  *  Since AL3 (#422) a movie night you were asked to is first, with a button into it, and since AL4
- *  one to say you can't make it. Since AL5 the morning after asks whether you watched it. */
-export function NeedsYouList({ rows, onNightAnswered, onWatched, className }: {
+ *  one to say you can't make it. Since AL5 the morning after asks whether you watched it, and since
+ *  AN2 (#430) the morning after a cinema trip. */
+export function NeedsYouList({ rows, onNightAnswered, onWatched, onTripWatched, className }: {
   rows: NeedsYouRowData[]
   onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void>
   onWatched: (night: MovieNightSession) => void
+  onTripWatched: (trip: CinemaTrip) => void
   className?: string
 }) {
   return (
@@ -92,7 +95,7 @@ export function NeedsYouList({ rows, onNightAnswered, onWatched, className }: {
       {rows.map((row) => row.night ? (
         <li key={row.key}><NightInviteRow row={row} night={row.night} onAnswered={onNightAnswered} /></li>
       ) : row.watch ? (
-        <li key={row.key}><WatchRow watch={row.watch} onWatched={onWatched} /></li>
+        <li key={row.key}><WatchRow watch={row.watch} onWatched={onWatched} onTripWatched={onTripWatched} /></li>
       ) : (
         <li key={row.key} className="flex items-center gap-2">
           {row.to ? (

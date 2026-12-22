@@ -7,6 +7,7 @@ import { Link, useParams } from 'react-router'
 import { ShareTheLink } from '@/components/ShareTheLink'
 import { PeoplePicker } from '@/components/cinemas/TripPickers'
 import { TripSheet } from '@/components/cinemas/TripSheet'
+import { TripWatched } from '@/components/cinemas/TripWatched'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
@@ -248,6 +249,10 @@ function Trip({ trip, online }: { trip: CinemaTrip; online: boolean }) {
         </p>
       ) : !upcoming ? (
         <p role="status" className="rounded-md border border-border bg-muted p-3 text-sm">This showing has started.</p>
+      ) : null}
+
+      {trip.watched ? (
+        <TripWatched trip={trip} you={profile?.id} onTrip={(next) => queryClient.setQueryData(['cinema-trip', profile?.id, trip.id], next)} />
       ) : null}
 
       {flagged ? (

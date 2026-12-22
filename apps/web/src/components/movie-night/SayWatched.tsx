@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Check } from 'lucide-react'
+import type { CinemaTrip } from '@mcu/shared'
 import type { MovieNightSession, MovieNightWatched } from '@mcu/shared/movie-night'
 
 import { Stars } from '@/components/movies/Stars'
 import { Button } from '@/components/ui/button'
-import { ApiError } from '@/lib/api'
-import { loggedWords, questionWords, stillAsking, type ShownWatch } from '@/lib/did-you-watch'
+import { ApiError, fetchCinemaTrip } from '@/lib/api'
+import { loggedWords, questionWords, sawWords, stillAsking, type ShownWatch } from '@/lib/did-you-watch'
 import { listNames } from '@/lib/people'
 import { queryErrorMessage } from '@/lib/query-state'
 
 /** What an answer changes: a diary, what a film says of it, and the lists that filter on it. */
-const CHANGED = ['watch-log', 'movies', 'movie', 'search', 'movie-nights']
+const CHANGED = ['watch-log', 'movies', 'movie', 'search', 'movie-nights', 'cinema-trip', 'cinema-trips']
+
+/** What an answer comes back as: the night, or since AN2 (#430) the trip. */
+type Done = { night: MovieNightSession } | { trip: CinemaTrip }
 
 interface Answer {
   /** Null takes back what was said. */
@@ -23,13 +27,16 @@ interface Answer {
  * The answers to "Did you watch it?", then what was said — AL5 (#422). On Home, on Needs you and on
  * the night's own page. Nothing is logged unless somebody taps, and every answer can be taken back.
  *
- * Its calls are asked for on the tap: Home has no other use for a night's own.
+ * Its calls are asked for on the tap: Home has no other use for a night's own. Since AN2 (#430) it
+ * asks after a cinema trip too (an ask with a `tripId`), on Home and on the trip's page.
  */
-export function SayWatched({ ask, you, onWatched }: {
+export function SayWatched({ ask, you, onWatched, onTrip }: {
   ask: ShownWatch
   you: string | undefined
   /** The night as the answer left it. */
   onWatched: (night: MovieNightSession) => void
+  /** The trip as the answer left it. */
+  onTrip?: (trip: CinemaTrip) => void
 }) {
   const queryClient = useQueryClient()
   const status = useRef<HTMLParagraphElement>(null)
@@ -40,21 +47,31 @@ export function SayWatched({ ask, you, onWatched }: {
   const asking = stillAsking(ask.said)
   const words = questionWords(ask)
 
+  const { tripId, sessionId = '' } = ask
+  const landed = (done: Done | null) => {
+    if (!done) return
+    setJustNow(true)
+    if ('trip' in done) onTrip?.(done.trip)
+    else onWatched(done.night)
+  }
   const answer = useMutation({
-    mutationFn: async ({ watched, everyone }: Answer) =>
-      (await import('@/lib/movie-night-api')).sayWatched(ask.sessionId, watched, everyone),
-    onSuccess: (night) => {
-      setJustNow(true)
-      onWatched(night)
+    mutationFn: async ({ watched, everyone }: Answer): Promise<Done> => {
+      const calls = await import('@/lib/movie-night-api')
+      return tripId
+        ? { trip: await calls.sayTripWatched(tripId, watched, everyone) }
+        : { night: await calls.sayWatched(sessionId, watched, everyone) }
+    },
+    onSuccess: (done) => {
+      landed(done)
       for (const key of CHANGED) void queryClient.invalidateQueries({ queryKey: [key] })
     },
     onError: async (cause) => {
       // Somebody else has said since this was drawn. The refusal's words, and then what they said.
       if (!(cause instanceof ApiError) || cause.status !== 409) return
-      const night = await (await import('@/lib/movie-night-api')).fetchMovieNight(ask.sessionId).catch(() => null)
-      if (!night) return
-      setJustNow(true)
-      onWatched(night)
+      landed(await (tripId
+        ? fetchCinemaTrip(tripId).then((trip) => ({ trip }))
+        : import('@/lib/movie-night-api').then((calls) => calls.fetchMovieNight(sessionId)).then((night) => ({ night }))
+      ).catch(() => null))
     },
   })
   // The button that was tapped has gone, and what it did is in its place.
@@ -78,17 +95,19 @@ export function SayWatched({ ask, you, onWatched }: {
           )}
         </>
       ) : ask.said ? (
-        <Said said={ask.said} title={ask.title} you={you} justNow={justNow} statusRef={status} undoing={answer.isPending} onUndo={() => say(null)} />
+        <Said said={ask.said} title={ask.title} you={you} trip={Boolean(tripId)} justNow={justNow} statusRef={status} undoing={answer.isPending} onUndo={() => say(null)} />
       ) : null}
       {answer.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(answer.error, 'That was not saved. Try again.')}</p> : null}
     </div>
   )
 }
 
-function Said({ said, title, you, justNow, statusRef, undoing, onUndo }: {
+function Said({ said, title, you, trip, justNow, statusRef, undoing, onUndo }: {
   said: MovieNightWatched
   title: string
   you: string | undefined
+  /** A trip's words: "You and Mark saw it", and no list to go back on. */
+  trip: boolean
   justNow: boolean
   statusRef: React.RefObject<HTMLParagraphElement>
   undoing: boolean
@@ -103,7 +122,7 @@ function Said({ said, title, you, justNow, statusRef, undoing, onUndo }: {
       <>
         <div className="flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 px-3 py-2">
           <p ref={statusRef} role="status" tabIndex={-1} className={`${line} flex items-center gap-2 text-sm font-semibold text-success`}>
-            <Check className="size-5 shrink-0" aria-hidden />{loggedWords(said, you)}
+            <Check className="size-5 shrink-0" aria-hidden />{trip ? sawWords(said, you) : loggedWords(said, you)}
           </p>
           {undo}
         </div>
@@ -115,14 +134,14 @@ function Said({ said, title, you, justNow, statusRef, undoing, onUndo }: {
     return (
       <div className="flex items-center gap-3">
         <p ref={statusRef} role="status" tabIndex={-1} className={`${line} text-sm`}>
-          {justNow ? `No problem. ${title} is back on the list for next time.` : 'You didn’t watch it.'}
+          {justNow && !trip ? `No problem. ${title} is back on the list for next time.` : 'You didn’t watch it.'}
         </p>
         {undo}
       </div>
     )
   }
   // Somebody who was not in, reading what those who were have said.
-  return said.by.length > 0 ? <p className="text-sm text-muted-foreground">{listNames(said.by.map((person) => person.displayName))} watched it.</p> : null
+  return said.by.length > 0 ? <p className="text-sm text-muted-foreground">{listNames(said.by.map((person) => person.displayName))} {trip ? 'saw' : 'watched'} it.</p> : null
 }
 
 /** Their stars for that viewing, which show as they are tapped, over whatever was last saved. */

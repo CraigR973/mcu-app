@@ -22,12 +22,14 @@ vi.mock('@/lib/api', async (importOriginal) => ({
   ...api,
 }))
 
-const nights = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), rateViewing: vi.fn(), sayCantMakeIt: vi.fn(), sayWatched: vi.fn() }))
+const nights = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), rateViewing: vi.fn(), sayCantMakeIt: vi.fn(), sayWatched: vi.fn(), sayTripWatched: vi.fn() }))
 vi.mock('@/lib/movie-night-api', () => nights)
 
 import { needsYouCopy } from '@/lib/needs-you'
 import { createQueryClient } from '@/lib/query-client'
 import { londonDate } from '@/lib/utils'
+
+import { tripFixture } from '@/pages/cinema-trip-fixture'
 
 import { NeedsYouRow } from './NeedsYouRow'
 
@@ -297,6 +299,50 @@ describe('NeedsYouRow', () => {
       const [first, second] = screen.getAllByRole('listitem')
       expect(within(first).getByText('Logged for you and Craig')).toBeTruthy()
       expect(within(second).getByText(/^Did you watch Heat on Fri 2 Jan/)).toBeTruthy()
+    })
+
+    describe('after a cinema trip (AN2, #430)', () => {
+      const tripAsk = {
+        tripId: 't1', movieId: null, title: 'Wild Horse Nine', posterPath: null, day: YESTERDAY,
+        plannedStart: `${YESTERDAY}T20:10:00Z`, venueName: 'ODEON Glasgow Quay', withNames: ['Craig'], watchedNames: [], justYou: false,
+      }
+      /** The trip as an answer leaves it: Craig's, with Mark going. */
+      const tripAnswered = (watched: object) => tripFixture({
+        id: 't1', filmTitle: 'Wild Horse Nine', status: 'past',
+        proposer: { profileId: 'p-craig', displayName: 'Craig', isYou: false },
+        invitees: [{ profileId: 'p-mark', displayName: 'Mark', isYou: true, reply: 'going', replyRevision: 1, repliedAtUtc: null, suggestion: null, told: null }],
+        watched: { day: YESTERDAY, asked: false, justYou: false, you: true, canUndo: true, by: [CRAIG, MARK], viewing: { id: 'v', rating: null }, ...watched },
+      })
+
+      it('asks in the same list as a night, in the same words, and answers the trip', async () => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], didYouWatch: [ask('n1', '1917', { day: '2026-01-02' })], tripDidYouWatch: [tripAsk] })
+        nights.sayTripWatched.mockResolvedValue(tripAnswered({}))
+        renderRow()
+        expect(await screen.findByText('Did you watch Wild Horse Nine last night?')).toBeTruthy()
+        expect(heading()).toBe('Needs you2')
+        // The latest first: the trip, then the older night.
+        const [trip, night] = screen.getAllByRole('listitem')
+        expect(within(night).getByText(/^Did you watch 1917 on Fri 2 Jan/)).toBeTruthy()
+        fireEvent.click(within(trip).getByRole('button', { name: 'Yes, log it for us both' }))
+        expect(await screen.findByText('You and Craig saw it')).toBeTruthy()
+        expect(nights.sayTripWatched).toHaveBeenCalledWith('t1', true, true)
+        expect(nights.sayWatched).not.toHaveBeenCalled()
+        expect(heading()).toBe('Needs you1')
+      })
+
+      it('takes it back, with no night\'s list to go back on', async () => {
+        api.fetchNeedsYou.mockResolvedValue({ items: [], tripDidYouWatch: [tripAsk] })
+        nights.sayTripWatched
+          .mockResolvedValueOnce(tripAnswered({ you: false, by: [], viewing: null }))
+          .mockResolvedValueOnce(tripAnswered({ asked: true, you: null, canUndo: false, by: [], viewing: null }))
+        renderRow()
+        fireEvent.click(await screen.findByRole('button', { name: 'We didn’t' }))
+        expect(await screen.findByText('You didn’t watch it.')).toBeTruthy()
+        expect(screen.queryByText(/back on the list/)).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+        expect(await screen.findByText('Did you watch Wild Horse Nine last night?')).toBeTruthy()
+        expect(nights.sayTripWatched).toHaveBeenLastCalledWith('t1', null, true)
+      })
     })
 
     it('says why it was not saved, and asks still', async () => {

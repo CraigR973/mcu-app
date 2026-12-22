@@ -1,7 +1,7 @@
 import type { AssignedReview, NeedsYou, NeedsYouItem } from '@mcu/shared'
 
 import { othersTripCopy, tripNeedsYouCopy } from './cinema-trips'
-import { questionWords, type ShownWatch } from './did-you-watch'
+import { questionWords, watchKey, type ShownWatch } from './did-you-watch'
 import type { ShownInvite } from './night-invites'
 import { inviteWords, turnedDownWords } from './night-words'
 import { formatDayMonth } from './utils'
@@ -105,7 +105,8 @@ type Reader = { id: string; displayName?: string; role?: string }
  * AL3 (#422): a movie night somebody is waiting on them for is first. It is only ever their own.
  * AL4: one they have just turned down keeps its place, with the way to take that back.
  *
- * AL5 (#422): then "Did you watch it?", the morning after a settled night.
+ * AL5 (#422): then "Did you watch it?", the morning after a settled night, or since AN2 (#430) a
+ * cinema trip.
  */
 export function needsYouRows(
   data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[]; didYouWatch?: ShownWatch[] },
@@ -123,7 +124,7 @@ export function needsYouRows(
     ...(data.didYouWatch ?? []).map((watch) => {
       const { title, detail } = questionWords(watch)
       return {
-        key: `watch:${watch.sessionId}`, kind: 'night' as const, title, detail, to: null, poster: watch.posterPath,
+        key: `watch:${watchKey(watch)}`, kind: watch.tripId ? 'trip' as const : 'night' as const, title, detail, to: null, poster: watch.posterPath,
         film: watch.title, label: 'You', own: true, ownerId: reader?.id ?? null, watch,
       }
     }),

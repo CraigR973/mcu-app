@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { toldSchema, whyNotToldSchema } from './schemas'
+import { toldSchema, watchedSchema, whyNotToldSchema } from './schemas'
 
 /**
  * Movie nights — Batch 35 (§8.3, §8.4), in a module of their own since AL3 (#422).
@@ -56,25 +56,9 @@ export const movieNightClosestSchema = z.object({
   pickedBy: z.array(movieNightPersonSchema),
 })
 
-/** AL5 (#422): the day after a settled night, whether they watched it. */
-export const movieNightWatchedSchema = z.object({
-  /** The evening it was for, in London. */
-  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  /** Whether it is still the reader's to say, and whether only for themselves: nobody else was in,
-   *  or somebody has already answered for themselves alone. */
-  asked: z.boolean(),
-  justYou: z.boolean().default(false),
-  /** Whether the reader watched it; null while nobody has said, and for somebody who was not in. */
-  you: z.boolean().nullable().default(null),
-  canUndo: z.boolean().default(false),
-  /** Who watched it. */
-  by: z.array(movieNightPersonSchema).default([]),
-  /** The reader's own viewing, for their stars: only on the night's own page. */
-  viewing: z.object({
-    id: z.string().uuid(),
-    rating: z.number().min(0.5).max(5).nullable().default(null),
-  }).nullable().default(null),
-})
+/** AL5 (#422): the day after a settled night, whether they watched it. Since AN2 (#430) a trip's
+ *  page says the same, so it lives with the trip's schema. */
+export const movieNightWatchedSchema = watchedSchema
 
 /** AE10 (#355), proposal C: someone in the night — how many films they have added, never
  *  which, and whether they have it open now. Defaulted for an answer cached before AE10. */

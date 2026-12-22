@@ -1,4 +1,4 @@
-import { watchLogEntrySchema, type WatchLogEntry } from '@mcu/shared'
+import { cinemaTripSchema, watchLogEntrySchema, type CinemaTrip, type WatchLogEntry } from '@mcu/shared'
 import {
   movieNightCandidateListSchema,
   movieNightSessionListSchema,
@@ -65,6 +65,15 @@ export async function sayWatched(id: string, watched: boolean | null, everyone =
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/log`, { method: 'POST', body: JSON.stringify({ watched, everyone }) }),
     movieNightSessionSchema,
+  )
+}
+
+/** AN2 (#430): "Did you watch it?" after a cinema trip, answered as a night's is: here, beside it,
+ *  for the one component that asks both. Null takes back the caller's answer. */
+export async function sayTripWatched(id: string, watched: boolean | null, everyone = true): Promise<CinemaTrip> {
+  return parseOrThrowApiError(
+    await authFetch(`/cinema-trips/${id}/watched`, { method: 'POST', body: JSON.stringify({ watched, everyone }) }),
+    cinemaTripSchema,
   )
 }
 

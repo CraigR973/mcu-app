@@ -2779,6 +2779,19 @@ describe('needsYouSchema — AC1 (#335)', () => {
     expect(needsYouSchema.safeParse({ items: [], didYouWatch: [{ ...ask, day: '19 Dec' }] }).success).toBe(false)
   })
 
+  it('reads AN2\'s trips to ask "Did you watch it?" of, and none from a build before it (#430)', () => {
+    expect(needsYouSchema.parse({ items: [] }).tripDidYouWatch).toEqual([])
+    const ask = { tripId: UUID_A, title: '1917', day: '2026-12-19', plannedStart: '2026-12-19T20:10:00Z',
+      venueName: 'ODEON Glasgow Quay', withNames: ['Mark'] }
+    expect(needsYouSchema.parse({ items: [], tripDidYouWatch: [ask] }).tripDidYouWatch).toEqual([
+      { ...ask, movieId: null, posterPath: null, watchedNames: [], justYou: false },
+    ])
+    // A trip always has a time and a venue, and is never taken for a night.
+    const { plannedStart: _start, ...noTime } = ask
+    expect(needsYouSchema.safeParse({ items: [], tripDidYouWatch: [noTime] }).success).toBe(false)
+    expect(needsYouSchema.safeParse({ items: [], tripDidYouWatch: [{ ...ask, tripId: undefined, sessionId: UUID_A }] }).success).toBe(false)
+  })
+
   it('refuses a kind or a date it cannot honestly show', () => {
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, kind: 'tripReply' }] }).success).toBe(false)
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, returnedDate: '28 Oct' }] }).success).toBe(false)

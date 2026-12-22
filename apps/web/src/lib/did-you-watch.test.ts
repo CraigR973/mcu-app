@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { MovieNightSession, MovieNightWatched } from '@mcu/shared/movie-night'
 
-import { loggedWords, questionOn, questionWords, stillAsking, whenItWas } from './did-you-watch'
+import { tripFixture } from '@/pages/cinema-trip-fixture'
+
+import { loggedWords, questionOn, questionOnTrip, questionWords, sawWords, stillAsking, watchKey, whenItWas } from './did-you-watch'
 
 // Sunday morning in London.
 const now = Date.parse('2026-12-20T09:00:00Z')
@@ -58,5 +60,39 @@ describe('what was said (AL5, #422)', () => {
 
   it('is asked until there is an answer', () => {
     expect([undefined, null, said({ asked: true }), said()].map(stillAsking)).toEqual([true, true, true, false])
+  })
+})
+
+describe('after a cinema trip (AN2, #430)', () => {
+  const trip = (watched: MovieNightWatched | null) => {
+    const base = tripFixture()
+    return tripFixture({
+      status: 'past',
+      // Mark reading and going; Alex can't make it.
+      invitees: base.invitees.map((person) => ({ ...person, reply: person.isYou ? 'going' as const : 'notGoing' as const })),
+      watched,
+    })
+  }
+
+  it('asks in a night\'s words, of everyone going but the reader, at the showing\'s time', () => {
+    expect(questionOnTrip(trip(null))).toBeNull()
+    const asked = questionOnTrip(trip(said({ asked: true, you: null, by: [], day: '2026-11-03' })))
+    expect(asked).toMatchObject({ title: 'A returning favourite', withNames: ['Craig'], watchedNames: [], day: '2026-11-03', plannedStart: '2026-11-03T21:00:00Z' })
+    expect(asked?.sessionId).toBeUndefined()
+    expect(questionWords(asked!, Date.parse('2026-11-04T09:00:00Z')).title).toBe('Did you watch A returning favourite last night?')
+    const after = questionOnTrip(trip(said({ asked: true, justYou: true, by: [{ id: 'c', displayName: 'Craig' }] })))
+    expect(after?.watchedNames).toEqual([])
+    expect(questionWords(after!).yes).toBe('Yes, log it')
+  })
+
+  it('says who saw it, the reader first', () => {
+    expect(sawWords(said(), 'craig')).toBe('You and Mark saw it')
+    expect(sawWords(said({ by: [CRAIG, MARK, SAM] }), 'mark')).toBe('You, Craig and Sam saw it')
+    expect(sawWords(said({ by: [CRAIG] }), 'craig')).toBe('You saw it')
+  })
+
+  it('keeps a trip and a night apart in one list, a night\'s key as it always was', () => {
+    expect(watchKey(ask())).toBe('n')
+    expect(watchKey({ ...ask(), sessionId: undefined, tripId: 'n' })).toBe('trip:n')
   })
 })

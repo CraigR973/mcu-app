@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, ChevronRight, Clapperboard, ListChecks, Popcorn } from 'lucide-react'
 import { Link } from 'react-router'
-import type { NextScreening, NextTrip, NightInProgress } from '@mcu/shared'
+import type { CinemaTrip, NextScreening, NextTrip, NightInProgress } from '@mcu/shared'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { StatePanel } from '@/components/ui/state-panel'
@@ -150,7 +150,7 @@ export function NeedsYouRow() {
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
   const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
-  const { watches: didYouWatch, onWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id)
+  const { watches: didYouWatch, onWatched, onTripWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id, query.data?.tripDidYouWatch)
   const inProgress = query.data?.nightInProgress ?? null
   const nothing = [items, trips, reviews, nightInvites, didYouWatch].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
@@ -168,12 +168,12 @@ export function NeedsYouRow() {
         />
       )
     // What has stopped still shows when only the other read failed.
-    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} onWatched={onWatched} /></div> : panel
+    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /></div> : panel
   }
   const rows = needsYouRows({ items, trips, reviews, nightInvites, didYouWatch }, profile, app)
   return (
     <div className="space-y-3">
-      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} onWatched={onWatched} /> : null}
+      {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /> : null}
       {inProgress ? <NightInProgressCard night={inProgress} /> : null}
       {tripIsSooner(nextTrip, screening)
         ? <NextTripCard trip={nextTrip} />
@@ -182,10 +182,11 @@ export function NeedsYouRow() {
   )
 }
 
-function NeedsYouCard({ rows, onNightAnswered, onWatched }: {
+function NeedsYouCard({ rows, onNightAnswered, onWatched, onTripWatched }: {
   rows: NeedsYouRowData[]
   onNightAnswered: (sessionId: string, cantMakeIt: boolean) => Promise<void>
   onWatched: (night: MovieNightSession) => void
+  onTripWatched: (trip: CinemaTrip) => void
 }) {
   const shown = shownOnHome(rows)
   // One just turned down, or just answered, is still in the list and no longer needs them.
@@ -202,7 +203,7 @@ function NeedsYouCard({ rows, onNightAnswered, onWatched }: {
           </span>
         ) : null}
       </h2>
-      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} onWatched={onWatched} className="mt-2" />
+      <NeedsYouList rows={shown} onNightAnswered={onNightAnswered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-2" />
       {rows.length > shown.length ? (
         <Link to="/needs-you" className="mt-2 block text-sm font-medium text-primary underline-offset-2 hover:underline">
           See all {rows.length} on Needs you

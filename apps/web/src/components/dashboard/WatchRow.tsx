@@ -1,3 +1,4 @@
+import type { CinemaTrip } from '@mcu/shared'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { SayWatched } from '@/components/movie-night/SayWatched'
@@ -5,9 +6,14 @@ import { Poster } from '@/components/movies/Poster'
 import { useAuth } from '@/context/auth'
 import { questionWords, stillAsking, type ShownWatch } from '@/lib/did-you-watch'
 
-/** "Did you watch it?", on Home and Needs you the morning after a settled night — AL5 (#422). Once
- *  it is answered, what was said is there instead, until they leave the page. */
-export function WatchRow({ watch, onWatched }: { watch: ShownWatch; onWatched: (night: MovieNightSession) => void }) {
+/** "Did you watch it?", on Home and Needs you the morning after a settled night — AL5 (#422) — and
+ *  since AN2 (#430) after a cinema trip. Once it is answered, what was said is there instead, until
+ *  they leave the page. */
+export function WatchRow({ watch, onWatched, onTripWatched }: {
+  watch: ShownWatch
+  onWatched: (night: MovieNightSession) => void
+  onTripWatched: (trip: CinemaTrip) => void
+}) {
   const { profile } = useAuth()
   const words = questionWords(watch)
   return (
@@ -21,7 +27,7 @@ export function WatchRow({ watch, onWatched }: { watch: ShownWatch; onWatched: (
           </span>
         </div>
       ) : null}
-      <SayWatched ask={watch} you={profile?.id} onWatched={onWatched} />
+      <SayWatched ask={watch} you={profile?.id} onWatched={onWatched} onTrip={onTripWatched} />
     </div>
   )
 }
