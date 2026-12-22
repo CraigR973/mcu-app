@@ -5523,7 +5523,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AL** | ~~AL1~~ (`4eb8f8b`, PR 203) → ~~AL2~~ (`91b3a3c`, PR 205) → ~~AL3~~ (`9aba7fb`, PR 206) → ~~AL4~~ (`f780778`, PR 207) → ~~AL5~~ (`b99f97d`, PR 208), then a fix (`973b3a9`, PR 209, #429) | By batch: Group AL table | By batch: Group AL table | **Drafted 19 Dec from the movie night review; the owner said "Build all five" the same day, with its three rule changes (#422).** One at a time, each closing out after a green gate. AL4 adds columns; nothing stored is changed |
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
 | ~~**AN**~~ | ~~AN1 → AN2~~ | By batch: Group AN table | By batch: Group AN table | **Shipped 22 Dec, ahead of the 25 Dec schedule (#432, #433).** Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
-| **AO** | AO1 | By batch: Group AO table | By batch: Group AO table | **Drafted 22 Dec, when the owner asked to write up a night with picks that nobody settles (#427, #434). Not approved:** it waits for the owner's go and his three choices. One batch, closing out after a green gate. |
+| **AO** | AO1 | By batch: Group AO table | By batch: Group AO table | **Done 22 Dec.** Drafted when the owner asked to write up a night with picks that nobody settles (#427, #434); his go was "Build it as recommended". AO1 shipped (`b1c1c5c`, PR 213, #435). |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7147,7 +7147,7 @@ names, never a member's.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AO1 | A night with picks that nobody settles closes by itself, and the morning after asks what was watched (**no migration expected**) | 🟡 ~2½ hours | Opus 5.5 `high` | - |
+| ~~AO1~~ | ~~A night with picks that nobody settles closes by itself, and the morning after asks what was watched (**no migration expected**)~~ | ~~🟡 ~2½ hours~~ | ~~Opus 5.5 `high`~~ | **Shipped 22 Dec** (`b1c1c5c`, PR 213, #435); migration 091 was needed after all |
 
 *Why those settings.* It changes when nights close, which every read of a night runs first, and it
 settles a film by rule for people who never chose one.

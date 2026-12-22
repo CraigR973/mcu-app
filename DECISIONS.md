@@ -10148,3 +10148,40 @@ contemporaneous.
      - **Rejected in the draft:** closing two days after the last pick, which leaves Home stale; a
        push to settle at the planned time, which repeats the match push.
      - **Nothing starts** before the owner's go and his answers.
+435. **AO1 shipped: a night with picks that nobody settles closes the morning after, and asks what was
+     watched (22 Dec, `b1c1c5c`, PR 213).** The owner's go on 22 Dec was "Build it as recommended": #434's
+     choice 1C, closing at 06:00 London the morning after, and no nudge.
+     - **How it works:** an open night with at least one pick and no film closes at 06:00 London on the
+       morning after its planned evening or, with none, its last pick, worked out on reads as before
+       (#355). The morning after, Home's Needs you and the night's page ask everyone who was in. With
+       exactly one match it is asked as a settled night is, and the page says "Settled by itself:
+       everyone picked …". Otherwise it asks "Did you watch one of these?", with the matches, or with
+       no match the three most picked (ties to the film picked first); a tap on a film leads to AL5's
+       usual answers, and "None of these" says no for everyone. A diary holding exactly one of the films
+       that evening is that person's answer. Asked for a week, with no push.
+     - **Migration 091, needed after all** (the draft expected none): one nullable column,
+       `movie_night_sessions.settled_late_at_utc`, set only on a settled night (a check says so),
+       granted to `mcu_readonly` and `mcu_backup`. Undo needs it to tell a film chosen the morning
+       after from one settled on the night.
+     - **Choices made on the owner's behalf, open to overrule:**
+       - naming the film and answering are one write, so Undo on the last answer also takes the film
+         back; once somebody else has answered for it, the film stays;
+       - **a lone match is settled at the first answer, not at closing.** The criteria said "as of the
+         moment it closed"; the question, the wording and the people asked are the same, but until
+         somebody answers, the night's row has no film. Writing at close would make every read that
+         closes a night write a film too;
+       - a late film's settled time is the evening's (last pick or planned time), by nobody when the
+         rule chose it, by whoever chose it otherwise;
+       - any pick, even a pass, counts as touching the night, and its time is the last one;
+       - "None of these" settles nothing; a single film that is not a match is asked as a settled
+         night's is; a night ended by hand is asked too, unless it was called off.
+     - **Tests changed on purpose:** AL5's exact shapes gained `choices` and `byRule`;
+       `test_a_night_with_picks_and_no_film_settled_stays_open` became `…_closes_the_morning_after`,
+       the behaviour AO1 changes; the web's `sayWatched` call expectations gained a fourth argument,
+       `null`; a trip's answer block in the shared schema test gained the two empty fields. New: 16 API
+       tests (both mornings the clocks change among them), a race between two people naming different
+       films at once (it failed without the row lock), web tests for each wording, and a browser case
+       at 390 × 844. Its first browser run waited on TMDB lookups for films the fake TMDB did not know;
+       the case now puts its films on the shelf, as AL5's does.
+     - **Entry chunk:** 779,681 bytes of its 780,000 budget, 319 to spare. The next change to Home's
+       bundle will likely need to move code out of the entry or raise the budget (#393), a decision.
