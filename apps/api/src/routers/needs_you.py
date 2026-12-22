@@ -61,6 +61,7 @@ from src.schemas.needs_you import (
 )
 from src.services.assigned_reviews import list_reviews
 from src.services.audiences import keeps_the_shelves, puts_discs_back, shelf_keepers
+from src.services.cinema_trips import diary as trip_diary
 from src.services.cinema_trips import trips
 from src.services.movie_night.home import (
     did_you_watch,
@@ -255,4 +256,5 @@ async def needs_you(user: CurrentUser, db: Database) -> NeedsYouResponse:
         nightInvites=await night_invites(db, user, now),
         nightInProgress=await night_in_progress(db, user, now),
         didYouWatch=await did_you_watch(db, user, now),
+        tripDidYouWatch=await trip_diary.did_you_watch(db, user, now),
     )

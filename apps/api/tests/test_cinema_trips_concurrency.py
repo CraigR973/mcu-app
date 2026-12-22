@@ -34,11 +34,11 @@ from sqlalchemy.ext.asyncio import (
 from src.clock import utcnow
 from src.config import Settings
 from src.models.cinema import CinemaFilm, CinemaScreening
-from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket
+from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket, CinemaTripWatch
 from src.models.notification import Notification
 from src.models.profile import Profile, UserRole
 from src.schemas.cinema_trips import BookTickets, ProposeTrip, ReplyToTrip
-from src.services.cinema_trips import tickets, trips
+from src.services.cinema_trips import diary, tickets, trips
 from src.services.cinemas.venues import BY_SLUG
 from tests.conftest import DATABASE_URL
 
@@ -255,3 +255,58 @@ async def test_two_people_booking_for_everyone_at_once_make_one_answer_and_one_p
         )
         assert len(answers) == 2 and len(set(answers)) == 1, "\n".join(outcomes)
         assert len(told) == 1, "\n".join(outcomes)
+
+
+async def _we_didnt(
+    sessionmaker: async_sessionmaker[AsyncSession], trip_id: uuid.UUID, person: uuid.UUID
+) -> None:
+    """One phone's "We didn't", for everyone going, as the watched endpoint makes it: two days
+    after the showing. ("We didn't" logs nothing, so the race leaves no film row behind.)"""
+    async with sessionmaker() as db:
+        user = await db.get(Profile, person)
+        trip = await db.get(CinemaTrip, trip_id)
+        assert user is not None and trip is not None
+        later = trip.starts_utc + timedelta(days=2)
+        await diary.say_watched(
+            db, trip_id=trip_id, user=user, watched=False, everyone=True, now=later
+        )
+        await db.commit()
+
+
+async def test_two_people_answering_for_everyone_at_once_make_one_answer(
+    engine: AsyncEngine, world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AN2 (#430): the trip's row is locked first, as a night's is held. Without it, both phones
+    find nobody has said and both write, and the second fails on the one-answer-a-person key."""
+    sessionmaker = async_sessionmaker(engine, expire_on_commit=False)
+    real_going = diary.going
+    widen = False
+
+    async def going(db: AsyncSession, trip: CinemaTrip) -> dict[uuid.UUID, diary._Said]:
+        # Between reading what has been said and writing: the gap the race lives in.
+        found = await real_going(db, trip)
+        if widen:
+            await asyncio.sleep(PAUSE_SECONDS)
+        return found
+
+    monkeypatch.setattr(diary, "going", going)
+    outcomes: list[str] = []
+    for round_ in range(ROUNDS * 2):
+        widen = round_ >= ROUNDS
+        trip_id = await _trip(sessionmaker, world)
+        await _going(sessionmaker, trip_id, world.mark)
+        results = await asyncio.gather(
+            _we_didnt(sessionmaker, trip_id, world.craig),
+            _we_didnt(sessionmaker, trip_id, world.mark),
+            return_exceptions=True,
+        )
+        async with sessionmaker() as db:
+            rows = (
+                await db.scalars(
+                    select(CinemaTripWatch.said_by).where(CinemaTripWatch.trip_id == trip_id)
+                )
+            ).all()
+        failed = [type(r).__name__ for r in results if isinstance(r, BaseException)]
+        outcomes.append(f"round {round_}: {len(rows)} rows, failed {failed}")
+        assert not failed, "\n".join(outcomes)
+        assert len(rows) == 2 and len(set(rows)) == 1, "\n".join(outcomes)

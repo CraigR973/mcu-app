@@ -35,7 +35,7 @@ from src.models.cinema_digest import (
     CinemaDigestFilm,
     CinemaDigestListing,
 )
-from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket
+from src.models.cinema_trip import CinemaTrip, CinemaTripInvitee, CinemaTripTicket, CinemaTripWatch
 from src.models.collection_add_request import CollectionAddRequest
 from src.models.collection_item import (
     CONDITIONS,
@@ -181,6 +181,7 @@ __all__ = [
     "CinemaTrip",
     "CinemaTripInvitee",
     "CinemaTripTicket",
+    "CinemaTripWatch",
     "CinemaVenue",
     "ACTION_TYPES",
     "MESSAGE_ROLES",

@@ -218,3 +218,39 @@ class CinemaTripTicket(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<CinemaTripTicket {self.profile_id} r{self.trip_revision}>"
+
+
+CINEMA_TRIP_WATCHES_TABLE = "cinema_trip_watches"
+
+
+class CinemaTripWatch(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
+    """AN2 (#430): after the showing, whether one person going watched the film, as a night's
+    "Did you watch it?" is answered (#427). No row is "nobody has said".
+
+    ``said_by`` is whose answer it was (themselves, or whoever answered for everyone going), so
+    that person can take it back; ``viewing_id`` the diary entry it wrote, null when it wrote none,
+    so Undo removes exactly that viewing.
+    """
+
+    __tablename__ = CINEMA_TRIP_WATCHES_TABLE
+    __table_args__ = (
+        UniqueConstraint("trip_id", "profile_id", name="uq_cinema_trip_watch"),
+        Index("ix_cinema_trip_watches_profile", "profile_id"),
+    )
+
+    trip_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cinema_trips.id", ondelete="CASCADE"), nullable=False
+    )
+    profile_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
+    )
+    watched: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    said_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
+    viewing_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("watch_log.id", ondelete="SET NULL"), nullable=True
+    )
+
+    def __repr__(self) -> str:  # pragma: no cover - debugging aid
+        return f"<CinemaTripWatch {self.profile_id} {self.watched}>"

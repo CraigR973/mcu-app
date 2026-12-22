@@ -25,9 +25,10 @@ from src.schemas.cinema_trips import (
     MoveTrip,
     ProposeTrip,
     ReplyToTrip,
+    SayTripWatched,
     UndoTickets,
 )
-from src.services.cinema_trips import tickets, trips
+from src.services.cinema_trips import diary, tickets, trips
 from src.services.movie_night.sessions import deliver_now
 
 router = APIRouter(prefix="/api/v1/cinema-trips", tags=["cinema-trips"])
@@ -135,3 +136,25 @@ async def undo_tickets(
     """Whoever said it takes it back: exactly the tickets that answer wrote."""
     trip, told = await tickets.undo(db, user, trip_id, payload, utcnow())
     return await _answer(db, user, trip, told)
+
+
+@router.post("/{trip_id}/watched", response_model=CinemaTripResponse)
+async def say_whether_watched(
+    trip_id: uuid.UUID, payload: SayTripWatched, user: SignedInUser, db: Database
+) -> CinemaTripResponse:
+    """AN2 (#430): "Did you watch it?", from the morning after the showing, answered as a night's
+    is (#427): for everyone going who has not said, for the caller alone, or neither. A null
+    ``watched`` takes back the caller's answer. Nobody is told."""
+    now = utcnow()
+    if payload.watched is None:
+        trip = await diary.take_it_back(db, trip_id=trip_id, user=user, now=now)
+    else:
+        trip = await diary.say_watched(
+            db,
+            trip_id=trip_id,
+            user=user,
+            watched=payload.watched,
+            everyone=payload.everyone,
+            now=now,
+        )
+    return await _answer(db, user, trip, [])

@@ -170,6 +170,26 @@ class DidYouWatch(BaseModel):
     justYou: bool = False
 
 
+class TripDidYouWatch(BaseModel):
+    """AN2 (#430): a cinema trip whose showing has gone, for the reader to say whether they watched
+    the film, as a night's is asked (#427). Only ever the reader's own. The same words as a night's
+    where they mean the same, so one row on Home can ask either."""
+
+    tripId: uuid.UUID
+    #: Null for a film the archive has no row for yet.
+    movieId: uuid.UUID | None = None
+    title: str
+    posterPath: str | None = None
+    #: The showing's date, by the cinema's own clock, and when it started.
+    day: date
+    plannedStart: UtcDatetime
+    venueName: str
+    #: Everyone else going, by name, and which of them watched it.
+    withNames: list[str]
+    watchedNames: list[str] = Field(default_factory=list)
+    justYou: bool = False
+
+
 class NeedsYouResponse(BaseModel):
     #: AE8 (#355): for the people who keep the shelves, every keeper's open reviews, the
     #: reader's own first; only the assignee can answer (``canAnswer``).
@@ -191,3 +211,7 @@ class NeedsYouResponse(BaseModel):
     #: AL5 (#422): settled nights to say "Did you watch it?" of, the newest first: from the morning
     #: after, for a week, until the reader or somebody answering for everyone has said.
     didYouWatch: list[DidYouWatch] = Field(default_factory=list)
+    #: AN2 (#430): trips to say "Did you watch it?" of, the latest showing first: from six the
+    #: morning after, for a week, until the reader or somebody answering for everyone has said. A
+    #: field of its own, so a build from before AN2 never takes a trip for a night.
+    tripDidYouWatch: list[TripDidYouWatch] = Field(default_factory=list)

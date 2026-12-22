@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from src.models.cinema_trip import FILM_KEY_PATTERN
 from src.schemas.cinemas import ProgrammeShowing, ProgrammeVenue
+from src.schemas.movie_night import WatchedResponse
 from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime
 
@@ -117,6 +118,10 @@ class CinemaTripResponse(BaseModel):
     #: AN1 (#430): who has said they have a ticket, for the time now and for any earlier one
     #: not yet taken back. The proposer's first, then by name.
     tickets: list[TripTicket] = []
+    #: AN2 (#430): from six the morning after the showing, whether they watched the film, as a
+    #: night's page has it (#427). Only on one trip read alone; null on a list, before then, for a
+    #: cancelled trip and for a listing with no film.
+    watched: WatchedResponse | None = None
 
 
 class CinemaTripList(BaseModel):
@@ -198,3 +203,12 @@ class UndoTickets(BaseModel):
 
     revision: int = Field(ge=1)
     answerId: uuid.UUID
+
+
+class SayTripWatched(BaseModel):
+    """AN2 (#430): "Did you watch it?" after a trip, answered as a night's is (#427). A null
+    ``watched`` takes back the answer the caller gave, or the one given for them."""
+
+    watched: bool | None
+    #: For everyone going who has not said, or for the caller alone.
+    everyone: bool = True

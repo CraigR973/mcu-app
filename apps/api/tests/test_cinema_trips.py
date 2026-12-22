@@ -1255,8 +1255,11 @@ async def test_072_will_not_drop_a_trip_and_round_trips_when_there_is_none(
     db_conn: AsyncConnection,
 ) -> None:
     migration = _migration_072()
-    # AN1's tickets hang on a trip: 089 comes off first, and goes back on after (no ticket here).
+    # AN1's tickets and AN2's answers hang on a trip: 090 and 089 come off first, and go back on
+    # after (neither has a row here).
     tickets = _migration("089_cinema_trip_tickets.py")
+    watches = _migration("090_cinema_trip_watches.py")
+    await db_conn.run_sync(_run(watches.downgrade))
     await db_conn.run_sync(_run(tickets.downgrade))
     proposer = uuid.uuid4()
     await db_conn.execute(
@@ -1282,6 +1285,7 @@ async def test_072_will_not_drop_a_trip_and_round_trips_when_there_is_none(
     assert gone is None
     await db_conn.run_sync(_run(migration.upgrade))
     await db_conn.run_sync(_run(tickets.upgrade))
+    await db_conn.run_sync(_run(watches.upgrade))
     names = (
         (
             await db_conn.execute(
