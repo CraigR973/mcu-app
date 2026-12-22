@@ -7069,7 +7069,7 @@ about that trip is changed by hand. Examples use the test accounts' names, never
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AN1 | Tickets booked: who has a ticket, said once, seen by everyone going (**migration, additive**) | 🟡 ~2 hours | Opus 5.5 `high` | - |
+| ~~AN1~~ | ~~Tickets booked: who has a ticket, said once, seen by everyone going (**migration, additive**)~~ | ~~🟡 ~2 hours~~ | ~~Opus 5.5 `high`~~ | **Shipped 22 Dec** (`be12ff0`, PR 210, #432), ahead of the 25 Dec schedule |
 | AN2 | "Did you watch it?" the morning after a trip, as after a night (**migration, additive**) | 🟡 ~1½ hours | Opus 5.5 `high` | - |
 
 *Why those settings.* Both add a table to live data and change what a trip shows; AN1 adds pushes and
@@ -7078,7 +7078,7 @@ a reminder.
 **Time:** about 3½ hours of running time, about an hour of each batch waiting for CI and the deploy
 check, going by Group AL.
 
-### AN1 — tickets booked
+### ~~AN1 — tickets booked~~ 🟡 **shipped 22 Dec (`be12ff0`, [PR 210](https://github.com/CraigR973/mcu-app/pull/210), #432)**
 
 Check tickets opens the cinema's own page, and the app never learns what happened there, so nobody
 can see whether anyone has booked. On 21 Dec three people were going to the 28 Dec trip, with nothing

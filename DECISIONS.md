@@ -10073,3 +10073,36 @@ contemporaneous.
        ahead was never followed up. It was in the message the owner answered.
      - **Still not decided:** a night with picks, or a match, that nobody settles (#427). It was
        offered on 20 Dec, and that week's limit ruled it out.
+431. **The dependency audit ignores one Pillow advisory until a fixed Pillow ships (22 Dec).**
+     GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940), published at 00:26 on 22 Dec, says Pillow's ImageMath can
+     crash on an integer division or modulo. Every Pillow up to 13.0.0 has it and none fixes it yet, so
+     CI's `pip-audit` failed on every branch, `main` included. The owner said "Yes, ignore the pillow
+     advisory" on 22 Dec.
+     - **Why it is safe here:** the app uses Pillow only to open, rotate and shrink an uploaded photo
+       (`services/photos.py`); nothing calls ImageMath, and no request can reach it.
+     - **Rejected:** pinning an older Pillow, since every release is affected; waiting for a fix,
+       which would hold Group AN past the 28 Dec trip it serves.
+     - **To undo:** take `--ignore-vuln CVE-2026-137940` out of CI's audit step as soon as a fixed
+       Pillow ships, and move the lock to it. The flag ignores this one advisory and no other.
+432. **AN1 shipped: a cinema trip says who has booked tickets (22 Dec), ahead of the 25 Dec schedule.**
+     Built on 22 Dec, three days before the scheduled task `build-group-an` was due to start it at
+     02:10 on 25 Dec, because this session had the weekly allowance and the first trip it serves is
+     on 28 Dec. The owner was told to pause that task, which the session could not reach.
+     - **What it does:** anyone going (the proposer, or an invitee replying Going) says "For everyone
+       going" or "Just mine". A ticket is kept per person, with who said so and the trip's revision.
+       The trip's page leads with "Did you book?" after Check tickets, and otherwise offers it on a
+       Tickets line under Who's going until everyone going has one. The next-trip card on Home and
+       the trip's line on the Movie night tab say "Tickets booked" or "Tickets not booked yet". The
+       others going are told once by push; the proposer is reminded at the 08:00 pass the day before
+       if nobody going has a ticket; the morning-of reminder says who has. Migration 089 adds
+       `cinema_trip_tickets`, additive, with the guarded grants.
+     - **Choices made on the owner's behalf, open to overrule:** a ticket for an earlier time stays
+       on the page, as for that time, until whoever said it takes it back; Undo takes back one
+       answer exactly (for everyone, or just mine), and tells nobody; a ticket said after the showing
+       has started is refused; "Check tickets" stays, as a plain link once everyone going has one;
+       a cancel or move with tickets warns first and changes no ticket; the morning-of words for a
+       ticket held for an old time count it as not booked.
+     - **Tests changed on purpose:** the morning-of reminder's expected words gained the tickets
+       sentence, in the API tests and the browser suite's jobs case (its first CI run caught the
+       second); the route lists and counts gained the two ticket calls; the 072 round trip takes 089
+       off first, as its foreign key now holds a trip.
