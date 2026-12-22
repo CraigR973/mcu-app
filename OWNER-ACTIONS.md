@@ -203,7 +203,8 @@ order. No agent does these.
 - [x] ~~**Ask the viewer about pushes before AG6 (from 25 Nov):** Wanted finds and finds of 40% or more
       at once, upgrades as one 18:00 summary, quiet hours 22:00–07:00, and Wanted-only for anyone who
       prefers it (#383).~~ **Done 24 Nov:** Mark is happy with the plan (#396).
-- [ ] **Remove Zavvi: Retailers → Zavvi → Remove** (the owner's choice, 22 Dec). Read 22 Dec: zavvi.com
+- [x] **Removed Zavvi, 22 Dec**, at the owner's word, through the app's own remove-shop route inside the
+      live API container (`railway ssh`), as Craig: one `admin_actions` row; 9 shops left. (The owner's choice, 22 Dec.) Read 22 Dec: zavvi.com
       redirects to www.zavvi.com, which no longer resolves in DNS; 6 old deals stay on record.
       ~~**Re-check Zavvi from mid-December.**~~ On 18 Nov its own site sent every visitor with no
       cookies, a browser as much as the app, from its search and its home page to a dead October

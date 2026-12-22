@@ -1529,6 +1529,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — Zavvi removed at the owner's word (www.zavvi.com no longer resolves): the app's own remove-shop route, run as Craig inside the live API container over `railway ssh`; soft delete with one `admin_actions` row, read back with 9 shops left.**
 - **22 Dec — owner actions walked through with the owner, one at a time: Mark's member-access talk done; the first member's phone checks dropped (3 diary cards stay theirs); both "tell Mark" items and the Letterboxd backup dropped; Zavvi to be removed (www.zavvi.com no longer resolves); pushes reach Craig's phone, so AC6's digest arrives, and its tap is checked on the next one (none since 16 Dec: no new films for him); a disc-specs rules dry run and a fuller sale-pages batch draft asked for. Mark's Titanic card had already left Needs you (its disc kept, Nov).**
 - **22 Dec — records: Group W's three batch rows (W1–W3) struck in the batch plan; they shipped 5 Oct (PRs 38, 39, 42) but were never crossed out.**
 - **22 Dec — AO1 shipped (`b1c1c5c`, PR 213, #435): a night with picks that nobody settles closes at six the morning after and asks which film was watched; migration 091 (one additive column); Group AO done.**
