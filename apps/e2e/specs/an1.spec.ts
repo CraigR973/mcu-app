@@ -119,7 +119,7 @@ test('Mark, asked and going, books his own ticket; Craig, organising, books the 
   // Craig is told once; Mark, who said it, is told nothing.
   const told = await pushed(craigPhone, `Mark booked a ticket for ${TITLE}`)
   expect(told.url).toBe(tripPath)
-  expect(pushesTo(markPhone).filter(p => p.title.includes('booked'))).toHaveLength(0)
+  expect(pushesTo(markPhone).filter(p => p.title?.includes('booked'))).toHaveLength(0)
 
   // Craig, organising, sees it and books for everyone going: that is himself, as Mark has his.
   const craig = await phone(signedIn, 'Craig')
