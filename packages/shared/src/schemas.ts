@@ -2925,6 +2925,14 @@ export const nightInProgressSchema = z.object({
 })
 
 /** AL5 (#422): a settled night whose evening has gone, to say "Did you watch it?" of. */
+/** AO1 (#434): a film a night nobody settled asks about, the morning after. */
+export const watchChoiceSchema = z.object({
+  suggestionId: z.string().uuid(),
+  movieId: z.string().uuid().nullable().default(null),
+  title: z.string().min(1),
+  posterPath: z.string().nullable().default(null),
+})
+
 export const didYouWatchSchema = z.object({
   sessionId: z.string().uuid(),
   movieId: z.string().uuid().nullable().default(null),
@@ -2938,6 +2946,8 @@ export const didYouWatchSchema = z.object({
   watchedNames: z.array(z.string().min(1)).default([]),
   /** Whether the reader answers only for themselves. */
   justYou: z.boolean().default(false),
+  /** AO1 (#434), a night nobody settled: the films to say which of. `title` names them all. */
+  choices: z.array(watchChoiceSchema).default([]),
 })
 
 /** AN2 (#430): a trip whose showing has gone, asked as a night is: the same words, with the trip's
@@ -2980,6 +2990,7 @@ export type Told = z.infer<typeof toldSchema>
 export type NightInvite = z.infer<typeof nightInviteSchema>
 export type NightInProgress = z.infer<typeof nightInProgressSchema>
 export type DidYouWatch = z.infer<typeof didYouWatchSchema>
+export type WatchChoice = z.infer<typeof watchChoiceSchema>
 export type TripDidYouWatch = z.infer<typeof tripDidYouWatchSchema>
 export type TripShowingFlag = z.infer<typeof tripShowingFlagSchema>
 
@@ -3196,6 +3207,10 @@ export const watchedSchema = z.object({
     id: z.string().uuid(),
     rating: z.number().min(0.5).max(5).nullable().default(null),
   }).nullable().default(null),
+  /** AO1 (#434), a night nobody settled: the films to say which of; empty once one is said. */
+  choices: z.array(watchChoiceSchema).default([]),
+  /** Whether the film is the night's only match, taken as its film by rule. */
+  byRule: z.boolean().default(false),
 })
 
 export const cinemaTripSchema = z.object({

@@ -66,7 +66,8 @@ describe('a cinema trip', () => {
     expect(cinemaTripSchema.parse(before).watched).toBeNull()
     const watched = { day: '2026-11-09', asked: false, justYou: false, you: true, canUndo: true,
       by: [{ id, displayName: 'Craig' }], viewing: { id: other, rating: null } }
-    expect(cinemaTripSchema.parse({ ...trip, watched }).watched).toEqual(watched)
+    // AO1's two fields (#434) are a night's alone: a trip's are always empty.
+    expect(cinemaTripSchema.parse({ ...trip, watched }).watched).toEqual({ ...watched, choices: [], byRule: false })
     expect(cinemaTripSchema.safeParse({ ...trip, watched: { ...watched, day: '9 Nov' } }).success).toBe(false)
   })
 
