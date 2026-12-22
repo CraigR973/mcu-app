@@ -1,8 +1,8 @@
 """What a stored format code is called in a sentence — Batch Z1 (`DECISIONS.md` #287).
 
 The database stores ``blu_ray``; a person reads "Blu-ray". The web app's ``formatLabel``
-(``apps/web/src/lib/api.ts``, ``FORMATS``) is the one formatter the Archive and every screen
-use. A sentence the server writes itself (the barcode screen's evidence, the Trash's
+(``apps/web/src/lib/api-core.ts``, ``FORMATS``) is the one formatter the Archive and every
+screen use. A sentence the server writes itself (the barcode screen's evidence, the Trash's
 sublabel, a price-alert push) has no web step to pass through, so the same labels live here
 too, and ``test_format_names.py`` reads the web's list and fails if the two ever differ.
 

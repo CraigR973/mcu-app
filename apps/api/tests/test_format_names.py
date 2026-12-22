@@ -1,8 +1,8 @@
 """One set of format names, on both sides of the wire — Batch Z1 (`DECISIONS.md` #287).
 
-The web's ``FORMATS`` (``apps/web/src/lib/api.ts``) is what the Archive and every screen show.
-The server keeps the same names for the sentences it writes itself, and this test reads the
-web's list so the two cannot drift apart unnoticed.
+The web's ``FORMATS`` (``apps/web/src/lib/api-core.ts``, since #436) is what the Archive and
+every screen show. The server keeps the same names for the sentences it writes itself, and this
+test reads the web's list so the two cannot drift apart unnoticed.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from src.services.format_names import FORMAT_NAMES, format_label, formats_phrase
 
-WEB_API = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "api.ts"
+WEB_API = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "api-core.ts"
 
 
 def _web_formats() -> dict[str, str]:
