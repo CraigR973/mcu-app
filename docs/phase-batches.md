@@ -3031,9 +3031,9 @@ on Group U's row in "Batch groups", mid tier the two on Batch 21's row.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| W1 | Snags 1 and 5: the search keyboard, the top bar | 🟢 | mid tier · high | mid tier · High |
-| W2 | Snags 3, 4, 6 and 7: Home as rows, the collection first | 🟡 | mid tier · high | mid tier · High |
-| W3 | Snag 2: lend and borrow, from Loans with the scanner | 🟡 | top tier · high | top tier · High |
+| ~~W1~~ | ~~Snags 1 and 5: the search keyboard, the top bar~~ | ~~🟢~~ | ~~mid tier · high~~ | **Shipped 5 Oct** (`9dd6805`, PR 38) |
+| ~~W2~~ | ~~Snags 3, 4, 6 and 7: Home as rows, the collection first~~ | ~~🟡~~ | ~~mid tier · high~~ | **Shipped 5 Oct** (`0a87625`, PR 39) |
+| ~~W3~~ | ~~Snag 2: lend and borrow, from Loans with the scanner~~ | ~~🟡~~ | ~~top tier · high~~ | **Shipped 5 Oct** (`3ad71eb`, PR 42) |
 
 *Why those efforts.* W3 writes a migration (one nullable column on `loans`, which held 0 rows
 on 5 Oct), widens who may write loans, and changes the reminder job; V4 ran its migration at
