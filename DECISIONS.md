@@ -10220,3 +10220,67 @@ contemporaneous.
        page that embeds the search box) now mock `lib/api-core`, where those components call; no assertion
        changed. `test_format_names.py` reads the web's `FORMATS` from `lib/api-core.ts`; its first CI run
        failed with its own message, "the web's FORMATS list has moved".
+437. **Dry run, not approved: the Disc specs queue settled by rule (22 Dec, the owner's choice that
+     day; #407).** 199 discs wait on You → Disc specs (974 done, 123 skipped). Before any of them is
+     put to the owner again, explicit rules were dry-run over them, read-only: the live rows and
+     their stored search results through the read-only role, judged with the matcher's own functions
+     (`services/specs/candidates.py`, `editions.py`). Nothing was written.
+     - **34 settle by rule, 165 are left for the owner.** The rules run after AI1's (R1–R5 and the
+       longer-title rule, #406), which had already passed over all 199:
+       - **S1, the exact title (7):** a page whose name differs from the film's only by a leading
+         article is another film's, so it drops out, and the existing rules run again. Batman (1989)
+         takes "Batman 4K Blu-ray" (2019), not "The Batman"; The Evil Dead (1982) takes "The Evil
+         Dead" (2010), not 2013's "Evil Dead". *Guard:* the pick must be the first UK release under
+         that title. It refuses Fury (1936), whose one plain page (2019) comes after four 2015
+         pages of the 2014 film.
+       - **S2, one release listed twice (3):** every page left has the same title and at most one
+         release date between them, so the dated one. King Arthur: Legend of the Sword, Harry Potter
+         and the Half-Blood Prince, and The Mummy: Tomb of the Dragon Emperor, all 4K. It refuses
+         Titanic (2012): two "Titanic" pages five months apart are two films.
+       - **S3, alternative titles counted as plain (23):** a bracket that names no edition (another
+         title, a series, a brand), by U2's own test (#220), counts as a plain release, so the one
+         plain release is taken. Eight Bond films take their "(James Bond)" page; Army of Darkness
+         "(Evil Dead 3)"; Them! "(Ils)"; Iron Man 2 "(Triple Play)". "Mastered in 4K" counts as an
+         edition (a remaster), so Taxi Driver stays.
+       - **S5, an import (1):** Rosemary's Baby is typed "French Import" (Amazon France). No UK page
+         can be it, so it is skipped rather than given a UK disc's audio and subtitles.
+     - **Left, 165:** 103 with several UK editions and nothing to tell them apart (43 with two, 32
+       with three, 17 with four, 11 with five or more); 44 whose fetched page was another year's film;
+       9 under a longer title; 5 whose format may be wrong; 3 with no UK page; 1 with no year.
+     - **Two rules tried and dropped.** Setting aside shop and packaging variants (SteelBook,
+       "Exclusive", Limited) settled 57 but picked other cuts: Extended, Director's Cut, The Final Cut.
+       Taking the next page after a wrong-year page settled 25 of the 44 but picked other films: The
+       Mummy (2017) a 2026 film's page, The Thing (2011) the 1982 film's. Each wrong pick would bounce
+       again and add a question to Identify (X9).
+     - **How the write would run, at the owner's word only, and only at exactly these counts** (33
+       pages and 1 skip; plan hash `08b14704f884` over the sorted lookup ids and pages): a settling
+       script in the repo, with tests, run inside the live API container over `railway ssh`. Each pick
+       is written as the matcher's own (`accepted`, `how = auto`), so the next nightly batch fetches
+       the 33 pages within #110's bounds (one at a time, 5 s apart; budget 150) and checks each page's
+       year. A wrong film goes back to the owner, as now. No edition is filled from these pages: only
+       a page certainly the copy names one (#220). Any other count, or a disc somebody has acted on
+       since, writes nothing.
+
+438. **Drafted, not approved: Group AP, a fuller sale-pages check (22 Dec).** The owner chose "Build a
+     fuller check" for §5.9's acceptance (`OWNER-ACTIONS.md` §1e) once Zavvi, the only shop with
+     saved deals, was removed. The group is in `docs/phase-batches.md`; it replaces parked 22c (#247).
+     - **Evidence, read-only, 22 Dec** (from Craig's Mac through the app's own fetcher and reader,
+       nothing saved): 101 Films has a sale of 155 discs over 4 pages and the check keeps none (a
+       missed "was" selector, then a flat £8 tier the shared-node guard refuses); corrected, 141 kept.
+       Arrow's stored sale address answers 404; its offers moved to two listings on Zavvi's former
+       platform, and 3 pages of each give 52, which today's guards also refuse (every card £18).
+       Second Sight's 5 pages hold 1 discount. Powerhouse's page is a sale that ended 28 Oct. HMV
+       (disabled) lists 327 offers with no reader for them.
+     - **Recommendation:** keep ≥ 20 deals from ≥ 3 shops; it is reachable today (about 194 from 3
+       shops) but rests on 101 Films' seasonal sale and Second Sight's single disc. AP1 reads up to 5
+       pages a listing at 101 Films, Arrow and Second Sight, and runs nightly. AP2 adds HMV only if
+       AP1's first production run finds fewer than three shops. *Rejected:* lowering the bar to two
+       shops, which Arrow's standing offers would meet alone.
+     - **Choices made on the owner's behalf, open to overrule:** 5 pages a listing (under 25 requests
+       a night); several listings held in the existing `scraper_config` JSON, not a new column; the
+       flat-price guard relaxed only when every card is scoped and carries its own "was" node; the
+       check inside the existing daily job, not a new Railway service; the short-title matcher fix
+       ("In The Name Of The King" matched "The King") folded into AP1.
+     - **Not proven:** all fetches came from a home connection. The label shops refused Railway in
+       October (#247); no refusal is recorded since, but no later sale page has been asked for from
+       production. AP1's first production run is the test.

@@ -2,6 +2,15 @@
 
 ## Now
 
+**22 Dec, 23:10 GMT: two owner choices worked up, read-only; nothing written to live data (#437, #438).**
+**Disc specs:** 34 of the 199 waiting discs settle by four rules, 165 stay for the owner. The write waits
+for his word at exactly 33 pages and 1 skip; it would run inside the live API container over
+`railway ssh`, and each page is then fetched and year-checked by the nightly batch. **Sale pages:** Group
+AP drafted, not approved. Today 101 Films, Arrow and Second Sight could give about 194 deals, but the
+current check would keep 1: 101 Films' selectors miss its sale, and Arrow's sale address now answers
+404. AP1 reads up to 5 pages a listing and runs nightly; AP2 (HMV) only if needed. Fetches were from
+the Mac, not Railway.
+
 **22 Dec, 22:39 GMT: room in the web's entry chunk again (`028683f`, PR 214, #436).** The pages' calls and
 schemas left the one script a first open must download: 779,681 bytes to 704,167 (239,253 to 221,597
 gzipped), about 10% and 8% under the unchanged budget (#393). The shell's own calls are in
@@ -1535,6 +1544,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — Group AP drafted, not approved (#438): a fuller sale-pages check. Read-only evidence: 101 Films 141 deals over 4 pages (the check keeps none), Arrow 52 from 3 pages of each of two new offer listings (its stored address 404s), Second Sight 1, Powerhouse 0 (an ended sale), HMV 327 listed with no reader. Recommends keeping ≥ 20 from ≥ 3 shops; replaces parked 22c.**
+- **22 Dec — Disc specs rules dry run (#437), read-only: 34 of 199 settle by rule (exact title 7, one release listed twice 3, alternative titles counted as plain 23, an import skipped 1); 165 left for the owner. Two rules dropped for picking wrong cuts or films. Write waits for the owner's word at exactly these counts, plan hash `08b14704f884`.**
 - **22 Dec — the owner: email import (Group K, batches 33–34) stays parked; the four optional tweaks (API keep-alive 75 s, no percentage on New-ask deals, 18:00 summary all year, Vercel preview env) are not wanted, since none offers a benefit.**
 - **22 Dec — the pages' calls and schemas left the web's entry chunk (`028683f`, PR 214, #436): 779,681 → 704,167 bytes, budget unchanged; Administration is a lazy page; `entry-imports.test.ts` guards the split.**
 - **22 Dec — Zavvi removed at the owner's word (www.zavvi.com no longer resolves): the app's own remove-shop route, run as Craig inside the live API container over `railway ssh`; soft delete with one `admin_actions` row, read back with 9 shops left.**

@@ -972,6 +972,8 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
 - [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *22 Dec: live holds
       6 shop deals, all Zavvi; the owner asked for a batch draft for a fuller check (more pages per shop,
       more shops) before this is run.*
+      *22 Dec, later: drafted as Group AP (#438), waiting for your go. Today's check would keep 1 deal:
+      101 Films' sale is missed and Arrow's sale address answers 404. Run this after AP1 ships.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip
@@ -1750,6 +1752,9 @@ PATH="$HOME/.nvm/versions/node/v22.23.2/bin:$PATH" "$HOME/.nvm/versions/node/v20
 destroy nothing. If anything is to be destroyed, stop (#124).
 
 ### 20. Work through the Disc specs queue — T7
+
+> **22 Dec: a rules dry run (#437) settles 34 of the 199 waiting discs; 165 stay yours.** Nothing is
+> written until you say go at exactly 33 pages and 1 skip.
 
 > **Updated 28 Sep: 385 discs wait for you; 530 have specs, 335 are not searched yet.** The
 > first two scheduled batches ran on 27 and 28 Sep. **The nightly search is paused by Brave:**

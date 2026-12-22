@@ -1260,6 +1260,9 @@ fixtures. **§5.9's live acceptance (≥ 20 deals from ≥ 3 retailers) stays Cr
 the new button.
 
 ### Batch 22c — Every page of a sale 🟡
+**Replaced 22 Dec by Group AP (#438), drafted and not approved.** Zavvi, whose pages this was
+written for, was removed that day.
+
 **Wave 1 review, 12 Oct:** with no job running it, the one manual run's six Zavvi deals of
 30 Sep stayed on the Deals page, undated, for 11 days. X1 expires a shop's deal two days
 after it was last seen, so a reopened 22c should schedule the check, not rely on the button.
@@ -5524,6 +5527,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
 | ~~**AN**~~ | ~~AN1 → AN2~~ | By batch: Group AN table | By batch: Group AN table | **Shipped 22 Dec, ahead of the 25 Dec schedule (#432, #433).** Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
 | **AO** | AO1 | By batch: Group AO table | By batch: Group AO table | **Done 22 Dec.** Drafted when the owner asked to write up a night with picks that nobody settles (#427, #434); his go was "Build it as recommended". AO1 shipped (`b1c1c5c`, PR 213, #435). |
+| **AP** | AP1 → AP2 *(only if needed)* | By batch: Group AP table | By batch: Group AP table | **Drafted 22 Dec, not approved (#438).** The owner chose "Build a fuller check" for the sale pages (§5.9, `OWNER-ACTIONS.md` §1e). Replaces parked 22c. Read-only evidence: about 194 deals from 3 shops today; the current check would keep 1. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7218,3 +7222,102 @@ night.
   by rule; several matches; no match; the diary rule; "None of these"; two answers at once; somebody
   who can't make it. Web: each wording. A browser case at 390 × 844 for a night closed with two
   matches, from Home's question to the diary.
+
+## Group AP — a fuller sale-pages check, drafted 22 Dec
+
+**Drafted 22 Dec, when the owner chose "Build a fuller check" for `OWNER-ACTIONS.md` §1e. Not
+approved: nothing starts before the owner's go (#438).** It reopens what parked Batch 22c meant to
+do (#247) and replaces 22c. One batch, closing out automatically after a green gate (#24), and an
+optional second only if the first's production run finds fewer than three shops with deals.
+Criteria authored 22 Dec, so `DECISIONS.md` #54 does not apply.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AP1 | Every page of a sale, at the three shops that sell single discs today; the check runs nightly (**no migration expected**) | 🟡 ~4 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
+| AP2 *(only if needed)* | HMV's film offers as a fourth sale shop | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
+
+*Why those settings.* Selectors are fitted to live markup, and a page-level guard against wrong
+prices is loosened in one exact case, which is where a wrong number would get in.
+
+**Time:** AP1 about 4 hours of running time, about an hour of it waiting for CI and the deploy check.
+
+**What happens today.** The Check sale pages button on /retailers reads the first page of each
+enabled shop's sale, and nothing runs it on a schedule. Live holds 6 deals, all from Zavvi, which
+was removed on 22 Dec. A deal expires two days after it was last seen (X1), so a single tap's deals
+are gone in two days.
+
+**What each shop's sale page yields today** (read-only, 22 Dec, from Craig's Mac through the app's
+own fetcher and reader; nothing saved; owned copies checked against a read-only copy of live):
+
+| Shop | Today |
+|---|---|
+| 101 Films | A sale is on: 155 discs over 4 pages. **The check keeps none.** Its "was" price sits in `.was .money`, which the stored selector misses, so page 1 reads as a price list; pages 2–4 are a flat £8 tier, which the "one shared price node" guard refuses. With both corrected: **141 kept, 4 skipped as owned.** Only 3 match a catalogued film, one wrongly. |
+| Arrow Video | **Its stored sale address answers 404.** Arrow's shop moved to the platform Zavvi used; its offers are two listings, "3 for £45" Blu-ray (360 discs, 12 a page) and "2 for £40" 4K. Each disc has its own price and RRP, so a single disc is a deal the feed can hold. Three pages of each: **52 kept, 19 skipped as owned.** Today's guards refuse those pages too: every card shows £18 and the same 28%. |
+| Second Sight | 79 discs over 5 pages, but **only 1 is discounted** (Dog Soldiers 4K, £17.99, was £24.99). Pages 2–5 list full-price discs. |
+| Powerhouse Films | The page is a sale that ended on 28 Oct; no disc cards read. |
+| HMV *(disabled)* | Its stored sale address answers 404. Its "4K Ultra HD & Blu-ray offers" page lists 327 discs, each with "Was £x Now £y". No reader exists for it. Its robots rules allow the page. |
+
+**Is ≥ 20 deals from ≥ 3 shops reachable?** Today, yes: about 194 from 101 Films, Arrow and Second
+Sight. It is fragile. 101 Films' sale is seasonal and usually absent, and Second Sight supplies the
+third shop with a single disc. A quiet week could give about 50 from Arrow alone. **Recommendation:
+keep the criterion, and count it met on the first production run that reaches it.** Build AP2 only if
+AP1's run finds fewer than three shops. *Rejected:* lowering the bar to two shops. Arrow's standing
+offers would meet ≥ 20 alone, so a two-shop bar no longer tests that the check reads several shops.
+
+**Pages.** At most 5 pages for each listing, stopping at the first page with no cards or with no
+card it has not already seen. That is 4 at 101 Films, 5 at Second Sight and 10 across Arrow's two
+listings, under 25 requests a night at 20b's pacing. Arrow's full listings run to about 30 pages and
+would add almost nothing new each night.
+
+**Not proven:** these fetches ran from a home connection. In early October the three label shops
+(Second Sight, 101 Films, Powerhouse) mostly refused requests from Railway (#247). The nightly
+price check has recorded no refusal since then (`refused_nights` 0 at every enabled shop, last read
+24 Nov), but no sale page beyond the first has been asked for from production.
+
+### AP1 — every page of a sale
+
+- **More than one page:** the check reads each listing's later pages through a per-shop page
+  parameter (`page` at Shopify shops, `pageNumber` at Arrow), up to 5 pages. It stops at the first
+  page with no cards or no new card. A refusal (`403`, `429`, a bot wall) stops that shop, keeps what
+  its earlier pages found, and says so on its line. Requests to one shop stay at least 5 seconds apart
+  (20b).
+- **More than one listing per shop:** a shop's sale config can name several listing addresses, as
+  Arrow's two offers do. They are held in the retailer's existing `scraper_config` JSON, so no
+  migration is needed.
+- **Each page is judged on its own,** as now. One refused page stops that shop there and is reported;
+  pages already read keep their deals.
+- **A flat-price page is a sale, not a broken selector, in one case only.** That case: every card is
+  scoped by the item selector, and each card has its own "was" node. The "same price" and "same
+  discount" guards then pass a page of distinct discs at one price, as at Arrow (£18) and 101 Films
+  (£8). Without an item selector, or with no "was" price on any card, the page is refused as now. A
+  test proves the guards still refuse a banner read as every card's "was" price.
+- **Shop by shop:** 101 Films' price and "was" selectors corrected; Arrow's sale address replaced by
+  its two offer listings with selectors for its new markup; Second Sight read to 5 pages; Powerhouse
+  unchanged (one page; it yields nothing outside its sales); HMV stays disabled (AP2).
+- **A short title inside a longer one is not a match.** "In The Name Of The King" matched the
+  catalogued "The King" today, which could skip a deal as already owned. A film matches only when the
+  listing's remaining words are the shop's own (format, edition, a year), not a longer title.
+- **It runs every night,** inside the existing daily scrape job, so deals stay current and expire two
+  days after a sale ends (X1). No new Railway service.
+- **What a person sees:** each shop's line on /retailers says how many pages it read. The new field
+  parses through the zod schema in `packages/shared`, defaulted for an API a deploy behind.
+- **Production's retailer rows** take the new config through the app's own retailer route, run in the
+  live API container over `railway ssh` at Craig's word, as Zavvi's removal was. It is a write to live
+  data, not a hosting change.
+- **Tests:** trimmed captures of today's real pages (101 Films pages 1 and 2, Second Sight pages 1
+  and 5, Arrow's two listings at pages 1 and 2, and each listing's empty last page); the flat-price
+  case passes and the banner case fails; a refusal on page 3 keeps pages 1–2; the matcher case above.
+  Live requests stay bounded as 22b's were: a handful, at least 5 seconds apart, the scraper's own
+  User-Agent, stopping at a `403`, a `429`, a bot wall or a CAPTCHA.
+- **§5.9's acceptance** is the first production run after the deploy: the dry-run button's three
+  numbers, then Save deals, then /deals showing them. That run is Craig's tap or, at his word, the
+  nightly job. Count it met at ≥ 20 deals from ≥ 3 shops, and say so with the counts.
+
+### AP2 — HMV as a fourth sale shop *(only if AP1's run finds fewer than three shops)*
+
+- HMV's "4K Ultra HD & Blu-ray offers" listing, read to 5 pages, with selectors for its "Was £x Now
+  £y" cards fitted to a captured page; HMV's sale row is enabled only after a dry run from production
+  reads it cleanly.
+- Its robots rules are read again before the build; a refusal or bot wall from production leaves it
+  disabled, and says so.
+- Tests against trimmed captures, as AP1.
