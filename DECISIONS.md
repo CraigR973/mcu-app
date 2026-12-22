@@ -10185,3 +10185,38 @@ contemporaneous.
        the case now puts its films on the shelf, as AL5's does.
      - **Entry chunk:** 779,681 bytes of its 780,000 budget, 319 to spare. The next change to Home's
        bundle will likely need to move code out of the entry or raise the budget (#393), a decision.
+
+436. **The pages' calls and schemas left the entry chunk (22 Dec, PR 214, `028683f`).** AO1 (#435) left the
+     entry chunk 319 bytes under its 780,000 budget (#393), and 747 under the 240,000 gzipped one, so the
+     next change to Home would have failed the build. The task was to make room without raising the budget.
+     - **Measured** (the production build, gzip at level 9, as the budget plugin measures): before, at
+       `c7c5eea`, 779,681 bytes and 239,253 gzipped; after, 704,167 and 221,597. About 75.8 kB (9.7%)
+       and 18.4 kB (7.7%) under budget, more than the 3–4% left when the budget was set. The budget is
+       unchanged.
+     - **Why it was big:** the shell (sidebar, search box, offline queue, push check, sign-in) imported a
+       few calls from `lib/api.ts`, and the shell's two auth files imported schemas from `@mcu/shared`'s
+       index. A module is never split, so every page's calls and every schema (about 75 kB) were in the
+       entry chunk.
+     - **How it works now:** `lib/api-core.ts` holds the shell's calls and the request and error helpers,
+       and `@mcu/shared/core` (`packages/shared/src/core.ts`) the 14 schemas the shell reads and the 40
+       declarations they are built from. `lib/api.ts` and `schemas.ts` re-export them, so pages import as
+       before and parse with the same objects. Administration, written inside `App.tsx` with the review
+       assigning panel, is a lazy page like every other. The sign-in page no longer downloads the pages'
+       calls; Home preloads them (a 28 kB and a 42 kB chunk) beside its own, so a signed-in first open
+       fetches about the same bytes in total, less of it before the shell can draw.
+     - **Guarded:** `entry-imports.test.ts` walks `main.tsx`'s static imports and fails, naming the chain,
+       if the shell reaches `lib/api.ts`, the shared index's schemas, the admin page or the assign panel.
+       Mutation-checked: pointing the sidebar back at `lib/api` fails it with `main.tsx → App.tsx →
+       AppLayout.tsx → Sidebar.tsx → lib/api.ts`. `core.test.ts` proves the index offers every core export
+       unchanged. **A new call the shell needs goes in `api-core.ts`; one only pages need stays in
+       `api.ts`.**
+     - **Choices made on the owner's behalf, open to overrule:**
+       - **Sentry's session replay stays in the entry chunk.** Loading it after first paint (125 kB, the
+         largest single library there) was the option the owner declined on 20 Nov (#393) and would start
+         recordings slightly later; it is still there if room is needed again;
+       - the shell/page split is by module, not by screen: pages share one `api` chunk rather than one
+         chunk per area.
+     - **Tests changed on purpose:** five shell tests (search box, sidebar, avatar, push check, a night's
+       page that embeds the search box) now mock `lib/api-core`, where those components call; no assertion
+       changed. `test_format_names.py` reads the web's `FORMATS` from `lib/api-core.ts`; its first CI run
+       failed with its own message, "the web's FORMATS list has moved".

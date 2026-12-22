@@ -2,10 +2,16 @@
 
 ## Now
 
+**22 Dec, 22:39 GMT: room in the web's entry chunk again (`028683f`, PR 214, #436).** The pages' calls and
+schemas left the one script a first open must download: 779,681 bytes to 704,167 (239,253 to 221,597
+gzipped), about 10% and 8% under the unchanged budget (#393). The shell's own calls are in
+`lib/api-core.ts` and its schemas in `@mcu/shared/core`; a test fails if the shell imports `lib/api.ts`
+again. Nothing a person sees changed. Production reports the commit; all seven checks passed.
+
 **22 Dec: AO1 live, a movie night nobody settled asks what was watched (`b1c1c5c`, PR 213, #435); Group AO
 done.** A night with picks and no film now closes at 06:00 London the morning after. One match is
 taken as the film; otherwise Home asks "Did you watch one of these?" with up to three films. Migration
-091 added one column. The web entry chunk has 319 bytes of budget left. Unproven on a real iPhone.
+091 added one column. Unproven on a real iPhone.
 
 **22 Dec: Group AN live, cinema trips before and after (AN1 `be12ff0` PR 210 #432, AN2 `3d684f3` PR 212
 #433).** Built ahead of the 25 Dec schedule. A trip says who has booked tickets, and from 06:00 the
@@ -1529,6 +1535,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **22 Dec — the pages' calls and schemas left the web's entry chunk (`028683f`, PR 214, #436): 779,681 → 704,167 bytes, budget unchanged; Administration is a lazy page; `entry-imports.test.ts` guards the split.**
 - **22 Dec — Zavvi removed at the owner's word (www.zavvi.com no longer resolves): the app's own remove-shop route, run as Craig inside the live API container over `railway ssh`; soft delete with one `admin_actions` row, read back with 9 shops left.**
 - **22 Dec — owner actions walked through with the owner, one at a time: Mark's member-access talk done; the first member's phone checks dropped (3 diary cards stay theirs); both "tell Mark" items and the Letterboxd backup dropped; Zavvi to be removed (www.zavvi.com no longer resolves); pushes reach Craig's phone, so AC6's digest arrives, and its tap is checked on the next one (none since 16 Dec: no new films for him); a disc-specs rules dry run and a fuller sale-pages batch draft asked for. Mark's Titanic card had already left Needs you (its disc kept, Nov).**
 - **22 Dec — records: Group W's three batch rows (W1–W3) struck in the batch plan; they shipped 5 Oct (PRs 38, 39, 42) but were never crossed out.**
