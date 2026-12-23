@@ -10416,3 +10416,23 @@ contemporaneous.
        pausing apply as to every push. A paused person is not read at all.
      - **Nobody is skipped for having opened the app (choice 3).**
      - **Not verified:** a real phone receiving it, and the first real send, the 24 Dec 08:00 run.
+
+445. **AQ2: Home shows only what is on you; everyone's items are on the Needs you page (23 Dec).
+     Supersedes AE8 (#355) for Home.** The owner: "I don't expect to see other peoples actions on
+     my home screen, as an admin I should be able to see it somewhere else but not on my
+     homescreen". His choices: the rule is everyone's, not only his; both shelf keepers still see
+     each other's items on the Needs you page.
+     - **Home's Needs you card** shows only rows on the reader (`byWhose` in
+       `apps/web/src/lib/needs-you.ts`): their own items, the admin's own "Apply Mark's answer",
+       and Craig's App rows. Gone from Home: "Mark to put back …" on Craig's, "Craig to hand over …"
+       and "Ask Craig for …" on Mark's, another keeper's trip items, and a question the reader
+       answered ("waiting for the admin"). The count, the five shown and "See all" are the
+       reader's own. With nothing on the reader, the card is hidden.
+     - **The Needs you page** ("Everything waiting") lists "Yours", then "Waiting on others", each
+       row still labelled with whose it is (AE9's links unchanged).
+     - **Unchanged:** the API, who may act on what, Loans, and the daily push (#444), which already
+       counts the same rows.
+     - **Tests changed with it, as the decision requires:** 7 Home cases in
+       `NeedsYouRow.test.tsx` that asserted another person's rows on Home now assert they are
+       absent; 3 browser specs (`ac1`, `ae8`, `ae9`) read those rows on the Needs you page instead.
+     - *Rejected:* a collapsed "Others" section at the foot of Home, which is still Home.
