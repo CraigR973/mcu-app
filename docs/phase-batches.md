@@ -7336,7 +7336,7 @@ apply. The first real push is the 24 Dec 08:00 morning job; nothing is sent by h
 |---|---|---|---|---|
 | ~~AQ1~~ | ~~One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**)~~ **Shipped 23 Dec** (`1c122a3`, PR 218, #444) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
 | ~~AQ2~~ | ~~Home's Needs you shows only what is on the person looking; everyone's items move to the Needs you page, as "Yours" and "Waiting on others" (**web only, no migration**)~~ **Shipped 23 Dec** (`3598344`, PR 219, #445) | 🟢 ~1½ hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
-| AQ3 | A phone not getting notifications is its owner's item: off Craig's Home, on the Needs you page under "Waiting on others", labelled with them (**API field + web, no migration**) | 🟢 ~45 min | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| ~~AQ3~~ | ~~A phone not getting notifications is its owner's item: off Craig's Home, on the Needs you page under "Waiting on others", labelled with them (**API field + web, no migration**)~~ **Shipped 23 Dec** (`335dd05`, PR 220, #446) | 🟢 ~45 min | Opus 5.5 `high` | GPT-5.6 Terra · High |
 
 *Why those settings.* It pushes every person every morning from live rows, so a wrong count or
 another person's item reaching someone is the failure; a test cannot see a real phone.
@@ -7383,7 +7383,7 @@ the Needs you page.
 - **Tests:** web: Home leaves another keeper's put back, hand over and trip out, and keeps the
   reader's own and the App rows; the page lists both sections; the count is the reader's own.
 
-### AQ3 — Somebody else's phone is theirs, not the App's
+### ~~AQ3 — Somebody else's phone is theirs, not the App's~~ 🟢 **shipped 23 Dec (`335dd05`, [PR 220](https://github.com/CraigR973/mcu-app/pull/220), #446)**
 
 **Approved 23 Dec by the owner (#446):** after AQ2, two App rows stayed on his Home, "Scott has no
 phone getting notifications" and the same for Andrea; asked whether those are not for the people
