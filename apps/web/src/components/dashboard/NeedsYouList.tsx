@@ -62,9 +62,10 @@ function Label({ row }: { row: NeedsYouRowData }) {
   const { profile } = useAuth()
   const chip = cn(
     'rounded-full px-2 py-0.5 text-xs font-semibold',
-    row.kind === 'app' ? 'bg-warning/15 text-warning' : row.own ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
+    row.kind === 'app' && !row.ownerId ? 'bg-warning/15 text-warning' : row.own ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
   )
-  if (row.kind === 'app' || !row.ownerId) return <span className={cn('shrink-0', chip)}>{row.label}</span>
+  // AQ3 (#446): an App row about somebody's phone is theirs, so its label opens their page.
+  if (!row.ownerId) return <span className={cn('shrink-0', chip)}>{row.label}</span>
   return (
     <Link
       to={personPath(row.ownerId, profile?.id)}

@@ -2355,6 +2355,10 @@ export const attentionItemSchema = z.object({
   /** AF1 (#372): on a line, who sent it and their words alone, so Needs you labels the row with
    *  them. Defaulted for an API without them yet. */
   fromProfileId: z.string().uuid().nullable().default(null),
+  /** AQ3 (#446): whose phone a "no phone getting notifications" problem is about. Optional, so
+   *  an API a deploy behind still parses. */
+  aboutProfileId: z.string().uuid().nullable().optional(),
+  aboutName: z.string().nullable().optional(),
   fromName: z.string().nullable().default(null),
   body: z.string().nullable().default(null),
 })

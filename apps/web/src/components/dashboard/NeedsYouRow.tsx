@@ -150,7 +150,7 @@ export function NeedsYouRow() {
   const nothing = [items, trips, reviews, nightInvites, didYouWatch].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
   if (!profile || state === 'loading') return null
-  if (state === 'empty' && app.length === 0) return null
+  if (state === 'empty' && byWhose(app).yours.length === 0) return null
   if (state === 'offline' || state === 'error') {
     const panel = state === 'offline'
       ? <StatePanel compact tone="offline" title="What needs you is not cached here" description="Reconnect to see which discs are waiting on you." />
@@ -163,7 +163,8 @@ export function NeedsYouRow() {
         />
       )
     // What has stopped still shows when only the other read failed.
-    return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /></div> : panel
+    const mine = byWhose(app).yours
+    return mine.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={mine} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /></div> : panel
   }
   // AQ2 (#445): Home is what is on you; everyone's items are on the Needs you page.
   const rows = byWhose(needsYouRows({ items, trips, reviews, nightInvites, didYouWatch }, profile, app)).yours
