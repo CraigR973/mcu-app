@@ -30,12 +30,18 @@ test('Needs you gives each person their own jobs, opens the exact place, and cle
     await markPage.goto('/dashboard')
     const row = markPage.getByRole('region', { name: /Needs you/ })
     await expect(row.getByRole('link', { name: /Put back Paper Moons Over Leeds/ })).toBeVisible()
-    await expect(row.getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toContainText('Lent')
-    await expect(row.getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toContainText('out 20 days, no due date')
+    // AQ2 (#445): Glass Orchard is Craig's to give back (AE8), so it is not on Mark's Home.
+    await expect(row.getByText(/Glass Orchard/)).toHaveCount(0)
     // Mark keeps the shelves but none of Craig's app problems: no App rows (AF1, #372).
     await expect(row.getByText('App', { exact: true })).toHaveCount(0)
     await expect(markPage.getByRole('heading', { name: 'Needs attention' })).toHaveCount(0)
     await row.screenshot({ path: testInfo.outputPath(`ac1-mark-${theme}-375.png`) })
+    // It is on Mark's Needs you page, under "Waiting on others", with what Home used to say.
+    await markPage.goto('/needs-you')
+    const others = markPage.getByRole('region', { name: 'Everything waiting' })
+    await expect(others.getByRole('heading', { name: 'Waiting on others' })).toBeVisible()
+    await expect(others.getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toContainText('Lent')
+    await expect(others.getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toContainText('out 20 days, no due date')
   }
 
   const { page: craigPage } = await signedIn('Craig')
@@ -43,11 +49,16 @@ test('Needs you gives each person their own jobs, opens the exact place, and cle
   await craigPage.goto('/dashboard')
   const craigRow = craigPage.getByRole('region', { name: /Needs you/ })
   await expect(craigRow.getByRole('link', { name: /Give back Glass Orchard/ })).toContainText("You've had it since")
-  // AF1 (#372): Mark puts every disc back, so Craig reads it as Mark's, after his own.
-  await expect(craigRow.getByRole('link', { name: /Mark to put back Paper Moons Over Leeds/ })).toBeVisible()
-  await expect(craigRow.getByRole('listitem').filter({ hasText: 'Mark to put back Paper Moons Over Leeds' }).getByRole('link', { name: 'Mark’s: open their page' })).toBeVisible()
+  // AF1 (#372): Mark puts every disc back. AQ2 (#445): that is Mark's, so it is not on Craig's
+  // Home; Craig reads it on the Needs you page, under "Waiting on others", as Mark's.
+  await expect(craigRow.getByText(/Mark to put back Paper Moons Over Leeds/)).toHaveCount(0)
+  await craigPage.goto('/needs-you')
+  const craigAll = craigPage.getByRole('region', { name: 'Everything waiting' })
+  await expect(craigAll.getByRole('heading', { name: 'Waiting on others' })).toBeVisible()
+  await expect(craigAll.getByRole('listitem').filter({ hasText: 'Mark to put back Paper Moons Over Leeds' }).getByRole('link', { name: 'Mark’s: open their page' })).toBeVisible()
 
   // Mark taps his job: Loans opens on To put back with that disc's own confirm flow open.
+  await markPage.goto('/dashboard')
   await markPage.getByRole('region', { name: /Needs you/ }).getByRole('link', { name: /Put back Paper Moons Over Leeds/ }).click()
   await expect(markPage).toHaveURL(/\/loans\?view=back&loan=/)
   await expect(markPage.getByRole('button', { name: 'To put back', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -59,11 +70,12 @@ test('Needs you gives each person their own jobs, opens the exact place, and cle
   await form.getByRole('button', { name: 'Confirm shelved', exact: true }).click()
   await expect(markPage.getByText('Nothing to put back')).toBeVisible()
 
-  // Gone for both of them; Craig's own loan is still his to give back.
-  await markPage.goto('/dashboard')
-  await expect(markPage.getByRole('region', { name: /Needs you/ }).getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toBeVisible()
+  // Gone for both of them; Craig's own loan is still his to give back, so it waits on him, on
+  // Mark's Needs you page (AQ2).
+  await markPage.goto('/needs-you')
+  await expect(markPage.getByRole('region', { name: 'Everything waiting' }).getByRole('link', { name: /Ask Craig for Glass Orchard/ })).toBeVisible()
   await expect(markPage.getByRole('link', { name: /Put back Paper Moons Over Leeds/ })).toHaveCount(0)
-  await craigPage.reload()
+  await craigPage.goto('/dashboard')
   await expect(craigPage.getByRole('region', { name: /Needs you/ }).getByRole('link', { name: /Give back Glass Orchard/ })).toBeVisible()
   await expect(craigPage.getByRole('link', { name: /put back Paper Moons Over Leeds/i })).toHaveCount(0)
   const loans = await craig.get<{ items: { id: string; movieTitle: string; state: string; section: string | null; shelf: string | null }[] }>('/loans')

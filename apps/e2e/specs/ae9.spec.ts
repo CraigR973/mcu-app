@@ -13,7 +13,8 @@ async function copyOf(api: Api, title: string): Promise<string> {
 }
 
 // AE9 (#355): a page for each person, read-only. Mark has had The Lighthouse Keeper for 20 days,
-// so Craig's Needs you labels it Mark's, and the label opens Mark's page; Mark's own label opens
+// so Craig's Needs you labels it Mark's, and the label opens Mark's page (since AQ2, #445, on the
+// Needs you page: it is Mark's, so not on Craig's Home); Mark's own label opens
 // You. Each reads the other's page at 375 px in both themes, and no setting is on it.
 test('AE9 a Needs you label opens that person’s page, your own opens You, at 375 px in both themes', async ({ signedIn, api, db }, testInfo) => {
   const craig = await api('Craig')
@@ -23,12 +24,18 @@ test('AE9 a Needs you label opens that person’s page, your own opens You, at 3
   const lent = await craig.post<{ id: string }>('/loans', { collectionItemId: await copyOf(craig, 'The Lighthouse Keeper'), borrowerProfileId: markId, lentDate: day(-20) })
   try {
     for (const theme of ['light', 'dark'] as const) {
-      // Craig: the label on Mark's loan opens Mark's page.
+      // Craig: not on his Home (AQ2); on the Needs you page, the label on Mark's loan opens
+      // Mark's page.
       const craigs = await signedIn('Craig')
       await craigs.page.setViewportSize({ width: 375, height: 812 })
       await craigs.context.addInitScript(value => localStorage.setItem('mcu-theme', value), theme)
+      const read = craigs.page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/needs-you') && r.ok())
       await craigs.page.goto('/dashboard')
-      const row = craigs.page.getByRole('region', { name: /Needs you/ })
+      await read
+      await expect(craigs.page.getByRole('list', { name: 'The collection in numbers' })).toBeVisible()
+      await expect(craigs.page.getByRole('listitem').filter({ hasText: 'The Lighthouse Keeper' })).toHaveCount(0)
+      await craigs.page.goto('/needs-you')
+      const row = craigs.page.getByRole('region', { name: 'Everything waiting' })
       const item = row.getByRole('listitem').filter({ hasText: 'The Lighthouse Keeper' })
       await item.getByRole('link', { name: 'Mark’s: open their page' }).click()
       await expect(craigs.page).toHaveURL(new RegExp(`/people/${markId}$`))
