@@ -84,13 +84,20 @@ test('AB1 actions open the real settings panels and job controls, with honest de
     }
     await page.goto('/dashboard')
     const attention = page.getByRole('region', { name: /Needs you/ })
-    const otherPhone = attention.getByRole('listitem').filter({ hasText: `person:${mark}:notifications` })
-    await expect(otherPhone.getByRole('link')).toHaveCount(0)
-    await expect(otherPhone).toContainText('on their own phone')
     const job = attention.getByRole('listitem').filter({ hasText: 'job:cron-reminders' })
     await expect(job.getByRole('link')).toHaveCount(0)
     await expect(job).toContainText('Railway')
+    // AQ3 (#446): Mark's phone is his to fix, so it is not on Craig's Home ...
+    await expect(attention.getByRole('listitem').filter({ hasText: `person:${mark}:notifications` })).toHaveCount(0)
     await page.screenshot({ path: testInfo.outputPath('ab1-destinations-375.png') })
+    // ... but on the Needs you page, waiting on Mark, with the same advice and no place to open.
+    await page.goto('/needs-you')
+    const all = page.getByRole('region', { name: 'Everything waiting' })
+    await expect(all.getByRole('heading', { name: 'Waiting on others' })).toBeVisible()
+    const otherPhone = all.getByRole('listitem').filter({ hasText: `person:${mark}:notifications` })
+    await expect(otherPhone).toContainText('on their own phone')
+    await expect(otherPhone.getByRole('link')).toHaveCount(1)
+    await expect(otherPhone.getByRole('link', { name: 'Mark’s: open their page' })).toHaveAttribute('href', `/people/${mark}`)
   } finally {
     db.sql(`DELETE FROM health_checks WHERE check_key IN (${checks.map(key => `'${key}'`).join(',')});`)
   }
