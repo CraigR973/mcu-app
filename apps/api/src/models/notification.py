@@ -56,6 +56,10 @@ class NotificationCategory(StrEnum):
     #: the admin receives it: switching off the one channel that says push broke would hide
     #: the next failure the way the last seven were hidden.
     attention = "attention"
+    #: AQ1 (#444): the morning summary of what is waiting in a person's own Needs you. Its own
+    #: switch, on by default, so turning it off leaves every one-off push (an overdue loan, a
+    #: trip, a movie night) as it was.
+    daily_reminder = "daily_reminder"
 
 
 class NotificationStatus(StrEnum):
@@ -209,6 +213,10 @@ class NotificationPreference(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
     )
     cinemas_older_only: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="false"
+    )
+    #: AQ1 (#444): the morning push summing up the person's own Needs you.
+    daily_reminder_enabled: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true"
     )
     #: AG6 (#383): only Wanted-list finds, pushed at once; no upgrades and no daily summary.
     deals_wanted_only: Mapped[bool] = mapped_column(

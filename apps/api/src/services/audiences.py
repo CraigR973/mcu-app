@@ -107,13 +107,15 @@ def categories_for(person: Profile) -> list[str]:
     """The pushes ``person`` can be sent, so their settings offer only those switches.
 
     Everyone: loans (a keeper's requests and overdue loans, a borrower's own overdue loan), movie
-    nights and cinema trips, and the cinema digest. Full access adds money; an admin adds discs
-    added (AJ1). ``attention`` has no switch, by design (Batch X2).
+    nights and cinema trips, the cinema digest and the morning Needs you summary (AQ1). Full
+    access adds money; an admin adds discs added (AJ1). ``attention`` has no switch, by design
+    (Batch X2).
     """
     receives = [
         NotificationCategory.loans,
         NotificationCategory.movie_night,
         NotificationCategory.cinemas,
+        NotificationCategory.daily_reminder,
     ]
     if person.role in FULL_ACCESS_ROLES:
         receives += MONEY_CATEGORIES

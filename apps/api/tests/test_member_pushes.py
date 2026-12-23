@@ -314,6 +314,8 @@ async def test_each_persons_settings_offer_only_what_they_can_be_sent(house: Hou
         "movie_night",
         "collection_additions",
         "cinemas",
+        # AQ1 (#444): everyone has the morning Needs you switch.
+        "daily_reminder",
     ]
     assert categories_for(house.mark) == [
         "deals",
@@ -322,8 +324,9 @@ async def test_each_persons_settings_offer_only_what_they_can_be_sent(house: Hou
         "loans",
         "movie_night",
         "cinemas",
+        "daily_reminder",
     ]
-    assert categories_for(house.sam) == ["loans", "movie_night", "cinemas"]
+    assert categories_for(house.sam) == ["loans", "movie_night", "cinemas", "daily_reminder"]
 
 
 async def test_a_members_settings_answer_names_no_money_switch(
@@ -334,5 +337,5 @@ async def test_a_members_settings_answer_names_no_money_switch(
         await client_as.get("/api/v1/notifications/preferences", headers={ACTOR: "mark"})
     ).json()
 
-    assert mine["receives"] == ["loans", "movie_night", "cinemas"]
+    assert mine["receives"] == ["loans", "movie_night", "cinemas", "daily_reminder"]
     assert "deals" in marks["receives"]
