@@ -63,6 +63,7 @@ _CATEGORY_COLUMNS: dict[NotificationCategory, str] = {
     NotificationCategory.movie_night: "movie_night_enabled",
     NotificationCategory.collection_additions: "collection_additions_enabled",
     NotificationCategory.cinemas: "cinemas_enabled",
+    NotificationCategory.daily_reminder: "daily_reminder_enabled",
 }
 
 #: How long a push service should hold an undelivered message. Four hours: long enough for

@@ -5,7 +5,8 @@ Batch 15 shipped §12.5's lending tracker without its "overdue triggers a push" 
 Batch 9 dropped the onboarding wizard's notifications step, both because push did not
 exist (`DECISIONS.md` #50). It does now. Since AC5 the pass also queues each cinema trip's
 morning-of reminder (`services.cinema_trips.trips.remind_today`, #345 decision 2), and since AL5
-each planned movie night's (`services.movie_night.reminding.remind_planned`, #422).
+each planned movie night's (`services.movie_night.reminding.remind_planned`, #422). Since AQ1
+(#444) it sends each person one morning summary of the tasks in their own Needs you.
 
 **Everything is driven by an ``as_of`` date the caller supplies.** That is Batch 37's
 pattern and it is what makes §5.11's acceptance — *"test date set 2 weeks before a seeded
@@ -33,14 +34,16 @@ from src.models.collection_item import CollectionItem
 from src.models.loan import Loan
 from src.models.movie import Movie
 from src.models.notification import NotificationCategory
+from src.models.profile import Profile
 from src.models.release_calendar import (
     DISC_RELEASE_TYPES,
     RELEASE_TYPE_LABELS,
     ReleaseCalendarEntry,
 )
-from src.services.audiences import full_access_people, overdue_audience
+from src.services.audiences import full_access_people, overdue_audience, shelf_keepers
 from src.services.cinema_trips.trips import remind_today, remind_unbooked
 from src.services.movie_night.reminding import remind_planned
+from src.services.needs_you import daily_wording, own_tasks
 from src.services.notifications import queue_notification
 from src.services.sale_seasons import SALE_EVENT_TYPE, seed_year
 
@@ -68,6 +71,8 @@ class ReminderSummary:
     #: AN1 (#430): trips tomorrow that nobody going has said they have tickets for.
     unbooked_trips: int = 0
     seasons_seeded: int = 0
+    #: AQ1 (#444): people with a task of their own in Needs you, each sent one summary.
+    needs_you: int = 0
     #: Notifications actually written. Lower than the sum above when a category is off,
     #: because a suppressed notification is still a row but a deduplicated one is not.
     queued: int = 0
@@ -238,6 +243,46 @@ async def notify_overdue_loans(
         summary.overdue_loans += 1
 
 
+async def notify_needs_you(
+    db: AsyncSession, *, as_of: date, now: datetime, summary: ReminderSummary
+) -> None:
+    """AQ1 (#444): one push each morning to every active person with a task of their own.
+
+    The owner's three choices: **real tasks only** (`services.needs_you.own_tasks`, never "Did
+    you watch it?" or another person's item); **a switch**, ``daily_reminder``, on by default,
+    which ``queue_notification`` applies with quiet hours, digest mode and pausing; and **nobody
+    skipped for having opened the app today**. One push per person per day: the dedupe key is
+    the person and the day, so a second run sends nothing twice. The one-off pushes (an overdue
+    loan, a trip, a movie night) are untouched; this is a summary of what is still waiting.
+    """
+    keepers = await shelf_keepers(db)
+    people = (
+        await db.scalars(
+            select(Profile)
+            .where(Profile.is_active.is_(True), Profile.deleted_at.is_(None))
+            .order_by(Profile.display_name, Profile.id)
+        )
+    ).all()
+    for person in people:
+        tasks = await own_tasks(db, person, today=as_of, now=now, keepers=keepers)
+        if not tasks:
+            continue
+        title, body = daily_wording(tasks)
+        written = await queue_notification(
+            db,
+            user_id=person.id,
+            category=NotificationCategory.daily_reminder,
+            title=title,
+            body=body,
+            url="/",
+            dedupe_key=f"needs-you-daily:{person.id}:{as_of.isoformat()}",
+            now=now,
+        )
+        summary.needs_you += 1
+        if written is not None:
+            summary.queued += 1
+
+
 async def run_reminders(
     db: AsyncSession,
     *,
@@ -277,6 +322,8 @@ async def run_reminders(
     reminded, written = await remind_planned(db, now)
     summary.movie_nights += reminded
     summary.queued += written
+    # AQ1: last, so it reads what the senders above left, and the morning's state of each row.
+    await notify_needs_you(db, as_of=as_of, now=now, summary=summary)
 
     logger.info(
         "reminders_run",
@@ -287,6 +334,7 @@ async def run_reminders(
         cinema_trips=summary.cinema_trips,
         movie_nights=summary.movie_nights,
         unbooked_trips=summary.unbooked_trips,
+        needs_you=summary.needs_you,
         queued=summary.queued,
     )
     return summary

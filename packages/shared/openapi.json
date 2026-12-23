@@ -10836,6 +10836,10 @@
       "title": "Collectionadditionsenabled",
       "type": "boolean"
      },
+     "dailyReminderEnabled": {
+      "title": "Dailyreminderenabled",
+      "type": "boolean"
+     },
      "dealsEnabled": {
       "title": "Dealsenabled",
       "type": "boolean"
@@ -10915,6 +10919,7 @@
      "collectionAdditionsEnabled",
      "cinemasEnabled",
      "cinemasOlderOnly",
+     "dailyReminderEnabled",
      "dealsWantedOnly",
      "digestMode",
      "digestHourLocal",
@@ -10964,6 +10969,17 @@
        }
       ],
       "title": "Collectionadditionsenabled"
+     },
+     "dailyReminderEnabled": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dailyreminderenabled"
      },
      "dealsEnabled": {
       "anyOf": [
