@@ -7324,3 +7324,40 @@ price check has recorded no refusal since then (`refused_nights` 0 at every enab
 - Its robots rules are read again before the build; a refusal or bot wall from production leaves it
   disabled, and says so.
 - Tests against trimmed captures, as AP1.
+
+## Group AQ — a daily "Needs you" push, approved 23 Dec
+
+**Approved 23 Dec by the owner, with three choices (#444): 1) real tasks only, 2) a Settings
+switch, on by default, 3) nobody skipped for having opened the app today.** One batch, closing out
+automatically after a green gate (#24). Criteria authored 23 Dec, so `DECISIONS.md` #54 does not
+apply. The first real push is the 24 Dec 08:00 morning job; nothing is sent by hand.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AQ1 | One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
+
+*Why those settings.* It pushes every person every morning from live rows, so a wrong count or
+another person's item reaching someone is the failure; a test cannot see a real phone.
+
+### AQ1 — the daily Needs you push
+
+- **Who:** every active person with at least one item of their own, one push each, from the
+  existing 08:00 reminders job (`run_reminders`). Nobody is skipped for having opened the app.
+- **What counts, the person's own only:** loan items whose owner is them (put back, hand over,
+  overdue; Mark owns every put back, AF1); their own review questions still open for them to
+  answer; their own cinema trip items (an invitation to answer, a suggestion or a withdrawn
+  showing as proposer); movie nights they were asked to and have not opened.
+- **Never counted:** "Did you watch it?" (night and trip), the next screening, the next trip, a
+  night in progress, another person's item, and a question they have answered (the admin's move).
+- **One rule, two readers:** the loan counting moves from the router to a service the endpoint
+  and the push both read.
+- **The push:** one kind of item, "4 discs to put back"; several, "3 things need you". The body
+  names up to three, then "and 2 more". It opens Home. Its dedupe key is the person and the day,
+  so a second run that day sends nothing. It goes through `queue_notification`, so quiet hours,
+  digest mode, a paused person and the switch apply.
+- **The switch:** a new `daily_reminder` category and `notification_preferences` column, default
+  on; Settings → Notifications shows "Daily reminder" to everyone. Off suppresses only this push,
+  with a recorded reason. The migration is additive and reversible, with the guarded grants.
+- **Tests:** each kind counted; another person's item never counted; Mark's put back, not Craig's;
+  excluded kinds; nothing to do, no push; a paused person; the switch off; a second run; each
+  wording. Web: the switch renders, saves and parses. E2E: the reminders job pushes it once.
