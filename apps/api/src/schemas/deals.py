@@ -106,6 +106,10 @@ class RetailerDealsOutcomeResponse(BaseModel):
     #: Why the first few rejected cards were rejected (Batch 22b).
     rejectedReasons: list[str] = Field(default_factory=list)
     error: str | None = None
+    #: AP1 (#438). Sale pages read and passed, across the shop's listings.
+    pagesRead: int = Field(default=0, ge=0)
+    #: AP1. Why reading stopped before the shop's last page; the pages before it were kept.
+    stopReason: str | None = None
 
 
 class DealsRunResponse(BaseModel):

@@ -71,7 +71,11 @@ def fetches(monkeypatch: pytest.MonkeyPatch) -> list[str]:
             raise FetchError("The page answered 404")
         return FetchedPage(url=url, status=200, html=PAGES[url], final_url=url)
 
+    async def no_wait(seconds: float) -> None:
+        del seconds
+
     monkeypatch.setattr(deals_runner, "fetch_page", from_capture)
+    monkeypatch.setattr(deals_runner, "_pause", no_wait)
     return asked
 
 
@@ -194,7 +198,10 @@ async def test_the_preview_reads_both_pages_and_saves_nothing(
         assert outcome["rejectedReasons"] == []
         assert outcome["error"] is None
 
-    assert sorted(fetches) == sorted([ZAVVI_URL, SECOND_SIGHT_URL])
+    # AP1 (#438): Second Sight is read to five pages, and its second, which these captures
+    # do not hold, answers 404: the listing ended, quietly, and its first page is kept.
+    assert sorted(fetches) == sorted([ZAVVI_URL, SECOND_SIGHT_URL, f"{SECOND_SIGHT_URL}?page=2"])
+    assert (second_sight["pagesRead"], second_sight["stopReason"]) == (1, None)
     assert await _deal_count(db) == 0
 
 

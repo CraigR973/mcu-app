@@ -13646,6 +13646,12 @@
       "title": "Pagereasons",
       "type": "array"
      },
+     "pagesRead": {
+      "default": 0,
+      "minimum": 0.0,
+      "title": "Pagesread",
+      "type": "integer"
+     },
      "rejected": {
       "minimum": 0.0,
       "title": "Rejected",
@@ -13666,6 +13672,17 @@
       "minimum": 0.0,
       "title": "Skippedowned",
       "type": "integer"
+     },
+     "stopReason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stopreason"
      }
     },
     "required": [

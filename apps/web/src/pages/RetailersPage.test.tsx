@@ -156,6 +156,39 @@ describe('RetailersPage — checking the sale pages (Batch 22b)', () => {
   })
 })
 
+describe('RetailersPage — every page of a sale (AP1)', () => {
+  it('says how many pages a shop read, and where one stopped', async () => {
+    const stopped = 'Page 3 could not be read (The page answered 403); the pages before it were kept.'
+    const paged = {
+      ...checked,
+      outcomes: [
+        {
+          retailer: '101 Films', ok: true, found: 100, kept: 96, skippedOwned: 4, rejected: 0,
+          matched: 6, notDiscounted: 0, pageReasons: [], rejectedReasons: [], error: null,
+          pagesRead: 2, stopReason: stopped,
+        },
+        {
+          retailer: 'Powerhouse Films', ok: true, found: 3, kept: 1, skippedOwned: 0,
+          rejected: 0, matched: 0, notDiscounted: 2, pageReasons: [], rejectedReasons: [],
+          error: null, pagesRead: 1, stopReason: null,
+        },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('/deals/scrape')) return new Response(JSON.stringify(paged))
+      return new Response(JSON.stringify({ items: [], total: 0, enabledCount: 0, configuredCount: 0 }))
+    }))
+    renderPage()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check sale pages' }))
+
+    expect(await screen.findByText('2 pages · 100 found · 96 kept · 4 already owned')).not.toBeNull()
+    expect(screen.getByText(stopped)).not.toBeNull()
+    // One page is the old line, unchanged.
+    expect(screen.getByText('3 found · 1 kept · 2 not discounted')).not.toBeNull()
+  })
+})
+
 describe('RetailersPage', () => {
   it('says so when the format priced is not the one wanted', async () => {
     // A fallback is allowed, but a maxPrice alert compares against whatever was priced —
