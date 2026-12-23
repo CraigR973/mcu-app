@@ -2,6 +2,13 @@
 
 ## Now
 
+**23 Dec, 00:20 GMT: the Disc specs queue settled by rule at the owner's word (`78df8b3`, PR 215, #439).**
+34 of the 199 waiting discs: 33 took the matcher's page (`accepted`, `how = auto`) and 1 import was
+skipped, written inside the live API container over `railway ssh` after a backup. The live plan matched
+the approved one exactly (33 and 1, hash `08b14704f884`). Read back: 33 accepted, 1 skipped, 165 left
+for the owner, 34 audit rows. Next: the nightly batch fetches the 33 pages (5 s apart) and checks each
+page's year; a wrong film goes back to the owner. **AP1 (sale pages) is built, PR 216, in CI.**
+
 **22 Dec, 23:10 GMT: two owner choices worked up, read-only; nothing written to live data (#437, #438).**
 **Disc specs:** 34 of the 199 waiting discs settle by four rules, 165 stay for the owner. The write waits
 for his word at exactly 33 pages and 1 skip; it would run inside the live API container over
@@ -1544,6 +1551,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — Disc specs settled by rule at the owner's word (#439, PR 215, `78df8b3`): 33 pages accepted as the matcher's own and 1 import skipped, in the live container over `railway ssh` after a backup; plan hash matched; read back 165 left for the owner.**
 - **22 Dec — Group AP drafted, not approved (#438): a fuller sale-pages check. Read-only evidence: 101 Films 141 deals over 4 pages (the check keeps none), Arrow 52 from 3 pages of each of two new offer listings (its stored address 404s), Second Sight 1, Powerhouse 0 (an ended sale), HMV 327 listed with no reader. Recommends keeping ≥ 20 from ≥ 3 shops; replaces parked 22c.**
 - **22 Dec — Disc specs rules dry run (#437), read-only: 34 of 199 settle by rule (exact title 7, one release listed twice 3, alternative titles counted as plain 23, an import skipped 1); 165 left for the owner. Two rules dropped for picking wrong cuts or films. Write waits for the owner's word at exactly these counts, plan hash `08b14704f884`.**
 - **22 Dec — the owner: email import (Group K, batches 33–34) stays parked; the four optional tweaks (API keep-alive 75 s, no percentage on New-ask deals, 18:00 summary all year, Vercel preview env) are not wanted, since none offers a benefit.**

@@ -10284,3 +10284,20 @@ contemporaneous.
      - **Not proven:** all fetches came from a home connection. The label shops refused Railway in
        October (#247); no refusal is recorded since, but no later sale page has been asked for from
        production. AP1's first production run is the test.
+
+439. **The Disc specs queue settled by rule, at the owner's word (23 Dec, PR 215, `78df8b3`).** The
+     owner said "yes to both" on 22 Dec to #437's dry run at exactly 33 pages and 1 skip.
+     - **Built:** the four rules (`services/specs/queue_rules.py`) and a settling script
+       (`scripts/settle_spec_queue.py`) with 19 tests. The rules answer only discs waiting among
+       several UK editions; a disc whose page failed its year check is never answered again. A
+       page's match is the stored search-time flag, so a film searched under its UK title (X2, as
+       "X-Men 2") is judged as it was found. `apply` refuses any other hash or count, and any disc
+       a person or the nightly batch touched since the plan.
+     - **Ran,** after a backup (`backup.yml`), inside the live API container over `railway ssh`:
+       the live plan gave 7 exact title, 3 listed twice, 23 alternative title, 1 import, hash
+       `08b14704f884…`, the dry run's exactly. One transaction. Read back through the read-only
+       role: 33 `accepted` with `how = auto`, 1 `skipped` (Rosemary's Baby, a French import), 165
+       `needs_you`, 34 `admin_actions` rows (`update`, `settledBy: rule`, at the owner's word).
+     - **What happens next:** the nightly batch fetches each of the 33 pages within #110's bounds
+       and checks its year; a wrong film goes back to the owner and may raise an Identify doubt
+       (X9). No edition is filled from these pages (#220).

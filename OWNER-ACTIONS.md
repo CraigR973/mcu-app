@@ -1753,8 +1753,9 @@ destroy nothing. If anything is to be destroyed, stop (#124).
 
 ### 20. Work through the Disc specs queue — T7
 
-> **22 Dec: a rules dry run (#437) settles 34 of the 199 waiting discs; 165 stay yours.** Nothing is
-> written until you say go at exactly 33 pages and 1 skip.
+> **23 Dec: 34 of the 199 waiting discs settled by rule at your word (#437, #439); 165 stay yours.**
+> 33 took the matcher's page and are fetched and year-checked by the nightly batch; a wrong film
+> comes back to you. Rosemary's Baby (a French import) was skipped.
 
 > **Updated 28 Sep: 385 discs wait for you; 530 have specs, 335 are not searched yet.** The
 > first two scheduled batches ran on 27 and 28 Sep. **The nightly search is paused by Brave:**
