@@ -101,6 +101,49 @@ it('lists everything waiting for both, labelled, the reader’s own first (AE8)'
 })
 
 
+it('splits it into Yours and Waiting on others, which Home no longer shows (AQ2, #445)', async () => {
+  api.fetchNeedsYou.mockResolvedValue({
+    items: [{
+      kind: 'putBack', loanId: 'loan-2', movieId: 'film-2', movieTitle: 'Halloween', posterPath: null, locationLabel: 'Front 2nd',
+      borrowerName: 'Craig', borrowerIsYou: false, lentDate: '2026-11-22', returnedDate: '2026-12-15', neededBy: null, dueDate: null,
+      daysOverdue: null, daysOut: null, owner: { profileId: 'mark', name: 'Mark' },
+    }, {
+      kind: 'handOver', loanId: 'loan-1', movieId: 'film-1', movieTitle: 'The Thing', posterPath: null, locationLabel: 'Front 2nd',
+      borrowerName: 'Mark', borrowerIsYou: true, lentDate: null, returnedDate: null, neededBy: null, dueDate: null,
+      daysOverdue: null, daysOut: null, owner: { profileId: 'craig', name: 'Craig' },
+    }],
+    trips: [],
+    reviews: [{ ...review, assignedTo: 'mark', status: 'answered' }],
+  })
+  show()
+  const all = await screen.findByRole('region', { name: 'Everything waiting' })
+  const yours = await within(all).findByRole('heading', { name: 'Yours' })
+  const others = within(all).getByRole('heading', { name: 'Waiting on others' })
+  const put = within(all).getByText(/Put back Halloween/)
+  const thing = within(all).getByText(/Craig to hand over The Thing/)
+  const answered = within(all).getByText('You answered · waiting for the admin')
+  const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(after(yours, put) && after(put, others)).toBe(true)
+  expect(after(others, thing) && after(others, answered)).toBe(true)
+})
+
+it('says nothing is waiting on you, and still lists what waits on others', async () => {
+  api.fetchNeedsYou.mockResolvedValue({
+    items: [{
+      kind: 'handOver', loanId: 'loan-1', movieId: 'film-1', movieTitle: 'The Thing', posterPath: null, locationLabel: 'Front 2nd',
+      borrowerName: 'Mark', borrowerIsYou: true, lentDate: null, returnedDate: null, neededBy: null, dueDate: null,
+      daysOverdue: null, daysOut: null, owner: { profileId: 'craig', name: 'Craig' },
+    }],
+    trips: [],
+    reviews: [],
+  })
+  show()
+  const all = await screen.findByRole('region', { name: 'Everything waiting' })
+  expect(await within(all).findByText('Nothing is waiting on you.')).toBeTruthy()
+  expect(within(all).getByRole('heading', { name: 'Waiting on others' })).toBeTruthy()
+  expect(within(all).getByText(/Craig to hand over The Thing/)).toBeTruthy()
+})
+
 it('asks whether you watched a settled film, as Home does, and keeps what you said until you leave (AL5, #422)', async () => {
   const film = { suggestionId: 's', movieId: 'm', title: '1917', posterPath: null }
   api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [{ sessionId: 'n1', movieId: 'm', title: '1917', posterPath: null, day: '2026-01-02', plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, choices: [] }] })

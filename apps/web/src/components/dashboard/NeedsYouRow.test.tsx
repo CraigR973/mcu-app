@@ -550,7 +550,7 @@ it('exposes every item, reviews included, through the one overflow to Needs you 
   expect(screen.queryByText('Review disc 0')).toBeNull()
 })
 
-it('says whose each item is, the reader’s own first, in words for the reader (AE8)', async () => {
+it('shows only what is on the reader, never the other keeper’s items (AQ2, #445, superseding AE8 on Home)', async () => {
   const craig = { profileId: 'p-craig', name: 'Craig' }
   const mark = { profileId: 'p-mark', name: 'Mark' }
   const trip = {
@@ -573,29 +573,36 @@ it('says whose each item is, the reader’s own first, in words for the reader (
   renderRow()
   const row = await screen.findByRole('region', { name: /Needs you/ })
   const rows = within(row).getAllByRole('listitem').map((li) => li.textContent ?? '')
-  expect(rows).toHaveLength(5)
-  // Mark's own first: his invitation and the disc to put back; then Craig's three.
+  // Mark's own only: his invitation and the disc to put back. Craig's three are on the Needs you
+  // page, under "Waiting on others" (AssignedReviewsPage.test.tsx).
+  expect(rows).toHaveLength(2)
   expect(rows[0]).toContain('Craig invited you: Wild Horse Nine')
   expect(rows[0]).toMatch(/You$/)
   expect(rows[1]).toContain('Put back Pulp Fiction')
-  expect(rows[2]).toContain('ODEON Glasgow Quay no longer lists Craig’s Wild Horse Nine time')
-  expect(rows[2]).toContain('Craig picks another time or cancels.')
-  expect(rows[2]).toMatch(/Craig$/)
-  expect(rows[3]).toContain('Craig to hand over The Thing')
-  expect(rows[3]).toContain('You asked for it · needed by 12 Nov')
-  expect(rows[4]).toContain('For Craig · Is it one box?')
-  // AE9 (#355): each label opens whose it is: Craig's page, or You for Mark's own.
+  expect(within(row).queryByText(/no longer lists Craig’s Wild Horse Nine time/)).toBeNull()
+  expect(within(row).queryByText(/Craig to hand over The Thing/)).toBeNull()
+  expect(within(row).queryByText(/For Craig/)).toBeNull()
+  expect(within(row).queryByRole('link', { name: 'Craig’s: open their page' })).toBeNull()
+  // AE9 (#355): the label still opens whose it is: You, for the reader's own.
   expect(within(row).getAllByRole('link', { name: 'Yours: open You' })[0].getAttribute('href')).toBe('/you')
-  expect(within(row).getAllByRole('link', { name: 'Craig’s: open their page' })[0].getAttribute('href')).toBe('/people/p-craig')
+  expect(within(row).getByText('2')).toBeTruthy()
+  expect(within(row).queryByRole('link', { name: /See all/ })).toBeNull()
 })
 
 it('shows an assigned review on Home even without loans or trips', async () => {
-  api.fetchNeedsYou.mockResolvedValue({ items: [], reviews: [{ id: 'review-1', title: "Check Titanic's Blu-ray", question: 'Inspect the disc', status: 'answered' }] })
+  api.fetchNeedsYou.mockResolvedValue({ items: [], reviews: [{ id: 'review-1', title: "Check Titanic's Blu-ray", question: 'Inspect the disc', status: 'open' }] })
   renderRow()
   expect((await screen.findByRole('link', { name: /Check Titanic/ })).getAttribute('href')).toBe('/needs-you?review=review-1')
-  // AG3 (UX54-03): an answered review is the admin's move, so its words say so, not "awaiting correction".
-  expect(screen.getByText('You answered · waiting for the admin')).not.toBeNull()
-  expect(screen.getByText('Admin')).not.toBeNull()
+  expect(screen.getByText('Inspect the disc')).not.toBeNull()
+})
+
+it('keeps a question you answered off your Home: it is the admin’s move now (AQ2, #445)', async () => {
+  api.fetchNeedsYou.mockResolvedValue({ items: [], reviews: [{ id: 'review-1', title: "Check Titanic's Blu-ray", question: 'Inspect the disc', status: 'answered' }] })
+  renderRow()
+  await vi.waitFor(() => expect(api.fetchNeedsYou).toHaveBeenCalled())
+  // AG3's words, "You answered · waiting for the admin", are on the Needs you page instead.
+  await vi.waitFor(() => expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull())
+  expect(screen.queryByText(/Check Titanic/)).toBeNull()
 })
 
 describe('AG3 (UX54-03): Needs you rows are labelled by whose move it is', () => {
@@ -610,26 +617,26 @@ describe('AG3 (UX54-03): Needs you rows are labelled by whose move it is', () =>
     renderRow()
     const card = await screen.findByRole('region', { name: /Needs you/ })
     const rows = within(card).getAllByRole('listitem').map((li) => li.textContent ?? '')
-    // Open first in the data, but the admin's own move leads.
+    // The admin's own move is on Home; Mark's open question is Mark's, so not on Craig's Home
+    // (AQ2, #445): it is under "Waiting on others" on the Needs you page.
+    expect(rows).toHaveLength(1)
     expect(rows[0]).toContain("Check Titanic's Blu-ray")
     expect(rows[0]).toContain('Apply Mark’s answer')
     expect(rows[0]).toMatch(/You$/)
     expect(rows[0]).not.toContain('For Mark')
-    // What is still the viewer's to answer stays under their name.
-    expect(rows[1]).toContain('For Mark · One series?')
-    expect(rows[1]).toMatch(/Mark$/)
+    expect(within(card).queryByText(/One series\?/)).toBeNull()
   })
 
-  it('tells the viewer an answered review is waiting on the admin, after what is still theirs', async () => {
+  it('shows the viewer what is still theirs, and leaves one waiting on the admin off Home (AQ2)', async () => {
     auth.craig = false
     api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [{ ...answered, assignedTo: 'p-mark' }, { ...open, assignedTo: 'p-mark' }] })
     renderRow()
     const card = await screen.findByRole('region', { name: /Needs you/ })
     const rows = within(card).getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(rows).toHaveLength(1)
     expect(rows[0]).toContain('Check Shetland Series 5')
     expect(rows[0]).toMatch(/You$/)
-    expect(rows[1]).toContain('You answered · waiting for the admin')
-    expect(rows[1]).toMatch(/Admin$/)
+    expect(within(card).queryByText('You answered · waiting for the admin')).toBeNull()
   })
 })
 
@@ -641,18 +648,19 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     key, message, since: '2026-11-06T08:00:00Z', noteId: null, fromProfileId: null, fromName: null, body: null,
   })
 
-  it('tells Craig a disc he gave back is Mark’s to put back, labelled Mark', async () => {
+  it('leaves a disc Craig gave back off his Home: it is Mark’s to put back (AQ2, #445)', async () => {
     auth.craig = true
+    api.fetchAttention.mockResolvedValue({ items: [], checkedAt: null })
     api.fetchNeedsYou.mockResolvedValue({ items: [item({ movieTitle: 'Halloween', borrowerIsYou: true, owner: mark })] })
     renderRow()
-    const row = await screen.findByRole('region', { name: /Needs you/ })
-    const [entry] = within(row).getAllByRole('listitem')
-    expect(within(entry).getAllByRole('link')[0].textContent).toContain('Mark to put back Halloween')
-    expect(entry.textContent).toContain('Returned 28 Oct · goes to Front 2nd')
-    expect(within(entry).getByRole('link', { name: 'Mark’s: open their page' }).getAttribute('href')).toBe('/people/p-mark')
+    await vi.waitFor(() => expect(api.fetchNeedsYou).toHaveBeenCalled())
+    await vi.waitFor(() => expect(api.fetchAttention).toHaveBeenCalled())
+    // "Mark to put back Halloween" is on the Needs you page, under "Waiting on others".
+    expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull()
+    expect(screen.queryByText(/Mark to put back Halloween/)).toBeNull()
   })
 
-  it('puts Craig’s app problems after his own items and before Mark’s, labelled App', async () => {
+  it('puts Craig’s app problems after his own items, labelled App, and Mark’s nowhere on Home (AQ2)', async () => {
     auth.craig = true
     api.fetchNeedsYou.mockResolvedValue({
       items: [
@@ -669,20 +677,20 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     })
     renderRow()
     const row = await screen.findByRole('region', { name: /Needs you/ })
-    await vi.waitFor(() => expect(within(row).getAllByRole('listitem')).toHaveLength(4))
+    await vi.waitFor(() => expect(within(row).getAllByRole('listitem')).toHaveLength(3))
     const entries = within(row).getAllByRole('listitem')
     const words = entries.map((entry) => entry.textContent ?? '')
     expect(words[0]).toContain('Ask Dave for Glass Orchard')
     expect(words[1]).toContain('1 identified film has a disc page')
     expect(words[2]).toContain('The daily check has not run')
-    expect(words[3]).toContain('Mark to put back Halloween')
+    expect(within(row).queryByText(/Mark to put back Halloween/)).toBeNull()
     // An App row opens where its Needs attention line did; one with nowhere to open says why.
     expect(within(entries[1]).getByRole('link').getAttribute('href')).toBe('/identify#identify-doubts-heading')
     expect(entries[1].textContent).toContain('Since 6 Nov · Open films in doubt')
     expect(within(entries[2]).queryByRole('link')).toBeNull()
     expect(entries[2].textContent).toContain('Railway')
     expect(within(entries[1]).getByText('App')).toBeTruthy()
-    expect(within(row).getByText('4')).toBeTruthy()
+    expect(within(row).getByText('3')).toBeTruthy()
     // No card of its own any more.
     expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull()
   })
@@ -716,7 +724,7 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     expect(within(row).getByRole('link', { name: 'See all 7 on Needs you' })).toBeTruthy()
   })
 
-  it('shows every app row on top of Home’s five, so they never push Mark’s items off Home', async () => {
+  it('shows every app row beside Craig’s own, and none of Mark’s items (AQ2, #445)', async () => {
     auth.craig = true
     api.fetchNeedsYou.mockResolvedValue({
       items: [
@@ -732,14 +740,12 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     const row = await screen.findByRole('region', { name: /Needs you/ })
     await vi.waitFor(() => expect(within(row).getByText('Problem check:stale')).toBeTruthy())
     const words = within(row).getAllByRole('listitem').map((entry) => entry.textContent ?? '')
-    // Five of the people's items, as before AF1: Craig's three, then two of Mark's, with the
-    // three app rows between them.
-    expect(words).toHaveLength(8)
+    // Craig's three, then the three app rows; Mark's three are on the Needs you page only.
+    expect(words).toHaveLength(6)
     expect(words.slice(0, 3).every((text) => text.includes('Own'))).toBe(true)
     expect(words.slice(3, 6).every((text) => text.includes('Problem'))).toBe(true)
-    expect(words[6]).toContain('Mark to put back Marks 0')
-    expect(words[7]).toContain('Mark to put back Marks 1')
-    expect(within(row).getByRole('link', { name: 'See all 9 on Needs you' })).toBeTruthy()
+    expect(within(row).queryByText(/Mark to put back/)).toBeNull()
+    expect(within(row).queryByRole('link', { name: /See all/ })).toBeNull()
   })
 
   it('shows the app’s problems with nothing else waiting', async () => {
