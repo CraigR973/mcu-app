@@ -55,7 +55,8 @@ it('says it is unavailable, and saves nothing, when the API is a deploy behind',
 it('parses the API answer through the shared schema, with the field and without it', () => {
   expect(notificationPreferenceSchema.parse(answer).dailyReminderEnabled).toBe(true)
   expect(notificationPreferenceSchema.parse({ ...answer, dailyReminderEnabled: false }).dailyReminderEnabled).toBe(false)
-  const { dailyReminderEnabled: _gone, ...older } = answer
+  const older: Record<string, unknown> = { ...answer }
+  delete older.dailyReminderEnabled
   expect(notificationPreferenceSchema.parse(older).dailyReminderEnabled).toBeUndefined()
   expect(() => notificationPreferenceSchema.parse({ ...answer, dailyReminderEnabled: 'yes' })).toThrow()
 })
