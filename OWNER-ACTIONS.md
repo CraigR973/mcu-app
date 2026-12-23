@@ -57,9 +57,11 @@ All four batches shipped by 12 Dec. What is yours:
       found their page, 123 are now "No UK page" (Look again puts one back), and 6 wait for you.
       The nightly job still has no TMDB token, so a new disc with no UK page waits for the next
       tap, or for `cron-specs` to be given the API's `TMDB_READ_TOKEN` (a hosting change, yours).
-- [ ] **Disc specs: 199 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
+- [ ] **Disc specs: 165 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
       02:03 run on 12 Dec settled 94 by rule, and your tap on 13 Dec 134 more (333 before it); 3
       that the rules picked failed the year check on their page, so they wait for you with the reason.
+      *23 Dec: 199 became 165 when 34 were settled by rule at your word (#439). Any of those 33 pages
+      whose year check fails comes back here.*
 - [x] ~~**Tell Mark his 10 diary questions are done.**~~ **Dropped 22 Dec at the owner's word.** At your word ("Go for 1–3"), all 10 of
       his were settled by rule on 12 Dec, 12:30 GMT (#407); they sit under his "Diary questions
       done". No push was sent. Your own 72 are all answered: 69 by rule, and your last 3 by you on

@@ -1100,28 +1100,28 @@ remain unchanged.
 
 ## Next
 
-**Group AN, cinema trips before and after, is next (#430):** AN1 tickets booked, then AN2 "Did you
-watch it?" after a trip. The scheduled task `build-group-an` starts it at 02:10 on 25 Dec, when the
-weekly Claude limit resets; the trip of 28 Dec is the first it serves.
+*Rewritten 23 Dec: every approved batch is built and live.* Group AN shipped 22 Dec (#432, #433), AO
+22 Dec (#435), AP 23 Dec with §5.9 met (#440–#443). The scheduled task `build-group-an` no longer
+exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to build.**
 
-**Group AL, the movie night flow, is done (19 and 20 Dec, #422):** AL1 trip times (`4eb8f8b`, #423),
-AL2 films first (`91b3a3c`, #424), AL3 honest asking (`9aba7fb`, #425), AL4 who's in (`f780778`,
-#426) and AL5 before and after (`b99f97d`, #427), then one fix to what it says of your own phone
-(`973b3a9`, #429). Left with the owner: what becomes of a night with
-picks that nobody settles (#427), and seeing a first night on a real phone.
+**Waiting on a date or an event:**
+- **Wave 3, the full review, is due 1 Jan 2027**, a fortnight after the first member joined, so
+  the UX lens sees real use. Paid cap $0.50.
+- **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
+  went on 24 Nov (#396).
+- **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
+- **D55-04** (a very large diary's films falling due for TMDB together) waits until an import adds
+  more than 1,000 films.
+- **Parked by the owner:** email (33–34, Group K) and AP2 (HMV), not needed on AP's evidence.
 
-**The first member's onboarding is still open.** Three private diary questions and the phone
-checks remain (`OWNER-ACTIONS.md`). **Wave 3, the full review, is due 1 Jan 2027**, a fortnight
-after the first member joined, so the UX lens sees real use. Paid cap $0.50. D55-04 (a very large
-diary's films falling due for TMDB together) waits until an import adds more than 1,000 films.
+**The owner's (`OWNER-ACTIONS.md`):** 165 Disc specs discs (after #439's 34); the Railway token in
+the cloud environment, then the old token deleted; `cron-specs` given the API's `TMDB_READ_TOKEN`
+(a hosting change). Not his: the first member's 3 diary cards, and AC6's digest tap on the next
+digest that reaches him.
 
-**Add a disc was rebuilt in AI4 (12 Dec, #406)** after the owner found it clunky on 7 Dec. On his
-phone on 13 Dec it was better; the one snag, the duplicate prompt, was fixed that day (#408).
-
-**The entry chunk has about 1.9 kB left (#393, #403, #425).** It is 778.08 kB (239.40 kB gzipped)
-after AL5 on 20 Dec, against a budget of 780,000 bytes (240,000). AL3 moved the movie night schemas
-and calls out to the pages that use them, as the build's own message asks; the budget is unchanged. A
-batch that grows the entry chunk past it fails the build, and raising it is the owner's decision.
+**The entry chunk has room again (#436):** 704,167 bytes (221,597 gzipped) after PR 214, against a
+budget of 780,000 (240,000). A batch that grows it past the budget fails the build, and raising the
+budget is the owner's decision.
 
 **Group AG is done (#383): sitting 1 is done (AG1 `1e14283`, AG2 `efa5f9b`, #384, #385); sitting 2
 is done: AG3 (`879860e`, #386) and AG7 (`8a4b337`, #387); sitting 3 is done: AG4 (`fec8628`, #388) and AG5 (`fd9286f`, #389); sitting 5 is done: AG11 (`25c1870`, #390), AG8 (`6b0320b`, #391), AG9 (`cbc43a4`, #392) and AG10 (`d33f70f`, #393).** **AG6 shipped 26 Nov
@@ -1151,8 +1151,8 @@ the old queue forecast is superseded. AA10b's scheduled campaign/read-back are c
 with the scope caveat in Now. AA10c shipped 22 Nov (#394): the lower quartile stays.
 
 **Build backlog:** Batch 21 waits for real wants: the agents' test wants went on 24 Nov (#396), and
-none has been added since (read 11 Dec). Sale pagination (22c) and email (33–34) stay
-parked/deprioritised. A new build or multi-batch review needs its own scope and go.
+none has been added since (read 11 Dec). Sale pagination shipped as AP1 (#440, replacing 22c); email
+(33–34) stays parked/deprioritised. A new build or multi-batch review needs its own scope and go.
 
 **Four acceptance criteria an agent cannot meet.** Say so plainly in each close-out; never let
 a green gate imply otherwise. 6.2 (two devices) · 5.6 (a price-drop push received) · 9.5 (a
@@ -1585,6 +1585,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — STATUS's Next rewritten (nothing queued to build; `build-group-an` confirmed gone) and the Disc specs count in OWNER-ACTIONS corrected to 165.**
 - **23 Dec — 101 Films' pictures, (BLU)/(Dual Format) titles and its five-card last page fixed (#443, PR 217, `a885168`). Live re-run: 256 deals from 3 shops, every one with a picture; §5.9 met, OWNER-ACTIONS §1e ticked.**
 - **23 Dec — First real sale check after AP1 at the owner's word (#442): 246 deals from 3 shops, 15 owned skipped, 11 owned 4K upgrades kept. §5.9's counts met; 101 Films' 140 deals have no picture (image reader misses its lazy-loaded images).**
 - **23 Dec — Sale-page settings saved to Arrow, 101 Films and Second Sight at the owner's word (#441), in the live container; dry run changed exactly those 3, read back with 3 audit rows. §5.9 waits on the first run.**
