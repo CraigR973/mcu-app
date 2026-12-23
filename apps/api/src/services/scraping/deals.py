@@ -38,6 +38,7 @@ two prices that have each passed a range and currency check already contain the 
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from decimal import Decimal
 from urllib.parse import urljoin, urlparse
@@ -147,6 +148,57 @@ def _pick(card: Tag, selector: object) -> Tag | None:
     return _select_one(card, selector) if isinstance(selector, str) and selector else None
 
 
+#: How far up from a card to look for its picture, when the card selector names the text
+#: block beside the picture rather than the whole tile (101 Films, below).
+MAX_IMAGE_ANCESTORS = 3
+
+#: The width asked for when a shop's image address leaves it to the browser (``{width}``).
+IMAGE_WIDTH = "600"
+
+
+def _image_beside(card: Tag, config: dict[str, object]) -> Tag | None:
+    """The card's picture when it sits beside the card rather than inside it.
+
+    101 Films' card selector, ``.product-info-inner``, is the title-and-price block; the
+    picture is in a sibling block of the same tile, so every one of its 140 deals on 23 Dec
+    had none (#442). The selector is shared with its verified search scraper, so rather than
+    widen it this looks up through the card's ancestors, **only while an ancestor holds this
+    one card**: the first ancestor that holds two is the grid, and its first picture would
+    belong to another disc.
+    """
+    selector, item = config.get("image"), config.get("item")
+    if not isinstance(selector, str) or not selector or not isinstance(item, str) or not item:
+        return None
+    node = card.parent
+    for _ in range(MAX_IMAGE_ANCESTORS):
+        if not isinstance(node, Tag) or len(node.select(item)) != 1:
+            return None
+        found = _select_one(node, selector)
+        if isinstance(found, Tag):
+            return found
+        node = node.parent
+    return None
+
+
+def _image_address(image: Tag) -> str | None:
+    """Where a card's picture really is.
+
+    A lazy-loading theme leaves ``src`` empty or a ``data:`` placeholder and puts the address
+    in ``data-src`` (or a ``srcset``), sometimes with a ``{width}`` for the browser to fill:
+    101 Films writes ``//101-films-store.com/cdn/shop/files/Bad_Lieut_{width}x.jpg``.
+    """
+    for attribute in ("src", "data-src", "data-srcset", "srcset"):
+        value = image.get(attribute)
+        raw = " ".join(value) if isinstance(value, list) else str(value or "")
+        raw = raw.strip()
+        if not raw or raw.startswith("data:"):
+            continue
+        if attribute.endswith("srcset"):
+            raw = raw.split(",")[0].strip().split(" ")[0]
+        return raw.replace("{width}", IMAGE_WIDTH)
+    return None
+
+
 def _card_to_candidate(card: Tag, config: dict[str, object], *, page_url: str) -> DealCandidate:
     title = _text_of(_pick(card, config.get("title")))
     price_text = _text_of(_pick(card, config.get("price")))
@@ -178,11 +230,11 @@ def _card_to_candidate(card: Tag, config: dict[str, object], *, page_url: str) -
     # relative URL has none, so the guard was skipped entirely (`DECISIONS.md` #94).
     url = urljoin(page_url, str(href)) if href else None
 
-    image = _pick(card, config.get("image"))
+    image = _pick(card, config.get("image")) or _image_beside(card, config)
     image_url = None
     if isinstance(image, Tag):
-        raw = image.get("src") or image.get("data-src")
-        image_url = urljoin(page_url, str(raw)) if raw else None
+        raw = _image_address(image)
+        image_url = urljoin(page_url, raw) if raw else None
 
     return DealCandidate(
         title=title,
@@ -289,6 +341,11 @@ def is_flat_price_offer(candidates: list[DealCandidate]) -> bool:
     when every card has its own title and link, no two cards share either, and at least
     :data:`MIN_CARDS_FOR_POPULATION_CHECKS` of them carry a "was" price above their price. A
     page with no "was" price at all is still refused, and so is one whose cards repeat.
+
+    *Since #443:* "at least five" became **three quarters of the cards, or five, whichever is
+    fewer**. It differs only on a five-card page, which now needs four: 101 Films' last sale
+    page on 23 Dec was five £8 discs, one without a "was" price, and its five were lost. A
+    card without one is evidence of per-card reading, not against it.
     """
     if len(candidates) < MIN_CARDS_FOR_POPULATION_CHECKS:
         return False
@@ -299,7 +356,8 @@ def is_flat_price_offer(candidates: list[DealCandidate]) -> bool:
     if len(set(titles)) != len(titles) or len(set(links)) != len(links):
         return False
     discounted = [c for c in candidates if c.discount_percent is not None]
-    return len(discounted) >= MIN_CARDS_FOR_POPULATION_CHECKS
+    needed = min(MIN_CARDS_FOR_POPULATION_CHECKS, math.ceil(len(candidates) * 3 / 4))
+    return len(discounted) >= needed
 
 
 def check_page_shape(candidates: list[DealCandidate]) -> PageVerdict:

@@ -69,7 +69,10 @@ MEDIA_MARKERS = re.compile(
     r"|blu[\s-]?ray|bluray|br|bd"
     r"|dvd"
     r"|steelbook"
-    r")\b",
+    r"|dual[\s-]?format"
+    r")\b"
+    # 101 Films writes a Blu-ray as "(BLU)" (#443). Bracketed only: a bare "blu" is a word.
+    r"|[(\[]blu[)\]]",
     re.IGNORECASE,
 )
 
@@ -78,7 +81,10 @@ MEDIA_MARKERS = re.compile(
 #: ``download`` has no pattern: a digital copy is not something these shops list.
 FORMAT_PATTERNS: dict[str, re.Pattern[str]] = {
     "4k_uhd": re.compile(r"\b(?:4k|uhd|ultra[\s-]?hd)\b", re.IGNORECASE),
-    "blu_ray": re.compile(r"\b(?:blu[\s-]?ray|bluray|bd)\b", re.IGNORECASE),
+    # "Dual Format" is 101 Films' DVD and Blu-ray pack, so a Blu-ray (#443).
+    "blu_ray": re.compile(
+        r"\b(?:blu[\s-]?ray|bluray|bd|dual[\s-]?format)\b|[(\[]blu[)\]]", re.IGNORECASE
+    ),
     "dvd": re.compile(r"\bdvd\b", re.IGNORECASE),
 }
 
@@ -165,6 +171,7 @@ TITLE_NOISE = frozenset(
         "triple",
         "double",
         "dual",
+        "format",
         "exclusive",
         "numbered",
         "reissue",

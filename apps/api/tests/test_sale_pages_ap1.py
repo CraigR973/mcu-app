@@ -560,10 +560,11 @@ async def test_the_check_reads_every_page_of_the_three_shops(db: AsyncSession, s
         "Second Sight": (2, 31, None),
     }
     assert body["retailersWithDeals"] == 3
-    # 101 Films: two cards name no format; Arrow: one card has no price.
-    assert (lines["101 Films"]["kept"], lines["Arrow Video"]["kept"]) == (98, 35)
+    # Arrow: one card has no price. 101 Films keeps all 100: its two cards titled "(Dual
+    # Format)" and "(BLU)" were refused as merchandise until #443 read them as Blu-rays.
+    assert (lines["101 Films"]["kept"], lines["Arrow Video"]["kept"]) == (100, 35)
     assert lines["Second Sight"]["kept"] == 1
-    assert body["written"] == 134
+    assert body["written"] == 136
     assert ARROW_UHD in fake.asked
 
 
