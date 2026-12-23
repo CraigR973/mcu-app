@@ -38,9 +38,9 @@ from src.auth import (
 from src.database import get_db
 from src.main import app
 from src.models.profile import Profile, UserRole
-from src.routers.needs_you import keeps_the_shelves, puts_discs_back, shelf_keepers
 from src.services import assigned_reviews as reviews
 from src.services.ai.tools import execute_tool, prepare_write, tools_for
+from src.services.audiences import keeps_the_shelves, puts_discs_back, shelf_keepers
 from tests.test_admin_routes import ADMIN_ROUTES
 from tests.test_needs_you_api import api_session as api_session
 

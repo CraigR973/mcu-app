@@ -37,30 +37,23 @@ which are only ever the reader's own.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
-from typing import Literal
+from datetime import datetime
 
 from fastapi import APIRouter
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.auth import CurrentUser
 from src.clock import utc_today, utcnow
-from src.models.collection_item import CollectionItem, owned_copy
-from src.models.loan import Loan, loan_state
-from src.models.movie import Movie
 from src.models.movie_night import MovieNightSession
 from src.models.profile import Profile
-from src.routers.movies import Database, location_label
+from src.routers.movies import Database
 from src.schemas.needs_you import (
-    NeedsYouLoanItem,
-    NeedsYouOwner,
     NeedsYouResponse,
     NeedsYouTripItem,
     NextScreening,
 )
 from src.services.assigned_reviews import list_reviews
-from src.services.audiences import keeps_the_shelves, puts_discs_back, shelf_keepers
+from src.services.audiences import keeps_the_shelves, shelf_keepers
 from src.services.cinema_trips import diary as trip_diary
 from src.services.cinema_trips import trips
 from src.services.movie_night.home import (
@@ -72,124 +65,9 @@ from src.services.movie_night.home import (
     open_nights,
     others_on,
 )
+from src.services.needs_you import needs_you_items, owner
 
 router = APIRouter(prefix="/api/v1", tags=["needs-you"])
-
-#: A loan with no due date joins the row once it has been out this long (#335).
-OPEN_ENDED_AFTER = timedelta(days=14)
-
-#: Someone waiting comes first, then a disc that should be home, then the shelving.
-_ORDER: dict[str, int] = {"handOver": 0, "overdue": 1, "putBack": 2}
-
-
-def owner(person: Profile) -> NeedsYouOwner:
-    return NeedsYouOwner(profileId=person.id, name=person.display_name)
-
-
-def _overdue_from(loan: Loan) -> date | None:
-    """The first day an out loan belongs on the row: the day after it was due, or 14 days
-    after it went out when it has no due date."""
-    if loan.due_date is not None:
-        return loan.due_date + timedelta(days=1)
-    if loan.lent_date is not None:
-        return loan.lent_date + OPEN_ENDED_AFTER
-    return None
-
-
-async def _current_loans(db: AsyncSession) -> list[tuple[Loan, CollectionItem, Movie]]:
-    """Each copy's current loan, chosen in the order Loans and every transition use."""
-    current = (
-        select(Loan.id)
-        .distinct(Loan.collection_item_id)
-        .order_by(
-            Loan.collection_item_id,
-            Loan.returned_date.is_(None).desc(),
-            Loan.updated_at.desc(),
-            Loan.created_at.desc(),
-            Loan.id.desc(),
-        )
-        .subquery()
-    )
-    rows = await db.execute(
-        select(Loan, CollectionItem, Movie)
-        .join(current, current.c.id == Loan.id)
-        .join(CollectionItem, CollectionItem.id == Loan.collection_item_id)
-        .join(Movie, Movie.id == CollectionItem.movie_id)
-        # A binned, sold or donated copy has no shelf to go back to and nobody to chase.
-        .where(owned_copy(), Movie.deleted_at.is_(None))
-    )
-    return [(loan, item, movie) for loan, item, movie in rows.all()]
-
-
-async def needs_you_items(
-    db: AsyncSession, person: Profile, *, today: date, keepers: list[Profile] | None = None
-) -> list[NeedsYouLoanItem]:
-    """What ``person`` can act on now, and, for a shelf keeper, what the other keepers can
-    (AE8): their own first, then most pressing first."""
-    keeper = keeps_the_shelves(person)
-    reader = owner(person)
-    others = [k for k in keepers or [] if k.id != person.id] if keeper else []
-    # AF1 (#372): whoever puts discs back. With no such keeper active, each keeper's own.
-    shelver = puts_discs_back(keepers or [])
-    found: list[tuple[tuple[bool, int, date, str], NeedsYouLoanItem]] = []
-    for loan, item, movie in await _current_loans(db):
-        state = loan_state(loan)
-        yours = loan.borrower_profile_id is not None and loan.borrower_profile_id == person.id
-        kind: Literal["putBack", "handOver", "overdue"]
-        whose = reader
-        if state == "back" and keeper:
-            kind, since = "putBack", loan.returned_date or today
-            if shelver is not None:
-                whose = owner(shelver)
-        elif state == "asked_for" and keeper and not yours:
-            kind, since = "handOver", loan.needed_by_date or today
-        elif state == "asked_for" and keeper and others:
-            # AE8: a keeper who asked sees their request too, as the other keeper's to hand over.
-            kind, since, whose = "handOver", loan.needed_by_date or today, owner(others[0])
-        elif state == "out" and (keeper or yours):
-            overdue_from = _overdue_from(loan)
-            if overdue_from is None or overdue_from > today:
-                continue
-            kind, since = "overdue", overdue_from
-            # The other keeper's to give back when they borrowed it; otherwise a shelf job,
-            # chasing whoever has it, and so the reader's own.
-            borrower = next((k for k in others if k.id == loan.borrower_profile_id), None)
-            if borrower is not None:
-                whose = owner(borrower)
-        else:
-            continue
-        found.append(
-            (
-                (whose.profileId != person.id, _ORDER[kind], since, movie.title.casefold()),
-                NeedsYouLoanItem(
-                    kind=kind,
-                    loanId=loan.id,
-                    movieId=movie.id,
-                    movieTitle=movie.title,
-                    posterPath=movie.poster_path,
-                    locationLabel=location_label(item.section, item.shelf),
-                    borrowerName=loan.borrower_name,
-                    borrowerIsYou=yours,
-                    lentDate=loan.lent_date,
-                    returnedDate=loan.returned_date,
-                    neededBy=loan.needed_by_date,
-                    dueDate=loan.due_date,
-                    daysOverdue=(
-                        (today - loan.due_date).days
-                        if kind == "overdue" and loan.due_date is not None
-                        else None
-                    ),
-                    # Never negative, even for a legacy row lent "tomorrow" somewhere east.
-                    daysOut=(
-                        max(0, (today - loan.lent_date).days)
-                        if kind == "overdue" and loan.lent_date is not None
-                        else None
-                    ),
-                    owner=whose,
-                ),
-            )
-        )
-    return [entry for _, entry in sorted(found, key=lambda pair: pair[0])]
 
 
 async def next_screening(db: AsyncSession, person: Profile, now: datetime) -> NextScreening | None:
