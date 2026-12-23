@@ -10361,3 +10361,25 @@ contemporaneous.
      - **Found in passing, for the same fix:** 7 of 101 Films' cards were rejected as merchandise
        because their titles name the format as "(BLU)" or "(Dual Format)".
 
+443. **101 Films' sale pictures, its "(BLU)"/"(Dual Format)" titles and a five-card last page (23 Dec,
+     PR 217, `a885168`); §5.9 met.** The owner: "Build the fix", after #442.
+     - **Pictures:** 101 Films' card selector, `.product-info-inner`, is the text block beside the
+       picture, and its picture is a lazy-loaded `data-src` with a `{width}` placeholder. Rather than
+       widen a selector its verified search scraper shares, the deals reader looks for a card's
+       picture in its ancestors (at most 3) **only while an ancestor holds that one card**, so a
+       grid's first picture is never borrowed; it reads `src`, then `data-src`, then a `srcset`'s
+       first entry, skipping a `data:` placeholder, and fills `{width}` with 600.
+     - **Format words** (shared with the price scrapers): "Dual Format" and a *bracketed* "(BLU)"
+       name a Blu-ray, in both the disc check and `primary_format`; a bare "Blu" does not, so "Blu
+       Dragon T-Shirt" stays merchandise. "format" joins the title noise words.
+     - **Flat-price rule (#440):** three quarters of the cards, or five, whichever is fewer, must
+       carry a "was" price. Only a five-card page differs: four now pass. A card without one is
+       evidence the price is read per card.
+     - **One test expectation changed on purpose:** AP1's end-to-end check keeps all 100 captured
+       101 Films cards (was 98); the two are the "(Dual Format)" and "(BLU)" titles.
+     - **Re-run in the live container** at the owner's word ("then re-run the check"): 256 deals from
+       3 shops, 16 owned skipped. 101 Films 4 pages, 155 found, 151 kept (page 4 no longer refused);
+       Arrow 10 pages, 104 kept; Second Sight 1; Powerhouse no cards. Read back: 256 of 256 with a
+       distinct picture, none with `{width}` left in. **§5.9's acceptance is met:** ≥ 20 rows from
+       ≥ 3 retailers, with pictures, owned films skipped (upgrades kept). Not seen on a phone.
+

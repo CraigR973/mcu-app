@@ -2,6 +2,14 @@
 
 ## Now
 
+**23 Dec, 13:10 GMT: 101 Films' sale pictures fixed and §5.9 met (`a885168`, PR 217, #443).** A deal's
+picture is now looked for beside its card when not inside it (only while that ancestor holds this one
+card), lazy-loaded addresses are read with `{width}` filled; "(BLU)" and "Dual Format" name a Blu-ray;
+a five-card flat-price page needs four "was" prices, not five. Re-run in the live container at the
+owner's word: **256 deals from 3 shops, 16 owned**: 101 Films 151 from 4 pages, Arrow 104 from 10,
+Second Sight 1. Read back: **every one of the 256 has its own picture**. Not seen on a phone yet.
+Next: none for sale pages; tonight's job repeats the check.
+
 **23 Dec, 09:58 GMT: the first real sale check after AP1, at the owner's word (#442): 246 deals from
 3 shops, 15 skipped as owned.** Run inside the live API container (the same call as /retailers' Save
 deals). 101 Films 140 from 3 pages (page 4 refused by the same-price guard, as rehearsed), Arrow 105
@@ -1577,6 +1585,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — 101 Films' pictures, (BLU)/(Dual Format) titles and its five-card last page fixed (#443, PR 217, `a885168`). Live re-run: 256 deals from 3 shops, every one with a picture; §5.9 met, OWNER-ACTIONS §1e ticked.**
 - **23 Dec — First real sale check after AP1 at the owner's word (#442): 246 deals from 3 shops, 15 owned skipped, 11 owned 4K upgrades kept. §5.9's counts met; 101 Films' 140 deals have no picture (image reader misses its lazy-loaded images).**
 - **23 Dec — Sale-page settings saved to Arrow, 101 Films and Second Sight at the owner's word (#441), in the live container; dry run changed exactly those 3, read back with 3 audit rows. §5.9 waits on the first run.**
 - **23 Dec — AP1 live (#440, PR 216, `4b8d7d2`): sale pages read to 5 pages a listing, Arrow's multibuy listings and 101 Films' corrected selector, a flat-price case for the guards, the short-title matcher fix, the check nightly in the daily scrape job. Production rehearsal, nothing saved: 247 deals from 3 shops, 14 owned. Saving the shop settings waits for the owner.**

@@ -969,7 +969,7 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
 
 ### 1e. Check the sale pages, then save them — §5.9's acceptance *(two taps since Batch 22b, 30 Sep)*
 
-- [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *22 Dec: live holds
+- [x] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *22 Dec: live holds
       6 shop deals, all Zavvi; the owner asked for a batch draft for a fuller check (more pages per shop,
       more shops) before this is run.*
       *22 Dec, later: drafted as Group AP (#438), waiting for your go. Today's check would keep 1 deal:
@@ -983,6 +983,8 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
       *23 Dec, 09:58: run at your word (#442): 246 deals from 3 shops, 15 owned skipped. Counts and
       owned-skip met; posters met for Arrow and Second Sight, not 101 Films (0 of 140, a reader fix).
       Left open until that fix lands.*
+      *23 Dec, 13:10: done (#443). After the fix, a re-run at your word saved 256 deals from 3 shops,
+      16 owned skipped, every deal with its own picture. Tonight's job repeats it each night.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip
