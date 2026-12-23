@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AssignedReview } from '@mcu/shared'
 
 const auth = vi.hoisted(() => ({ role: 'viewer' }))
-const api = vi.hoisted(() => ({ fetchAssignedReviews: vi.fn(), answerReview: vi.fn(), fetchReviewProposals: vi.fn(), assignReview: vi.fn(), fetchNeedsYou: vi.fn(), closeReview: vi.fn(), reopenReview: vi.fn() }))
+const api = vi.hoisted(() => ({ fetchAssignedReviews: vi.fn(), answerReview: vi.fn(), fetchReviewProposals: vi.fn(), assignReview: vi.fn(), fetchNeedsYou: vi.fn(), closeReview: vi.fn(), reopenReview: vi.fn(), fetchAttention: vi.fn() }))
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ profile: { id: 'mark', role: auth.role } }) }))
 vi.mock('@/lib/api', async original => ({ ...(await original<typeof import('@/lib/api')>()), ...api }))
 const nights = vi.hoisted(() => ({ rateViewing: vi.fn(), sayCantMakeIt: vi.fn(), sayWatched: vi.fn() }))
@@ -32,6 +32,7 @@ beforeEach(() => {
   api.fetchAssignedReviews.mockResolvedValue([review])
   api.answerReview.mockResolvedValue({ ...review, revision: 2, answer: 'unsure' })
   api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [] })
+  api.fetchAttention.mockResolvedValue({ items: [], checkedAt: null })
 })
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 
@@ -125,6 +126,26 @@ it('splits it into Yours and Waiting on others, which Home no longer shows (AQ2,
   const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
   expect(after(yours, put) && after(put, others)).toBe(true)
   expect(after(others, thing) && after(others, answered)).toBe(true)
+})
+
+it('lists somebody else’s phone under Waiting on others, labelled with them (AQ3, #446)', async () => {
+  auth.role = 'admin'
+  const scott = '3f2504e0-4f89-41d3-9a0c-0305e82c3611'
+  api.fetchAttention.mockResolvedValue({
+    checkedAt: null,
+    items: [
+      { key: `person:${scott}:notifications`, message: 'Scott has no phone getting notifications.', since: '2026-12-20T08:00:00Z', noteId: null, fromProfileId: null, fromName: null, body: null, aboutProfileId: scott, aboutName: 'Scott' },
+      { key: 'identify:year-doubt', message: '2 identified films have a disc page or review for another year.', since: null, noteId: null, fromProfileId: null, fromName: null, body: null },
+    ],
+  })
+  show()
+  const all = await screen.findByRole('region', { name: 'Everything waiting' })
+  const others = await within(all).findByRole('heading', { name: 'Waiting on others' })
+  const phone = await within(all).findByText('Scott has no phone getting notifications.')
+  const doubt = within(all).getByText(/2 identified films/)
+  const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(after(doubt, others) && after(others, phone)).toBe(true)
+  expect(within(all).getByRole('link', { name: 'Scott’s: open their page' }).getAttribute('href')).toBe(`/people/${scott}`)
 })
 
 it('says nothing is waiting on you, and still lists what waits on others', async () => {
