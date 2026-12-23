@@ -2,6 +2,20 @@
 
 ## Now
 
+**23 Dec, 17:15 GMT: AQ1 live, a daily "Needs you" push and its switch (`1c122a3`, PR 218, #444).**
+The 08:00 reminders job now sends each active person with a task of their own one push: "4 discs
+to put back" for one kind, "3 things need you" for several, naming up to three, opening Home, once
+a day (key `needs-you-daily:<person>:<date>`). Counted: their own loan items (Mark owns every put
+back), open questions, trip items, unopened movie night invitations. Never: "Did you watch it?",
+what is next, a night in progress, another person's item, or a question already answered. Settings
+→ Notifications has "Daily reminder", on for everyone (migration 092). The loan rules now live in
+`services/needs_you.py`, read by the endpoint and the push. Production reports the commit, `db: ok`;
+read back: head 092, 6 of 6 switches on, column granted to both roles, credentials still withheld,
+0 daily pushes yet. **Would go out at 08:00 on 24 Dec (read-only, 23 Dec):** Mark, "6 things need
+you" (4 to put back, Christmas Vacation to hand over to Craig, the Titanic question); Aaron, "3
+questions to answer" (his diary cards). Craig, Andrea, Scott, Zoe: nothing. **Not verified:** a real
+phone receiving it, and the first send itself. Next: read back the 24 Dec 08:00 run.
+
 **23 Dec, 13:10 GMT: 101 Films' sale pictures fixed and §5.9 met (`a885168`, PR 217, #443).** A deal's
 picture is now looked for beside its card when not inside it (only while that ancestor holds this one
 card), lazy-loaded addresses are read with `{width}` filled; "(BLU)" and "Dual Format" name a Blu-ray;
@@ -1105,6 +1119,8 @@ remain unchanged.
 exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to build.**
 
 **Waiting on a date or an event:**
+- **The first daily Needs you push, 24 Dec 08:00 (AQ1, #444):** read back the `daily_reminder`
+  rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
 - **Wave 3, the full review, is due 1 Jan 2027**, a fortnight after the first member joined, so
   the UX lens sees real use. Paid cap $0.50.
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
@@ -1585,6 +1601,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — AQ1 live (#444, PR 218, `1c122a3`): one morning push per person summing up their own Needs you, a "Daily reminder" switch on by default, migration 092. Main's previous run had hung in e2e until the 90-minute timeout on a docs-only commit; re-run green before the merge. First send 24 Dec 08:00, unverified on a phone.**
 - **23 Dec — STATUS's Next rewritten (nothing queued to build; `build-group-an` confirmed gone) and the Disc specs count in OWNER-ACTIONS corrected to 165.**
 - **23 Dec — 101 Films' pictures, (BLU)/(Dual Format) titles and its five-card last page fixed (#443, PR 217, `a885168`). Live re-run: 256 deals from 3 shops, every one with a picture; §5.9 met, OWNER-ACTIONS §1e ticked.**
 - **23 Dec — First real sale check after AP1 at the owner's word (#442): 246 deals from 3 shops, 15 owned skipped, 11 owned 4K upgrades kept. §5.9's counts met; 101 Films' 140 deals have no picture (image reader misses its lazy-loaded images).**

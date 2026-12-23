@@ -7334,12 +7334,12 @@ apply. The first real push is the 24 Dec 08:00 morning job; nothing is sent by h
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AQ1 | One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
+| ~~AQ1~~ | ~~One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**)~~ **Shipped 23 Dec** (`1c122a3`, PR 218, #444) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
 
 *Why those settings.* It pushes every person every morning from live rows, so a wrong count or
 another person's item reaching someone is the failure; a test cannot see a real phone.
 
-### AQ1 — the daily Needs you push
+### ~~AQ1 — the daily Needs you push~~ 🟡 **shipped 23 Dec (`1c122a3`, [PR 218](https://github.com/CraigR973/mcu-app/pull/218), #444)**
 
 - **Who:** every active person with at least one item of their own, one push each, from the
   existing 08:00 reminders job (`run_reminders`). Nobody is skipped for having opened the app.
