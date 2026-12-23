@@ -68,6 +68,9 @@ export function attentionRows(attention: Attention, readerId?: string): NeedsYou
       }
     }
     const destination = attentionDestination(item.key, readerId)
+    // AQ3 (#446): somebody else's phone not getting notifications is theirs to fix, so it is
+    // their row, under "Waiting on others", not an App row on Craig's Home.
+    const theirs = item.aboutProfileId && item.aboutProfileId !== readerId ? item.aboutProfileId : null
     // A message that already says since when ("… (since 9 Oct).") needs no second date.
     const since = item.since && !item.message.includes('since ') ? `Since ${formatDayMonth(item.since)}` : null
     const next = 'advice' in destination ? destination.advice : destination.label
@@ -79,9 +82,9 @@ export function attentionRows(attention: Attention, readerId?: string): NeedsYou
       to: 'to' in destination ? destination.to : null,
       poster: null,
       film: '',
-      label: 'App',
-      own: true,
-      ownerId: null,
+      label: theirs ? item.aboutName ?? 'Someone' : 'App',
+      own: !theirs,
+      ownerId: theirs,
     }
   })
 }

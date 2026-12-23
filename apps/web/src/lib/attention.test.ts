@@ -80,6 +80,25 @@ describe('attentionRows — AF1 (#372): Needs attention as rows of Craig’s Nee
     expect(otherPhone.detail).toBe('Since 13 Oct · Ask this person to open Settings → Notifications on their own phone.')
   })
 
+  it('makes somebody else’s phone their row, and the reader’s own phone the App’s (AQ3, #446)', () => {
+    const phone = (key: string, who: string | null, name: string | null) => ({
+      ...problem(key, `${name ?? 'Someone'} has no phone getting notifications.`), aboutProfileId: who, aboutName: name,
+    })
+    const [scott, own, older] = attentionRows({
+      checkedAt: null,
+      items: [
+        phone(`person:${MARK}:notifications`, MARK, 'Scott'),
+        phone('person:p-craig:notifications', 'p-craig', 'Craig'),
+        problem('person:p-zoe:notifications', 'Zoe has no phone getting notifications.'),
+      ],
+    }, 'p-craig')
+    // Only Scott can fix his phone: his row, under "Waiting on others", opening his page.
+    expect(scott).toMatchObject({ kind: 'app', label: 'Scott', own: false, ownerId: MARK })
+    // The reader's own phone, and a row from an API before AQ3, stay App rows on the reader.
+    expect(own).toMatchObject({ label: 'App', own: true, ownerId: null, to: '/settings?tab=notifications' })
+    expect(older).toMatchObject({ label: 'App', own: true, ownerId: null })
+  })
+
   it('makes a line sent to Craig a row from its sender, in their words, to clear', () => {
     const [line] = attentionRows({
       checkedAt: null,

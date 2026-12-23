@@ -695,6 +695,36 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull()
   })
 
+  it('leaves somebody else’s phone off Craig’s Home: only they can fix it (AQ3, #446)', async () => {
+    auth.craig = true
+    api.fetchNeedsYou.mockResolvedValue({ items: [] })
+    api.fetchAttention.mockResolvedValue({
+      checkedAt: '2026-11-13T08:00:00Z',
+      items: [
+        { ...problem('person:p-scott:notifications', 'Scott has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Scott' },
+        problem('identify:year-doubt', '2 identified films have a disc page or review for another year.'),
+      ],
+    })
+    renderRow()
+    const row = await screen.findByRole('region', { name: /Needs you/ })
+    await vi.waitFor(() => expect(within(row).getAllByRole('listitem')).toHaveLength(1))
+    expect(within(row).getByText(/2 identified films/)).toBeTruthy()
+    expect(within(row).queryByText(/Scott/)).toBeNull()
+  })
+
+  it('hides Home’s card when the only problem is somebody else’s phone (AQ3)', async () => {
+    auth.craig = true
+    api.fetchNeedsYou.mockResolvedValue({ items: [] })
+    api.fetchAttention.mockResolvedValue({
+      checkedAt: null,
+      items: [{ ...problem('person:p-scott:notifications', 'Scott has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Scott' }],
+    })
+    renderRow()
+    await vi.waitFor(() => expect(api.fetchAttention).toHaveBeenCalled())
+    await vi.waitFor(() => expect(api.fetchNeedsYou).toHaveBeenCalled())
+    expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull()
+  })
+
   it('shows Craig a line from Mark as Mark’s row, which he clears', async () => {
     auth.craig = true
     api.fetchAttention.mockResolvedValue({

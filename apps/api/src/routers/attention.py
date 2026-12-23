@@ -41,6 +41,17 @@ from src.services.own_phone import notification_trouble
 router = APIRouter(prefix="/api/v1", tags=["attention"])
 
 
+def _phone_owner(key: str) -> uuid.UUID | None:
+    """Whose phone a ``person:<id>:notifications`` check is about, or ``None`` for any other."""
+    parts = key.split(":")
+    if len(parts) != 3 or parts[0] != "person" or parts[2] != "notifications":
+        return None
+    try:
+        return uuid.UUID(parts[1])
+    except ValueError:
+        return None
+
+
 @router.get("/attention", response_model=AttentionResponse)
 async def attention(_user: AdminUser, db: Database) -> AttentionResponse:
     """The problems the last daily check found, oldest first, and whether it is running."""
@@ -67,12 +78,29 @@ async def attention(_user: AdminUser, db: Database) -> AttentionResponse:
         )
         for note, name in notes
     ]
-    items += [
-        AttentionItemResponse(
-            key=row.check_key, message=row.message or "", since=row.failing_since_utc
+    problems = await current_problems(db, now=now)
+    # AQ3 (#446): a phone not getting notifications is its owner's to fix.
+    about = {row.check_key: _phone_owner(row.check_key) for row in problems}
+    wanted = {person for person in about.values() if person is not None}
+    names: dict[uuid.UUID, str] = {}
+    if wanted:
+        rows = await db.execute(
+            select(Profile.id, Profile.display_name).where(Profile.id.in_(wanted))
         )
-        for row in await current_problems(db, now=now)
-    ]
+        names = {person_id: name for person_id, name in rows.all()}
+    for row in problems:
+        person = about[row.check_key]
+        # A person since removed is nobody's to fix: their row stays the app's.
+        known = person if person is not None and person in names else None
+        items.append(
+            AttentionItemResponse(
+                key=row.check_key,
+                message=row.message or "",
+                since=row.failing_since_utc,
+                aboutProfileId=known,
+                aboutName=names[known] if known is not None else None,
+            )
+        )
     if checked is None or checked < now - CHECK_STALE_AFTER:
         when = f"since {day(checked)}" if checked is not None else "yet"
         items.insert(

@@ -10436,3 +10436,12 @@ contemporaneous.
        `NeedsYouRow.test.tsx` that asserted another person's rows on Home now assert they are
        absent; 3 browser specs (`ac1`, `ae8`, `ae9`) read those rows on the Needs you page instead.
      - *Rejected:* a collapsed "Others" section at the foot of Home, which is still Home.
+
+446. **AQ3: somebody else's phone not getting notifications is their item, not an App row on
+     Craig's Home (23 Dec).** After AQ2 (#445) two App rows stayed on his Home, Scott's and
+     Andrea's phones; asked whether those were not for the people themselves, the owner said "Yes,
+     move them". The attention read now names the person a `person:<id>:notifications` problem is
+     about, and Needs you shows it as theirs: off Home, on the Needs you page under "Waiting on
+     others", the label opening their page. Each person already sees their own phone notice on
+     their Home (AG3). The reader's own phone, and every other problem, stay App rows. The one-off
+     push to Craig when a phone stops is unchanged; the owner was told it stays.

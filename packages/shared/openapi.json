@@ -674,6 +674,29 @@
    },
    "AttentionItemResponse": {
     "properties": {
+     "aboutName": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aboutname"
+     },
+     "aboutProfileId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Aboutprofileid"
+     },
      "body": {
       "anyOf": [
        {

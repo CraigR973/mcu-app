@@ -178,9 +178,9 @@ export function fromTheApp(row: NeedsYouRowData): boolean {
  * both, so a shelf keeper still sees the other keeper's items there (the owner's choice).
  */
 export function byWhose(rows: NeedsYouRowData[]): { yours: NeedsYouRowData[]; others: NeedsYouRowData[] } {
-  return {
-    yours: rows.filter((row) => row.own || fromTheApp(row)),
-    others: rows.filter((row) => !row.own && !fromTheApp(row)),
-  }
+  // A line sent with "Tell Craig" is Craig's to read and clear, whoever sent it. Since AQ3 (#446)
+  // an App row about somebody else's phone is theirs (`own: false`), so it waits on them.
+  const yours = (row: NeedsYouRowData) => row.own || row.kind === 'note'
+  return { yours: rows.filter(yours), others: rows.filter((row) => !yours(row)) }
 }
 
