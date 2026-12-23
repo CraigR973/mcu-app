@@ -26,7 +26,7 @@ from src.main import app
 from src.models.collection_item import CollectionItem
 from src.models.loan import Loan
 from src.models.movie import Movie
-from src.models.notification import Notification
+from src.models.notification import Notification, NotificationCategory
 from src.models.profile import Profile, UserRole
 from src.models.release_calendar import ReleaseCalendarEntry
 from src.routers import trash
@@ -209,8 +209,12 @@ async def test_an_overdue_loan_tells_the_keepers_and_the_borrower(
     await run_reminders(api_session, as_of=as_of, seed_seasons=False)
 
     assert await _told(api_session, house, "loans") == {"craig", "mark", "sam"}
+    # Since AQ1 (#444) the same run also sends Sam the morning "Needs you" push, so read the loan's.
     sams = await api_session.scalar(
-        select(Notification.body).where(Notification.user_id == house.sam.id)
+        select(Notification.body).where(
+            Notification.user_id == house.sam.id,
+            Notification.category == NotificationCategory.loans,
+        )
     )
     assert sams is not None and sams.startswith("You've had it since")
 
