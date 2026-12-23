@@ -10327,3 +10327,20 @@ contemporaneous.
        check reads the stored settings: one page each, Arrow's old address (404), 101 Films' old
        "was" selector; only Second Sight's one deal is saved. §5.9's acceptance is the first run
        after that, the owner's tap or the nightly job. AP2 (HMV) is not needed on this evidence.
+
+441. **The new sale-page settings saved to the shops' rows, at the owner's word (23 Dec, 09:28 GMT).**
+     The owner: "Save the settings", in answer to #440's open question.
+     - **How:** the exact assignments of `POST /api/v1/scrapers/apply-built-ins`, run as a one-off
+       script inside the live API container over `railway ssh`, which also printed a field-by-field
+       diff and staged one `admin_actions` row per changed shop (`update`, `via: apply-built-ins`,
+       `atWordOf`). The endpoint itself writes no audit row; going through the container gave one.
+     - **Dry run first** (rolled back): exactly 3 shops changed. Arrow: `deals_url` to the multibuy
+       blu-ray listing, `listings` both multibuy listings, `pages` pageNumber/5, `was` the `rrp`
+       reader. 101 Films: `pages` page/5, `was` `.was .money, s .money`. Second Sight: `pages`
+       page/5. Amazon UK, Blu-ray.com, CEX, HMV and Powerhouse unchanged; Criterion has no built-in.
+       Nothing set by hand was overwritten. The commit printed the same.
+     - **Read back** through the read-only role: the 4 enabled shops' settings as built, 3 audit rows.
+       The settings before are in the weekly backup and in git (`builtins.py` before `4b8d7d2`).
+     - **Not yet proven:** §5.9's acceptance, which is the first real run (the owner's tap on
+       /retailers, or the nightly daily-scrape job).
+

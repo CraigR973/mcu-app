@@ -2,6 +2,14 @@
 
 ## Now
 
+**23 Dec, 09:28 GMT: the new sale-page settings saved to the shops' rows at the owner's word (#441).**
+The app's own `apply-built-ins` assignments, run inside the live API container with a field diff and
+an audit row per shop. A dry run first changed exactly 3 shops and nothing else: Arrow (its multibuy
+address and both listings, 5 pages, the `rrp` "was" reader), 101 Films (5 pages, the corrected "was"
+reader), Second Sight (5 pages). Read back through the read-only role: all three as built, 3 audit rows.
+**Next:** the first run, the owner's tap on /retailers or tonight's job, meets §5.9 (≥ 20 deals from
+≥ 3 shops; the rehearsal read 247).
+
 **23 Dec, 00:35 GMT: AP1 live, every page of a sale at three shops, every night (`4b8d7d2`, PR 216,
 #440).** Each listing is read to 5 pages, 5 s apart; Arrow's two multibuy listings and 101 Films' flat
 £8 tier now pass the guards; the daily scrape job runs the check after the prices. A rehearsal from
@@ -1559,6 +1567,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — Sale-page settings saved to Arrow, 101 Films and Second Sight at the owner's word (#441), in the live container; dry run changed exactly those 3, read back with 3 audit rows. §5.9 waits on the first run.**
 - **23 Dec — AP1 live (#440, PR 216, `4b8d7d2`): sale pages read to 5 pages a listing, Arrow's multibuy listings and 101 Films' corrected selector, a flat-price case for the guards, the short-title matcher fix, the check nightly in the daily scrape job. Production rehearsal, nothing saved: 247 deals from 3 shops, 14 owned. Saving the shop settings waits for the owner.**
 - **23 Dec — Disc specs settled by rule at the owner's word (#439, PR 215, `78df8b3`): 33 pages accepted as the matcher's own and 1 import skipped, in the live container over `railway ssh` after a backup; plan hash matched; read back 165 left for the owner.**
 - **22 Dec — Group AP drafted, not approved (#438): a fuller sale-pages check. Read-only evidence: 101 Films 141 deals over 4 pages (the check keeps none), Arrow 52 from 3 pages of each of two new offer listings (its stored address 404s), Second Sight 1, Powerhouse 0 (an ended sale), HMV 327 listed with no reader. Recommends keeping ≥ 20 from ≥ 3 shops; replaces parked 22c.**

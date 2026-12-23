@@ -978,6 +978,8 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
       `apply-built-ins`, in the live container): a rehearsal from production with them held in memory
       read 247 deals from 3 shops, 14 already owned, nothing saved. Then this tap, or the nightly job,
       meets the criterion.*
+      *23 Dec, 09:28: settings saved at your word (#441): Arrow, 101 Films and Second Sight, nothing
+      else changed. Only this tap (or tonight's job) is left.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip
