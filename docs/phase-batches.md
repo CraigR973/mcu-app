@@ -7335,7 +7335,7 @@ apply. The first real push is the 24 Dec 08:00 morning job; nothing is sent by h
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | ~~AQ1~~ | ~~One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**)~~ **Shipped 23 Dec** (`1c122a3`, PR 218, #444) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
-| AQ2 | Home's Needs you shows only what is on the person looking; everyone's items move to the Needs you page, as "Yours" and "Waiting on others" (**web only, no migration**) | 🟢 ~1½ hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| ~~AQ2~~ | ~~Home's Needs you shows only what is on the person looking; everyone's items move to the Needs you page, as "Yours" and "Waiting on others" (**web only, no migration**)~~ **Shipped 23 Dec** (`3598344`, PR 219, #445) | 🟢 ~1½ hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
 
 *Why those settings.* It pushes every person every morning from live rows, so a wrong count or
 another person's item reaching someone is the failure; a test cannot see a real phone.
@@ -7363,7 +7363,7 @@ another person's item reaching someone is the failure; a test cannot see a real 
   excluded kinds; nothing to do, no push; a paused person; the switch off; a second run; each
   wording. Web: the switch renders, saves and parses. E2E: the reminders job pushes it once.
 
-### AQ2 — Home shows only what is on you
+### ~~AQ2 — Home shows only what is on you~~ 🟢 **shipped 23 Dec (`3598344`, [PR 219](https://github.com/CraigR973/mcu-app/pull/219), #445)**
 
 **Approved 23 Dec by the owner (#445):** "I don't expect to see other peoples actions on my home
 screen, as an admin I should be able to see it somewhere else but not on my homescreen". His

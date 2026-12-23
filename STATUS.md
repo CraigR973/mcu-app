@@ -2,6 +2,13 @@
 
 ## Now
 
+**23 Dec, 19:36 GMT: AQ2 live, Home shows only what is on you (`3598344`, PR 219, #445).** The
+owner: other people's actions belong somewhere else, not on Home. Home's Needs you card now holds
+only the reader's own rows (and Craig's App rows); the Needs you page lists "Yours", then
+"Waiting on others", each still labelled. The rule is everyone's; both keepers still see each
+other's items on the page. Web only. Production and web report the commit, `db: ok`. Not seen on
+a phone. Next: read back the first daily push, 24 Dec 08:00 (AQ1).
+
 **23 Dec, 17:15 GMT: AQ1 live, a daily "Needs you" push and its switch (`1c122a3`, PR 218, #444).**
 The 08:00 reminders job now sends each active person with a task of their own one push: "4 discs
 to put back" for one kind, "3 things need you" for several, naming up to three, opening Home, once
@@ -1601,6 +1608,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — AQ2 live (#445, PR 219, `3598344`): Home's Needs you shows only the reader's own items; everyone's are on the Needs you page as "Yours" and "Waiting on others". Supersedes AE8 for Home; 7 Home tests and 3 browser specs changed with it. The owner confirmed AQ1's open-only question rule ("keep it as it is").**
 - **23 Dec — AQ1 live (#444, PR 218, `1c122a3`): one morning push per person summing up their own Needs you, a "Daily reminder" switch on by default, migration 092. Main's previous run had hung in e2e until the 90-minute timeout on a docs-only commit; re-run green before the merge. First send 24 Dec 08:00, unverified on a phone.**
 - **23 Dec — STATUS's Next rewritten (nothing queued to build; `build-group-an` confirmed gone) and the Disc specs count in OWNER-ACTIONS corrected to 165.**
 - **23 Dec — 101 Films' pictures, (BLU)/(Dual Format) titles and its five-card last page fixed (#443, PR 217, `a885168`). Live re-run: 256 deals from 3 shops, every one with a picture; §5.9 met, OWNER-ACTIONS §1e ticked.**
