@@ -11,7 +11,7 @@ import { useAuth } from '@/context/auth'
 import { answerReview, closeReview, fetchAssignedReviews, fetchAttention, fetchNeedsYou, reopenReview } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
 import { useDidYouWatch } from '@/lib/did-you-watch'
-import { needsYouRows } from '@/lib/needs-you'
+import { byWhose, needsYouRows } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { formatDayMonth } from '@/lib/utils'
@@ -145,9 +145,10 @@ function ReviewCard({ review, selected }: { review: AssignedReview; selected: bo
   )
 }
 
-/** AE8 (#355): every item on Needs you, Home's five and the rest, each saying whose it is, the
- *  reader's own first. One read, shared with Home's row. Since AF1 (#372) Craig's list carries
- *  the app's problems and the lines sent to him, as Home's does. */
+/** AE8 (#355): every item on Needs you, each saying whose it is. One read, shared with Home's
+ *  row. Since AF1 (#372) Craig's list carries the app's problems and the lines sent to him. Since
+ *  AQ2 (#445) it is two lists: "Yours", every row Home shows, and "Waiting on others", which Home
+ *  no longer shows: the other keeper's items, and a question waiting on the admin. */
 function EverythingWaiting() {
   const { profile } = useAuth()
   const admin = profile?.role === 'admin'
@@ -157,11 +158,25 @@ function EverythingWaiting() {
   const { invites, answered } = useNightInvites(query.data?.nightInvites)
   const { watches, onWatched, onTripWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id, query.data?.tripDidYouWatch)
   const rows = query.data ? needsYouRows({ ...query.data, nightInvites: invites, didYouWatch: watches }, profile, app) : []
+  const { yours, others } = byWhose(rows)
   const state = listState(query, rows.length === 0)
   return (
     <section aria-labelledby="needs-you-everything" className="archive-panel p-4">
       <h2 id="needs-you-everything" className="font-display text-lg font-semibold">Everything waiting</h2>
-      {state === 'ready' ? <NeedsYouList rows={rows} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-2" /> : null}
+      {state === 'ready' ? (
+        <>
+          <h3 id="needs-you-yours" className="mt-3 text-sm font-semibold text-muted-foreground">Yours</h3>
+          {yours.length > 0
+            ? <NeedsYouList rows={yours} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-1" />
+            : <p className="mt-1 text-sm text-muted-foreground">Nothing is waiting on you.</p>}
+          {others.length > 0 ? (
+            <>
+              <h3 id="needs-you-others" className="mt-4 text-sm font-semibold text-muted-foreground">Waiting on others</h3>
+              <NeedsYouList rows={others} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-1" />
+            </>
+          ) : null}
+        </>
+      ) : null}
       {state === 'loading' ? <p className="mt-1 text-sm text-muted-foreground">Loading what is waiting…</p> : null}
       {state === 'empty' ? <p className="mt-1 text-sm text-muted-foreground">Nothing is waiting on you.</p> : null}
       {state === 'offline' ? <p role="status" className="mt-1 text-sm">Not kept offline. Reconnect to see what is waiting.</p> : null}

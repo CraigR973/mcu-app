@@ -167,3 +167,20 @@ export function needsYouRows(
   return [...rows.filter((row) => row.own), ...app, ...rows.filter((row) => !row.own)]
 }
 
+/** Craig's App rows (the app's problems, and the lines sent to him) are his alone (AF1, #372). */
+export function fromTheApp(row: NeedsYouRowData): boolean {
+  return row.kind === 'app' || row.kind === 'note'
+}
+
+/**
+ * AQ2 (#445): what is on the reader, and what is waiting on somebody else. Home shows only the
+ * first: "I don't expect to see other peoples actions on my home screen". The Needs you page shows
+ * both, so a shelf keeper still sees the other keeper's items there (the owner's choice).
+ */
+export function byWhose(rows: NeedsYouRowData[]): { yours: NeedsYouRowData[]; others: NeedsYouRowData[] } {
+  return {
+    yours: rows.filter((row) => row.own || fromTheApp(row)),
+    others: rows.filter((row) => !row.own && !fromTheApp(row)),
+  }
+}
+

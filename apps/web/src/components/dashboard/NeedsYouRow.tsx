@@ -11,7 +11,7 @@ import { fetchAttention, fetchNeedsYou } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
 import { stillAsking, useDidYouWatch } from '@/lib/did-you-watch'
 import { listState, queryErrorMessage } from '@/lib/query-state'
-import { needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
+import { byWhose, fromTheApp, needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
 import { nextTripWords, ticketsStatus, tripIsSooner, tripPath } from '@/lib/cinema-trips'
 import { progressWords } from '@/lib/night-words'
@@ -20,11 +20,6 @@ import { formatLondonDateTime } from '@/lib/utils'
 
 /** How many items the row shows before it points at Needs you for the rest. */
 const SHOWN = 5
-
-/** Craig's app problems and the lines sent to him: Needs attention's rows before AF1. */
-function fromTheApp(row: NeedsYouRowData): boolean {
-  return row.kind === 'app' || row.kind === 'note'
-}
 
 /**
  * What Home shows — AF1 (#372): five of the people's items, as before, and every one of Craig's
@@ -170,7 +165,8 @@ export function NeedsYouRow() {
     // What has stopped still shows when only the other read failed.
     return app.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={app} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /></div> : panel
   }
-  const rows = needsYouRows({ items, trips, reviews, nightInvites, didYouWatch }, profile, app)
+  // AQ2 (#445): Home is what is on you; everyone's items are on the Needs you page.
+  const rows = byWhose(needsYouRows({ items, trips, reviews, nightInvites, didYouWatch }, profile, app)).yours
   return (
     <div className="space-y-3">
       {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /> : null}
