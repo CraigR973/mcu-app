@@ -5527,7 +5527,7 @@ Run with `/group-start <id>`. A **checkpoint** is an owner action the agent stop
 | **AM** | ~~AM1~~ (`acfff3f`, PR 204) | ~~½ day~~ | ~~Opus 5.5 `high`~~ | **Shipped 20 Dec.** Signed-in members read collection prices and valuations (#428). |
 | ~~**AN**~~ | ~~AN1 → AN2~~ | By batch: Group AN table | By batch: Group AN table | **Shipped 22 Dec, ahead of the 25 Dec schedule (#432, #433).** Drafted 21 Dec, after the owner asked "what about confirming if tickets were booked?"; the owner said "Yes, build it" the same day, to building it once the weekly Claude limit resets on 25 Dec (#430).** One at a time, each closing out after a green gate. A scheduled task (`build-group-an`) starts it at 02:10 on 25 Dec |
 | **AO** | AO1 | By batch: Group AO table | By batch: Group AO table | **Done 22 Dec.** Drafted when the owner asked to write up a night with picks that nobody settles (#427, #434); his go was "Build it as recommended". AO1 shipped (`b1c1c5c`, PR 213, #435). |
-| **AP** | AP1 → AP2 *(only if needed)* | By batch: Group AP table | By batch: Group AP table | **Drafted 22 Dec, not approved (#438).** The owner chose "Build a fuller check" for the sale pages (§5.9, `OWNER-ACTIONS.md` §1e). Replaces parked 22c. Read-only evidence: about 194 deals from 3 shops today; the current check would keep 1. |
+| **AP** | ~~AP1~~ → AP2 *(only if needed)* | By batch: Group AP table | By batch: Group AP table | **AP1 live 23 Dec (`4b8d7d2`, PR 216, #440); its acceptance waits for the owner's word on saving the shop settings.** A production rehearsal with them in memory read 247 deals from 3 shops. AP2 is not needed on that evidence. Replaces parked 22c. |
 
 **Group S is defined in "Owner snag batches — from the 2026-09-14 triage" above, not in the
 April spec.** Its criteria were authored 2026-09-15; there is no `**Phase X.Y:` heading to
@@ -7233,7 +7233,7 @@ Criteria authored 22 Dec, so `DECISIONS.md` #54 does not apply.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AP1 | Every page of a sale, at the three shops that sell single discs today; the check runs nightly (**no migration expected**) | 🟡 ~4 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
+| ~~AP1~~ | ~~Every page of a sale, at the three shops that sell single discs today; the check runs nightly (**no migration expected**)~~ **Live 23 Dec, `4b8d7d2`, PR 216 (#440)** | 🟡 ~4 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
 | AP2 *(only if needed)* | HMV's film offers as a fourth sale shop | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
 
 *Why those settings.* Selectors are fitted to live markup, and a page-level guard against wrong
@@ -7286,11 +7286,14 @@ price check has recorded no refusal since then (`refused_nights` 0 at every enab
   migration is needed.
 - **Each page is judged on its own,** as now. One refused page stops that shop there and is reported;
   pages already read keep their deals.
-- **A flat-price page is a sale, not a broken selector, in one case only.** That case: every card is
-  scoped by the item selector, and each card has its own "was" node. The "same price" and "same
-  discount" guards then pass a page of distinct discs at one price, as at Arrow (£18) and 101 Films
-  (£8). Without an item selector, or with no "was" price on any card, the page is refused as now. A
-  test proves the guards still refuse a banner read as every card's "was" price.
+- **A flat-price page is a sale, not a broken selector, in one case only.** *As built (#440):* every
+  card has its own title and link, no two cards share either, and at least 5 carry a "was" price
+  above their price. The "same price" and "same discount" guards then pass a page of distinct discs
+  at one price, as at Arrow (£18) and 101 Films (£8). With no "was" price on any card, or with cards
+  that repeat, the page is refused as now. A test proves the guards still refuse one card read as
+  every card. *(Drafted as "every card scoped by the item selector": the reader always scopes by
+  it, so that alone would have relaxed every page.)* A later page with no "was" price at all is the
+  full-price end of a sale collection (Second Sight's pages 2–5), counted as not discounted.
 - **Shop by shop:** 101 Films' price and "was" selectors corrected; Arrow's sale address replaced by
   its two offer listings with selectors for its new markup; Second Sight read to 5 pages; Powerhouse
   unchanged (one page; it yields nothing outside its sales); HMV stays disabled (AP2).

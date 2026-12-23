@@ -2,6 +2,14 @@
 
 ## Now
 
+**23 Dec, 00:35 GMT: AP1 live, every page of a sale at three shops, every night (`4b8d7d2`, PR 216,
+#440).** Each listing is read to 5 pages, 5 s apart; Arrow's two multibuy listings and 101 Films' flat
+£8 tier now pass the guards; the daily scrape job runs the check after the prices. A rehearsal from
+production with the new shop settings in memory read **247 deals from 3 shops, 14 owned, no refusal**,
+nothing saved. **Next, the owner's word:** save the settings to the shops' rows (`apply-built-ins` in
+the live container), then the first run meets §5.9. Until then the nightly check saves only Second
+Sight's one deal.
+
 **23 Dec, 00:20 GMT: the Disc specs queue settled by rule at the owner's word (`78df8b3`, PR 215, #439).**
 34 of the 199 waiting discs: 33 took the matcher's page (`accepted`, `how = auto`) and 1 import was
 skipped, written inside the live API container over `railway ssh` after a backup. The live plan matched
@@ -1551,6 +1559,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **23 Dec — AP1 live (#440, PR 216, `4b8d7d2`): sale pages read to 5 pages a listing, Arrow's multibuy listings and 101 Films' corrected selector, a flat-price case for the guards, the short-title matcher fix, the check nightly in the daily scrape job. Production rehearsal, nothing saved: 247 deals from 3 shops, 14 owned. Saving the shop settings waits for the owner.**
 - **23 Dec — Disc specs settled by rule at the owner's word (#439, PR 215, `78df8b3`): 33 pages accepted as the matcher's own and 1 import skipped, in the live container over `railway ssh` after a backup; plan hash matched; read back 165 left for the owner.**
 - **22 Dec — Group AP drafted, not approved (#438): a fuller sale-pages check. Read-only evidence: 101 Films 141 deals over 4 pages (the check keeps none), Arrow 52 from 3 pages of each of two new offer listings (its stored address 404s), Second Sight 1, Powerhouse 0 (an ended sale), HMV 327 listed with no reader. Recommends keeping ≥ 20 from ≥ 3 shops; replaces parked 22c.**
 - **22 Dec — Disc specs rules dry run (#437), read-only: 34 of 199 settle by rule (exact title 7, one release listed twice 3, alternative titles counted as plain 23, an import skipped 1); 165 left for the owner. Two rules dropped for picking wrong cuts or films. Write waits for the owner's word at exactly these counts, plan hash `08b14704f884`.**

@@ -974,6 +974,10 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
       more shops) before this is run.*
       *22 Dec, later: drafted as Group AP (#438), waiting for your go. Today's check would keep 1 deal:
       101 Films' sale is missed and Arrow's sale address answers 404. Run this after AP1 ships.*
+      *23 Dec: AP1 is live (#440). First say go to saving the new shop settings (the app's own
+      `apply-built-ins`, in the live container): a rehearsal from production with them held in memory
+      read 247 deals from 3 shops, 14 already owned, nothing saved. Then this tap, or the nightly job,
+      meets the criterion.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip

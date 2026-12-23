@@ -10301,3 +10301,29 @@ contemporaneous.
      - **What happens next:** the nightly batch fetches each of the 33 pages within #110's bounds
        and checks its year; a wrong film goes back to the owner and may raise an Identify doubt
        (X9). No edition is filled from these pages (#220).
+
+440. **AP1 live: every page of a sale, at three shops, every night (23 Dec, PR 216, `4b8d7d2`).** The
+     owner approved Group AP's first batch on 22 Dec ("yes to both", #438).
+     - **How it works now:** each shop's sale listings (Arrow names two) are read page by page, at
+       most 5, at least 5 s apart, stopping at a page with no cards, no new card, or a later 404.
+       Each page is judged on its own; a later page that fails stops that shop, keeps the pages
+       before it and says where on its line (`pagesRead`, `stopReason`). The daily scrape job runs
+       the check after committing the night's prices; a shop's failure is printed, and only the
+       check itself breaking fails the job.
+     - **Choices made on the owner's behalf, open to overrule:** the flat-price rule as built (own
+       title and link on every card, none repeated, at least 5 "was" prices; the group doc is
+       updated); a later page with no "was" price counts as the sale's full-price end, not a moved
+       selector; a listing's own title (before its first bracket or spaced dash, without format,
+       edition and cut words) must not hold words its film's lacks; the shops' pages are read
+       together, each at its own pace, and saved one shop at a time.
+     - **Rehearsal from production, nothing saved** (23 Dec, 00:27, in the live API container, the
+       built-in settings held in memory and rolled back): **247 deals from 3 shops, 14 skipped as
+       owned, no refusal.** 101 Films 3 pages, 140 kept (its page 4, five £8 discs of which only
+       four carry a "was" price, was refused by the same-price guard and reported); Arrow 10 pages,
+       106 kept, 13 owned; Second Sight 5 pages, 1 kept; Powerhouse no cards (its ended sale). This
+       closes #438's Not proven line: Railway was not refused.
+     - **Still the owner's:** saving the new settings to the four shops' rows (`apply-built-ins`,
+       the app's own route, in the live container) is a write to live data. Until then the nightly
+       check reads the stored settings: one page each, Arrow's old address (404), 101 Films' old
+       "was" selector; only Second Sight's one deal is saved. §5.9's acceptance is the first run
+       after that, the owner's tap or the nightly job. AP2 (HMV) is not needed on this evidence.
