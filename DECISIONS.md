@@ -10383,3 +10383,36 @@ contemporaneous.
        distinct picture, none with `{width}` left in. **§5.9's acceptance is met:** ≥ 20 rows from
        ≥ 3 retailers, with pictures, owned films skipped (upgrades kept). Not seen on a phone.
 
+
+444. **AQ1: a daily "Needs you" push, and a switch for it (23 Dec).** The owner approved the plan
+     with three choices: "1) real tasks only, 2) a Settings toggle, on by default, 3) do not skip
+     people who opened the app today".
+     - **What it does:** the 08:00 reminders job (`run_reminders`) sends each active person with
+       at least one task of their own one push: "4 discs to put back" when every item is one kind,
+       "3 things need you" when they are several; the body names up to three, then "and 2 more",
+       in Home's order. It opens Home. The dedupe key is the person and the day
+       (`needs-you-daily:<id>:<date>`), so a second run that day sends nothing.
+     - **What counts, the person's own only (choice 1):** loan items whose owner is them (put
+       back, hand over, overdue; Mark owns every put back, AF1 #372, so Craig, who reads "Mark to
+       put back", is never pushed about them); their own review questions **while open**; their
+       own trip items (an invitation to answer; as proposer, a suggestion or a withdrawn showing);
+       movie nights they were asked to and have not opened.
+     - **Never counted:** "Did you watch it?" (night and trip), the next screening, the next trip
+       and a night in progress, which are information, not tasks; another person's item, which a
+       shelf keeper's Home shows (AE8) but is theirs to do. **A question the person has answered
+       ("answered") or that changed under them ("changed") is not counted either:** Home labels
+       those "waiting for the admin", so they are Craig's move, not the assignee's. The brief
+       said "excluding resolved/closed"; open-only is the stricter reading of choice 1, decided in
+       the build. The admin's "Apply Mark's answer" items are other people's questions, so they
+       are not Craig's push either.
+     - **One set of rules:** the loan rules moved from `routers/needs_you.py` to
+       `services/needs_you.py`; the endpoint and the push both read them (`own_tasks`).
+     - **The switch (choice 2):** category `daily_reminder` and
+       `notification_preferences.daily_reminder_enabled`, default true (migration 092, additive,
+       its column granted to `mcu_readonly` and `mcu_backup`, guarded; not a credential).
+       Settings → Notifications shows "Daily reminder" to everyone. Off writes the push as
+       suppressed, `category_disabled`; the one-off pushes (an overdue loan, a trip, a movie
+       night) are untouched. It goes through `queue_notification`, so quiet hours, digest mode and
+       pausing apply as to every push. A paused person is not read at all.
+     - **Nobody is skipped for having opened the app (choice 3).**
+     - **Not verified:** a real phone receiving it, and the first real send, the 24 Dec 08:00 run.
