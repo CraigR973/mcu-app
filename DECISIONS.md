@@ -10403,7 +10403,7 @@ contemporaneous.
        ("answered") or that changed under them ("changed") is not counted either:** Home labels
        those "waiting for the admin", so they are Craig's move, not the assignee's. The brief
        said "excluding resolved/closed"; open-only is the stricter reading of choice 1, decided in
-       the build. The admin's "Apply Mark's answer" items are other people's questions, so they
+       the build and confirmed by the owner on 23 Dec: "keep it as it is". The admin's "Apply Mark's answer" items are other people's questions, so they
        are not Craig's push either.
      - **One set of rules:** the loan rules moved from `routers/needs_you.py` to
        `services/needs_you.py`; the endpoint and the push both read them (`own_tasks`).
