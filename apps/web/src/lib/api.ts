@@ -1810,6 +1810,7 @@ export async function fetchNotificationPreferences(): Promise<NotificationPrefer
 export interface NotificationPreferenceInput {
   cinemasEnabled?: boolean
   cinemasOlderOnly?: boolean
+  dailyReminderEnabled?: boolean
   dealsWantedOnly?: boolean
   collectionAdditionsEnabled?: boolean
   dealsEnabled?: boolean

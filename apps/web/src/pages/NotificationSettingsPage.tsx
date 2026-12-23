@@ -39,6 +39,7 @@ const CATEGORIES: Array<{
     | 'loansEnabled'
     | 'movieNightEnabled'
     | 'collectionAdditionsEnabled'
+    | 'dailyReminderEnabled'
   >
   /** The API's name for it, as `receives` lists it (AJ2, #411). */
   category: string
@@ -87,6 +88,13 @@ const CATEGORIES: Array<{
     label: 'Movie night',
     // AC5 (#345): cinema trips share the switch; its label stays "Movie night".
     description: 'Movie nights and cinema trips: invitations, replies, changes and reminders.',
+  },
+  {
+    key: 'dailyReminderEnabled',
+    category: 'daily_reminder',
+    label: 'Daily reminder',
+    // AQ1 (#444): one push a morning, only for what is the person's own to do.
+    description: 'Each morning, when something in Needs you is yours to do.',
   },
 ]
 

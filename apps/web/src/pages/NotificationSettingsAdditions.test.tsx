@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
   current: { dealsEnabled: true, saleEventsEnabled: true, releasesEnabled: true, loansEnabled: true,
-    movieNightEnabled: true, collectionAdditionsEnabled: true as boolean | undefined,
+    movieNightEnabled: true, collectionAdditionsEnabled: true as boolean | undefined, dailyReminderEnabled: true,
     digestMode: false, digestHourLocal: 9, quietHoursStart: null, quietHoursEnd: null, quietHoursTimezone: 'Europe/London' },
   save: vi.fn(),
 }))

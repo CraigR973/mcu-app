@@ -1181,6 +1181,9 @@ export const notificationPreferenceSchema = z.object({
   collectionAdditionsEnabled: z.boolean().optional(),
   cinemasEnabled: z.boolean().optional(),
   cinemasOlderOnly: z.boolean().optional(),
+  /** AQ1 (#444): the morning push summing up the person's own Needs you. Optional so the page
+   *  parses an API a deploy behind. */
+  dailyReminderEnabled: z.boolean().optional(),
   /** AG6 (#383): only Wanted-list deals, at once; no upgrades and no daily summary.
    *  Optional so the page parses an API a deploy behind. */
   dealsWantedOnly: z.boolean().optional(),
