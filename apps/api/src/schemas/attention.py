@@ -28,6 +28,11 @@ class AttentionItemResponse(BaseModel):
     fromProfileId: uuid.UUID | None = None
     fromName: str | None = None
     body: str | None = None
+    #: AQ3 (#446): on a problem only one person can fix, their own phone not getting
+    #: notifications, who that is. Needs you shows it as theirs, under "Waiting on others", not
+    #: as an App row on Craig's Home. Null on every other problem, and on a line.
+    aboutProfileId: uuid.UUID | None = None
+    aboutName: str | None = None
 
 
 class NoteRequest(BaseModel):
