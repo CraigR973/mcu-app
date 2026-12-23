@@ -10344,3 +10344,20 @@ contemporaneous.
      - **Not yet proven:** §5.9's acceptance, which is the first real run (the owner's tap on
        /retailers, or the nightly daily-scrape job).
 
+442. **The first real sale check after AP1, at the owner's word (23 Dec, 09:58 GMT).** The owner:
+     "Run the sale check now". `run_deals_scrape(dry_run=False)` inside the live API container, the
+     call /retailers' Save deals makes, reported as the nightly job reports it.
+     - **246 deals from 3 shops, 15 skipped as owned.** 101 Films 3 pages, 150 found, 140 kept (7
+       rejected, 2 not discounted; page 4 refused by the same-price guard, five £8 cards with four
+       "was" prices, as the rehearsal found); Arrow 10 pages, 120 found, 105 kept, 14 owned; Second
+       Sight 5 pages, 79 found, 1 kept, 78 at full price; Powerhouse no cards (an ended sale).
+     - **Read back** (read-only role): 140 + 105 + 1 rows last seen in the run. The 11 owned films
+       among them are all `4k_uhd` against a best owned of `blu_ray` or `download`: upgrades, kept
+       by design ("an upgrade is never already-owned").
+     - **§5.9:** ≥ 20 rows from ≥ 3 retailers, met; skip already-owned, met. **Posters, not met for
+       101 Films:** 0 of 140 have an `image_url`. Its picture is a lazy-loaded `<img data-src>` with
+       a `{width}` placeholder, and the card selector `.product-info-inner` does not contain it.
+       Arrow 105/105, Second Sight 1/1. OWNER-ACTIONS §1e stays open until that is fixed.
+     - **Found in passing, for the same fix:** 7 of 101 Films' cards were rejected as merchandise
+       because their titles name the format as "(BLU)" or "(Dual Format)".
+

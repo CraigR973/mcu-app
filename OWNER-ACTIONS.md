@@ -980,6 +980,9 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
       meets the criterion.*
       *23 Dec, 09:28: settings saved at your word (#441): Arrow, 101 Films and Second Sight, nothing
       else changed. Only this tap (or tonight's job) is left.*
+      *23 Dec, 09:58: run at your word (#442): 246 deals from 3 shops, 15 owned skipped. Counts and
+      owned-skip met; posters met for Arrow and Second Sight, not 101 Films (0 of 140, a reader fix).
+      Left open until that fix lands.*
 
 Phase 5.9's acceptance in full: *"Deals scraper run against live retailer pages populates
 the `deals` table with ≥ 20 rows from ≥ 3 retailers; UI renders them with posters; 'skip
