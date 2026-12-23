@@ -143,6 +143,59 @@ test.describe('the cron jobs, run as Railway runs them', () => {
     }
   })
 
+  test('the reminders pass pushes Mark his discs to put back once a morning, and Craig nothing for them', async ({ api, db }) => {
+    // AQ1 (#444): one summary of each person's own Needs you. A disc back but not shelved is
+    // Mark's to put back (AF1, #372), so Craig, who sees it on Home, is not pushed about it.
+    const people = { Craig: await api('Craig'), Mark: await api('Mark') }
+    const quote = (value: string) => `'${value.replaceAll("'", "''")}'`
+    const snapshot = (name: string) => db.scalar(`SELECT json_build_object(
+      'daily_reminder_enabled',n.daily_reminder_enabled,'digest_mode',n.digest_mode,
+      'quiet_hours_start',n.quiet_hours_start,'quiet_hours_end',n.quiet_hours_end)::text
+      FROM notification_preferences n JOIN profiles p ON p.id=n.user_id WHERE p.display_name=${quote(name)}`)
+    const kept: Record<string, string> = {}
+    for (const [name, who] of Object.entries(people)) {
+      await who.get('/notifications/preferences')
+      kept[name] = snapshot(name)
+      await who.put('/notifications/preferences', { dailyReminderEnabled: true, digestMode: false, clearQuietHours: true })
+    }
+    const markPhone = await registerDevice(people.Mark, 'mark-needs-you')
+    const craigPhone = await registerDevice(people.Craig, 'craig-needs-you')
+    const loan = randomUUID()
+    // A copy with no loan of its own, so this loan is its current one; and today's summaries,
+    // if an earlier case's run wrote any, so this run is the morning's first.
+    const item = db.scalar(`SELECT c.id FROM collection_items c JOIN movies m ON m.id=c.movie_id
+      WHERE c.deleted_at IS NULL AND c.listing_status='in_collection' AND m.deleted_at IS NULL AND NOT EXISTS (SELECT FROM loans l WHERE l.collection_item_id=c.id)
+      ORDER BY m.title LIMIT 1`)
+    const title = db.scalar(`SELECT m.title FROM collection_items c JOIN movies m ON m.id=c.movie_id WHERE c.id='${item}'`)
+    db.sql(`DELETE FROM notifications WHERE dedupe_key LIKE 'needs-you-daily:%';
+      INSERT INTO loans (id,collection_item_id,borrower_name,lent_date,returned_date,state)
+        VALUES ('${loan}','${item}','Dave',CURRENT_DATE - 9,CURRENT_DATE - 1,'back')`)
+    try {
+      const first = runJob('src.scripts.run_reminders')
+      expect(first.status, first.output).toBe(0)
+      expect(first.output).toMatch(/needs you:\s+[1-9]/)
+      const second = runJob('src.scripts.run_reminders')
+      expect(second.status, second.output).toBe(0)
+      const daily = (name: string) => db.scalar(`SELECT coalesce(string_agg(n.status || '|' || n.title || '|' || n.body || '|' || n.url, ';'), '')
+        FROM notifications n JOIN profiles p ON p.id=n.user_id
+        WHERE p.display_name=${quote(name)} AND n.dedupe_key LIKE 'needs-you-daily:%'`)
+      expect(daily('Mark')).toBe(`sent|1 disc to put back|${title}|/`)
+      expect(daily('Craig')).toBe('')
+      expect(pushesTo(markPhone).filter((p) => p.title === '1 disc to put back').map((p) => [p.body, p.url])).toEqual([[title, '/']])
+      expect(pushesTo(craigPhone).filter((p) => p.url === '/' && p.title?.includes('put back'))).toEqual([])
+    } finally {
+      db.sql(`DELETE FROM loans WHERE id='${loan}'`)
+      for (const [name, saved] of Object.entries(kept)) {
+        db.sql(`UPDATE notification_preferences n SET
+          daily_reminder_enabled=old.daily_reminder_enabled,digest_mode=old.digest_mode,
+          quiet_hours_start=old.quiet_hours_start,quiet_hours_end=old.quiet_hours_end
+          FROM json_populate_record(NULL::notification_preferences,${quote(saved)}::json) old,
+            profiles p WHERE p.id=n.user_id AND p.display_name=${quote(name)}`)
+      }
+    }
+    for (const [name, saved] of Object.entries(kept)) expect(snapshot(name)).toBe(saved)
+  })
+
   test('the disc spec and review job searches for pages with Brave and finishes its batch', async ({ db }) => {
     const run = runJob('src.scripts.spec_backfill')
     expect(run.status, run.output).toBe(0)
