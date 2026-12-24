@@ -7510,3 +7510,250 @@ DVD in *The Blues* set. "Doesn't count" on the set's page is the way to leave it
   actor sets and no owned film lost. Read back the counts; a different count stops and is reported.
 - **Tests:** API: a Self, Himself, Herself and archive-footage credit each leave an actor's set; a
   real role and a director's documentary stay; the shorts rule unchanged.
+
+## Group AS — the wave 3 review, drafted 24 Dec (not approved)
+
+**Drafted 24 Dec from the wave 3 full review** (Batches 56–62: seven passes at `dce0a19`,
+`docs/reviews/BATCH_56-62_ROADMAP.md` and its packages AS1–AS11; each finding id points into its
+pass report in `docs/reviews/`; re-verification and the #407 dry runs in
+`BATCH_56-62_FOLLOWTHROUGH.md`). **Criteria authored 24 Dec** from the roadmap, so `DECISIONS.md`
+#54 does not apply. **Drafted, not approved: nothing builds until the owner's go (roadmap
+decision 9).** A draft is not a go (#355). Numbers are as re-checked on 24 Dec: re-verify them, per
+`batch-start.md` step 3. The review's working files (`scratchpad/wave-3/`, gitignored) exist only on
+the Mac. People are named by role: the admin, the keeper, the members.
+
+Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
+
+| Sitting | Batches, in order | Gate | Claude Code | Codex |
+|---|---|---|---|---|
+| 1 | AS1 the morning job carries on → AS2 the sale check says when it stops → AS7 names out, and a guard | The owner's go; first. AS7 needs the owner's repository secret (decision 2) | Opus 5.5 `high` (AS7 Sonnet 5.5 `high`) | GPT-5.6 Sol High (AS7 Terra High) |
+| 2 | AS3 deals show what they are → AS10 the assistant says what happened | The owner's go | Opus 5.5 `high` (AS10 `medium`) | GPT-5.6 Sol High (AS10 Medium) |
+| 3 | AS5 a member's first week → AS6 told, and able to leave | The owner's go and decision 1; AS5's canary run (~$0.08) and each erase at the owner's word | Opus 5.5 `high` (AS6 `xhigh`) | GPT-5.6 Sol High (AS6 Extra High) |
+| 4 | AS8 sets and pages agree → AS9 listings find their film | The owner's go and decisions 6–8; every live write at the owner's word at the dry run's counts | Opus 5.5 `high` | GPT-5.6 Sol High |
+| 5 | AS4 a "was" the app has seen → AS11 live writes and backups by tool | Decision 4 for AS4; the owner's go | Opus 5.5 `xhigh` (AS11 `high`) | GPT-5.6 Sol Extra High (AS11 High) |
+
+**Each batch on its own:**
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AS1 | CR56-01 (with R3's proved hypothesis), DS57-02, UX62-04 | 🟡 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS2 | DS57-01, MK61-04 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS3 | MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS4 | MK61-02 (decision 4) | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
+| AS5 | PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS6 | PV59-03, PV59-04 | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
+| AS7 | DS57-03, PV59-02 (decision 2) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
+| AS8 | CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS9 | CT60-02, CT60-04 (decision 7) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| AS10 | AI58-02, AI58-03 | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
+| AS11 | DS57-04, DS57-05 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+
+**About 8 days of agent work** by the roadmap's sizes, plus 30–60 minutes of gate per batch.
+**Not batches:** CR56-03 (one London-time helper) is deferred until the next feature that needs a
+London day, or any clock-change defect (next change 28 Mar 2027). DS57-06 (the backups listed on
+the public repo) is decision 3. AI58-04 is an owner action with a date (`OWNER-ACTIONS.md`).
+
+*Why those settings.* Deep wherever a failure is silent or touches what a person may see: AS1 and
+AS2 change the 08:00 and 03:00 jobs and the daily check; AS5 changes what the model is told and
+what members read of each other; AS8 and AS9 decide which film a fact belongs to. `xhigh` where a
+batch deletes live rows or adds a table: AS6's erase, AS4's price table. AS7 is text edits and one
+CI step; AS10 is one function's error mapping, proved by R3's probe.
+
+**How each lands:** its own `feat/` or `fix/` branch from a green `main`, a pull request, CI's seven
+jobs green, a fast-forward merge (`phase-closeout.md`), then production health on the merged SHA
+with `db: ok`. **Each batch ships its own guards** (the roadmap's section e lists fifteen). **From
+AS3 on, any batch whose acceptance names a screen** closes out only after a harness screenshot at
+390 × 844, light and dark, has been read (AS3 builds the helper). **Live data steps** stop for the
+owner's word with the row count, as `group-start.md` requires.
+
+*Choices made while drafting, open to the owner's overrule.*
+- **Sitting order:** the 08:00 job first (it carries every other alarm), then the sale check, then
+  the names guard while it is cheap; deals before members because AS3 builds the close-out
+  screenshot every later screen batch uses.
+- **CR56-01 stays in this group**, not the fast lane: the owner did not ask for one, and no harm
+  has happened (45 of 47 checks ok on 24 Dec).
+- **R3's proved hypothesis joins AS1** rather than a row of its own: the same unguarded front half
+  of the same job.
+- **AS5 assumes decision 1's recommendation (disclose).** If the owner narrows instead, add about
+  half a day and re-read AS5's first criterion.
+- **No history rewrite in AS7** (decision 2); a rewrite is the owner's alone.
+
+### AS1 — The morning job carries on, and someone outside it notices 🟡
+
+CR56-01 (Medium), with R3's hypothesis as the synthesis proved it; DS57-02 (Medium); UX62-04 (Low).
+One person's failing read in the daily Needs you push escapes the reminders pass, and any of the
+sixteen daily checks raising stops the checks after it; both run before the 08:00 job's first
+commit, so the whole morning stops, and Home says "hasn't run" only after 26 hours, on read.
+
+- **Each person in the daily push is guarded:** a failure is logged, counted on the reminders
+  heartbeat, and the next person is pushed. Test: one of three people's read raises; the other two
+  are pushed and the job carries on.
+- **Each daily check is guarded:** a raising check becomes its own App row naming the check and
+  the exception's type (never its text), and the rest run. Test: the key check raises; the
+  cinemas, shops and TMDB checks still run and are recorded.
+- **The push and the check are named guarded steps** of the 08:00 job, their failures on the beat
+  (amends #384: the job's own queries may stay unguarded).
+- **A watcher outside the job:** the eBay job (its own service, every two hours) pushes the admin
+  once when the reminders or daily-check beat is older than 26 hours. Test: an aged beat pushes
+  once, a fresh one does not, a second run does not push again.
+- **The admin's own rows speak to them:** "Check this scheduled job in Railway", "Your phone is not
+  getting notifications"; names stay for "Waiting on others". A component test.
+- Full gate and E2E; after deploy, health and readiness on the merged SHA; read back the next
+  08:00 beat.
+
+### AS2 — The sale check says when it stops 🟢
+
+DS57-01 (Medium), MK61-04 (Low). The 03:00 job beats before the sale check runs; the freshness
+check cannot fire for a shop deal; Arrow's sale is read to the 5-page cap every night (120 deals =
+two listings × five pages × twelve), with no stop reason.
+
+- **The sale check beats after it runs**, with per-shop kept counts, and is listed in
+  `heartbeat.SCHEDULED` so the CI pin covers it.
+- **A daily row per sale shop:** fails when a shop that kept deals in the last week keeps none for
+  two nights running.
+- **The shop branch of the freshness check** compares against the last sale run, not the page's own
+  two-day window. Its test covers a shop deal, not only eBay.
+- **A stop reason at the cap:** "stopped at the 5-page limit; the sale may be longer" when the last
+  allowed page still gave new cards, counted in the shop's row. Raising the cap is the owner's
+  (#438). Tests for each path; reverting the beat's order fails one.
+
+### AS3 — Deals show what they are, and close-outs see a phone 🟡
+
+MK61-01, MK61-03, UX62-01 (Medium); MK61-05, MK61-06, MK61-07, UX62-03 (Low). 264 of 287 live sale
+cards draw the placeholder though all 287 store the shop's picture; titles are cut to one line; a
+different film was pushed as a 61% eBay deal on 24 Dec; a yearless shop title linked a namesake.
+
+- **The close-out screenshot, first:** a helper in `apps/e2e` that saves a harness screenshot of a
+  named screen at 390 × 844, light and dark; a line in `batch-verify.md`: any batch whose
+  acceptance names what a person sees reads one before close-out. Used here on Deals.
+- **A shop deal draws its stored picture** when it has no film poster (lazy, no referrer, the
+  placeholder on error); titles wrap to two lines. A web test; the screenshot shows pictures.
+  OWNER-ACTIONS §1e is ticked again only when the owner's phone shows them.
+- **The eBay subtitle rule reads past a format word** ("3D") when the film has no 3D release. Tests
+  with the 24 Dec title and with a genuine 3D Blu-ray of a film that had one; both join the
+  wrong-product tests.
+- **Equal yearless matches stay unmatched** (#151). A test with the 24 Dec namesake pair.
+- **The members' estimate is dated** ("checked 29 Oct – 24 Dec") in the summary and on Home.
+- **While Wanted is empty:** one line on Deals and Wanted ("Nothing is on Wanted, so only upgrades
+  are searched"), and the sale-season push says so and opens Deals. Whether to use Wanted again is
+  the owner's.
+
+### AS4 — A "was" price the app has seen 🟡 *(decision 4)*
+
+MK61-02 (Medium). Every shop "was" gets a struck price, a green badge and the sort; all 135 Arrow
+deals compare against RRP; of 4 live deals with recorded earlier prices, 2 are the shop's everyday
+price. As recommended (the owner may choose otherwise):
+
+- **RRP is said as "RRP £x"**, with no strike and no badge; Arrow's multibuy is named on its cards.
+- **A badge only when the app has seen the higher price** at that shop in the last 28 days;
+  otherwise "the shop says was £x". "At this price since <date>" once unchanged for 28 days.
+- **One price a night per sale address**, in a small new table (a migration; the guarded grant
+  block for `mcu_readonly` and `mcu_backup`); the sort uses backed percentages only.
+- Tests for each label; reverting the badge rule fails one. Extends AG6 (#399) to shops.
+
+### AS5 — A member's first week 🟡 *(decision 1)*
+
+PV59-01, UX62-02, AI58-01 (Medium); AI58-05, UX62-05, UX62-06 (Low). Every signed-in person reads
+every other's last ten diary entries with ratings, wants and loans, and setup says "your own watch
+history"; the assistant's prompt still says "exactly two people" and offers a member wants and price
+limits; a friend's page reports, as a shortfall, actions no member has; an empty diary is explained
+to nobody.
+
+- **Disclosure (decision 1):** one line in setup and the Letterboxd step ("everyone using the app
+  sees what you watched and your ratings") and on the Privacy page. The highlights read stops
+  returning per-person ratings and "not rated by" names no screen shows.
+- **The person page words a member's sections by access** (no "wants nothing yet" or "added no
+  copies" for a member); Recent activity drops the admin's housekeeping for everyone but the admin.
+- **A role-aware prompt:** who is asking and their access (no wants, money hidden and said as
+  hidden, not missing); "exactly two people" and the owners' names dropped; the allowance said as
+  questions, resetting at London midnight. Tests assert the member paragraph.
+- **An empty diary is named:** a sync with a username that reads 0 entries keeps that on the
+  person, shown on their Watch history and to the admin on the People screen.
+- **The phone notice names the morning reminder first.**
+- **Guards:** AK2's e2e member walk extends to the person page and Recent activity; two member asks
+  join the canary (the capability ask, a want), run once on the branch at the owner's word (~$0.08).
+
+### AS6 — Being told, and able to leave 🟡
+
+PV59-03 (Medium), PV59-04 (Low). The only Privacy page is about eBay; there is no remove; pausing
+keeps every row and leaves the person in Home's rows; a diary question's `RESTRICT` key blocks a
+hand delete; no retention rule.
+
+- **A members' section on the Privacy page**, linked from setup and You: what is held, who sees it,
+  where it goes (Anthropic for assistant questions; the weekly encrypted copy, per decision 3), how
+  to leave, and that copies age out with the backups.
+- **"Remove and erase" for the admin on the People screen:** a dry-run count per table, then one
+  audited transaction (questions reassigned or deleted first). Each real use at the owner's word.
+- **Paused and removed people** leave Home's rows and the activity feed.
+- **A runbook line:** after a hand fetch is applied, keep the plan file, delete the intermediates.
+  The 18 existing files go at the owner's word.
+- Tests: the erase's dry run and transaction on a seeded person; a paused person absent from Home.
+
+### AS7 — Names out of public files, and a guard 🟢 *(decision 2)*
+
+DS57-03, PV59-02 (Medium). Members' first names, beside what the app said of them, in `STATUS.md`
+(7 lines), `DECISIONS.md` (2), this ledger (2) and four web and shared test files, since 23 Dec.
+
+- **Roles replace the names** in those records; invented names in the fixtures; the agent
+  instructions' opening ("a private, two-person … app") corrected.
+- **A CI step** reads the names from a repository secret (the owner adds it, one command) and fails
+  on a match in a change's added lines, printing the file and line number, never the name; an
+  allow-list for a name that is also a common word.
+- **No history rewrite** (a destructive operation, the owner's alone).
+
+### AS8 — Sets and disc pages agree with what is owned 🟡 *(decisions 6, 8)*
+
+CT60-01 (Medium); CT60-03, CT60-05, CR56-02 (Low). 7 memberships missing in 7 of the 40 sets, all of
+5 owned films, each missing from every set it belongs in, with no reason recorded; 3 4K copies show
+a Blu-ray's specs after a format change; AR2's rule edges; the specs rule's own title key.
+
+- **First step, at the owner's word (decision 8):** read the 5 films' TMDB records inside Railway's
+  environment (`railway run`, reads only) and say which of the refresh's drop rules took each.
+- **The refresh records why** it dropped each credit of an owned film; **a check** in the refresh and
+  the daily check names an owned film credited to a set's person but missing from the set. Then the
+  cause is fixed and the sets refreshed at the owner's word, at the dry run's counts.
+- **A format change** (4K ↔ Blu-ray ↔ DVD) forgets the page fields and re-queues the copy; the
+  3 copies re-queued at the owner's word. A test per door.
+- **AR2's rule anchored:** "Self" as a whole segment, plus "Interviewee", "Presenter",
+  "(archival)", "Myself"; "Future Self" and "Self-Made Man" stay. Tests from R5's 30 names.
+- **The specs rule's title key is built on `title_key.fold`**; the guard widened to "no title
+  compared outside `title_key`", with named exemptions; the queue dry-run before and after.
+- **Box-set labels (decision 6):** discs that disagree inside one box show no label; a later page
+  for such a disc follows the rule. The write clears 31 labels in 4 boxes, at the owner's word.
+
+### AS9 — Cinema listings find their film 🟡 *(decision 7)*
+
+CT60-02 (Medium), CT60-04 (Low). Three listings this week sit apart from their verified film ("The
+IMAX Experience", "(IMAX)", a studio's possessive); review films are counted nowhere, the oldest
+since 21 Nov; Vue's after-midnight showings are dropped (7 of the last 10 `partial` runs).
+
+- **Three title rules**, tested on the three listings.
+- **A listing joins a verified film** when its cleaned title and date window match exactly one
+  verified film showing at another cinema.
+- **Review films older than a week** on the admin's Needs you and in the daily check.
+- **The 9 open review films settled by decision 7's rules** through the app's own path, at the
+  owner's word at that count (87 more have ended and need nothing).
+- **Vue's early hours:** a showing listed under the requested day up to the early hours of the next
+  is kept under its real date. A fixture of one 00:30 showing.
+
+### AS10 — The assistant says what happened 🟢
+
+AI58-02 (Medium), AI58-03 (Low). A reply stream that drops midway escapes the chat loop with no
+usage row and the daily check stays green; a mid-stream overload, a spend limit, a tier cap and
+billing all read "the admin has been told".
+
+- **A transport error in the stream** becomes a recorded connection failure (the person's wording
+  unchanged). A test drops a stream after its first words.
+- **The error's own type is read before the status**, so a mid-stream overload says "try again in
+  a minute"; spend limits and billing are named in the admin's row.
+
+### AS11 — Live writes and backups by tool 🟢
+
+DS57-04, DS57-05 (Low). Of five hand-run live writes on 23–24 Dec, 2 left an audit row; the backups
+keep the newest 8 of any kind, so they reach back 23 days, not eight weeks.
+
+- **One wrapper for a hand-run live write:** refuses unless the last backup is under a set age or a
+  named snapshot is given, refuses a dry-run hash or count that differs, writes one `admin_actions`
+  row with the owner's words and the counts. Tests for each refusal.
+- **Backups kept by kind:** the newest 8 scheduled copies plus the newest 3 hand copies; one line
+  in `docs/restore-runbook.md`.
