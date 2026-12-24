@@ -744,6 +744,30 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     expect(within(row).queryByText(/Scott/)).toBeNull()
   })
 
+  it('speaks to the admin on their own rows, never of them by name (AS1, UX62-04)', async () => {
+    auth.craig = true
+    api.fetchNeedsYou.mockResolvedValue({ items: [] })
+    api.fetchAttention.mockResolvedValue({
+      checkedAt: '2026-11-13T08:00:00Z',
+      items: [
+        problem('job:cron-reminders', 'The 08:00 job hasn’t run since 11 Nov.'),
+        { ...problem('person:p-craig:notifications', 'Craig has no phone getting notifications.'), aboutProfileId: 'p-craig', aboutName: 'Craig' },
+        problem('check:failed:assistant_key', 'The daily check could not run its assistant key check (KeyError); the other checks ran.'),
+      ],
+    })
+    renderRow()
+    const row = await screen.findByRole('region', { name: /Needs you/ })
+    await vi.waitFor(() => expect(within(row).getAllByRole('listitem')).toHaveLength(3))
+    const [job, phone, check] = within(row).getAllByRole('listitem').map((entry) => entry.textContent ?? '')
+    expect(job).toContain('Check this scheduled job in Railway.')
+    expect(phone).toContain('Your phone is not getting notifications.')
+    expect(phone).toContain('Open your device settings')
+    expect(check).toContain('Check the 08:00 job’s log in Railway.')
+    // The one person who can act is never told to ask themselves, nor named on their own row.
+    expect(within(row).queryByText(/Ask Craig/)).toBeNull()
+    expect(within(row).queryByText(/Craig has no phone/)).toBeNull()
+  })
+
   it('hides Home’s card when the only problem is somebody else’s phone (AQ3)', async () => {
     auth.craig = true
     api.fetchNeedsYou.mockResolvedValue({ items: [] })
