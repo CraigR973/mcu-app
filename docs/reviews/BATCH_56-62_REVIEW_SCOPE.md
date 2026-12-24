@@ -112,8 +112,9 @@ findings and the delta's 4.
 
 - **The UX lens sees about six days of member use (18–24 Dec), not the fourteen #418 planned.**
   What the members did, as the rows show it: 774 watches imported, none logged by hand; 3 diary
-  cards answered (24 Dec); 2 assistant asks (19 Dec, $0.019); one cinema trip they were asked to
-  (28 Dec). Reads leave no row, so how often a member opens the app is unknown.
+  cards answered (24 Dec); one assistant question (19 Dec: two model calls, $0.019); two members
+  invited to the 28 Dec cinema trip, both going (replied 19 Dec). (Corrected after the pack: the
+  check-in said two assistant asks.) Reads leave no row, so how often a member opens the app is unknown.
 - **The rebuilt movie night has never run for real:** the last night was started on 6 Nov; AL1–AL5
   and AO1 shipped 19–22 Dec.
 - **Two of the four members' phones have received nothing since 20 Dec** (daily check, 24 Dec
