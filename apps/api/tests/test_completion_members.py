@@ -24,6 +24,7 @@ def _credit(
     job: str | None = None,
     order: int | None = None,
     votes: int | None = 100,
+    character: str | None = None,
 ) -> PersonMovieCredit:
     return PersonMovieCredit(
         id=tmdb_id,
@@ -33,6 +34,7 @@ def _credit(
         vote_count=votes,
         job=job,
         order=order,
+        character=character,
     )
 
 
@@ -164,6 +166,44 @@ def test_an_actors_set_stops_at_billed_roles() -> None:
         "A Leading Role",
         "A Supporting Role",
     ]
+
+
+def test_an_actor_as_themselves_or_in_archive_footage_is_not_a_film_in_their_set() -> None:
+    """AR2 (#450): the dry run on 24 Dec found 233 such missing films and no owned one, among them
+    *Kurosawa's Way* (Eastwood as Self) and *Public Enemies: The Golden Age of the Gangster Film*
+    (Bogart in archive footage). A real role stays, whatever it is called."""
+    credits = PersonMovieCredits(
+        id=HITCHCOCK,
+        cast=[
+            _credit(1, "Kurosawa's Way", order=2, character="Self"),
+            _credit(2, "A Tribute", order=0, character="Himself"),
+            _credit(3, "Her Story", order=1, character="Herself - Host"),
+            _credit(4, "Public Enemies", order=3, character="Self (archive footage)"),
+            _credit(5, "A Compilation", order=4, character="Rick Blaine (archive footage)"),
+            _credit(6, "The Band", order=5, character="Themselves"),
+            _credit(7, "Casablanca", order=0, character="Rick Blaine"),
+            _credit(8, "Shop Floor", order=1, character="Mr. Selfridge"),
+            _credit(9, "Uncredited Part", order=2, character=None),
+            _credit(10, "Inside Job", order=0, character="Narrator (voice)"),
+        ],
+    )
+    assert [m.title for m in select_members(credits, "actor")] == [
+        "Casablanca",
+        "Inside Job",
+        "Shop Floor",
+        "Uncredited Part",
+    ]
+
+
+def test_a_directors_documentary_stays_in_their_set() -> None:
+    """AR2 (#450): the rule is the actor's credit only. Capra's *Why We Fight* films, which he
+    directed, stay; a director's crew credit has no character to read."""
+    credits = PersonMovieCredits(
+        id=HITCHCOCK,
+        crew=[_credit(1, "Why We Fight: Prelude to War", job="Director", character="Self")],
+    )
+    members = select_members(credits, "director")
+    assert [m.title for m in members] == ["Why We Fight: Prelude to War"]
 
 
 def test_members_are_ordered_oldest_first() -> None:
