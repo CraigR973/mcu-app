@@ -10506,3 +10506,37 @@ contemporaneous.
        API container, after a read-only snapshot of all 40 sets. 1 created, 34 updated (19 with
        changed films, 15 only TMDB posters and titles), 5 unchanged, 1 removed, 0 errors. Every
        set's size matched the dry run; 0 owned films left a set.
+
+451. **Wave 3, the full review (Batches 56–62): 36 findings, none High, and Group AS drafted for the
+     owner's go (24 Dec).** Opened a week early at the owner's word ("Go as recommended", 16:10 GMT):
+     seven passes at `dce0a19`, wave 2's six lenses plus a new members' privacy lens, one at a time,
+     then a synthesis. Reports, roadmap and follow-through in `docs/reviews/BATCH_56-62_*`.
+     - **What it found:** 0 High, 0 Med-High, 16 Medium, 20 Low. Every earlier High holds. The
+       morning job has a single point of failure (one person's bad row in the daily push, or any
+       daily check raising, stops every push and the alarm, and nothing outside the job notices);
+       "done" was judged on stored rows rather than on a phone (Deals' pictures, set counts, the
+       specs queue at 160, not 165); the members' diaries are read by all six untold and nobody can
+       leave; every shop "was" price is shown as a saving.
+     - **Corrections the synthesis made:** CT60-01 is five owned films, not four; R3's hypothesis
+       that one raising check stops the rest is proved and joins CR56-01; DS57-01 does not explain
+       the idle per-want search (Wanted has been empty since 24 Nov).
+     - **Settled by rule first (#407):** 100 candidate questions settle by rule and none is left for
+       the owner: 96 cinema review films (87 ended, 9 by three rules) and 4 box sets whose discs
+       disagree on a label (31 discs). What the rules would write waits for the owner's word.
+     - **Group AS is drafted, not approved** (`docs/phase-batches.md`): AS1–AS11 in five sittings,
+       about 8 days of agent work. AS4 waits for the owner's choice on shop "was" prices. CR56-01
+       stays in the group, not the fast lane. CR56-03 is deferred to the next London-day feature.
+     - **Put to the owner** (roadmap section f): disclose the members' diaries rather than narrow
+       them; edit the members' names out of public files going forward, with a guard, and no
+       history rewrite; accept the public listing of the encrypted backups in a decision line or
+       move them (a hosting change); shop "was" prices badged only when the app has seen them;
+       #418's canary run on change rather than at each delta; the box-set label and cinema review
+       rules; CT60-01's TMDB read in Railway's environment; the go for Group AS.
+     - **Ticked by evidence:** the first member's onboarding (3 of 3 diary cards answered, 24 Dec).
+       **Re-opened:** OWNER-ACTIONS §1e, until a phone shows the sale pictures.
+     - **How it ran:** paid calls $0.1317 of the $0.50 cap (the canary once, one member probe);
+       TMDB, eBay and shop pages 0. The weekly usage stop was raised from 85% to 90% at the owner's
+       word, 19:25 GMT, so the synthesis could land the same night.
+     - **Not chosen:** re-grading CR56-01 to Med-High (latent, 45 of 47 checks ok); a majority rule
+       for box-set labels (it writes a guess); scrubbing names already in STATUS and DECISIONS in
+       this docs-only PR (AS7 does it through the gate, on the owner's yes).

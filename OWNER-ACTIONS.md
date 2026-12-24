@@ -13,6 +13,34 @@ Older dated sections retain historical instructions; the current summary below t
 changed at the 2026-09-09 review; the old ones are noted in brackets so an earlier
 conversation still maps onto this file.*
 
+## Group AS — wave 3's choices for you, 24 Dec (#451)
+
+The wave 3 review (`docs/reviews/BATCH_56-62_ROADMAP.md`, section f) found 36 problems, none High.
+Group AS is drafted in `docs/phase-batches.md`; nothing builds until you say go. What is yours:
+- [ ] **1. Members' diaries: disclose, or narrow.** Recommended: disclose (one line in setup, the
+      Letterboxd step and the Privacy page). Narrowing adds about half a day to AS5.
+- [ ] **2. Members' first names in public files: edit forward with a guard, no history rewrite.**
+      Recommended. AS7 then needs the names as a repository secret: one command from you, given
+      when AS7 starts. A history rewrite is yours alone and not recommended.
+- [ ] **3. The encrypted backups listed on the public repo:** accept in a decision line
+      (recommended), or move them (a hosting change).
+- [ ] **4. Shop "was" prices:** a badge only when the app has seen the higher price (recommended,
+      AS4, about half a day), or no badge on any shop deal.
+- [ ] **5. Reconsiderations:** amend #384 in AS1; extend AG6 to shops; run the canary when the
+      assistant's code or model changes and at full waves, not at each delta review (#418).
+- [ ] **6. Box-set labels:** discs that disagree inside one box show none (4 boxes, 31 discs, at
+      your word in AS8).
+- [ ] **7. The cinema review queue:** 87 of 96 have ended; settle the 9 open by three rules (9 rows,
+      at your word in AS9).
+- [ ] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
+      only, AS8).
+- [ ] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
+      green gate, which deploys.
+- [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
+      latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
+      by email. Before the next canary, check that `railway run --service api` passes the API's
+      secrets (it did at 17:02 on 24 Dec and not at 17:04).
+
 ## Group AK — the delta review's answers, 15 Dec (#418)
 
 - [x] **The four choices** (`docs/reviews/2026-12-15-delta-review.md`, section g): "Yes to all
@@ -39,7 +67,8 @@ Drafted from your answers; nothing runs until you say go. What is yours:
       browse. On 19 Dec the owner approved showing members the three stored collection figures (#428).
 - [x] **The first member's setup and approved Letterboxd import.** Setup completed 18 Dec.
       Read-back on 19 Dec found 729 watches. Three remaining viewings have private diary cards.
-- [ ] **Close the first member's onboarding.** *22 Dec: the phone checks are dropped at the owner's word;
+- [x] **Close the first member's onboarding.** *Done 24 Dec by evidence (wave 3, #451): the member's 3 diary cards
+      answered (last 08:19), 0 open.* *22 Dec: the phone checks are dropped at the owner's word;
       only the member's 3 diary cards (19 Dec) remain, and only the member can answer them.* Ask the member to answer the three cards in
       You → Needs you. Confirm on the member's phone that they can start a movie night,
       see the figures on Home and Owned copies, have no Add a disc or edit controls, and
@@ -57,7 +86,9 @@ All four batches shipped by 12 Dec. What is yours:
       found their page, 123 are now "No UK page" (Look again puts one back), and 6 wait for you.
       The nightly job still has no TMDB token, so a new disc with no UK page waits for the next
       tap, or for `cron-specs` to be given the API's `TMDB_READ_TOKEN` (a hosting change, yours).
-- [ ] **Disc specs: 165 discs for you, shelf by shelf, one tap each** (You → Disc specs). The
+- [ ] **Disc specs: 160 discs for you, shelf by shelf, one tap each** (You → Disc specs). *24 Dec (wave 3):
+      160 on the page, not 165: 7 of the 167 waiting rows are for copies removed before 22 Dec, and the
+      2 pages that failed their year check came back.* The
       02:03 run on 12 Dec settled 94 by rule, and your tap on 13 Dec 134 more (333 before it); 3
       that the rules picked failed the year check on their page, so they wait for you with the reason.
       *23 Dec: 199 became 165 when 34 were settled by rule at your word (#439). Any of those 33 pages
@@ -971,7 +1002,9 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
 
 ### 1e. Check the sale pages, then save them — §5.9's acceptance *(two taps since Batch 22b, 30 Sep)*
 
-- [x] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *22 Dec: live holds
+- [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *24 Dec: re-opened
+      (wave 3, MK61-01, #451): every deal stores its picture, but the Deals card never draws it, so 264 of
+      287 cards show a blank poster. Tick again when your phone shows the pictures, after AS3.* *22 Dec: live holds
       6 shop deals, all Zavvi; the owner asked for a batch draft for a fuller check (more pages per shop,
       more shops) before this is run.*
       *22 Dec, later: drafted as Group AP (#438), waiting for your go. Today's check would keep 1 deal:
@@ -1766,6 +1799,7 @@ destroy nothing. If anything is to be destroyed, stop (#124).
 
 ### 20. Work through the Disc specs queue — T7
 
+> **24 Dec (wave 3): 160 on the page, not 165** (7 waiting rows are for removed copies; 2 pages came back).
 > **23 Dec: 34 of the 199 waiting discs settled by rule at your word (#437, #439); 165 stay yours.**
 > 33 took the matcher's page and are fetched and year-checked by the nightly batch; a wrong film
 > comes back to you. Rosemary's Baby (a French import) was skipped.
