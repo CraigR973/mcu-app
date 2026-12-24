@@ -182,6 +182,9 @@ rules, read-only (#407): "N settle by rule, M left for you".
 
 | When (UTC) | Pass | Purpose | Model | Tokens in / out | Cost |
 |---|---|---|---|---|---|
+| 24 Dec 17:02 | R3 | the assistant canary, once (9 calls, 5/5 pass; throwaway local DB) | claude-sonnet-5 | 35,853 / 1,280 | $0.0845 |
+| 24 Dec 17:06 | R3 | member-role probe, 5 asks in 4 chats as a seeded member (6 calls; throwaway local DB, reads read-only) | claude-sonnet-5 | 18,582 / 999 | $0.0472 |
+| | | **Wave total** (cap $0.50; R3's stop $0.40) | | 54,435 / 2,279 | **$0.1317** |
 
 ## Outside-call budget
 
