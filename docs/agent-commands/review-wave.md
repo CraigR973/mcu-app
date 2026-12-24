@@ -2,7 +2,7 @@
 
 The canonical procedure for reviewing this app, for every agent. Claude Code runs it as Craig's
 `/review-wave` skill, which this file copies; Codex and any other agent follow this file. It is
-refreshed at each review's check-in (last: wave 2, 16 Nov 2026, Batches 49–54).
+refreshed at each review's check-in (last: wave 3, 24 Dec 2026, Batches 56–62).
 
 ## Cadence
 
@@ -34,7 +34,10 @@ synthesis names which findings become guards.
 - **Lenses:** core: code and architecture (CR), data, security and ops (DS), AI and LLM
   engineering (AI), product and UX with the user scorecard (UX). Domain, for this app: catalogue
   integrity (CT), which also judges which film each cinema screening is, and prices, value and
-  deals (MK). Each pass's brief is in the review's pack.
+  deals (MK). Since wave 3 (24 Dec), with people other than the two owners holding accounts:
+  members' privacy and data protection (PV): what one person can see of another's data, and
+  what leaves the app (the public repo, logs, push text, backups). Each pass's brief is in the
+  review's pack.
 
 ## Running it from one orchestrator session (wave 2, 16 Nov 2026)
 
@@ -61,6 +64,17 @@ every later step itself as a linked session, **one at a time**, and is woken whe
 - **End times from the clock:** each step stamps its end time from `date`.
 - **Unattended permissions:** steps run with permissions bypassed, so only the hard rules below
   keep them read-only.
+- **A `LAUNCH.md` beside `STATE.md`** holds the launch lines and the rules every step follows, so a
+  context compaction in the orchestrator loses nothing (the-coupon, Dec 2026).
+- **Re-estimate the week after the first two passes** from the usage card, and say so: a six-lens
+  panel has taken 13–19 points of a Pro week.
+- **Pack leads are relayed as "the pack reports".** A lead that something never ran needs a pass
+  to look in the data before it reaches Craig.
+- **If Write or Edit is refused** in the review worktree, the step stops and reports; it never
+  writes around the refusal with the shell.
+- **The repo is public:** before the first push, scan every commit being pushed, not only the
+  final tree, for detail a report withheld; if an earlier commit holds it, squash the unpushed
+  review commits into one with the same tree, keeping a local backup ref.
 
 ## The question every lens answers
 
@@ -102,16 +116,23 @@ there, and where it is already near-optimal. No invented findings.
    that removes caution or touches money, auth or data waits for the roadmap. The review itself
    stays read-only.
 6. **Synthesis** (the strongest model at xhigh). Re-verify every High and every headline number;
-   check what each number counts. Write the roadmap (about 250 lines) and a follow-through
-   companion. Name the guards. Open the PR; publish the roadmap as a private page; prepend one
-   line to `STATUS.md`'s log.
-7. **Rows** (after Craig's go). Ledger rows from the roadmap, not from the passes, grouped and
+   check what each number counts. Write the roadmap (about 250 lines; about 400 for seven or more
+   passes) and a follow-through companion. Name the guards. Before any question reaches Craig,
+   the keeper or a member, dry-run explicit rules over it read-only (#407) and say "N settle by
+   rule, M left for you". Since wave 3 (Craig, 24 Dec) the synthesis also drafts the remediation
+   group in `docs/phase-batches.md`, each batch with its model and effort, marked drafted: it
+   builds only on his go. Open the PR; publish the roadmap as a private page; update `STATUS.md`
+   and `DECISIONS.md`.
+7. **Rows** (after Craig's go). The drafted group's rows, corrected from his answers, grouped and
    dated, each with a model and effort; corrections to queued items where their batch-start
    reads them. Then record what the review taught.
 
 **The delta review** (monthly, one or two sessions, no pack): everything merged since the last
 review's SHA plus the live state; the 2–3 lenses with the most change or risk; the standing
-guards re-run; one report, `docs/reviews/<date>-delta-review.md`, of at most ten findings. Escalate
+guards re-run; one report, `docs/reviews/<date>-delta-review.md`, of at most ten findings. Its
+follow-through checks every deferred item's trigger, not only open findings, and every write a
+rule made alone gets two questions: does each pick fit its rule, and how many has a person
+changed since? Escalate
 to a full panel if it finds a High in a lens it did not run, or the change touched the rules of a
 decision the app makes for its users.
 
@@ -150,6 +171,10 @@ database and reads as Craig through the read-only role; how to run it is in the 
   silently re-argued. **Queued items** that already cover a problem are re-verified against the
   code, not reported again.
 - **Personal data:** no extracts, screenshots, chats or names committed; they stay in scratch.
+  Members are named by role only ("a member"), never by name, in anything committed.
+- **Questions for people** (Craig, the keeper, a member) are dry-run against explicit rules
+  first, read-only (#407); what a rule would write to live data waits for Craig's word at the
+  dry run's exact counts.
 - **At most two pass sessions at once.** Write as you go, findings first; resume from disk. Stop
   every process you start.
 
