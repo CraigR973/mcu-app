@@ -39,6 +39,19 @@ other person's sync, delivery, the heartbeat, the cinema refresh and the digest.
 the daily check and the delivery stay unguarded: they are this job's own work, and their
 failure is the job's failure.
 
+**Since AS1 (CR56-01, amending #384 in DECISIONS #453) the daily push and the daily check are
+named guarded steps too.** Wave 3 proved that one person's failing read in the daily Needs you
+push, or any one of the daily checks raising, stopped the whole morning before its first
+commit: no reminders, no cinema programme, no alarm. Now each person in the push and each check
+is guarded inside its own function, and the push and the check each run inside
+:func:`_step_in`, a guard on the job's own session with a savepoint, so even a failure of the
+step as a whole rolls back only that step and the overdue-loan reminders queued before it are
+committed. Their failures are on the heartbeat: the step's name, each person skipped and each
+check that raised. The reminders' own senders and the delivery stay unguarded, as #384 had it:
+they are this job's own queries, and their failure is the job's failure. Something outside the
+job watches it too: the eBay job pushes the admin when this job's beat, or the daily check's,
+is older than 26 hours (``services/morning_watch.py``, DS57-02).
+
 **Since AG2 (DS50-01, DS50-05) the job says what failed, and runs the TMDB refresh.** Its
 heartbeat carries a failure figure: the steps that failed, each person's failed sync and each
 push that failed, written again at the end if a later step failed, so the next daily check names
@@ -53,6 +66,7 @@ import asyncio
 import sys
 import traceback
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from datetime import date
 
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
@@ -66,7 +80,7 @@ from src.services.health_checks import CheckSummary, run_cinema_check, run_daily
 from src.services.letterboxd.sync import SyncResult, sync_due
 from src.services.notifications import deliver_pending
 from src.services.push_transport import push_sender
-from src.services.reminders import ReminderSummary, run_reminders
+from src.services.reminders import ReminderSummary, notify_needs_you, run_reminders
 from src.services.tmdb_refresh import StaleRefreshResult, refresh_stale_fields
 from src.tmdb import TMDBClient
 
@@ -92,11 +106,15 @@ def report(
     print(f"  cinema trips:    {summary.cinema_trips}")
     print(f"  movie nights:    {summary.movie_nights}")
     print(f"  needs you:       {summary.needs_you}")
+    if summary.needs_you_failed:
+        print(f"  needs you failed: {summary.needs_you_failed}", file=sys.stderr)
     print(f"  seasons seeded:  {summary.seasons_seeded}")
     print(f"  queued:          {summary.queued}")
     print(f"  delivered:       {delivered}" if deliver else "  delivered:       (skipped)")
     if check is not None:
         print(f"daily check:       {check.checked} checks, {check.problems} problems")
+        for name in check.failed:
+            print(f"  check failed:    {name}", file=sys.stderr)
         for message in check.new or []:
             print(f"  new:             {message}")
     for result in synced or []:
@@ -130,16 +148,60 @@ async def _phase[T](
         return fallback
 
 
-async def _beat_morning(engine: AsyncEngine, failed: list[str], others: int) -> None:
-    """The 08:00 job's heartbeat (AG2): what failed this morning, counted."""
-    failures = len(failed) + others
+async def _step_in[T](
+    db: AsyncSession, name: str, step: Callable[[], Awaitable[T]], fallback: T, failed: list[str]
+) -> T:
+    """A guarded step on the job's own session (AS1, CR56-01): :func:`_phase` with a savepoint.
+
+    The daily push and the daily check share the session the reminders queued their rows on,
+    so they are committed together. A bare ``try`` would not do: a database error leaves the
+    transaction unusable, and the commit after it would lose the reminders too. Inside a
+    savepoint, a failure rolls back the step alone; its name is printed and counted.
+    """
+    try:
+        async with db.begin_nested():
+            return await step()
+    except Exception as exc:  # noqa: BLE001 - a guarded step never stops the morning
+        print(f"{name}: failed, {type(exc).__name__}: {exc}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
+        failed.append(name)
+        return fallback
+
+
+@dataclass
+class _Others:
+    """What failed inside a step that itself ran (AG2, AS1): counted on the heartbeat."""
+
+    #: People the daily push skipped (AS1).
+    needs_you: int = 0
+    #: Daily checks that raised, by name (AS1).
+    checks: list[str] = field(default_factory=list)
+    #: Each person's failed watch-history sync (AG2).
+    syncs: int = 0
+    #: Each push that failed to send (AG2).
+    pushes: int = 0
+
+    @property
+    def count(self) -> int:
+        return self.needs_you + len(self.checks) + self.syncs + self.pushes
+
+
+async def _beat_morning(engine: AsyncEngine, failed: list[str], others: _Others) -> None:
+    """The 08:00 job's heartbeat (AG2): what failed this morning, counted (AS1: each person
+    the daily push skipped and each daily check that raised, too)."""
+    failures = len(failed) + others.count
     async with AsyncSession(engine, expire_on_commit=False) as db:
         await heartbeat.beat(
             db,
             heartbeat.REMINDERS,
             f"ran, {failures} failed" if failures else "ran",
             failures=failures,
-            detail={"failedSteps": list(failed), "otherFailures": others},
+            detail={
+                "failedSteps": list(failed),
+                "otherFailures": others.count,
+                "needsYouFailed": others.needs_you,
+                "checksFailed": list(others.checks),
+            },
         )
 
 
@@ -182,14 +244,26 @@ async def _cinema_check(engine: AsyncEngine) -> CheckSummary:
 async def _run(*, as_of: date | None, deliver: bool) -> int:
     engine = create_async_engine(settings.database_url)
     try:
+        failed_steps: list[str] = []
         async with AsyncSession(engine, expire_on_commit=False) as db:
-            summary = await run_reminders(db, as_of=as_of)
+            # The job's own work (#384): its senders' failure is the job's failure.
+            summary = await run_reminders(db, as_of=as_of, daily_push=False)
+            # AS1 (CR56-01): the daily push and the daily check are named guarded steps, each
+            # person and each check guarded inside them, so neither can stop the morning.
+            await _step_in(
+                db,
+                "daily push",
+                lambda: notify_needs_you(db, as_of=summary.as_of, now=utcnow(), summary=summary),
+                None,
+                failed_steps,
+            )
             # Batch X2: the daily check, queued before delivery so its pushes go out now.
-            check = await run_daily_check(db)
+            check = await _step_in(
+                db, "daily check", lambda: run_daily_check(db), CheckSummary(), failed_steps
+            )
             await db.commit()
             # Batch X5: the weekly watch-history sync, each run recorded on its own row. AG1:
             # on a session of its own, and guarded, so a failure cannot skip what follows.
-            failed_steps: list[str] = []
             synced = await _phase(
                 "watch history",
                 lambda: _sync_watch_history(engine),
@@ -205,7 +279,13 @@ async def _run(*, as_of: date | None, deliver: bool) -> int:
                     delivered = delivery.sent
                     failed = delivery.failed
             await db.commit()
-        await _beat_morning(engine, failed_steps, failed_syncs + failed)
+        others = _Others(
+            needs_you=summary.needs_you_failed,
+            checks=list(check.failed),
+            syncs=failed_syncs,
+            pushes=failed,
+        )
+        await _beat_morning(engine, failed_steps, others)
         early_failures = len(failed_steps)
         # AB6: independent sessions after delivery/commit. Disabled venue seeds cause
         # zero source requests. Cinema status is separate from the reminder exit code.
@@ -244,9 +324,10 @@ async def _run(*, as_of: date | None, deliver: bool) -> int:
             print(f"TMDB refresh:      {tmdb.refreshed} refreshed, {tmdb.failed} failed")
         if len(failed_steps) > early_failures:
             # A later step failed: the heartbeat says so, for tomorrow's check to name.
+            others.pushes = failed
             await _phase(
                 "heartbeat",
-                lambda: _beat_morning(engine, failed_steps, failed_syncs + failed),
+                lambda: _beat_morning(engine, failed_steps, others),
                 None,
             )
     finally:

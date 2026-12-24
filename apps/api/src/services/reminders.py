@@ -73,6 +73,8 @@ class ReminderSummary:
     seasons_seeded: int = 0
     #: AQ1 (#444): people with a task of their own in Needs you, each sent one summary.
     needs_you: int = 0
+    #: AS1 (CR56-01): people whose summary could not be read; each was skipped, the rest pushed.
+    needs_you_failed: int = 0
     #: Notifications actually written. Lower than the sum above when a category is off,
     #: because a suppressed notification is still a row but a deduplicated one is not.
     queued: int = 0
@@ -254,6 +256,15 @@ async def notify_needs_you(
     skipped for having opened the app today**. One push per person per day: the dedupe key is
     the person and the day, so a second run sends nothing twice. The one-off pushes (an overdue
     loan, a trip, a movie night) are untouched; this is a summary of what is still waiting.
+
+    **Each person is guarded** (AS1, CR56-01): one person's read reaches four services (loans,
+    questions, trips, nights), and before AS1 its exception escaped the pass and stopped the
+    whole 08:00 job. Each person now runs inside a savepoint: a failure rolls back that person's
+    work alone, is logged with the exception's type, is counted in
+    ``summary.needs_you_failed`` (which the job's heartbeat carries), and the next person is
+    pushed. A savepoint, not a bare ``try``, because a database error leaves the transaction
+    unusable until it is rolled back, and the overdue-loan reminders queued earlier in the same
+    session must survive it.
     """
     keepers = await shelf_keepers(db)
     people = (
@@ -264,23 +275,50 @@ async def notify_needs_you(
         )
     ).all()
     for person in people:
-        tasks = await own_tasks(db, person, today=as_of, now=now, keepers=keepers)
-        if not tasks:
+        person_id = person.id
+        try:
+            async with db.begin_nested():
+                written = await _push_needs_you(db, person, as_of=as_of, now=now, keepers=keepers)
+        except Exception as exc:  # noqa: BLE001 - one person's failure never stops the rest
+            logger.warning(
+                "needs_you_person_failed",
+                profile_id=str(person_id),
+                error=type(exc).__name__,
+                exc_info=True,
+            )
+            summary.needs_you_failed += 1
             continue
-        title, body = daily_wording(tasks)
-        written = await queue_notification(
-            db,
-            user_id=person.id,
-            category=NotificationCategory.daily_reminder,
-            title=title,
-            body=body,
-            url="/",
-            dedupe_key=f"needs-you-daily:{person.id}:{as_of.isoformat()}",
-            now=now,
-        )
+        if written is None:
+            continue
         summary.needs_you += 1
-        if written is not None:
+        if written:
             summary.queued += 1
+
+
+async def _push_needs_you(
+    db: AsyncSession,
+    person: Profile,
+    *,
+    as_of: date,
+    now: datetime,
+    keepers: list[Profile],
+) -> bool | None:
+    """One person's morning summary: ``None`` with nothing to do, else whether a row was written."""
+    tasks = await own_tasks(db, person, today=as_of, now=now, keepers=keepers)
+    if not tasks:
+        return None
+    title, body = daily_wording(tasks)
+    written = await queue_notification(
+        db,
+        user_id=person.id,
+        category=NotificationCategory.daily_reminder,
+        title=title,
+        body=body,
+        url="/",
+        dedupe_key=f"needs-you-daily:{person.id}:{as_of.isoformat()}",
+        now=now,
+    )
+    return written is not None
 
 
 async def run_reminders(
@@ -289,8 +327,13 @@ async def run_reminders(
     as_of: date | None = None,
     now: datetime | None = None,
     seed_seasons: bool = True,
+    daily_push: bool = True,
 ) -> ReminderSummary:
     """Run every sender for one day, and return what each of them did.
+
+    ``daily_push=False`` leaves out the morning summary (AQ1): the 08:00 job runs it as a named
+    guarded step of its own (AS1, CR56-01), after this, so a failure in it cannot roll back
+    what the senders here queued.
 
     ``as_of`` and ``now`` are separate on purpose: the first is the calendar day the
     reminders are *about*, the second is the instant used for quiet hours and digest
@@ -323,7 +366,8 @@ async def run_reminders(
     summary.movie_nights += reminded
     summary.queued += written
     # AQ1: last, so it reads what the senders above left, and the morning's state of each row.
-    await notify_needs_you(db, as_of=as_of, now=now, summary=summary)
+    if daily_push:
+        await notify_needs_you(db, as_of=as_of, now=now, summary=summary)
 
     logger.info(
         "reminders_run",
@@ -335,6 +379,7 @@ async def run_reminders(
         movie_nights=summary.movie_nights,
         unbooked_trips=summary.unbooked_trips,
         needs_you=summary.needs_you,
+        needs_you_failed=summary.needs_you_failed,
         queued=summary.queued,
     )
     return summary

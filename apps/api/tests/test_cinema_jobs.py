@@ -163,10 +163,25 @@ async def test_reviewed_nine_venue_import_exact_enable_and_separate_heartbeat(db
             await db.execute(delete(AdminAction).where(AdminAction.id.not_in(previous_audits)))
 
 
+class _Savepoint:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        return None
+
+
+class _SavepointSession:
+    """AS1: the daily push and the daily check run inside a savepoint on the job's session."""
+
+    def begin_nested(self):
+        return _Savepoint()
+
+
 async def test_cinema_child_runs_after_reminder_commit_and_failure_is_separate(monkeypatch):
     events = []
 
-    class Session:
+    class Session(_SavepointSession):
         async def __aenter__(self):
             return self
 
@@ -181,6 +196,7 @@ async def test_cinema_child_runs_after_reminder_commit_and_failure_is_separate(m
     monkeypatch.setattr(run_reminders, "AsyncSession", lambda *args, **kwargs: Session())
     monkeypatch.setattr(run_reminders, "run_reminders", AsyncMock(return_value=ReminderSummary()))
     monkeypatch.setattr(run_reminders, "run_daily_check", AsyncMock(return_value=CheckSummary()))
+    monkeypatch.setattr(run_reminders, "notify_needs_you", AsyncMock())
     monkeypatch.setattr(run_reminders, "sync_due", AsyncMock(return_value=[]))
 
     async def beat(*args, **kwargs):
@@ -207,7 +223,7 @@ async def test_the_cinema_rows_are_checked_after_the_refresh_and_their_push_deli
     """#381: a cinema that fails this morning reaches Craig this morning."""
     events = []
 
-    class Session:
+    class Session(_SavepointSession):
         async def __aenter__(self):
             return self
 
@@ -229,6 +245,7 @@ async def test_the_cinema_rows_are_checked_after_the_refresh_and_their_push_deli
     monkeypatch.setattr(run_reminders, "AsyncSession", lambda *args, **kwargs: Session())
     monkeypatch.setattr(run_reminders, "run_reminders", AsyncMock(return_value=ReminderSummary()))
     monkeypatch.setattr(run_reminders, "run_daily_check", AsyncMock(return_value=CheckSummary()))
+    monkeypatch.setattr(run_reminders, "notify_needs_you", AsyncMock())
     monkeypatch.setattr(run_reminders, "sync_due", AsyncMock(return_value=[]))
     monkeypatch.setattr(run_reminders.heartbeat, "beat", AsyncMock())
     monkeypatch.setattr(run_reminders, "push_sender", lambda: Sender())
@@ -386,7 +403,7 @@ async def test_the_morning_job_survives_a_failure_in_any_guarded_step(
     events = []
     beats = []
 
-    class Session:
+    class Session(_SavepointSession):
         async def __aenter__(self):
             return self
 
@@ -421,6 +438,7 @@ async def test_the_morning_job_survives_a_failure_in_any_guarded_step(
     monkeypatch.setattr(run_reminders, "AsyncSession", lambda *args, **kwargs: Session())
     monkeypatch.setattr(run_reminders, "run_reminders", AsyncMock(return_value=ReminderSummary()))
     monkeypatch.setattr(run_reminders, "run_daily_check", AsyncMock(return_value=CheckSummary()))
+    monkeypatch.setattr(run_reminders, "notify_needs_you", AsyncMock())
     monkeypatch.setattr(run_reminders, "push_sender", lambda: Sender())
     monkeypatch.setattr(run_reminders.heartbeat, "beat", heartbeat)
     monkeypatch.setattr(run_reminders, "_refresh_tmdb", step("_refresh_tmdb", None))
