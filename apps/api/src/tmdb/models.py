@@ -390,6 +390,9 @@ class PersonMovieCredit(BaseModel):
     job: str | None = None
     #: Cast-half only. Used the same way, to keep a bit part out of an actor's set.
     order: int | None = None
+    #: Cast-half only: "Self", "Himself (archive footage)". AR1's dry run (#448) found 233 of the
+    #: actor sets' missing films were the actor appearing as themselves or in old footage.
+    character: str | None = None
     #: TMDB's flag for a compilation or video release (Batch X12c): *Cinema 16: British Short
     #: Films* sits among Nolan's directing credits with it set. Not a film the person made.
     video: bool | None = None

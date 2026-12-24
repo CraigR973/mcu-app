@@ -19,6 +19,7 @@ each one is stated rather than inferred.
 
 from __future__ import annotations
 
+import re
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -42,6 +43,14 @@ DIRECTOR_JOB = "Director"
 #: actor sets had been chosen from background players, because the old rule counted any credit
 #: and members were kept to 15).
 MAX_BILLING_ORDER = 9
+
+#: An actor appearing as themselves (an interview, a tribute, a making-of) or in footage from
+#: another film is not a film of theirs to collect (AR2, #450). The dry run on 24 Dec (#448): 233
+#: of the actor sets' missing films, across 18 of 20 sets, and none of the 842 owned films. "Self"
+#: must be a whole word, so "Selfridge" stays a role.
+SELF_OR_ARCHIVE = re.compile(
+    r"\b(self|himself|herself|themselves)\b|archive footage", re.IGNORECASE
+)
 
 #: A credit with no release date has not come out. Counting unreleased films as "missing"
 #: would make every set permanently incomplete by construction.
@@ -147,6 +156,11 @@ def _is_real_release(credit: PersonMovieCredit) -> bool:
     return (credit.vote_count or 0) >= MIN_VOTE_COUNT
 
 
+def _as_self_or_archive(credit: PersonMovieCredit) -> bool:
+    """The actor is in it as themselves, or only in footage from another film (AR2, #450)."""
+    return bool(credit.character and SELF_OR_ARCHIVE.search(credit.character))
+
+
 def select_members(
     credits: PersonMovieCredits, set_type: str, *, short_ids: frozenset[int] = frozenset()
 ) -> list[PersonMovieCredit]:
@@ -167,6 +181,8 @@ def select_members(
         if set_type == "director" and credit.job != DIRECTOR_JOB:
             continue
         if set_type == "actor" and (credit.order is None or credit.order > MAX_BILLING_ORDER):
+            continue
+        if set_type == "actor" and _as_self_or_archive(credit):
             continue
         if not _is_real_release(credit):
             continue
