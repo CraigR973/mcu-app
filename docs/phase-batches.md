@@ -7418,3 +7418,95 @@ record, he said "Fold them all".
 - **Unchanged:** the API, what counts as finished, Home, the daily push. No data is changed.
 - **Tests:** web: a resolved and a closed non-diary question fold; an open one does not; the count;
   a link to a folded one opens the fold.
+
+## Group AR — Home puts the collection first, drafted 24 Dec
+
+**Drafted 24 Dec, after the owner asked whether the next cinema trip should be so front and centre
+on Home when the app is for the home collection, why an upcoming cinema trip shows under Movie
+night's "At home", and whether "Closest to complete" could be better. He said "Draft and dry-run"
+to a question offering to draft these as a batch and dry-run a rule for 4 (#448). A draft is not a
+go: each batch waits for his word.** Criteria authored 24 Dec, so `DECISIONS.md` #54 does not apply.
+Each closes out automatically after a green gate (#24) once started. Examples use live figures read
+on 24 Dec, read-only.
+
+| Batch | Covers | Size | Claude Code | Codex |
+|---|---|---|---|---|
+| AR1 | The next cinema trip leaves Home's top slot except the day before and the day itself; trips move from Movie night's "At home" to "At the cinema"; "Closest to complete" leads with the film that finishes a set, then the closest actor set and what is complete (**web only, no migration**) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| AR2 | An actor's set stops counting films they appear in only as themselves or in archive footage; then one refresh of the sets at the owner's word, at the dry run's counts (**API rule, no migration; the refresh rewrites 18 sets' member lists**) | 🟢 ~1 hour | Opus 5.5 `high` | GPT-5.6 Terra · High |
+
+*Why those settings.* AR1 moves things both people look at every day and changes what several
+existing Home and Movie night tests assert; AR2 changes what every actor set counts, and its
+refresh rewrites live rows.
+
+### AR1 — Home puts the collection first 🟡
+
+**Home's top slot.** On 24 Dec the slot under Needs you held "Next · Avengers: Doomsday · Sun 28 Dec
+· Silverburn", because a trip takes it whenever it is sooner than the next movie night (#345), however
+far off.
+- **The next trip takes the top slot only on the day before it and on the day itself** (London
+  dates), labelled "Next cinema trip", not "Next". Otherwise the next movie night has the slot, as
+  now; with neither, nothing.
+- **Otherwise the next trip is one line at the head of "At the cinema"**, above its poster strip:
+  "Your trip: Avengers: Doomsday · Sun 28 Dec, 19:10 · Silverburn", opening the trip. With no films
+  to show, the plain "At the cinema" way in carries the same line.
+- **Unchanged:** a trip item that needs the person (an invitation, booking, "Did you watch it?") is
+  a Needs you row and stays at the top; the daily push; the API (it already sends `nextTrip`).
+
+**Movie night page.** "At home" listed upcoming trips under "Coming up" and past trips at its foot;
+"At the cinema" showed none.
+- **"At home" is movie nights only:** "Coming up" holds the open nights; past trips leave.
+- **"At the cinema" opens with "Your trips"** (the upcoming trip cards) above the day strip, and ends
+  with the past trips fold. Each hidden when there are none.
+
+**Closest to complete.** On 24 Dec its three rows were Clint Eastwood 39 of 40, Stanley Kubrick 12
+of 13, Alfred Hitchcock 48 of 54, the same three every day until a disc is bought. It ranks by fewest
+films missing, so director sets (13 to 122 films) always beat actor sets (50 to 159): the best actor
+set, Tom Cruise 30 of 55, was 12th. David Lean, 15 of 15, sorts to the bottom and is never seen.
+- **The lead: the films that would finish a set.** Each set one film from complete, at most two,
+  as the film's poster, title and year, "completes Stanley Kubrick · 12 of 13", and "On Wanted" when
+  it is. With no set one film away, the closest set with up to three missing shows them as posters
+  ("2 films from finishing Billy Wilder"); otherwise the closest set as today's row.
+- **Then the closest actor set** as a row (name, count, bar, the missing named), unless the lead is
+  already one. Then the next closest set not yet shown, so three sets in all, as now.
+- **Then "Completed"**: complete sets by name and count, up to three, then "+N"; hidden when none.
+- **Unchanged:** a tap opens the set in place (AF4); "All 40" opens the full view; Want and "Doesn't
+  count" stay on the set's page (#374); the API (it already sends each set's first missing films,
+  with `wanted`).
+
+**Tests:** web: the trip takes the slot the day before and on the day and not two days out; the
+line in "At the cinema" with and without films; "At home" lists no trip; "At the cinema" lists
+upcoming and past trips; the lead with one, two and no sets one film away; the closest actor row;
+"Completed" with none, one and four. Existing Home and Movie night tests that assert a trip in the
+old places are changed with this decision and listed in it. E2E: the specs reading a trip on Home or
+"At home" read it in its new place.
+
+### AR2 — an actor's set leaves out appearances as themselves 🟢
+
+**The dry run, read-only, 24 Dec** (`scratchpad/completion-rule-dryrun/`, each set's person read
+from TMDB, the sets and owned films through the read-only role). 40 sets, 2,686 members, 842 owned,
+none marked "Doesn't count" yet. Five rules were tried over the missing films:
+
+| Rule | Missing it drops | Owned it drops | Verdict |
+|---|---|---|---|
+| Actor appears as Self, Himself, Herself, or in archive footage | 233 | 0 | **Recommended** |
+| TMDB "TV Movie" genre | 150 | 2 (Murder with Mirrors) | Not a rule: also real dramas (Laura 1955, The Sunset Limited) |
+| Documentary, actor sets | 266 | 0 | Not a rule: adds narrated films (Inside Job) over the first |
+| Documentary, director sets | 21 | 0 | Not a rule: Capra's *Why We Fight*, real films |
+| Narrator or host only | 34 | 1 | Not a rule: mixed |
+
+**233 settle by rule; no question is left for anyone.** The rule touches 18 of the 20 actor sets:
+Clint Eastwood's goes from 48 of 105 to 48 of 59, Harrison Ford's from 23 of 88 to 23 of 59, Tom
+Cruise's from 30 of 55 to 30 of 45. Samples: *Kurosawa's Way* (2011, Eastwood as Self), *AFI's 100
+Years… 100 Thrills* (2001, Ford as Self - Host), *Public Enemies: The Golden Age of the Gangster
+Film* (2008, Bogart in archive footage). **Piano Blues (2003), the one film keeping Eastwood's
+director set from complete, is caught by no recommended rule:** it is a documentary he directed, on
+DVD in *The Blues* set. "Doesn't count" on the set's page is the way to leave it out.
+
+- **The rule:** an actor's credit whose character names Self, Himself, Herself or Themselves as a
+  word, or says "archive footage", is not a member of their set, beside the shorts and compilations
+  rule (Batch X12c). Director sets are unchanged.
+- **The refresh:** after the merge, one refresh of the sets (the admin's Refresh on the Completion
+  page, which spends TMDB calls), **at the owner's word**, expecting 233 members fewer across 18
+  actor sets and no owned film lost. Read back the counts; a different count stops and is reported.
+- **Tests:** API: a Self, Himself, Herself and archive-footage credit each leave an actor's set; a
+  real role and a director's documentary stay; the shorts rule unchanged.

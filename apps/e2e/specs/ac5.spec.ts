@@ -205,7 +205,7 @@ for (const theme of ['light', 'dark'] as const) {
     const accepted = await pushed(markPhone, 'Craig accepted your time')
     expect(accepted.body).toBe(`${TITLE}, ${silverburn.day} at ${silverburn.clock}, Cineworld Glasgow Silverburn. You're down as going.`)
 
-    // Mark sees the move and that he is going; Home's top slot holds the trip.
+    // Mark sees the move and that he is going; two days off, Home's "At the cinema" leads with it.
     await mark.reload()
     await expect(mark.getByText(`${silverburn.day} · ${silverburn.clock} · Cineworld Glasgow Silverburn`)).toBeVisible()
     await expect(mark.getByRole('region', { name: 'Your reply' }).getByRole('heading', { name: 'You’re going' })).toBeVisible()
@@ -213,10 +213,15 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(mark.getByRole('region', { name: 'Who’s going' })).toContainText('2 going')
     await shot(mark, 'mark-trip-going')
     await mark.goto('/')
-    await expect(mark.getByRole('link', { name: `Next: ${TITLE}, ${silverburn.day} ${silverburn.clock} at Cineworld Glasgow Silverburn, with Craig` })).toBeVisible()
+    // AR1 (#449): the top slot is the trip's only the day before and on the day.
+    const line = mark.getByRole('link', { name: `Your trip: ${TITLE} · ${silverburn.day} ${silverburn.clock} · Cineworld Glasgow Silverburn` })
+    await expect(line).toBeVisible()
+    await expect(mark.getByRole('link', { name: /^Next cinema trip/ })).toHaveCount(0)
+    await line.scrollIntoViewIfNeeded()
     await shot(mark, 'mark-home-next')
 
-    // Craig cancels; Mark, who is going, is told, and the trip folds into Past trips.
+    // Craig cancels; Mark, who is going, is told, and the trip folds into Past trips, at the foot of
+    // At the cinema since AR1 (#449).
     await craig.getByRole('button', { name: 'Cancel trip' }).click()
     await craig.getByRole('button', { name: 'Cancel the trip' }).click()
     await expect(craig.getByText('You cancelled this trip.')).toBeVisible()
@@ -226,7 +231,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(mark.getByText('Craig cancelled this trip.')).toBeVisible()
     await expect(mark.getByRole('region', { name: 'Your reply' })).toHaveCount(0)
     for (const [who, page] of [['craig', craig], ['mark', mark]] as const) {
-      await page.goto('/movie-night')
+      await page.goto('/movie-night/cinema')
       const fold = page.locator('details').filter({ hasText: /^Past trips \(\d+\)/ })
       await expect(fold).not.toHaveAttribute('open', '')
       await fold.getByText(/^Past trips/).click()

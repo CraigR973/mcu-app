@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CompletionSet } from '@mcu/shared'
 
-import { closestToComplete, yearsAgo } from './home'
+import { closestToComplete, homeCompletion, yearsAgo } from './home'
 
 function set(name: string, owned: number, total: number): CompletionSet {
   return {
@@ -19,6 +19,38 @@ function set(name: string, owned: number, total: number): CompletionSet {
     missingFilms: [],
   }
 }
+
+const actor = (name: string, owned: number, total: number): CompletionSet => ({ ...set(name, owned, total), setType: 'actor' })
+const names = (sets: CompletionSet[]) => sets.map((s) => s.setName)
+
+describe('homeCompletion — AR1 (#449)', () => {
+  it('leads with at most two sets one film away, then the closest actor, three in all', () => {
+    const out = homeCompletion([set('A', 9, 10), set('B', 19, 20), set('C', 4, 5), set('Far', 10, 40), actor('Actor', 30, 55), set('Done', 6, 6)])
+    expect(names(out.lastFilm)).toEqual(['B', 'A'])
+    expect(out.near).toBeNull()
+    expect(names(out.rows)).toEqual(['Actor'])
+    expect(names(out.completed)).toEqual(['Done'])
+  })
+
+  it('with none one film away, takes the closest with up to three missing as near, then the actor and the next', () => {
+    const out = homeCompletion([set('Three', 7, 10), set('Four', 6, 10), actor('Actor', 30, 55)])
+    expect(out.near?.setName).toBe('Three')
+    expect(names(out.rows)).toEqual(['Actor', 'Four'])
+  })
+
+  it('with nothing close, rows the closest first, and counts an actor there as the actor', () => {
+    const out = homeCompletion([actor('Close actor', 6, 10), set('Dir', 10, 20), actor('Other actor', 1, 50)])
+    expect(out.lastFilm).toEqual([])
+    expect(out.near).toBeNull()
+    expect(names(out.rows)).toEqual(['Close actor', 'Dir', 'Other actor'])
+  })
+
+  it('does not look for an actor when the lead is one', () => {
+    const out = homeCompletion([actor('Actor', 9, 10), set('Dir', 10, 20), actor('Other', 1, 50)])
+    expect(names(out.lastFilm)).toEqual(['Actor'])
+    expect(names(out.rows)).toEqual(['Dir', 'Other'])
+  })
+})
 
 describe('closestToComplete — Batch W2', () => {
   it('leads with the fewest films missing, whatever the share', () => {

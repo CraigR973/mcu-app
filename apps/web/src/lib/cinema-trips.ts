@@ -1,6 +1,6 @@
 import type { CinemaFilmDetail, CinemaTrip, CinemaTripTicket, NeedsYouTripItem, NextScreening, NextTrip, TripPerson, TripReply, TripShowingFlag } from '@mcu/shared'
 
-import { showingFormats, type ProgrammeShowing, type ProgrammeVenue } from './cinemas'
+import { shiftDate, showingFormats, type ProgrammeShowing, type ProgrammeVenue } from './cinemas'
 import { describeError, classifyError } from './describe-error'
 import { shareLink } from './share'
 import { notToldLine, untold } from './told'
@@ -117,16 +117,38 @@ export function othersTripCopy(item: NeedsYouTripItem, owner: string, you: strin
   return { title: `${item.venueName} no longer lists ${owner}’s ${item.filmTitle} time`, detail: `${owner} picks another time or cancels.`, to }
 }
 
-/** Home's top slot: "Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark". */
+/** Home's top slot: "Next cinema trip: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay,
+ *  with Mark". Since AR1 (#449) it names the cinema, as the slot is no longer every trip's. */
 export function nextTripWords(trip: NextTrip): { detail: string; sentence: string } {
   const company = trip.withNames.length ? `, with ${trip.withNames.join(' and ')}` : ''
   const detail = `${tripWhen(trip.startsAtUtc)} at ${trip.venueName}${company}`
-  return { detail, sentence: `Next: ${trip.filmTitle}, ${detail}` }
+  return { detail, sentence: `Next cinema trip: ${trip.filmTitle}, ${detail}` }
 }
 
-/** The top slot shows the next trip when it is sooner than the next planned screening. */
+/** The next trip is sooner than the next planned screening. */
 export function tripIsSooner(trip: NextTrip | null, screening: NextScreening | null): trip is NextTrip {
   return trip !== null && (screening === null || Date.parse(trip.startsAtUtc) < Date.parse(screening.plannedStart))
+}
+
+/** The trip is today or tomorrow, by London dates. */
+export function tripIsClose(trip: Pick<NextTrip, 'startsAtUtc'>, now: number = Date.now()): boolean {
+  const day = londonDate(Date.parse(trip.startsAtUtc))
+  const today = londonDate(now)
+  return day === today || day === shiftDate(today, 1)
+}
+
+/**
+ * AR1 (#449): Home is the collection first, so the next trip takes its top slot only on the day
+ * before and on the day itself, and only when it is sooner than the next screening (#345).
+ * Otherwise it is a line at the head of Home's "At the cinema".
+ */
+export function tripOnTop(trip: NextTrip | null, screening: NextScreening | null, now: number = Date.now()): trip is NextTrip {
+  return tripIsSooner(trip, screening) && tripIsClose(trip, now)
+}
+
+/** Home's "At the cinema" line: "Wild Horse Nine · Mon 9 Nov 20:10 · ODEON Glasgow Quay". */
+export function tripStripLine(trip: NextTrip): string {
+  return `${trip.filmTitle} · ${tripWhen(trip.startsAtUtc)} · ${trip.venueName}`
 }
 
 /** Trip writes are online only (#345 §2): they never join the offline queue. */
