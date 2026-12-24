@@ -10445,3 +10445,14 @@ contemporaneous.
      others", the label opening their page. Each person already sees their own phone notice on
      their Home (AG3). The reader's own phone, and every other problem, stay App rows. The one-off
      push to Craig when a phone stops is unchanged; the owner was told it stays.
+
+447. **AQ4: every finished question folds into "Questions done", not only diary ones (24 Dec).**
+     The Titanic question is settled (the app reads it as resolved), yet its card still headed the
+     questions on the Needs you page: only diary questions folded away (AI3, #406), and a resolved
+     question cannot be closed. Offered folding every finished question or deleting the one record,
+     the owner said "Fold them all". Every question resolved or closed when the page opens, of any
+     kind, now sits in "Questions done (N)" at the foot of the page, as full cards, so Close and
+     Reopen still work there; a link to one opens the fold. AI3's rule that a question answered on
+     the page stays in place until it is opened again is unchanged. No data changed; the API,
+     Home and the daily push are untouched. *Rejected:* soft-deleting the one row by hand, a live
+     write outside the app with no audit, which would leave the next settled question the same.
