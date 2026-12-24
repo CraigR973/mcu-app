@@ -2,6 +2,13 @@
 
 ## Now
 
+**24 Dec, 12:43 GMT: the completion sets refreshed at the owner's word ("Run the rebuild", #450).** Inside
+the live API container over `railway ssh`, after a read-only snapshot of all 40 sets (2,686 members,
+`scratchpad/completion-rebuild/before.json`): 1 created (Gary Oldman, 72), 34 updated, 5 unchanged, 1
+removed (Claude Rains), 0 errors. Read back: every set's size matches the shipped-code dry run exactly
+(Eastwood actor 48 of 59, Ford 23 of 58, Cruise 30 of 45); 18 sets changed films; 0 owned films left
+any set (823 owned memberships before and after). Not seen on a phone. Next: wave 3, early January.
+
 **24 Dec, ~12:55 GMT: AR2 live, an actor's set leaves out appearances as themselves (`871ea93`, PR
 224, #450).** A cast credit as Self, Himself, Herself, Themselves, or in archive footage no longer
 counts in an actor's set. Nothing changes on screen until the sets are refreshed, which waits for the
@@ -1641,6 +1648,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — completion sets refreshed at the owner's word (#450): Oldman in, Rains out, 18 sets changed, 0 owned lost, sizes as the dry run.**
 - **24 Dec — AR2 live (#450, PR 224, `871ea93`): actor sets leave out appearances as themselves or in archive footage; the refresh that applies it (233 members, 18 sets, 0 owned) waits for the owner.**
 - **24 Dec — AR1 live (#449, PR 223, `5d5e936`): the next cinema trip leaves Home's top slot except the day before and the day; trips move to Movie night's At the cinema; Closest to complete leads with the film that finishes a set.**
 - **24 Dec — Group AR drafted (#448), not started: Home puts the collection first (AR1, web only) and actor sets leave out appearances as themselves (AR2; read-only dry run: 233 missing films, 18 sets, 0 owned).**

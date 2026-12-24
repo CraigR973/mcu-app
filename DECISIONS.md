@@ -10502,3 +10502,7 @@ contemporaneous.
        "Doesn't count" yet, so the set that leaves takes no exclusions with it.
      - **Still explicit:** the refresh itself, which rewrites live rows, waits for the owner's word
        at those counts.
+     - **The refresh ran at the owner's word, 24 Dec 12:43 GMT** ("Run the rebuild"): in the live
+       API container, after a read-only snapshot of all 40 sets. 1 created, 34 updated (19 with
+       changed films, 15 only TMDB posters and titles), 5 unchanged, 1 removed, 0 errors. Every
+       set's size matched the dry run; 0 owned films left a set.
