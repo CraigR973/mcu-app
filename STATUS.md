@@ -8,7 +8,7 @@ question resolved or closed when the page opens, of any kind, sits in "Questions
 foot, full cards, Close and Reopen still there. Web only, no data changed. **The first daily push
 read back (AQ1):** 08:03, two sent, one device each: Mark "4 discs to put back" (Christmas Vacation
 was handed over at 18:23 on 23 Dec; Titanic resolved), Aaron "3 questions to answer". Not seen on
-a phone. Next: wave 3, the full review, planned for 2 Jan.
+a phone. Next: wave 3, the full review, due early January (#418).
 
 **23 Dec, 22:13 GMT: AQ3 live, somebody else's phone is theirs (`335dd05`, PR 220, #446).** After
 AQ2 two App rows stayed on Craig's Home, Scott's and Andrea's phones not getting notifications;
