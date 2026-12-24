@@ -7432,7 +7432,7 @@ on 24 Dec, read-only.
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | ~~AR1~~ | ~~The next cinema trip leaves Home's top slot except the day before and the day itself; trips move from Movie night's "At home" to "At the cinema"; "Closest to complete" leads with the film that finishes a set, then the closest actor set and what is complete (**web only, no migration**)~~ **Shipped 24 Dec** (`5d5e936`, PR 223, #449) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
-| AR2 | An actor's set stops counting films they appear in only as themselves or in archive footage; then one refresh of the sets at the owner's word, at the dry run's counts (**API rule, no migration; the refresh rewrites 18 sets' member lists**) | 🟢 ~1 hour | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| ~~AR2~~ | ~~An actor's set stops counting films they appear in only as themselves or in archive footage; then one refresh of the sets at the owner's word, at the dry run's counts (**API rule, no migration; the refresh rewrites 18 sets' member lists**)~~ **Shipped 24 Dec** (`871ea93`, PR 224, #450); the refresh waits for the owner's word | 🟢 ~1 hour | Opus 5.5 `high` | GPT-5.6 Terra · High |
 
 *Why those settings.* AR1 moves things both people look at every day and changes what several
 existing Home and Movie night tests assert; AR2 changes what every actor set counts, and its
@@ -7480,7 +7480,7 @@ upcoming and past trips; the lead with one, two and no sets one film away; the c
 old places are changed with this decision and listed in it. E2E: the specs reading a trip on Home or
 "At home" read it in its new place.
 
-### AR2 — an actor's set leaves out appearances as themselves 🟢
+### ~~AR2 — an actor's set leaves out appearances as themselves~~ 🟢 **shipped 24 Dec (`871ea93`, [PR 224](https://github.com/CraigR973/mcu-app/pull/224), #450); the refresh waits for the owner**
 
 **The dry run, read-only, 24 Dec** (`scratchpad/completion-rule-dryrun/`, each set's person read
 from TMDB, the sets and owned films through the read-only role). 40 sets, 2,686 members, 842 owned,

@@ -10489,3 +10489,16 @@ contemporaneous.
      - **Found on the way:** the trip line was cut to "Sat 26…" at 375 px, so it wraps to two
        lines; the posters' caption was 11 px, under the 12 px floor (`type-floor.test.ts`), so 12.
      - **Not verified:** a real phone (the owner's).
+
+450. **AR2 shipped: an actor's set leaves out appearances as themselves (24 Dec, PR 224, `871ea93`).**
+     As drafted (#448): a cast credit whose character names Self, Himself, Herself or Themselves
+     as a whole word, or says "archive footage", is not a member of the actor's set; "Mr.
+     Selfridge" and a narrator stay; director sets are unchanged. `PersonMovieCredit` now keeps
+     TMDB's `character`. No migration.
+     - **The dry run again, through the shipped code, read-only (24 Dec):** 233 members leave the
+       18 existing actor sets it touches, none owned. A refresh also brings TMDB's own changes
+       since the last one: Gary Oldman's set joins (72 films) and Claude Rains's leaves, by the
+       existing owned-count ranking, and 10 members join and 5 leave elsewhere. No film is marked
+       "Doesn't count" yet, so the set that leaves takes no exclusions with it.
+     - **Still explicit:** the refresh itself, which rewrites live rows, waits for the owner's word
+       at those counts.

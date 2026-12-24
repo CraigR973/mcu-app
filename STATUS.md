@@ -2,6 +2,14 @@
 
 ## Now
 
+**24 Dec, ~12:55 GMT: AR2 live, an actor's set leaves out appearances as themselves (`871ea93`, PR
+224, #450).** A cast credit as Self, Himself, Herself, Themselves, or in archive footage no longer
+counts in an actor's set. Nothing changes on screen until the sets are refreshed, which waits for the
+owner's word. **What that refresh would do (read-only, through the shipped code):** 233 members leave
+18 actor sets, none owned (Eastwood 105 → 59, Ford 88 → 58, Cruise 55 → 45); Gary Oldman's set joins
+and Claude Rains's leaves (owned-count ranking, unrelated to the rule); 10 members join and 5 leave
+elsewhere from TMDB. Next: the owner's word on the refresh; wave 3 due early January (#418).
+
 **24 Dec, ~11:40 GMT: AR1 live, Home puts the collection first (`5d5e936`, PR 223, #449).** The next
 cinema trip has Home's top slot only the day before and on the day; otherwise it is one line at the
 head of Home's "At the cinema" (the 28 Dec Avengers: Doomsday trip reads there until 27 Dec). Movie
@@ -1633,6 +1641,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — AR2 live (#450, PR 224, `871ea93`): actor sets leave out appearances as themselves or in archive footage; the refresh that applies it (233 members, 18 sets, 0 owned) waits for the owner.**
 - **24 Dec — AR1 live (#449, PR 223, `5d5e936`): the next cinema trip leaves Home's top slot except the day before and the day; trips move to Movie night's At the cinema; Closest to complete leads with the film that finishes a set.**
 - **24 Dec — Group AR drafted (#448), not started: Home puts the collection first (AR1, web only) and actor sets leave out appearances as themselves (AR2; read-only dry run: 233 missing films, 18 sets, 0 owned).**
 - **24 Dec — AQ4 live (#447, PR 222, `66f67c4`): every finished question folds into "Questions done". The first daily push read back: Mark and Aaron, sent 08:03, one device each.**
