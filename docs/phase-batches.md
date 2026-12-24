@@ -7337,6 +7337,7 @@ apply. The first real push is the 24 Dec 08:00 morning job; nothing is sent by h
 | ~~AQ1~~ | ~~One morning push to each person with a task of their own in Needs you, and a switch for it (**one additive migration**)~~ **Shipped 23 Dec** (`1c122a3`, PR 218, #444) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Sol · High |
 | ~~AQ2~~ | ~~Home's Needs you shows only what is on the person looking; everyone's items move to the Needs you page, as "Yours" and "Waiting on others" (**web only, no migration**)~~ **Shipped 23 Dec** (`3598344`, PR 219, #445) | 🟢 ~1½ hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
 | ~~AQ3~~ | ~~A phone not getting notifications is its owner's item: off Craig's Home, on the Needs you page under "Waiting on others", labelled with them (**API field + web, no migration**)~~ **Shipped 23 Dec** (`335dd05`, PR 220, #446) | 🟢 ~45 min | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| AQ4 | Every finished question (resolved or closed), not only diary ones, folds into "Questions done" at the foot of the Needs you page (**web only, no migration**) | 🟢 ~45 min | Opus 5.5 `high` | GPT-5.6 Terra · High |
 
 *Why those settings.* It pushes every person every morning from live rows, so a wrong count or
 another person's item reaching someone is the failure; a test cannot see a real phone.
@@ -7401,3 +7402,19 @@ themselves, he said "Yes, move them".
 - **Tests:** API: the field names the phone's owner and no other problem. Web: the row is the
   person's, the reader's own stays the App's, an older API's row stays the App's; Home leaves it
   out and hides an empty card; the page lists it under "Waiting on others".
+
+### AQ4 — Every finished question folds away
+
+**Approved 24 Dec by the owner (#447):** the Titanic question is settled (the app reads it as
+resolved) yet its card still headed the questions on the Needs you page, because only diary
+questions folded away (AI3, #406). Offered folding every finished question or deleting the one
+record, he said "Fold them all".
+
+- **The fold:** every question already resolved or closed when the page opens, of any kind, sits
+  in "Questions done (N)" at the foot of the page, as full cards, so Close and Reopen still work
+  there. One answered on the page stays in place, saying what its tap did, until the page is
+  opened again (AI3's rule, unchanged).
+- **A link to a finished question** (`?review=<id>`) opens the fold with that card selected.
+- **Unchanged:** the API, what counts as finished, Home, the daily push. No data is changed.
+- **Tests:** web: a resolved and a closed non-diary question fold; an open one does not; the count;
+  a link to a folded one opens the fold.
