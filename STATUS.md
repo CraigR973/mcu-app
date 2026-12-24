@@ -2,6 +2,14 @@
 
 ## Now
 
+**24 Dec, 09:42 GMT: AQ4 live, every finished question folds away (`66f67c4`, PR 222, #447).** The
+settled Titanic question (resolved) no longer heads the questions on the Needs you page: every
+question resolved or closed when the page opens, of any kind, sits in "Questions done (N)" at its
+foot, full cards, Close and Reopen still there. Web only, no data changed. **The first daily push
+read back (AQ1):** 08:03, two sent, one device each: Mark "4 discs to put back" (Christmas Vacation
+was handed over at 18:23 on 23 Dec; Titanic resolved), Aaron "3 questions to answer". Not seen on
+a phone. Next: wave 3, the full review, planned for 2 Jan.
+
 **23 Dec, 22:13 GMT: AQ3 live, somebody else's phone is theirs (`335dd05`, PR 220, #446).** After
 AQ2 two App rows stayed on Craig's Home, Scott's and Andrea's phones not getting notifications;
 the owner: "Yes, move them". The attention read names whose phone it is, and Needs you shows it
@@ -1617,6 +1625,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — AQ4 live (#447, PR 222, `66f67c4`): every finished question folds into "Questions done". The first daily push read back: Mark and Aaron, sent 08:03, one device each.**
 - **23 Dec — AQ3 live (#446, PR 220, `335dd05`): another person's phone not getting notifications is their Needs you row, off Craig's Home. PR 221 fixed AQ1's flaky overdue-push test first (it read either of Sam's two pushes; failed twice on PR 220's push run).**
 - **23 Dec — AQ2 live (#445, PR 219, `3598344`): Home's Needs you shows only the reader's own items; everyone's are on the Needs you page as "Yours" and "Waiting on others". Supersedes AE8 for Home; 7 Home tests and 3 browser specs changed with it. The owner confirmed AQ1's open-only question rule ("keep it as it is").**
 - **23 Dec — AQ1 live (#444, PR 218, `1c122a3`): one morning push per person summing up their own Needs you, a "Daily reminder" switch on by default, migration 092. Main's previous run had hung in e2e until the 90-minute timeout on a docs-only commit; re-run green before the merge. First send 24 Dec 08:00, unverified on a phone.**
