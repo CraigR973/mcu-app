@@ -7424,21 +7424,21 @@ record, he said "Fold them all".
 **Drafted 24 Dec, after the owner asked whether the next cinema trip should be so front and centre
 on Home when the app is for the home collection, why an upcoming cinema trip shows under Movie
 night's "At home", and whether "Closest to complete" could be better. He said "Draft and dry-run"
-to a question offering to draft these as a batch and dry-run a rule for 4 (#448). A draft is not a
-go: each batch waits for his word.** Criteria authored 24 Dec, so `DECISIONS.md` #54 does not apply.
+to a question offering to draft these as a batch and dry-run a rule for 4 (#448). He said "Go on
+both" on 24 Dec; they run one at a time, AR1 then AR2.** Criteria authored 24 Dec, so `DECISIONS.md` #54 does not apply.
 Each closes out automatically after a green gate (#24) once started. Examples use live figures read
 on 24 Dec, read-only.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AR1 | The next cinema trip leaves Home's top slot except the day before and the day itself; trips move from Movie night's "At home" to "At the cinema"; "Closest to complete" leads with the film that finishes a set, then the closest actor set and what is complete (**web only, no migration**) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
+| ~~AR1~~ | ~~The next cinema trip leaves Home's top slot except the day before and the day itself; trips move from Movie night's "At home" to "At the cinema"; "Closest to complete" leads with the film that finishes a set, then the closest actor set and what is complete (**web only, no migration**)~~ **Shipped 24 Dec** (`5d5e936`, PR 223, #449) | 🟡 ~2 hours | Opus 5.5 `high` | GPT-5.6 Terra · High |
 | AR2 | An actor's set stops counting films they appear in only as themselves or in archive footage; then one refresh of the sets at the owner's word, at the dry run's counts (**API rule, no migration; the refresh rewrites 18 sets' member lists**) | 🟢 ~1 hour | Opus 5.5 `high` | GPT-5.6 Terra · High |
 
 *Why those settings.* AR1 moves things both people look at every day and changes what several
 existing Home and Movie night tests assert; AR2 changes what every actor set counts, and its
 refresh rewrites live rows.
 
-### AR1 — Home puts the collection first 🟡
+### ~~AR1 — Home puts the collection first~~ 🟡 **shipped 24 Dec (`5d5e936`, [PR 223](https://github.com/CraigR973/mcu-app/pull/223), #449)**
 
 **Home's top slot.** On 24 Dec the slot under Needs you held "Next · Avengers: Doomsday · Sun 28 Dec
 · Silverburn", because a trip takes it whenever it is sooner than the next movie night (#345), however

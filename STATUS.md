@@ -2,13 +2,13 @@
 
 ## Now
 
-**24 Dec, afternoon: Group AR drafted, not started (#448).** The owner questioned the cinema trip at
-the top of Home, trips under Movie night's "At home", and Closest to complete. AR1 (web only): the
-trip leaves the top except the day before and the day; trips move to "At the cinema"; Closest to
-complete leads with the film that finishes a set, the closest actor set and what is complete. AR2:
-actor sets stop counting appearances as themselves or in archive footage; dry run read-only, 233
-missing films across 18 actor sets, 0 owned; the refresh after it waits for his word. Each batch
-waits for his go. Next: his word on AR1 and AR2; wave 3 due early January (#418).
+**24 Dec, ~11:40 GMT: AR1 live, Home puts the collection first (`5d5e936`, PR 223, #449).** The next
+cinema trip has Home's top slot only the day before and on the day; otherwise it is one line at the
+head of Home's "At the cinema" (the 28 Dec Avengers: Doomsday trip reads there until 27 Dec). Movie
+night's "At home" is nights only; "At the cinema" opens with "Your trips". Closest to complete leads
+with the film that finishes a set: today Fear and Desire (Kubrick, on Wanted) and Piano Blues
+(Eastwood), then Tom Cruise's set, then "Completed: David Lean 15 of 15". Web only. Not seen on a
+phone. Next: AR2, then the owner's word on the sets' refresh.
 
 **24 Dec, 09:42 GMT: AQ4 live, every finished question folds away (`66f67c4`, PR 222, #447).** The
 settled Titanic question (resolved) no longer heads the questions on the Needs you page: every
@@ -1633,6 +1633,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — AR1 live (#449, PR 223, `5d5e936`): the next cinema trip leaves Home's top slot except the day before and the day; trips move to Movie night's At the cinema; Closest to complete leads with the film that finishes a set.**
 - **24 Dec — Group AR drafted (#448), not started: Home puts the collection first (AR1, web only) and actor sets leave out appearances as themselves (AR2; read-only dry run: 233 missing films, 18 sets, 0 owned).**
 - **24 Dec — AQ4 live (#447, PR 222, `66f67c4`): every finished question folds into "Questions done". The first daily push read back: Mark and Aaron, sent 08:03, one device each.**
 - **23 Dec — AQ3 live (#446, PR 220, `335dd05`): another person's phone not getting notifications is their Needs you row, off Craig's Home. PR 221 fixed AQ1's flaky overdue-push test first (it read either of Sam's two pushes; failed twice on PR 220's push run).**

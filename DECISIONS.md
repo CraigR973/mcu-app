@@ -10472,3 +10472,20 @@ contemporaneous.
        one film keeping Eastwood's director set open, is caught by none; "Doesn't count" is the way.
      - **Drafting choices, open to overrule:** the day-before window; at most two "last film" leads;
        three sets on Home in all, as now; the refresh after AR2 waits for the owner's word at 233.
+
+449. **AR1 shipped: Home puts the collection first (24 Dec, PR 223, `5d5e936`).** The owner said
+     "Go on both" to Group AR (#448). As drafted: the next cinema trip takes Home's top slot only
+     the day before and on the day (London dates), as "Next cinema trip"; otherwise one line heads
+     Home's "At the cinema", opening it. Movie night's "At home" is nights only; "At the cinema"
+     opens with "Your trips" and folds past trips at its foot. Closest to complete leads with the
+     film that finishes a set (at most two, "completes <set> · n of m", "On Wanted"), or with none
+     one film away the closest set with up to three missing as posters; then the closest actor set;
+     then "Completed". Still three sets.
+     - **Tests changed with it, as the guardrails require:** Home's top-slot cases read a fixed
+       clock and the new label; Movie night's trip cases read the cinema view, and "draws nothing
+       until both are read" became "until the nights are read", since the trips left that view;
+       Closest to complete's cases read the new lead; e2e `ac5`, `an1`, `al3`, `ae3` read the trip
+       and the set in their new places.
+     - **Found on the way:** the trip line was cut to "Sat 26…" at 375 px, so it wraps to two
+       lines; the posters' caption was 11 px, under the 12 px floor (`type-floor.test.ts`), so 12.
+     - **Not verified:** a real phone (the owner's).
