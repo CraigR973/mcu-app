@@ -2,6 +2,21 @@
 
 ## Now
 
+**24 Dec, ~20:45 GMT: wave 3, the full review, is done (Batches 56–62, #451); Group AS is drafted,
+not approved.** Seven passes at `dce0a19` and a synthesis: 36 findings, 0 High, 0 Med-High, 16
+Medium, 20 Low (`docs/reviews/BATCH_56-62_ROADMAP.md`, its follow-through beside it). What matters
+most: the 08:00 job stops for everyone if one person's read in the daily push, or any one of the
+sixteen daily checks, raises, and nothing outside the job notices for 26 hours (AS1, first); Deals
+draws 23 of 287 sale pictures although every row stores one (#443's "256 of 256" read the column,
+so OWNER-ACTIONS §1e is re-opened); the members' diaries and ratings are read by all six people
+untold, and nobody can leave (AS5, AS6); every shop "was" price is shown as a saving (AS4, the
+owner's choice); a different film went out as a 61% eBay deal at 18:23. **Records corrected:** the
+Disc specs queue shows 160, not 165; Wanted has been empty since 24 Nov, so Home shows no "On
+Wanted" (the AR1 entry below is corrected). The first member's onboarding is closed by evidence (3
+of 3 diary cards answered). Paid calls $0.1317 of the $0.50 cap; TMDB, eBay and shop pages 0.
+Next: the owner's nine choices (roadmap section f), then sitting 1 (AS1 → AS2 → AS7) at the owner's
+go. The review's docs-only PR merges on the owner's word.
+
 **24 Dec, 12:43 GMT: the completion sets refreshed at the owner's word ("Run the rebuild", #450).** Inside
 the live API container over `railway ssh`, after a read-only snapshot of all 40 sets (2,686 members,
 `scratchpad/completion-rebuild/before.json`): 1 created (Gary Oldman, 72), 34 updated, 5 unchanged, 1
@@ -21,8 +36,8 @@ elsewhere from TMDB. Next: the owner's word on the refresh; wave 3 due early Jan
 cinema trip has Home's top slot only the day before and on the day; otherwise it is one line at the
 head of Home's "At the cinema" (the 28 Dec Avengers: Doomsday trip reads there until 27 Dec). Movie
 night's "At home" is nights only; "At the cinema" opens with "Your trips". Closest to complete leads
-with the film that finishes a set: today Fear and Desire (Kubrick, on Wanted) and Piano Blues
-(Eastwood), then Tom Cruise's set, then "Completed: David Lean 15 of 15". Web only. Not seen on a
+with the film that finishes a set: today Fear and Desire (Kubrick; *corrected 24 Dec, wave 3: not on
+Wanted, which has been empty since 24 Nov, so no "On Wanted" shows*) and Piano Blues (Eastwood), then Tom Cruise's set, then "Completed: David Lean 15 of 15". Web only. Not seen on a
 phone. Next: AR2, then the owner's word on the sets' refresh.
 
 **24 Dec, 09:42 GMT: AQ4 live, every finished question folds away (`66f67c4`, PR 222, #447).** The
@@ -1168,8 +1183,8 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
 **Waiting on a date or an event:**
 - **The first daily Needs you push, 24 Dec 08:00 (AQ1, #444):** read back the `daily_reminder`
   rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
-- **Wave 3, the full review, is due 1 Jan 2027**, a fortnight after the first member joined, so
-  the UX lens sees real use. Paid cap $0.50.
+- **Wave 3 ran early, on 24 Dec (#451):** Group AS is drafted, not approved; it waits for the
+  owner's go and nine choices (`docs/reviews/BATCH_56-62_ROADMAP.md`, section f).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1177,10 +1192,11 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   more than 1,000 films.
 - **Parked by the owner:** email (33–34, Group K) and AP2 (HMV), not needed on AP's evidence.
 
-**The owner's (`OWNER-ACTIONS.md`):** 165 Disc specs discs (after #439's 34); the Railway token in
+**The owner's (`OWNER-ACTIONS.md`):** wave 3's nine choices (Group AS); 160 Disc specs discs (165
+until wave 3's recount, 24 Dec); the Railway token in
 the cloud environment, then the old token deleted; `cron-specs` given the API's `TMDB_READ_TOKEN`
-(a hosting change). Not his: the first member's 3 diary cards, and AC6's digest tap on the next
-digest that reaches him.
+(a hosting change). Not the owner's: AC6's digest tap on the next
+digest that reaches the owner. (The first member's 3 diary cards were answered on 24 Dec.)
 
 **The entry chunk has room again (#436):** 704,167 bytes (221,597 gzipped) after PR 214, against a
 budget of 780,000 (240,000). A batch that grows it past the budget fails the build, and raising the
@@ -1648,6 +1664,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — Wave 3, the full review (Batches 56–62, #451): 36 findings, none High or Med-High; Group AS drafted, not approved; the Disc specs queue is 160, not 165; OWNER-ACTIONS §1e re-opened (sale pictures stored, never drawn); the first member's onboarding closed by evidence.**
 - **24 Dec — completion sets refreshed at the owner's word (#450): Oldman in, Rains out, 18 sets changed, 0 owned lost, sizes as the dry run.**
 - **24 Dec — AR2 live (#450, PR 224, `871ea93`): actor sets leave out appearances as themselves or in archive footage; the refresh that applies it (233 members, 18 sets, 0 owned) waits for the owner.**
 - **24 Dec — AR1 live (#449, PR 223, `5d5e936`): the next cinema trip leaves Home's top slot except the day before and the day; trips move to Movie night's At the cinema; Closest to complete leads with the film that finishes a set.**

@@ -166,6 +166,8 @@ run`, never printed.
 - Claude Pro: the week at 62% at check-in (resets Sun 27 Dec, 17:00 GMT); the 5-hour window at
   34% (resets 18:40 GMT). Each step runs to the 5-hour limit and resumes itself after the reset;
   above 85% of the week it finishes its section and stops until the weekly reset.
+  **Raised to 90% by the owner at 19:25 GMT on 24 Dec** ("Yes, up to 90%"), for every step left in
+  the wave, so the synthesis could land the same night.
 - The repo is public: roles, not names, in committed text; the scorecard, screens and extracts
   stay in scratch. The Mac is held awake for the run, lid open.
 
@@ -186,12 +188,18 @@ rules, read-only (#407): "N settle by rule, M left for you".
 | 24 Dec 17:06 | R3 | member-role probe, 5 asks in 4 chats as a seeded member (6 calls; throwaway local DB, reads read-only) | claude-sonnet-5 | 18,582 / 999 | $0.0472 |
 | | | **Wave total** (cap $0.50; R3's stop $0.40) | | 54,435 / 2,279 | **$0.1317** |
 
-## Outside-call budget
+## Outside-call budget (final, 24 Dec, at the synthesis)
 
 | Service | Cap | Used | By |
 |---|---|---|---|
-| TMDB | 100 | 0 | |
-| eBay Browse | 50 | 0 | |
-| Shop and cinema pages | 20 | 0 | |
-| Brave | 0 | 0 | |
-| Letterboxd | 0 | 0 | |
+| TMDB | 100 | 0 | — |
+| eBay Browse | 50 | 0 | — |
+| Shop and cinema pages | 20 | 0 | — (R6 read two robots files and legal sources as documentation) |
+| Brave | 0 | 0 | — |
+| Letterboxd | 0 | 0 | — |
+| Anthropic (paid) | $0.50 | **$0.1317** | R3: the canary once, one member probe |
+
+Uncapped and logged (LAUNCH rule 5): read-only `gh` calls (R1 5, R2 8, the synthesis 1); primary
+sources read as documentation (R2, R3, R4, R6); one unauthenticated GitHub request for the
+artifact list's status (R2, and again at the synthesis). `railway run` once, for R3's canary and
+probe; Railway's read-only `deployment list` and `logs` (R2, R6). No production write anywhere.
