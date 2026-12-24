@@ -79,6 +79,8 @@ test('Mark answers his three reviews; Craig reads them without answering; change
     const wanted = page.getByRole('region', { name: "Check Dead Man's Shoes on Wanted" })
     await expect(wanted.getByText('The record changed — needs another look', { exact: false })).toBeVisible()
     await expect(wanted.getByRole('radio')).toHaveCount(0)
+    // AQ4 (#447): settled before the page opened, so it waits folded in "Questions done".
+    await page.getByText('Questions done (1)').click()
     await expect(page.getByRole('region', { name: 'Check Shetland Series 5' }).getByText('Resolved through the catalogue', { exact: false })).toBeVisible()
     const wantedReview = reviews.find(row => row.kind === 'wanted_identity')!
     await mark.post(`/needs-you/reviews/${wantedReview.id}/answer`, { revision: 1, answer: '2004' }, [409])
