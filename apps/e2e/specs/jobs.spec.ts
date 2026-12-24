@@ -226,6 +226,28 @@ test.describe('the cron jobs, run as Railway runs them', () => {
     expect(db.scalar("SELECT count(*) FROM job_heartbeats WHERE job = 'cron-ebay'")).toBe('1')
   })
 
+  test('the eBay pass pushes the admin once when the 08:00 job has gone quiet (AS1, DS57-02)', async ({ api, db }) => {
+    const admin = await api('Craig')
+    const phone = await registerDevice(admin, 'admin-phone-watch')
+    // The 08:00 job last beat 27 hours ago: past the 26 hours the watcher allows.
+    db.sql(
+      "INSERT INTO job_heartbeats (job, beat_utc, outcome, detail) VALUES ('cron-reminders', " +
+        "(now() AT TIME ZONE 'utc') - interval '27 hours', 'ran', '{\"failures\": 0}') " +
+        'ON CONFLICT (job) DO UPDATE SET beat_utc = EXCLUDED.beat_utc',
+    )
+    const watched = () => pushesTo(phone).filter((p) => (p.body ?? '').startsWith("The 08:00 job hasn't run since "))
+
+    const first = runJob('src.scripts.ebay_watch')
+    expect(first.status, first.output).toBe(0)
+    expect(first.output).toMatch(/morning watch:\s+cron-reminders/)
+    expect(watched().map((p) => p.title)).toEqual(['Needs attention'])
+
+    // Two hours on, still quiet: the next pass pushes nothing new.
+    const second = runJob('src.scripts.ebay_watch')
+    expect(second.status, second.output).toBe(0)
+    expect(watched()).toHaveLength(1)
+  })
+
   test('the valuation job prices discs from eBay listings and stores the values', async ({ db }) => {
     const run = runJob('src.scripts.value_collection')
     expect(run.status, run.output).toBe(0)
