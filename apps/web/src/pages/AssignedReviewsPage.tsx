@@ -185,12 +185,14 @@ function EverythingWaiting() {
   )
 }
 
-/** AI3 (#406): the diary questions already done when the page opened, to fold away below. One
- *  answered here stays in place, saying what its tap did, until the page is opened again. */
+/** AI3 (#406): the questions already done when the page opened, to fold away below. One
+ *  answered here stays in place, saying what its tap did, until the page is opened again. Since
+ *  AQ4 (#447) every finished question folds, not only diary ones: a settled Titanic question no
+ *  longer heads the list. */
 function useDoneOnArrival(reviews: AssignedReview[] | undefined): ReadonlySet<string> {
   const arrived = useRef<ReadonlySet<string> | null>(null)
   if (reviews && arrived.current === null) {
-    arrived.current = new Set(reviews.filter(review => isDiary(review) && isDone(review)).map(review => review.id))
+    arrived.current = new Set(reviews.filter(isDone).map(review => review.id))
   }
   return arrived.current ?? new Set()
 }
@@ -207,6 +209,9 @@ export default function AssignedReviewsPage() {
   const state = listState(query, (query.data?.length ?? 0) === 0)
   const doneOnArrival = useDoneOnArrival(query.data)
   const folded = query.data?.filter(review => doneOnArrival.has(review.id)) ?? []
+  // AQ4: a link to a finished question opens the fold with it selected.
+  const linked = params.get('review')
+  const linkedFolded = folded.some(review => review.id === linked)
   return (
     <div className="page-shell-narrow space-y-5">
       <PageHeader eyebrow={admin ? 'Catalogue review' : 'Your account'} title="Needs you"
@@ -225,10 +230,10 @@ export default function AssignedReviewsPage() {
       {state === 'empty' ? <StatePanel tone="empty" title="No assigned reviews" description={admin ? 'Your loans and cinema trips remain on Home and their own pages. Reviews are assigned from Administration.' : 'Your loans and cinema trips remain on Home and their own pages.'} /> : null}
       {state === 'ready' ? query.data?.filter(review => !doneOnArrival.has(review.id)).map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={params.get('review') === review.id} />) : null}
       {state === 'ready' && folded.length > 0 ? (
-        <details className="archive-panel p-4">
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Diary questions done ({folded.length})</summary>
+        <details className="archive-panel p-4" open={linkedFolded || undefined}>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Questions done ({folded.length})</summary>
           <div className="mt-3 space-y-3">
-            {folded.map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={false} />)}
+            {folded.map(review => <ReviewCard key={`${review.id}:${review.revision}`} review={review} selected={review.id === linked} />)}
           </div>
         </details>
       ) : null}
