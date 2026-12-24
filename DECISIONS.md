@@ -10540,3 +10540,35 @@ contemporaneous.
      - **Not chosen:** re-grading CR56-01 to Med-High (latent, 45 of 47 checks ok); a majority rule
        for box-set labels (it writes a guess); scrubbing names already in STATUS and DECISIONS in
        this docs-only PR (AS7 does it through the gate, on the owner's yes).
+
+452. **The owner's answers to wave 3's nine choices: all as recommended (24 Dec, 21:13 GMT).** Asked
+     "Take all nine decisions as recommended and start the first sitting?", the owner said "All as
+     recommended". Each choice, from `docs/reviews/BATCH_56-62_ROADMAP.md` section f:
+     1. **Members' diaries are disclosed, not narrowed** (PV59-01, UX62-02): setup, the Letterboxd step
+        and the Privacy page say who sees them; the unused per-person ratings leave the highlights
+        read (AS5).
+     2. **Members' first names leave public files going forward, with a guard; no history rewrite**
+        (AS7). The guard needs the names as a repository secret, one command from the owner when AS7
+        starts. A rewrite stays the owner's alone.
+     3. **The encrypted weekly backups stay listed on the public repo: accepted** (DS57-06; the choice
+        #257 and #382 left open). They are age-encrypted to one key held on the Mac and in a password
+        manager; moving them would be a hosting change. The members' notice says where the copies are
+        (AS6). If that key leaked, every kept copy would open: rotating it is a credential change.
+     4. **Shop "was" prices** (MK61-02, AS4): an RRP is shown as an RRP with no badge; Arrow's
+        multibuy is named; a badge only on a higher price the app has seen at that shop within 28
+        days; the sort uses backed percentages only. One new table.
+     5. **Reconsiderations:** #384 is amended in AS1 (each person and each check guarded); AG6 (#399)
+        extends to shop "was" prices with (4); #418's canary runs when the assistant's code or model
+        changes and at full waves, not at each delta review.
+     6. **Box sets whose discs disagree on a label show none** (#406): 4 boxes, 31 discs, written live
+        in AS8. The owner's word is given at these counts; different counts at build time go back to
+        the owner.
+     7. **The cinema review queue** (CT60-02): the 9 open films settle by the three rules; 9 rows
+        written through the app in AS9, on the same terms as (6).
+     8. **AS8's first step reads 5 films' TMDB records inside Railway's environment**, reads only.
+     9. **Group AS is approved, sitting by sitting**, sitting 1 (AS1 → AS2 → AS7) first; each batch
+        closes out after a green gate, which deploys.
+     - **Why:** the roadmap's reasons, choice by choice (section f).
+     - **Still the owner's:** AS7's repository secret, AS5's canary run, each erase in AS6, live writes
+       whose counts differ from the dry run, and when each sitting starts. On 24 Dec the week's
+       allowance stood at 82% against the standing 85% stop (resets Sun 27 Dec, 17:00 UTC).

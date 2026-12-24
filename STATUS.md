@@ -2,6 +2,17 @@
 
 ## Now
 
+**24 Dec, ~21:20 GMT: the owner answered wave 3, all nine choices as recommended (#452); PR 225
+merged (`06a8849`) and production runs it.** Group AS is approved. Members' diaries are disclosed,
+not narrowed (AS5). Names leave public files with a guard and no history rewrite (AS7, which needs
+the owner's repository secret when it starts). The encrypted backups stay listed publicly, by
+decision. A shop "was" price gets a badge only when the app has seen it (AS4). #384 is amended in
+AS1, AG6 extends to shops, and #418's canary runs on assistant changes and at full waves. The
+box-set label rule (4 boxes, 31 discs) and the 9 cinema rows are written in AS8 and AS9 at these
+counts; AS8 may read 5 films' TMDB records inside Railway. Next: sitting 1 (AS1 → AS2 → AS7). Its
+go is given; it starts when the owner sets the timing, because the week's allowance stood at 82%
+against the standing 85% stop (resets Sun 27 Dec, 17:00 UTC).
+
 **24 Dec, ~20:45 GMT: wave 3, the full review, is done (Batches 56–62, #451); Group AS is drafted,
 not approved.** Seven passes at `dce0a19` and a synthesis: 36 findings, 0 High, 0 Med-High, 16
 Medium, 20 Low (`docs/reviews/BATCH_56-62_ROADMAP.md`, its follow-through beside it). What matters
@@ -1664,6 +1675,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **24 Dec — The owner answered wave 3 (#452): all nine choices as recommended; PR 225 merged (`06a8849`); Group AS approved, sitting 1 (AS1 → AS2 → AS7) next at the owner's timing.**
 - **24 Dec — Wave 3, the full review (Batches 56–62, #451): 36 findings, none High or Med-High; Group AS drafted, not approved; the Disc specs queue is 160, not 165; OWNER-ACTIONS §1e re-opened (sale pictures stored, never drawn); the first member's onboarding closed by evidence.**
 - **24 Dec — completion sets refreshed at the owner's word (#450): Oldman in, Rains out, 18 sets changed, 0 owned lost, sizes as the dry run.**
 - **24 Dec — AR2 live (#450, PR 224, `871ea93`): actor sets leave out appearances as themselves or in archive footage; the refresh that applies it (233 members, 18 sets, 0 owned) waits for the owner.**

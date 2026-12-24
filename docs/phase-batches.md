@@ -7511,14 +7511,14 @@ DVD in *The Blues* set. "Doesn't count" on the set's page is the way to leave it
 - **Tests:** API: a Self, Himself, Herself and archive-footage credit each leave an actor's set; a
   real role and a director's documentary stay; the shorts rule unchanged.
 
-## Group AS — the wave 3 review, drafted 24 Dec (not approved)
+## Group AS — the wave 3 review, approved 24 Dec (#452)
 
 **Drafted 24 Dec from the wave 3 full review** (Batches 56–62: seven passes at `dce0a19`,
 `docs/reviews/BATCH_56-62_ROADMAP.md` and its packages AS1–AS11; each finding id points into its
 pass report in `docs/reviews/`; re-verification and the #407 dry runs in
 `BATCH_56-62_FOLLOWTHROUGH.md`). **Criteria authored 24 Dec** from the roadmap, so `DECISIONS.md`
-#54 does not apply. **Drafted, not approved: nothing builds until the owner's go (roadmap
-decision 9).** A draft is not a go (#355). Numbers are as re-checked on 24 Dec: re-verify them, per
+#54 does not apply. **Approved 24 Dec, 21:13 GMT: the owner took all nine roadmap decisions
+as recommended (#452).** Each sitting starts at the owner's go; sitting 1's is given. Numbers are as re-checked on 24 Dec: re-verify them, per
 `batch-start.md` step 3. The review's working files (`scratchpad/wave-3/`, gitignored) exist only on
 the Mac. People are named by role: the admin, the keeper, the members.
 
@@ -7526,7 +7526,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 
 | Sitting | Batches, in order | Gate | Claude Code | Codex |
 |---|---|---|---|---|
-| 1 | AS1 the morning job carries on → AS2 the sale check says when it stops → AS7 names out, and a guard | The owner's go; first. AS7 needs the owner's repository secret (decision 2) | Opus 5.5 `high` (AS7 Sonnet 5.5 `high`) | GPT-5.6 Sol High (AS7 Terra High) |
+| 1 | AS1 the morning job carries on → AS2 the sale check says when it stops → AS7 names out, and a guard | Go given 24 Dec (#452); first. AS7 needs the owner's repository secret (decision 2) | Opus 5.5 `high` (AS7 Sonnet 5.5 `high`) | GPT-5.6 Sol High (AS7 Terra High) |
 | 2 | AS3 deals show what they are → AS10 the assistant says what happened | The owner's go | Opus 5.5 `high` (AS10 `medium`) | GPT-5.6 Sol High (AS10 Medium) |
 | 3 | AS5 a member's first week → AS6 told, and able to leave | The owner's go and decision 1; AS5's canary run (~$0.08) and each erase at the owner's word | Opus 5.5 `high` (AS6 `xhigh`) | GPT-5.6 Sol High (AS6 Extra High) |
 | 4 | AS8 sets and pages agree → AS9 listings find their film | The owner's go and decisions 6–8; every live write at the owner's word at the dry run's counts | Opus 5.5 `high` | GPT-5.6 Sol High |

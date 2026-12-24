@@ -16,25 +16,28 @@ conversation still maps onto this file.*
 ## Group AS — wave 3's choices for you, 24 Dec (#451)
 
 The wave 3 review (`docs/reviews/BATCH_56-62_ROADMAP.md`, section f) found 36 problems, none High.
-Group AS is drafted in `docs/phase-batches.md`; nothing builds until you say go. What is yours:
-- [ ] **1. Members' diaries: disclose, or narrow.** Recommended: disclose (one line in setup, the
+Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine as recommended
+(#452).** Still yours: the repository secret when AS7 starts, and the timing of each sitting.
+- [x] **1. Members' diaries: disclose, or narrow.** Recommended: disclose (one line in setup, the
       Letterboxd step and the Privacy page). Narrowing adds about half a day to AS5.
-- [ ] **2. Members' first names in public files: edit forward with a guard, no history rewrite.**
+- [x] **2. Members' first names in public files: edit forward with a guard, no history rewrite.**
       Recommended. AS7 then needs the names as a repository secret: one command from you, given
       when AS7 starts. A history rewrite is yours alone and not recommended.
-- [ ] **3. The encrypted backups listed on the public repo:** accept in a decision line
+- [x] **3. The encrypted backups listed on the public repo:** accept in a decision line
       (recommended), or move them (a hosting change).
-- [ ] **4. Shop "was" prices:** a badge only when the app has seen the higher price (recommended,
+- [x] **4. Shop "was" prices:** a badge only when the app has seen the higher price (recommended,
       AS4, about half a day), or no badge on any shop deal.
-- [ ] **5. Reconsiderations:** amend #384 in AS1; extend AG6 to shops; run the canary when the
+- [x] **5. Reconsiderations:** amend #384 in AS1; extend AG6 to shops; run the canary when the
       assistant's code or model changes and at full waves, not at each delta review (#418).
-- [ ] **6. Box-set labels:** discs that disagree inside one box show none (4 boxes, 31 discs, at
+- [x] **6. Box-set labels:** discs that disagree inside one box show none (4 boxes, 31 discs, at
       your word in AS8).
-- [ ] **7. The cinema review queue:** 87 of 96 have ended; settle the 9 open by three rules (9 rows,
+- [x] **7. The cinema review queue:** 87 of 96 have ended; settle the 9 open by three rules (9 rows,
       at your word in AS9).
-- [ ] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
+- [x] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
       only, AS8).
-- [ ] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
+- [ ] **The members' first names as a repository secret** for AS7's guard (decision 2): one
+      command from you, given when AS7 starts.
+- [x] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
       green gate, which deploys.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
