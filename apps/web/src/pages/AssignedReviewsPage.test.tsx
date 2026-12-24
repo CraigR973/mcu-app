@@ -213,6 +213,36 @@ describe('AG11 (#390): a want’s question clears once the want is the film its 
   })
 })
 
+describe('AQ4 (#447): every finished question folds away, not only diary ones', () => {
+  const settled = { ...review, id: '322f1f64-9efc-42af-abc2-7565b7907c22', status: 'resolved' as const, canAnswer: false }
+  const closedOne = {
+    ...review, id: '322f1f64-9efc-42af-abc2-7565b7907c23', title: "Check Heat's DVD", status: 'closed' as const,
+    answer: '1953' as const, canAnswer: false, closedAt: '2026-11-25T12:07:27Z', closedByName: 'Craig', canReopen: true,
+  }
+  const open = { ...review, id: '322f1f64-9efc-42af-abc2-7565b7907c24', title: "Check Alien's Blu-ray" }
+
+  it('folds a resolved and a closed question, and leaves an open one at the top', async () => {
+    api.fetchAssignedReviews.mockResolvedValue([settled, closedOne, open])
+    show()
+    const asked = await screen.findByRole('region', { name: "Check Alien's Blu-ray" })
+    const fold = screen.getByText('Questions done (2)').closest('details') as HTMLDetailsElement
+    expect(fold.open).toBe(false)
+    expect(fold.contains(asked)).toBe(false)
+    expect(within(fold).getByRole('region', { name: "Check Titanic's Blu-ray", hidden: true })).toBeTruthy()
+    expect(within(fold).getByText('For Mark · Resolved through the catalogue')).toBeTruthy()
+    expect(within(fold).getByRole('region', { name: "Check Heat's DVD", hidden: true })).toBeTruthy()
+  })
+
+  it('opens the fold when a link names a finished question', async () => {
+    api.fetchAssignedReviews.mockResolvedValue([settled, open])
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter initialEntries={[`/needs-you?review=${settled.id}`]}><AssignedReviewsPage /></MemoryRouter></QueryClientProvider>)
+    await screen.findByRole('region', { name: "Check Alien's Blu-ray" })
+    const fold = screen.getByText('Questions done (1)').closest('details') as HTMLDetailsElement
+    expect(fold.open).toBe(true)
+  })
+})
+
 describe('AH2 (#401): the admin closes a question', () => {
   const answered = { ...review, status: 'answered' as const, answer: '1953' as const, answeredAt: '2026-11-15T20:57:27Z', canAnswer: false, revision: 2 }
   const closed = { ...answered, status: 'closed' as const, revision: 3, closedAt: '2026-11-25T12:07:27Z', closedByName: 'Craig', canReopen: true }
@@ -295,7 +325,8 @@ describe('AI3 (#406): a doubtful diary line is one tap for its own person', () =
     api.fetchAssignedReviews.mockResolvedValue([entry, moved, none])
     show()
     await screen.findByRole('region', { name: 'Quill (2005) in your diary' })
-    const fold = screen.getByText('Diary questions done (2)').closest('details')
+    // AQ4 (#447): the fold holds every finished question now, so it is no longer only the diary's.
+    const fold = screen.getByText('Questions done (2)').closest('details')
     expect(fold).not.toBeNull()
     const correction = within(fold as HTMLElement).getByRole('region', { name: 'Carrie (2013) in your diary', hidden: true })
     expect(within(correction).getByText('For Mark · Done — the watch moved')).not.toBeNull()
