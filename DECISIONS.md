@@ -10456,3 +10456,19 @@ contemporaneous.
      the page stays in place until it is opened again is unchanged. No data changed; the API,
      Home and the daily push are untouched. *Rejected:* soft-deleting the one row by hand, a live
      write outside the app with no audit, which would leave the next settled question the same.
+
+448. **Group AR drafted: Home puts the collection first, and a rule for actor sets dry-run (24 Dec).**
+     The owner asked whether the next cinema trip should be so front and centre on Home "given the
+     apps primary purpose is the home cinema collection", why an upcoming trip shows under Movie
+     night's "At home", and whether "Closest to complete" could be improved; to the offer to draft
+     these and dry-run a rule, he said "Draft and dry-run". A draft is not a go (#355).
+     - **AR1 as drafted:** the next trip takes Home's top slot only the day before and on the day,
+       else one line at the head of "At the cinema"; trips move from "At home" to "At the cinema";
+       Closest to complete leads with the film that finishes a set, then the closest actor set, then
+       "Completed". Rejected: never at the top (the day itself is when it matters).
+     - **AR2's dry run (read-only, #407):** of five rules, only "an actor appearing as themselves or
+       in archive footage" is clean: 233 missing films across 18 actor sets, 0 owned. TV Movie,
+       documentary and narrator rules each catch real films and are not proposed. Piano Blues, the
+       one film keeping Eastwood's director set open, is caught by none; "Doesn't count" is the way.
+     - **Drafting choices, open to overrule:** the day-before window; at most two "last film" leads;
+       three sets on Home in all, as now; the refresh after AR2 waits for the owner's word at 233.
