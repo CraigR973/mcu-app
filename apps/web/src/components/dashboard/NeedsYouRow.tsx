@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CalendarHeart, ChevronRight, Clapperboard, ListChecks, Popcorn } from 'lucide-react'
 import { Link } from 'react-router'
@@ -13,7 +13,7 @@ import { stillAsking, useDidYouWatch } from '@/lib/did-you-watch'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { byWhose, fromTheApp, needsYouRows, type NeedsYouRowData } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
-import { nextTripWords, ticketsStatus, tripIsSooner, tripPath } from '@/lib/cinema-trips'
+import { nextTripWords, ticketsStatus, tripOnTop, tripPath } from '@/lib/cinema-trips'
 import { progressWords } from '@/lib/night-words'
 import { NeedsYouList } from './NeedsYouList'
 import { formatLondonDateTime } from '@/lib/utils'
@@ -84,7 +84,8 @@ function NightInProgressCard({ night }: { night: NightInProgress }) {
 }
 
 /** AC5 (#345, decision 7): the next cinema trip, in the same slot, when it is sooner than the
- *  next planned screening. Read from the same answer, so Home makes no new request. */
+ *  next planned screening. Read from the same answer, so Home makes no new request. Since AR1
+ *  (#449) only the day before and on the day; otherwise it heads Home's "At the cinema". */
 function NextTripCard({ trip }: { trip: NextTrip }) {
   const words = nextTripWords(trip)
   const status = useId()
@@ -99,7 +100,7 @@ function NextTripCard({ trip }: { trip: NextTrip }) {
         <Clapperboard className="size-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="metadata-label block">Next</span>
+        <span className="metadata-label block">Next cinema trip</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{trip.filmTitle}</span>
         <span className="block text-xs text-muted-foreground">{words.detail}</span>
         {/* AN1 (#430) */}
@@ -125,11 +126,13 @@ function NextTripCard({ trip }: { trip: NextTrip }) {
  * and the lines sent to him, from the attention read Home already makes. Mark never asks for it.
  * Since AL3 (#422) a movie night they were asked to is the first of their items until they open
  * it, and the one in progress has a card above what is next. Since AL5 the morning after a settled
- * night asks whether they watched it.
+ * night asks whether they watched it. Since AR1 (#449) the next trip has the slot only the day
+ * before and on the day.
  */
 export function NeedsYouRow() {
   const { profile } = useAuth()
   const admin = profile?.role === 'admin'
+  const [now] = useState(Date.now)
   const query = useQuery({
     queryKey: ['needs-you', profile?.id],
     queryFn: fetchNeedsYou,
@@ -144,10 +147,12 @@ export function NeedsYouRow() {
   const reviews = query.data?.reviews ?? []
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
+  // AR1 (#449): a trip further off is a line in Home's "At the cinema", not a card here.
+  const topTrip = tripOnTop(nextTrip, screening, now) ? nextTrip : null
   const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
   const { watches: didYouWatch, onWatched, onTripWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id, query.data?.tripDidYouWatch)
   const inProgress = query.data?.nightInProgress ?? null
-  const nothing = [items, trips, reviews, nightInvites, didYouWatch].every((list) => list.length === 0) && [screening, nextTrip, inProgress].every((next) => next === null)
+  const nothing = [items, trips, reviews, nightInvites, didYouWatch].every((list) => list.length === 0) && [screening, topTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
   if (!profile || state === 'loading') return null
   if (state === 'empty' && byWhose(app).yours.length === 0) return null
@@ -172,8 +177,8 @@ export function NeedsYouRow() {
     <div className="space-y-3">
       {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} /> : null}
       {inProgress ? <NightInProgressCard night={inProgress} /> : null}
-      {tripIsSooner(nextTrip, screening)
-        ? <NextTripCard trip={nextTrip} />
+      {topTrip
+        ? <NextTripCard trip={topTrip} />
         : screening ? <NextScreeningCard screening={screening} /> : null}
     </div>
   )

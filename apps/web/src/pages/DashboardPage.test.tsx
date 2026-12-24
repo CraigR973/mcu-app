@@ -614,6 +614,50 @@ describe('At the cinema on Home — AC4', () => {
     vi.restoreAllMocks()
   })
 
+  // AR1 (#449): the next trip heads the strip unless it has Home's top slot, the day before and on
+  // the day. CINEMA_NOW's London day is the basis for both.
+  const tripOn = (days: number) => ({
+    tripId: '3f2504e0-4f89-41d3-9a0c-0305e82c3501', filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London',
+    startsAtUtc: new Date(CINEMA_NOW + days * 86_400_000).toISOString().slice(0, 10) + 'T20:10:00Z', withNames: [], ticketsBooked: 0, peopleGoing: 1,
+  })
+
+  it('heads the strip with the next trip when it is further off than tomorrow, opening it (AR1, #449)', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(CINEMA_NOW)
+    api.fetchCinemaFilms.mockResolvedValue(filmsFixture())
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip: tripOn(4) })
+    renderHome()
+    const strip = await screen.findByRole('region', { name: 'At the cinema' })
+    const line = await within(strip).findByRole('link', { name: /^Your trip: Wild Horse Nine · / })
+    expect(line.getAttribute('href')).toBe('/movie-night/trips/3f2504e0-4f89-41d3-9a0c-0305e82c3501')
+    expect(line.textContent).toContain('ODEON Glasgow Quay')
+    // Not also at the top of Home.
+    expect(screen.queryByRole('link', { name: /^Next cinema trip/ })).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('leaves the line out when the trip is tomorrow, as the top slot has it (AR1, #449)', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(CINEMA_NOW)
+    api.fetchCinemaFilms.mockResolvedValue(filmsFixture())
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip: tripOn(1) })
+    renderHome()
+    expect(await screen.findByRole('link', { name: /^Next cinema trip: Wild Horse Nine/ })).not.toBeNull()
+    const strip = await screen.findByRole('region', { name: 'At the cinema' })
+    expect(within(strip).queryByRole('link', { name: /^Your trip/ })).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the line with the plain way in, when no film has a poster (AR1, #449)', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(CINEMA_NOW)
+    const bare = filmsFixture()
+    for (const film of bare.films) film.posterPath = null
+    api.fetchCinemaFilms.mockResolvedValue(bare)
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip: tripOn(4) })
+    renderHome()
+    expect(await screen.findByRole('link', { name: /^Your trip: Wild Horse Nine/ })).not.toBeNull()
+    expect(screen.getByRole('link', { name: 'At the cinema' })).not.toBeNull()
+    vi.restoreAllMocks()
+  })
+
   it('keeps its card while the cinemas have no film with a poster, and guards every way in', async () => {
     const bare = filmsFixture()
     for (const film of bare.films) film.posterPath = null

@@ -50,8 +50,34 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
           : 'Everyone picks from the same films. When you all pick the same one, that is the night’s film.'}
       />
       <Views />
-      {view === 'cinema' ? <AtTheCinema /> : <AtHome />}
+      {view === 'cinema' ? <CinemaView /> : <AtHome />}
     </div>
+  )
+}
+
+/**
+ * AR1 (#449): the cinema view opens on the reader's trips and ends with the past ones; "At home"
+ * is movie nights only. Each is drawn only when it has a trip, and a failed read says so.
+ */
+function CinemaView() {
+  const trips = useCinemaTrips()
+  const upcoming = trips.data?.upcoming ?? []
+  return (
+    <>
+      {upcoming.length > 0 ? (
+        <section aria-labelledby="your-trips" className="space-y-2">
+          <h2 id="your-trips" className="section-heading">Your trips</h2>
+          <ul aria-labelledby="your-trips" className="archive-panel divide-y divide-border px-4">
+            {upcoming.map((trip) => <li key={trip.id}><TripCard trip={trip} /></li>)}
+          </ul>
+        </section>
+      ) : null}
+      {trips.isError && !trips.data
+        ? <StatePanel compact tone="error" title="Cinema trips unavailable" description={queryErrorMessage(trips.error, 'Could not load your cinema trips.')} />
+        : null}
+      <AtTheCinema />
+      <PastTrips trips={trips.data?.past ?? []} />
+    </>
   )
 }
 
@@ -59,22 +85,19 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
 const PAST_SHOWN = 5
 
 /**
- * **What is coming up leads** — AL5 (#422): the open nights, then the next trips; then starting
- * one; then past nights by their film. It used to open on the form, with a night or a trip already
- * made below it, off the screen. Sharing a night's link and ending it are on the night itself.
- *
- * Nothing is drawn until both the nights and the trips have been read: one arriving after the
- * other moved Start from under a thumb (CI, 11 Nov, 15 Dec).
+ * **What is coming up leads** — AL5 (#422): the open nights; then starting one; then past nights
+ * by their film. It used to open on the form, with a night already made below it, off the screen.
+ * Sharing a night's link and ending it are on the night itself. Since AR1 (#449) the trips are
+ * on the cinema view, so this view waits only for the nights.
  */
 function AtHome() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const you = profile?.id
   const sessions = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
-  const trips = useCinemaTrips()
 
   const state = listState(sessions, false)
-  if (state === 'loading' || (trips.isPending && trips.fetchStatus === 'fetching')) return <StatePanel compact tone="loading" title="Loading your movie nights" />
+  if (state === 'loading') return <StatePanel compact tone="loading" title="Loading your movie nights" />
   if (state === 'offline') return <StatePanel compact tone="offline" title="Your movie nights need the network" description="Reconnect to see them." />
   if (state === 'error' && !sessions.data) {
     return (
@@ -90,21 +113,16 @@ function AtHome() {
 
   const nights = sessions.data?.items ?? []
   const upcoming = comingUp(nights)
-  const nextTrips = trips.data?.upcoming ?? []
   return (
     <>
-      {upcoming.length > 0 || nextTrips.length > 0 ? (
+      {upcoming.length > 0 ? (
         <section aria-labelledby="coming-up" className="space-y-2">
           <h2 id="coming-up" className="section-heading">Coming up</h2>
           <ul aria-labelledby="coming-up" className="archive-panel divide-y divide-border px-4">
             {upcoming.map((night) => <li key={night.id}><NightCard id={night.id} row={openRow(night, you)} /></li>)}
-            {nextTrips.map((trip) => <li key={trip.id}><TripCard trip={trip} /></li>)}
           </ul>
         </section>
       ) : null}
-      {trips.isError && !trips.data
-        ? <StatePanel compact tone="error" title="Cinema trips unavailable" description={queryErrorMessage(trips.error, 'Could not load your cinema trips.')} />
-        : null}
 
       <section aria-labelledby="start-a-night" className="space-y-2">
         <h2 id="start-a-night" className="section-heading">Start a movie night</h2>
@@ -114,7 +132,6 @@ function AtHome() {
       </section>
 
       <PastNights nights={nights} you={you} />
-      <PastTrips trips={trips.data?.past ?? []} />
     </>
   )
 }

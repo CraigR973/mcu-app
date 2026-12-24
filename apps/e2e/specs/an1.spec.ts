@@ -138,11 +138,12 @@ test('Mark, asked and going, books his own ticket; Craig, organising, books the 
   await shot(craig.page, 'craig-all-booked')
   await pushed(markPhone, `Craig booked the tickets for ${TITLE}`)
 
-  // Home's next-trip card and the Movie night tab say so, for Mark.
+  // Home's next-trip card (the trip is tomorrow, so it has the top slot, AR1 #449) and Movie
+  // night's At the cinema, where the trips are since AR1, say so, for Mark.
   await mark.page.goto('/')
-  await expect(mark.page.getByRole('link', { name: new RegExp(`^Next: ${TITLE}`) })).toHaveAccessibleDescription('Tickets booked')
+  await expect(mark.page.getByRole('link', { name: new RegExp(`^Next cinema trip: ${TITLE}`) })).toHaveAccessibleDescription('Tickets booked')
   await shot(mark.page, 'mark-home')
-  await mark.page.goto('/movie-night')
+  await mark.page.goto('/movie-night/cinema')
   await expect(mark.page.getByRole('link', { name: new RegExp(`^${TITLE},`) })).toHaveAccessibleDescription('Tickets booked')
 
   // Craig takes his back: exactly his answer, Mark's stays.

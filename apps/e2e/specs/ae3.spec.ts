@@ -7,7 +7,8 @@ import { expect, test } from '../support/test.ts'
 // episode, set not to count moves the row on; Count it again brings it back. Both people see the
 // same, at 375 px, in both themes. AF2 (#372): Home names the films and has no buttons; a set's
 // page lists its missing films with Want and Doesn't count side by side, nothing overlapping at
-// 320, 375 or 390 px.
+// 320, 375 or 390 px. AR1 (#449): a set one film away leads with that film, "completes <set>",
+// and a complete set is named under "Completed".
 test('AE3 Piano Blues set not to count moves Eastwood off the row, and Count it again restores it', async ({ signedIn, db }, testInfo) => {
   const owned = Number(db.scalar("SELECT tmdb_id FROM movies WHERE title = 'Copper Canyon' AND deleted_at IS NULL LIMIT 1"))
   expect(owned).toBeGreaterThan(0)
@@ -31,7 +32,8 @@ test('AE3 Piano Blues set not to count moves Eastwood off the row, and Count it 
       await mark.page.goto('/dashboard')
       const row = mark.page.getByRole('region', { name: 'Closest to complete' })
       const set = row.getByRole('button', { name: new RegExp(eastwood.name) })
-      await expect(set).toContainText('Missing: Piano Blues (2003)')
+      await expect(set).toContainText('Piano Blues (2003)')
+      await expect(set).toContainText(`completes ${eastwood.name} · 1 of 2`)
       // AF2: one block per set and nothing else to press on Home.
       await expect(row.getByRole('button')).toHaveCount(3)
       await row.scrollIntoViewIfNeeded()
@@ -44,7 +46,11 @@ test('AE3 Piano Blues set not to count moves Eastwood off the row, and Count it 
       await film.getByRole('button', { name: /Doesn’t count/ }).click()
       await expect(mark.page.getByRole('region', { name: 'Not counted' })).toContainText('Piano Blues (2003)')
       await mark.page.getByRole('button', { name: 'Home', exact: true }).click()
-      await expect(row.getByRole('button', { name: new RegExp(eastwood.name) })).toHaveCount(0)
+      // Its only missing film no longer counts, so it is complete: named under Completed, and the
+      // closest of the others leads with its two films.
+      await expect(row.getByRole('button', { name: new RegExp(`completes ${eastwood.name}`) })).toHaveCount(0)
+      await expect(row.getByRole('button', { name: `${eastwood.name} 1 of 1` })).toBeVisible()
+      await expect(row.getByRole('button', { name: new RegExp(`2 films from finishing ${others[0].name}`) })).toBeVisible()
       await expect(row.getByRole('button', { name: new RegExp(others[2].name) })).toBeVisible()
       expect(await mark.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
@@ -85,7 +91,7 @@ test('AE3 Piano Blues set not to count moves Eastwood off the row, and Count it 
       await craig.page.setViewportSize({ width: 375, height: 812 })
 
       await craig.page.goto('/dashboard')
-      await expect(craig.page.getByRole('region', { name: 'Closest to complete' }).getByRole('button', { name: new RegExp(eastwood.name) })).toContainText('Missing: Piano Blues (2003)')
+      await expect(craig.page.getByRole('region', { name: 'Closest to complete' }).getByRole('button', { name: new RegExp(`completes ${eastwood.name}`) })).toContainText('Piano Blues (2003)')
     }
     // Each change is audited: two not counted, two counted again.
     expect(db.scalar(`SELECT count(*) FROM admin_actions WHERE target_table = 'completion_exclusions' AND changes->>'setId' = '${eastwood.id}'`)).toBe('4')

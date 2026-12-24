@@ -7,8 +7,8 @@ import { useAuth } from '@/context/auth'
 import { fetchCinemaTrips } from '@/lib/api'
 
 /**
- * The reader's cinema trips — AC5 (#345 §6). Since AL5 (#422) the next ones are under "Coming up"
- * on the Movie night tab, after the open nights, and only the past ones are folded away below.
+ * The reader's cinema trips — AC5 (#345 §6). Since AR1 (#449) the next ones open Movie night's
+ * "At the cinema" view, as "Your trips", and the past ones are folded away at its foot.
  */
 export function useCinemaTrips() {
   const { profile } = useAuth()

@@ -499,6 +499,15 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
   }
   const nextTrip = { tripId: TRIP, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: '2026-11-09T20:10:00Z', withNames: ['Craig'], ticketsBooked: 0, peopleGoing: 2 }
   const screening = (plannedStart: string) => ({ sessionId: '3f2504e0-4f89-41d3-9a0c-0305e82c3401', plannedStart, withNames: ['Craig'], matchTitle: null })
+  // AR1 (#449): the trip has the slot only the day before and on the day, so these read the clock
+  // on Sunday 8 Nov, the day before Wild Horse Nine. Only Date is faked; timers still run.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-08T12:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   it('puts a trip waiting for the reader’s reply before the discs, opening the trip', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [BASE], nextScreening: null, trips: [invite], nextTrip: null })
@@ -511,10 +520,11 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     expect(within(row).getByText('2')).toBeTruthy()
   })
 
-  it('gives the top slot to the next trip when it is sooner than the next screening', async () => {
+  it('gives the top slot to the next trip the day before, when it is sooner than the next screening', async () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: screening('2026-11-12T19:00:00Z'), trips: [], nextTrip })
     renderRow()
-    const card = await screen.findByRole('link', { name: 'Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Craig' })
+    const card = await screen.findByRole('link', { name: 'Next cinema trip: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Craig' })
+    expect(card.textContent).toContain('Next cinema trip')
     expect(card.getAttribute('href')).toBe(`/movie-night/trips/${TRIP}`)
     expect(screen.queryByText(/Next movie night/)).toBeNull()
     // AN1 (#430): whether the people going have tickets, said and described.
@@ -535,7 +545,29 @@ describe('Cinema trips in Needs you and the top slot — AC5 (#345)', () => {
     api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: screening('2026-11-08T19:00:00Z'), trips: [], nextTrip })
     renderRow()
     expect(await screen.findByText('Next movie night')).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /^Next: Wild Horse Nine/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Next cinema trip: Wild Horse Nine/ })).toBeNull()
+  })
+
+  it('leaves a trip two days off out of the slot, for the next screening or for nothing (AR1, #449)', async () => {
+    vi.setSystemTime(new Date('2026-11-07T12:00:00Z'))
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: screening('2026-11-12T19:00:00Z'), trips: [], nextTrip })
+    renderRow()
+    expect(await screen.findByText('Next movie night')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /^Next cinema trip/ })).toBeNull()
+    cleanup()
+    // With only the trip, Home's Needs you draws nothing at all: no empty wrapper to leave a gap.
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip })
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { container } = render(<QueryClientProvider client={client}><MemoryRouter><NeedsYouRow /></MemoryRouter></QueryClientProvider>)
+    await vi.waitFor(() => expect(client.getQueryCache().getAll().find((query) => query.queryKey[0] === 'needs-you')?.state.status).toBe('success'))
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('gives the trip the slot on the day itself (AR1, #449)', async () => {
+    vi.setSystemTime(new Date('2026-11-09T18:00:00Z'))
+    api.fetchNeedsYou.mockResolvedValue({ items: [], nextScreening: null, trips: [], nextTrip })
+    renderRow()
+    expect(await screen.findByRole('link', { name: /^Next cinema trip: Wild Horse Nine/ })).toBeTruthy()
   })
 })
 

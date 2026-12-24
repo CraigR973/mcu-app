@@ -135,8 +135,8 @@ test('AL3 a cinema trip says who has not been told, with the link to send', asyn
     await expect(going.getByRole('status')).toHaveText('Link shared.')
     expect(await shared()).toBe(craig.url())
 
-    // The card on the Movie night tab says it too.
-    await craig.goto('/movie-night')
+    // The card on Movie night's At the cinema, where the trips are since AR1 (#449), says it too.
+    await craig.goto('/movie-night/cinema')
     await expect(craig.getByRole('link', { name: /^AL3 Lantern Street/ })).toContainText('Sam not told yet')
 
     // Mark reads that Sam has not been told, and the link is Craig's to send.

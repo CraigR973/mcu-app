@@ -4,7 +4,7 @@ import type { CinemaTrip, NeedsYouTripItem } from '@mcu/shared'
 import { detailFixture, ODEON, showingFixture, VUE } from '../pages/cinema-films-fixture'
 import { ALEX, CRAIG, MARK, ticketFixture, tripFixture } from '../pages/cinema-trip-fixture'
 import { ApiError, NetworkError } from './api'
-import { aroundShowing, cancelTicketsWarning, countTimes, everyoneHasTicket, goingPeople, moveTicketsWarning, oldTicketsLine, ticketAnswers, ticketChoices, ticketsLine, ticketsStatus, tripTicketsStatus, undoLabel, eveningTimes, flagWords, nextTripWords, notToldYet, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsSooner, tripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
+import { aroundShowing, cancelTicketsWarning, countTimes, everyoneHasTicket, goingPeople, moveTicketsWarning, oldTicketsLine, ticketAnswers, ticketChoices, ticketsLine, ticketsStatus, tripTicketsStatus, undoLabel, eveningTimes, flagWords, nextTripWords, notToldYet, othersTripCopy, pickableTimes, pickedTime, REPLY_LABELS, TRIP_OFFLINE, tripClock, tripErrorMessage, tripIsClose, tripIsSooner, tripLine, tripOnTop, tripStripLine, tripNeedsYouCopy, tripPath, tripsForFilm, tripTally, tripWhen } from './cinema-trips'
 
 // AC5 (#345): the worked example, Wild Horse Nine on Mon 9 Nov at 20:10 at ODEON Glasgow Quay.
 const MONDAY = '2026-11-09T20:10:00Z'
@@ -68,13 +68,34 @@ describe('a trip in words', () => {
 
   it('writes Home’s top slot, and gives it to the trip only when the trip is sooner', () => {
     const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: ['Mark'], ticketsBooked: 0, peopleGoing: 2 }
-    expect(nextTripWords(trip).sentence).toBe('Next: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark')
+    // AR1 (#449): the slot names the cinema, since it is no longer every trip's.
+    expect(nextTripWords(trip).sentence).toBe('Next cinema trip: Wild Horse Nine, Mon 9 Nov 20:10 at ODEON Glasgow Quay, with Mark')
     expect(nextTripWords({ ...trip, withNames: [] }).detail).toBe('Mon 9 Nov 20:10 at ODEON Glasgow Quay')
     const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null, settled: false })
     expect(tripIsSooner(trip, null)).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-10T19:00:00Z'))).toBe(true)
     expect(tripIsSooner(trip, screening('2026-11-09T19:00:00Z'))).toBe(false)
     expect(tripIsSooner(null, null)).toBe(false)
+  })
+
+  it('gives the trip Home’s top slot only the day before and on the day, by London dates (AR1, #449)', () => {
+    const trip = { tripId: id, filmTitle: 'Wild Horse Nine', venueName: 'ODEON Glasgow Quay', venueTimezone: 'Europe/London', startsAtUtc: MONDAY, withNames: [], ticketsBooked: 0, peopleGoing: 1 }
+    const at = (iso: string) => Date.parse(iso)
+    // Monday 9 Nov, 20:10 London: Saturday is too soon, Sunday and Monday itself are close.
+    expect(tripIsClose(trip, at('2026-11-07T23:30:00Z'))).toBe(false)
+    expect(tripIsClose(trip, at('2026-11-08T00:05:00Z'))).toBe(true)
+    expect(tripIsClose(trip, at('2026-11-09T19:00:00Z'))).toBe(true)
+    // A London summer date turns at 23:00 UTC: a 00:30 BST showing on 1 Jul is close from 30 Jun.
+    const summer = { ...trip, startsAtUtc: '2026-06-30T23:30:00Z' }
+    expect(tripIsClose(summer, at('2026-06-29T23:10:00Z'))).toBe(true)
+    expect(tripIsClose(summer, at('2026-06-29T22:50:00Z'))).toBe(false)
+    const screening = (plannedStart: string) => ({ sessionId: id, plannedStart, withNames: [], matchTitle: null, settled: false })
+    const sunday = at('2026-11-08T12:00:00Z')
+    expect(tripOnTop(trip, null, sunday)).toBe(true)
+    expect(tripOnTop(trip, screening('2026-11-08T19:00:00Z'), sunday)).toBe(false)
+    expect(tripOnTop(trip, null, at('2026-11-06T12:00:00Z'))).toBe(false)
+    expect(tripOnTop(null, null, sunday)).toBe(false)
+    expect(tripStripLine(trip)).toBe('Wild Horse Nine · Mon 9 Nov 20:10 · ODEON Glasgow Quay')
   })
 
   it('says a write offline is for when there is signal, and keeps the API’s own refusal', () => {
