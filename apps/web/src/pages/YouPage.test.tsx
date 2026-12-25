@@ -109,7 +109,7 @@ describe('YouPage — Batch T3', () => {
   it.each(['member', 'viewer', 'admin'] as const)('links %s to what the app keeps about them, and how to leave (AS6)', async (role) => {
     state.role = role
     renderYou()
-    const link = await screen.findByRole('link', { name: 'What the app keeps about you, and how to leave' })
+    const link = await screen.findByRole('link', { name: 'Privacy, and how to leave' })
     expect(link.getAttribute('href')).toBe('/privacy')
   })
 

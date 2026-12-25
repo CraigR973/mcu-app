@@ -13,8 +13,16 @@ export function sameName(typed: string, name: string): boolean {
   return tidy(typed) !== '' && tidy(typed) === tidy(name)
 }
 
+/** "2 watches", "3 cinema trip invitations (2 of them other people’s)": what a line counts. */
 export function lineText(line: EraseLine): string {
-  const others = line.others > 0 ? ` (${line.others} of them other people’s)` : ''
+  const others =
+    line.others === 0
+      ? ''
+      : line.others < line.count
+        ? ` (${line.others} of them other people’s)`
+        : line.count === 1
+          ? ' (someone else’s)'
+          : ' (all other people’s)'
   return line.table === 'profiles' ? line.label : `${line.count.toLocaleString()} ${line.label}${others}`
 }
 

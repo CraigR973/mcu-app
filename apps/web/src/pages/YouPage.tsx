@@ -11,7 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/auth'
-import { hasFullAccess, PRIVACY_LINK } from '@/lib/access'
+import { hasFullAccess, PRIVACY_ROW } from '@/lib/access'
 import { fetchNavSections, fetchSmartCollections, tellCraig } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 import {
@@ -193,7 +193,7 @@ export default function YouPage() {
 
       {/* AS6 (PV59-03): the members' notice: what is kept, who sees it, and how to leave. */}
       <div className="archive-panel overflow-hidden">
-        <DestinationLink item={{ label: PRIVACY_LINK, path: '/privacy', icon: ShieldCheck }} />
+        <DestinationLink item={{ label: PRIVACY_ROW, path: '/privacy', icon: ShieldCheck }} />
       </div>
 
       <Button type="button" variant="outline" className="w-full justify-center" onClick={() => void signOut()}>
