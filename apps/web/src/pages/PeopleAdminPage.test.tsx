@@ -204,15 +204,15 @@ describe('the People screen — AJ3', () => {
     api.setAssistantLimits.mockResolvedValue({ ...SAM, assistantLimits: { dailyMessageCap: 20, dailyCostCapUsd: '1.50' } })
     renderPage()
     const sam = await card('Sam')
-    expect(sam.getByText('At most 200 messages and $10.00 a day.')).not.toBeNull()
-    fireEvent.change(sam.getByLabelText('Messages'), { target: { value: '20' } })
+    expect(sam.getByText('At most 200 assistant calls and $10.00 a day.')).not.toBeNull()
+    fireEvent.change(sam.getByLabelText('Assistant calls'), { target: { value: '20' } })
     fireEvent.change(sam.getByLabelText('Dollars'), { target: { value: '1.50' } })
     fireEvent.click(sam.getByRole('button', { name: 'Save limits' }))
     await waitFor(() =>
       expect(api.setAssistantLimits).toHaveBeenCalledWith(SAM.id, { dailyMessageCap: 20, dailyCostCapUsd: '1.50' }),
     )
     // Full access sets their own, so Mark has no such form.
-    expect((await card('Mark')).queryByLabelText('Messages')).toBeNull()
+    expect((await card('Mark')).queryByLabelText('Assistant calls')).toBeNull()
   })
 
   it("says the API's refusal when a change is refused", async () => {

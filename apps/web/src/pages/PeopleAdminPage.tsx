@@ -315,7 +315,7 @@ function AssistantLimitsForm({ person, limits, houseMaximum, onSaved }: {
       <p className="field-label">Assistant, each day</p>
       <div className="flex flex-wrap gap-3">
         <div className="w-28">
-          <label htmlFor={messagesId} className="text-xs text-muted-foreground">Messages</label>
+          <label htmlFor={messagesId} className="text-xs text-muted-foreground">Assistant calls</label>
           <Input
             id={messagesId}
             type="number"
@@ -340,7 +340,7 @@ function AssistantLimitsForm({ person, limits, houseMaximum, onSaved }: {
         </div>
       </div>
       <p className="field-hint">
-        At most {houseMaximum.dailyMessageCap} messages and ${houseMaximum.dailyCostCapUsd} a day.
+        At most {houseMaximum.dailyMessageCap} assistant calls and ${houseMaximum.dailyCostCapUsd} a day.
       </p>
       <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>
         Save limits
