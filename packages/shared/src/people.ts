@@ -33,6 +33,9 @@ export const personRowSchema = z.object({
   setupLinkExpiresUtc: z.string().nullable(),
   /** A member's limits, which the admin sets; `null` for anyone who sets their own. */
   assistantLimits: assistantLimitsSchema.nullable(),
+  /** AS5 (UX62-05): when a sync of their Letterboxd username last read no diary entries; null
+   *  otherwise. Never the username itself. */
+  letterboxdReadNothingUtc: z.string().nullable().default(null),
 })
 
 export const peopleResponseSchema = z.object({

@@ -40,6 +40,7 @@ function Row({ to, poster, title, detail }: { to: string; poster: string | null;
 
 function Page({ person }: { person: Person }) {
   const name = person.displayName
+  const member = person.access === 'member'
   return (
     <div className="space-y-5">
       <header className="flex items-center gap-4">
@@ -55,18 +56,27 @@ function Page({ person }: { person: Person }) {
             detail={[formatDate(entry.watchedOn), entry.rating !== null ? `rated ${String(entry.rating)}` : null, entry.rewatch ? 'rewatch' : null].filter(Boolean).join(' · ')} />
         ))}
       </Section>
-      <Section title="Added lately" empty={`${name} has added no copies in the app yet.`}>
-        {person.recentlyAdded.map((copy) => (
-          <Row key={copy.copyId} to={`/movies/${copy.movieId}`} poster={copy.posterPath} title={copy.title}
-            detail={[formatDate(copy.addedOn), inFormOrder(copy.formats).map((code) => formatLabel(code) ?? code).join(' + ')].filter(Boolean).join(' · ')} />
-        ))}
-      </Section>
-      <Section title="Wants" count={person.wantsTotal} empty={`${name} wants nothing yet.`}>
-        {person.wants.map((film) => (
-          <Row key={film.movieId} to={`/movies/${film.movieId}`} poster={film.posterPath} title={film.year ? `${film.title} (${String(film.year)})` : film.title} detail="Wanted" />
-        ))}
-      </Section>
-      {person.wantsTotal > person.wants.length ? <p className="-mt-3 text-sm text-muted-foreground">And {(person.wantsTotal - person.wants.length).toLocaleString('en-GB')} more on Wanted.</p> : null}
+      {/* AS5 (UX62-02): a member adds no copies and no wants, so "has added no copies" and
+          "wants nothing yet" read as a shortfall. Said once, by access, unless something is
+          there (a member who once had full access keeps what they added). */}
+      {member && person.recentlyAdded.length === 0 && person.wantsTotal === 0 ? (
+        <p className="archive-panel p-4 text-sm text-muted-foreground">Members don&rsquo;t add copies or wants.</p>
+      ) : (
+        <>
+          <Section title="Added lately" empty={member ? 'Members don’t add copies.' : `${name} has added no copies in the app yet.`}>
+            {person.recentlyAdded.map((copy) => (
+              <Row key={copy.copyId} to={`/movies/${copy.movieId}`} poster={copy.posterPath} title={copy.title}
+                detail={[formatDate(copy.addedOn), inFormOrder(copy.formats).map((code) => formatLabel(code) ?? code).join(' + ')].filter(Boolean).join(' · ')} />
+            ))}
+          </Section>
+          <Section title="Wants" count={person.wantsTotal} empty={member ? 'Members don’t add wants.' : `${name} wants nothing yet.`}>
+            {person.wants.map((film) => (
+              <Row key={film.movieId} to={`/movies/${film.movieId}`} poster={film.posterPath} title={film.year ? `${film.title} (${String(film.year)})` : film.title} detail="Wanted" />
+            ))}
+          </Section>
+          {person.wantsTotal > person.wants.length ? <p className="-mt-3 text-sm text-muted-foreground">And {(person.wantsTotal - person.wants.length).toLocaleString('en-GB')} more on Wanted.</p> : null}
+        </>
+      )}
       <Section title="Has now" empty={`${name} has no discs out.`}>
         {person.loans.map((loan) => (
           <Row key={loan.loanId} to={`/loans?loan=${loan.loanId}`} poster={loan.posterPath} title={loan.title}

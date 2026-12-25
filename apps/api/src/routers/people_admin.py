@@ -103,6 +103,9 @@ async def _rows(db: AsyncSession, people: list[Profile], admin: Profile) -> list
                 isYou=person.id == admin.id,
                 setupLinkExpiresUtc=expiries.get(person.id),
                 assistantLimits=limits,
+                letterboxdReadNothingUtc=(
+                    person.letterboxd_read_nothing_utc if person.letterboxd_username else None
+                ),
             )
         )
     return rows

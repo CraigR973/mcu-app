@@ -2,7 +2,9 @@
 
 Any signed-in person can read anyone active's page: their photo and name, how many films they
 have watched this year and ever, their last ten diary entries, the copies they added lately,
-their wants and the discs they have now. Nothing from Settings is read or returned. An inactive
+their wants and the discs they have now. That everyone sees each diary and its ratings is said
+where a person decides (setup, the Letterboxd step, Privacy), by the owner's choice to disclose
+rather than narrow (AS5, decision 1 of #452). Nothing from Settings is read or returned. An inactive
 or removed profile is not found.
 """
 
@@ -10,6 +12,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, status
@@ -21,7 +24,7 @@ from src.clock import utcnow
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.loan import Loan, loan_state
 from src.models.movie import Movie
-from src.models.profile import Profile
+from src.models.profile import Profile, UserRole
 from src.models.wanted import WantedItem
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database
@@ -121,6 +124,7 @@ async def person_page(profile_id: uuid.UUID, user: CurrentUser, db: Database) ->
         profileId=person.id,
         displayName=person.display_name,
         isYou=person.id == user.id,
+        access=_access(person),
         watchedThisYear=await _watched(db, person.id, year_start),
         watchedTotal=await _watched(db, person.id, None),
         diary=[
@@ -167,6 +171,13 @@ async def person_page(profile_id: uuid.UUID, user: CurrentUser, db: Database) ->
             if loan_state(loan) in ("asked_for", "out")
         ],
     )
+
+
+def _access(person: Profile) -> Literal["admin", "full", "member"]:
+    """The People screen's three words for a role (AJ3)."""
+    if person.role == UserRole.admin:
+        return "admin"
+    return "full" if person.role == UserRole.viewer else "member"
 
 
 def _london_today(moment: datetime) -> date:

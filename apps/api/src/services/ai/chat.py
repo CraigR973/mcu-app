@@ -368,7 +368,7 @@ async def run_turn(
         await db.flush()
 
     today = await person_today(db, user.id, now=now)
-    system = system_prompt(user.display_name, today)
+    system = system_prompt(user.display_name, today, user.role)
     tools = tools_for(user.role)
 
     for round_number in range(MAX_TOOL_ROUNDS):

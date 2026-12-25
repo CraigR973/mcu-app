@@ -123,6 +123,10 @@ async def sync_watch_history(
     run.already_imported = report.already_imported
     run.ambiguous = len(report.ambiguous)
     run.not_in_collection = report.not_in_collection
+    # AS5 (UX62-05): a feed with nothing in it is kept on the person, so their Watch history and
+    # the admin's People screen can say so; a feed with anything in it clears it. A failed
+    # fetch, above, leaves it alone: that run's error says what happened instead.
+    profile.letterboxd_read_nothing_utc = run.finished_at_utc if run.entries == 0 else None
     await db.commit()
 
     log.info(

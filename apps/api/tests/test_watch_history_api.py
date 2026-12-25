@@ -279,6 +279,44 @@ async def test_someone_with_no_username_is_told_rather_than_fetched_for(
         await sync_watch_history(db, person, client=_feed_client())
 
 
+#: A feed with nothing in it: what Letterboxd answers for a private diary, a wrong name, or a
+#: diary with nothing logged yet (it does not tell them apart).
+EMPTY_FEED = (
+    '<?xml version="1.0"?><rss xmlns:letterboxd="https://letterboxd.com"><channel>'
+    "<title>Letterboxd - someone</title></channel></rss>"
+)
+
+
+async def test_a_sync_that_reads_no_entries_is_kept_on_the_person(
+    db: AsyncSession, person: Profile
+) -> None:
+    """AS5 (UX62-05): before, the run row said 0 and nobody was told. Now the person carries
+    it, and their Watch history and the admin's People screen say so."""
+    result = await sync_watch_history(db, person, client=_feed_client(body=EMPTY_FEED))
+
+    assert result.run.entries == 0 and result.run.error is None
+    assert person.letterboxd_read_nothing_utc == result.run.finished_at_utc
+
+
+async def test_a_sync_that_reads_any_entry_clears_it(db: AsyncSession, person: Profile) -> None:
+    await sync_watch_history(db, person, client=_feed_client(body=EMPTY_FEED))
+    assert person.letterboxd_read_nothing_utc is not None
+
+    await sync_watch_history(db, person, client=_feed_client())
+
+    assert person.letterboxd_read_nothing_utc is None
+
+
+async def test_a_failed_fetch_leaves_it_as_it_was(db: AsyncSession, person: Profile) -> None:
+    """A fetch that failed read nothing about the diary: its own error says what happened."""
+    await sync_watch_history(db, person, client=_feed_client(body=EMPTY_FEED))
+    kept = person.letterboxd_read_nothing_utc
+
+    await sync_watch_history(db, person, client=_feed_client(body="nope", status_code=503))
+
+    assert kept is not None and person.letterboxd_read_nothing_utc == kept
+
+
 # ---------------------------------------------------------------------------
 # The endpoints
 # ---------------------------------------------------------------------------
@@ -302,6 +340,27 @@ async def test_status_reports_when_the_sync_last_ran(
     # Pressure, and Get Out and The Collector on films of their own (X5).
     assert after["lastSync"]["written"] == 3
     assert after["watchCount"] == 3
+
+
+async def test_status_says_when_the_saved_name_read_nothing_and_a_new_name_clears_it(
+    client: AsyncClient, db: AsyncSession, person: Profile
+) -> None:
+    """AS5 (UX62-05): the panel's empty-diary line speaks of the name now saved."""
+    assert (await client.get("/api/v1/watch-history/status")).json()["readNothingUtc"] is None
+    await sync_watch_history(db, person, client=_feed_client(body=EMPTY_FEED))
+
+    status = (await client.get("/api/v1/watch-history/status")).json()
+    assert status["readNothingUtc"] is not None
+
+    same = await client.put(
+        "/api/v1/watch-history/username", json={"letterboxdUsername": "CraigR973"}
+    )
+    assert same.json()["readNothingUtc"] is not None, "saving the same name changes nothing"
+    changed = await client.put(
+        "/api/v1/watch-history/username", json={"letterboxdUsername": "someone_else"}
+    )
+    assert changed.json()["readNothingUtc"] is None
+    assert person.letterboxd_read_nothing_utc is None
 
 
 async def test_syncing_without_a_username_is_a_409_not_a_500(

@@ -10,7 +10,7 @@ from __future__ import annotations
 import itertools
 import uuid
 from collections.abc import AsyncIterator
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import jwt
@@ -299,6 +299,29 @@ async def test_the_list_shows_everyone_with_access_state_and_last_sign_in(
     assert row["assistantLimits"] == {"dailyMessageCap": 50, "dailyCostCapUsd": "2.00"}
     # The link itself is shown once, when issued, and never in the list.
     assert "setupToken" not in str(listed)
+
+
+async def test_the_list_names_a_person_whose_diary_read_nothing_never_their_username(
+    client: AsyncClient, admin: dict[str, str], api_session: AsyncSession
+) -> None:
+    """AS5 (UX62-05): a member's diary read nothing and only asking found it out. The row says
+    when; the username stays theirs. A cleared username takes the line with it."""
+    empty = await _person(api_session, UserRole.member, "Empty")
+    empty.letterboxd_username = "an_empty_diary"
+    empty.letterboxd_read_nothing_utc = datetime(2026, 12, 19, 16, 2)
+    reads = await _person(api_session, UserRole.member, "Reads")
+    reads.letterboxd_username = "a_full_diary"
+    cleared = await _person(api_session, UserRole.member, "Cleared")
+    cleared.letterboxd_read_nothing_utc = datetime(2026, 12, 19, 16, 2)
+    await api_session.flush()
+
+    listed = (await client.get("/api/v1/admin/people", headers=admin)).json()
+    rows = {row["id"]: row for row in listed["items"]}
+
+    assert rows[str(empty.id)]["letterboxdReadNothingUtc"].startswith("2026-12-19T16:02:00")
+    assert rows[str(reads.id)]["letterboxdReadNothingUtc"] is None
+    assert rows[str(cleared.id)]["letterboxdReadNothingUtc"] is None
+    assert "an_empty_diary" not in str(listed)
 
 
 async def test_the_people_screen_never_changes_an_admin_nor_the_admin_using_it(

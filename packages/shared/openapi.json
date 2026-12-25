@@ -11801,6 +11801,15 @@
    },
    "PersonPageResponse": {
     "properties": {
+     "access": {
+      "enum": [
+       "admin",
+       "full",
+       "member"
+      ],
+      "title": "Access",
+      "type": "string"
+     },
      "diary": {
       "items": {
        "$ref": "#/components/schemas/PersonDiaryEntry"
@@ -11862,6 +11871,7 @@
      "profileId",
      "displayName",
      "isYou",
+     "access",
      "watchedThisYear",
      "watchedTotal",
      "diary",
@@ -11940,6 +11950,17 @@
        }
       ],
       "title": "Lastsigninutc"
+     },
+     "letterboxdReadNothingUtc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Letterboxdreadnothingutc"
      },
      "setupLinkExpiresUtc": {
       "anyOf": [
@@ -19812,6 +19833,17 @@
       ],
       "title": "Letterboxdusername"
      },
+     "readNothingUtc": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Readnothingutc"
+     },
      "watchCount": {
       "minimum": 0.0,
       "title": "Watchcount",
@@ -20595,7 +20627,7 @@
  "paths": {
   "/api/v1/activity": {
    "get": {
-    "description": "§13.2's feed — \"last 20 events across all users\".\n\n**Two of the four sources §13.2 names do not exist yet.** Price drops are Batch 20 and\nloans are Batch 15; both add their rows to this endpoint when they land. What is here\nis real: watches from `watch_log`, and every admin write from `admin_actions`.\n\nAdditions come from the audit log rather than from ``collection_items``, and the\ndifference matters: ``added_at_utc`` is NULL on all 1,857 imported rows and\n``created_at`` is the import timestamp, so ordering the feed by the item table would\nput 1,857 identical \"added\" events at the top and bury everything else forever.",
+    "description": "§13.2's feed — \"last 20 events across all users\".\n\n**Two of the four sources §13.2 names do not exist yet.** Price drops are Batch 20 and\nloans are Batch 15; both add their rows to this endpoint when they land. What is here\nis real: watches from `watch_log`, and every admin write from `admin_actions`.\n\nAdditions come from the audit log rather than from ``collection_items``, and the\ndifference matters: ``added_at_utc`` is NULL on all 1,857 imported rows and\n``created_at`` is the import timestamp, so ordering the feed by the item table would\nput 1,857 identical \"added\" events at the top and bury everything else forever.\n\n**The admin's housekeeping is the admin's** (AS5, UX62-02). Everyone else reads watches and\nthe collection's own changes, a copy added, edited, removed or restored: the audit rows on\n``collection_items``. Edits to loans, films' records, reviews, shops, venues, profiles and\nthe like (\"edited loans\", \"added assigned reviews\") told a member nothing they could use.",
     "operationId": "activity_feed_api_v1_activity_get",
     "parameters": [
      {

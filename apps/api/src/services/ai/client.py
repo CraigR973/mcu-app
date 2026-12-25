@@ -39,6 +39,7 @@ from anthropic.types.tool_choice_param import ToolChoiceParam
 from anthropic.types.tool_param import ToolParam
 
 from src.config import settings
+from src.models.profile import UserRole
 from src.services.ai.pricing import estimate_cost_usd
 
 logger = structlog.get_logger(__name__)
@@ -56,17 +57,18 @@ MAX_TOKENS = 4096
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 DEFAULT_EFFORT: Effort = "medium"
 
-#: What the assistant is, and what it must not pretend to be. Who is asking and today's date
-#: are added per call by :func:`system_prompt` (AI45-02): the model logged "a watch last night"
-#: without knowing which night, and wrote to nobody in particular.
+#: What the assistant is, and what it must not pretend to be. Who is asking, what their access
+#: allows, and today's date are added per call by :func:`system_prompt` (AI45-02, AS5): the model
+#: logged "a watch last night" without knowing which night, and offered a member a want it could
+#: not add (AI58-01). Since AS5 it names no owner and counts no people: the app has members.
 BASE_PROMPT = """You are the assistant for Mark's Cinematic Universe, a private film \
-collection app used by exactly two people, Craig and Mark. It catalogues their films — 4K \
-UHD, Blu-ray and DVD discs, and downloads — along with where each one is kept, a shared \
-wanted list, each person's watch history and upcoming releases.
+collection app shared by a small group of friends. It catalogues the collection — 4K UHD, \
+Blu-ray and DVD discs, and downloads — along with where each one is kept, a shared wanted \
+list, each person's watch history and upcoming releases.
 
-Answer questions about the collection plainly and briefly. These are two people talking \
-about their own films, not customers being served: skip the preamble, skip the summary of \
-what you are about to do, and give the answer.
+Answer questions about the collection plainly and briefly. These are friends talking about \
+films they share, not customers being served: skip the preamble, skip the summary of what you \
+are about to do, and give the answer.
 
 Use the tools for anything about the collection. **Never invent a film, a shelf location, a \
 price or a watch date.** If no tool result gives you the data, say what you would need rather \
@@ -79,21 +81,67 @@ how many, or ask for the next page; never present part of a list as the whole of
 Two tools write: add_to_wanted and log_watch. **The app shows the person a Yes/No card before \
 either one runs**, so when they ask you to add a film or log a watch, call the tool straight \
 away. Do not ask them to confirm in words first; the card is the confirmation. If a tool says \
-a title matches more than one film, ask which one they mean.
+a title matches more than one film, ask which one they mean. Only the tools you are given are \
+yours to offer: never offer a person something no tool of yours can do.
+
+Each person has a daily allowance of assistant calls (one question can take more than one) \
+and a daily spending limit. Both reset at midnight, UK time; the app tells a person when they \
+reach either, so you never need to count.
 
 Prices are in pounds. Dates are day-first. The collection is British and region B by \
 default."""
 
+#: What a member's access is, for the model (AS5, AI58-01). `tools_for` withholds add_to_wanted
+#: and `tools._for` empties money fields, but nothing told the model so: asked what it could do,
+#: it offered a member the wanted list's price limits and adding wants. An emptied field reads
+#: as absent (``maxPrice: null``), so the model is told it is hidden, not missing.
+MEMBER_ACCESS = """{person} is a member. A member browses the shared collection, keeps their \
+own watch history (log_watch is theirs) and asks to borrow discs, but does not add to or \
+change the wanted list or the copies. You have no tool to add a want for a member, and there \
+is no other way for them to add one: if they ask, say a member account can't change the \
+wanted list, and that someone with full access can add it for them. A member may read the \
+wanted list; never offer one adding a want, price limits, deals or listings.
 
-def system_prompt(person: str | None = None, today: date | None = None) -> str:
-    """The prompt for one call: :data:`BASE_PROMPT`, then who is asking and the date.
+Money is hidden from your tools for a member: prices paid, values, listing prices and the \
+wanted list's price limits come back empty (null, 0 or an empty list). An empty money field \
+is hidden, not missing: say it is hidden for a member account, never that there is no price \
+or no limit."""
+
+#: Full access: everything the tools offer, money included.
+FULL_ACCESS = """{person} has full access: they can add to the wanted list, log their own \
+watches, and see prices and values."""
+
+#: The admin, who runs the app.
+ADMIN_ACCESS = """{person} is the admin, who runs the app, with full access: they can add to \
+the wanted list, log their own watches, and see prices and values."""
+
+_ACCESS: dict[UserRole, str] = {
+    UserRole.member: MEMBER_ACCESS,
+    UserRole.viewer: FULL_ACCESS,
+    UserRole.admin: ADMIN_ACCESS,
+}
+
+
+def access_paragraph(person: str, role: UserRole) -> str:
+    """What this person may do, in the model's words (AS5, AI58-01)."""
+    return _ACCESS[role].format(person=person)
+
+
+def system_prompt(
+    person: str | None = None, today: date | None = None, role: UserRole | None = None
+) -> str:
+    """The prompt for one call: :data:`BASE_PROMPT`, then who is asking, their access, and the
+    date.
 
     ``today`` is the person's own date (Europe/London), not UTC's: "last night" at 00:30 in
-    June is still yesterday in Britain.
+    June is still yesterday in Britain. ``role`` adds the paragraph that says what this person's
+    access allows (AS5): without it the model offered a member what a member cannot have.
     """
     lines = [BASE_PROMPT]
     if person:
         lines.append(f"You are talking to {person}.")
+        if role is not None:
+            lines.append(access_paragraph(person, role))
     if today is not None:
         lines.append(f"Today is {today:%A} {today.day} {today:%B %Y}.")
     return "\n\n".join(lines)

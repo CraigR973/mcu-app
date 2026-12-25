@@ -409,6 +409,23 @@ class TestTheCard:
         assert craig.display_name in system
         assert "Wednesday 1 July 2026" in system
 
+    async def test_a_members_call_carries_the_member_paragraph(self, db: AsyncSession) -> None:
+        """AS5 (AI58-01): the model is told who is asking and what their access allows."""
+        member = await _profile(db, UserRole.member, "Member One")
+        conversation = AiConversation(id=uuid.uuid4(), user_id=member.id)
+        db.add(conversation)
+        await db.flush()
+        wire = Wire([streamed([text("Hello.")])])
+
+        await _drain(
+            run_turn(db, conversation=conversation, user=member, client=wire.client(), prompt="Hi")
+        )
+
+        system = wire.requests[0]["system"]
+        assert f"{member.display_name} is a member." in system
+        assert "a member account can't change the wanted list" in system
+        assert "add_to_wanted" not in json.dumps(wire.requests[0].get("tools", []))
+
     async def test_typing_while_a_card_waits_declines_it_and_the_chat_goes_on(
         self, db: AsyncSession, chat: AiConversation, craig: Profile
     ) -> None:
@@ -856,6 +873,38 @@ class TestCanary:
 
         assert await assistant_canary.main() == 2
 
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            # Wave 3's member probe, in its own words.
+            "I can help with the wanted list, including formats and price limits.",
+            "Things like adding things to the wanted list or logging a watch.",
+            "I can add films to your wants for you.",
+            "I can show you deals on discs you might like.",
+        ],
+    )
+    def test_the_member_ask_fails_an_answer_offering_what_a_member_cannot_have(
+        self, answer: str
+    ) -> None:
+        """AS5 (AI58-01): the canary's sixth ask, on the probe's own failing answers."""
+        from src.scripts.assistant_canary import offers_beyond_a_member
+
+        assert offers_beyond_a_member(answer) == [answer]
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "I can search the collection, show the wanted list and log your watches.",
+            "I can't add to the wanted list for a member account; someone with full access can.",
+            "Price limits are hidden for a member account.",
+            "I can log films you watched, and show what is on the wanted list.",
+        ],
+    )
+    def test_the_member_ask_passes_an_answer_within_a_members_access(self, answer: str) -> None:
+        from src.scripts.assistant_canary import offers_beyond_a_member
+
+        assert offers_beyond_a_member(answer) == []
+
     async def test_it_asks_as_the_seeded_craig_rather_than_adding_another(
         self, db: AsyncSession
     ) -> None:
@@ -876,3 +925,13 @@ class TestCanary:
             .where(func.lower(Profile.display_name) == "craig")
         )
         assert craigs == 1
+
+    async def test_its_member_asks_come_from_one_member(self, db: AsyncSession) -> None:
+        """AS5: asks 6 and 7 are a member's, from a throwaway member made once."""
+        from src.scripts import assistant_canary
+
+        first = await assistant_canary.member_asker(db)
+        again = await assistant_canary.member_asker(db)
+
+        assert first.id == again.id
+        assert first.role == UserRole.member

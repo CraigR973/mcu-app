@@ -14,7 +14,7 @@ import PersonPage from './PersonPage'
 const MARK = '00000000-0000-4000-8000-0000000000aa'
 const FILM = '00000000-0000-4000-8000-0000000000bb'
 const page: Person = {
-  profileId: MARK, displayName: 'Mark', isYou: false, watchedThisYear: 41, watchedTotal: 972,
+  profileId: MARK, displayName: 'Mark', isYou: false, access: 'full', watchedThisYear: 41, watchedTotal: 972,
   diary: [{ movieId: FILM, title: 'Alien', year: 1979, posterPath: null, watchedOn: '2025-11-08', rating: 4.5, rewatch: true }],
   recentlyAdded: [{ copyId: '00000000-0000-4000-8000-0000000000cc', movieId: FILM, title: 'Alien', posterPath: null, formats: ['blu_ray', '4k_uhd'], addedOn: '2025-11-05' }],
   wants: [{ movieId: FILM, title: 'Heat', year: 1995, posterPath: null }], wantsTotal: 23,
@@ -52,6 +52,26 @@ it('reads another person’s diary, shelves, wants and loans, and nothing else (
   expect(api.fetchPerson).toHaveBeenCalledWith(MARK)
   // Nothing from Settings is asked for or shown.
   expect(screen.queryByText(/PIN|notification|session|eBay/i)).toBeNull()
+})
+
+it('words a member’s page by access: no shortfall in copies or wants they cannot add (AS5)', async () => {
+  api.fetchPerson.mockResolvedValue({ ...page, displayName: 'Robin', access: 'member', recentlyAdded: [], wants: [], wantsTotal: 0 })
+  show(`/people/${MARK}`)
+  expect(await screen.findByText('Members don’t add copies or wants.')).not.toBeNull()
+  expect(screen.queryByRole('region', { name: 'Added lately' })).toBeNull()
+  expect(screen.queryByRole('region', { name: 'Wants' })).toBeNull()
+  expect(screen.queryByText(/has added no copies|wants nothing yet/)).toBeNull()
+  // Their diary and the discs they have are theirs to keep, so those stay.
+  expect(screen.getByRole('region', { name: 'Lately in the diary' })).not.toBeNull()
+  expect(screen.getByRole('region', { name: 'Has now' })).not.toBeNull()
+})
+
+it('keeps full access’s own empty wording', async () => {
+  api.fetchPerson.mockResolvedValue({ ...page, recentlyAdded: [], wants: [], wantsTotal: 0 })
+  show(`/people/${MARK}`)
+  expect(await screen.findByText('Mark has added no copies in the app yet.')).not.toBeNull()
+  expect(screen.getByText('Mark wants nothing yet.')).not.toBeNull()
+  expect(screen.queryByText('Members don’t add copies or wants.')).toBeNull()
 })
 
 it('opens You for the reader’s own page, without asking for it', async () => {

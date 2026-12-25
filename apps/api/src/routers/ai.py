@@ -177,7 +177,7 @@ async def ask(payload: AskRequest, user: SignedInUser, db: Database) -> AskRespo
 
     reply = await ai_client().ask(
         payload.prompt,
-        system=system_prompt(user.display_name, await person_today(db, user.id)),
+        system=system_prompt(user.display_name, await person_today(db, user.id), user.role),
     )
 
     # Logged whether or not it worked. A usage log holding only successes cannot explain

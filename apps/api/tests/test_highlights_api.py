@@ -182,57 +182,25 @@ async def test_every_row_is_empty_when_there_is_nothing_to_show(client: AsyncCli
     assert body["recentlyAdded"] == []
 
 
-async def test_top_rated_is_films_on_the_shelf_rated_four_and_a_half_or_five(
+async def test_the_read_carries_no_ones_ratings_and_no_unrated_names(
     client: AsyncClient, api_session: AsyncSession, rater: Profile, other: Profile
 ) -> None:
-    five = await _film(api_session, "Five Stars")
-    four_half = await _film(api_session, "Four And A Half")
-    four = await _film(api_session, "Only Four")
-    unowned = await _film(api_session, "Not On The Shelf", formats=[])
-    sold = await _film(api_session, "Sold On", listing_status="sold")
-    changed_mind = await _film(api_session, "Rated Twice")
-    deleted = await _film(api_session, "Deleted Viewing")
-
-    await _watch(api_session, five, rater, date(2026, 5, 1), "5.0")
-    await _watch(api_session, four_half, rater, date(2026, 6, 1), "4.5")
-    await _watch(api_session, four, rater, date(2026, 6, 1), "4.0")
-    await _watch(api_session, unowned, rater, date(2026, 6, 1), "5.0")
-    await _watch(api_session, sold, rater, date(2026, 6, 1), "5.0")
-    # A person's highest rating of a film counts, as "Worth a rewatch" reads it.
-    await _watch(api_session, changed_mind, rater, date(2026, 1, 1), "3.0")
-    await _watch(api_session, changed_mind, rater, date(2026, 7, 1), "5.0")
-    await _watch(api_session, deleted, rater, date(2026, 6, 1), "5.0", deleted=True)
-
-    top = (await _highlights(client))["topRated"]
-    assert isinstance(top, dict)
-    # Best rating first, then the most recently watched.
-    assert [film["title"] for film in top["items"]] == [
-        "Rated Twice",
-        "Five Stars",
-        "Four And A Half",
-    ]
-    assert top["items"][0]["ratings"] == [{"personName": rater.display_name, "rating": 5.0}]
-    assert top["items"][2]["ratings"] == [{"personName": rater.display_name, "rating": 4.5}]
-    # Whose ratings these are: #159, Craig rates and Mark does not.
-    assert rater.display_name in top["ratedBy"]
-    assert other.display_name in top["notRatedBy"]
-    assert rater.display_name not in top["notRatedBy"]
-
-
-async def test_a_film_both_people_rated_names_both(
-    client: AsyncClient, api_session: AsyncSession, rater: Profile, other: Profile
-) -> None:
-    shared = await _film(api_session, "Both Loved It")
-    await _watch(api_session, shared, rater, date(2026, 5, 1), "5.0")
-    await _watch(api_session, shared, other, date(2026, 5, 2), "4.5")
-
-    top = (await _highlights(client))["topRated"]
-    assert isinstance(top, dict)
-    (film,) = top["items"]
-    assert sorted((r["personName"], r["rating"]) for r in film["ratings"]) == sorted(
-        [(rater.display_name, 5.0), (other.display_name, 4.5)]
+    """AS5 (PV59-01, decision 1 of #452): no screen shows the top-rated row (AA1), so the read
+    no longer sends each person's top ratings, nor the names of those who rated nothing. The
+    row keeps its shape, empty, for apps already installed."""
+    # Each film watched once, so Most rewatched (which names whose viewings) stays empty.
+    await _watch(
+        api_session, await _film(api_session, "Five Stars"), rater, date(2026, 5, 1), "5.0"
     )
-    assert other.display_name in top["ratedBy"]
+    await _watch(api_session, await _film(api_session, "Half"), rater, date(2026, 5, 2), "4.5")
+
+    response = await client.get("/api/v1/highlights")
+
+    assert response.json()["topRated"] == {"items": [], "ratedBy": [], "notRatedBy": []}
+    assert '"rating"' not in response.text
+    # Before AS5 the rater was "rated by" and the other "not rated by", by name.
+    assert rater.display_name not in response.text
+    assert other.display_name not in response.text
 
 
 async def test_most_rewatched_counts_both_diaries_and_says_whose(
@@ -317,9 +285,6 @@ async def test_each_row_is_short(
         await _value(api_session, film, "blu_ray", f"{10 + number}.00")
 
     body = await _highlights(client)
-    top = body["topRated"]
-    assert isinstance(top, dict)
-    assert len(top["items"]) == 12
     assert isinstance(body["mostRewatched"], list) and len(body["mostRewatched"]) == 12
     assert isinstance(body["mostValuable"], list) and len(body["mostValuable"]) == 12
 

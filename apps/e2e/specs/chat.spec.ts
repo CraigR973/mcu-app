@@ -108,12 +108,12 @@ test.describe('chat session', () => {
     // #300: a known limit blocks Send before a futile request; pin server refusal too.
     await page.getByRole('textbox', { name: 'Message to the assistant' }).fill('And one more')
     await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled()
-    await expect(page.getByRole('alert')).toContainText("You have used all 1 of today's messages.")
+    await expect(page.getByRole('alert')).toContainText("You have used all 1 of today's assistant calls (one question can take more than one). They reset at midnight, UK time.")
     const id = new URL(page.url()).searchParams.get('c')
     expect(id).toBeTruthy()
     const refusal = await craig.postStream(`/ai/conversations/${id}/messages`, { prompt: 'And one more' })
     expect(refusal).toContain('"kind": "error"')
-    expect(refusal).toContain("You have used all 1 of today's messages.")
+    expect(refusal).toContain("You have used all 1 of today's assistant calls (one question can take more than one). They reset at midnight, UK time.")
     await craig.put('/ai/settings', { dailyMessageCap: 50 })
   })
 

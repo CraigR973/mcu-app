@@ -313,3 +313,29 @@ def test_a_shops_sale_page_lists_the_scenarios_cards_as_the_sale_reader_reads_th
     assert other is not None
     quiet = shops.handle(httpx.Request("GET", str(other["url"])), Scenario())
     assert extract_deals(quiet.text, config, page_url=str(other["url"])) == []
+
+
+def test_a_letterboxd_diary_is_the_feed_the_sync_reads_and_empty_by_default() -> None:
+    """AS5 (UX62-05): the harness syncs a member's diary through the app's own reader. Unless a
+    case says otherwise the feed holds nothing, as Letterboxd's does for a private diary, a name
+    nobody has, or nothing logged yet."""
+    import httpx
+
+    from src.services.letterboxd.feed import feed_url, parse_feed
+    from tests.outside_world import letterboxd
+
+    viewing = {"viewing": 9000001, "title": "Heat & Dust", "year": 1983, "watched": "2026-12-20"}
+
+    class Scenario:
+        def scenario(self) -> dict[str, object]:
+            return {"letterboxd": {"diaries": {"robin_watches": [{**viewing, "rating": 4.0}]}}}
+
+    [entry] = parse_feed(
+        letterboxd.handle(httpx.Request("GET", feed_url("robin_watches")), Scenario()).text
+    )
+    assert (entry.viewing_id, entry.title, entry.year) == ("9000001", "Heat & Dust", 1983)
+    assert str(entry.rating) == "4.0"
+    empty = letterboxd.handle(httpx.Request("GET", feed_url("someone_else")), Scenario())
+    assert empty.status_code == 200 and parse_feed(empty.text) == []
+    elsewhere = httpx.Request("GET", "https://letterboxd.com/film/heat/")
+    assert letterboxd.handle(elsewhere, Scenario()).status_code == 404

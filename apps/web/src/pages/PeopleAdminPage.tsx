@@ -20,7 +20,7 @@ import {
   setupLinkFor,
 } from '@/lib/people-api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
-import { cn, formatDateTime } from '@/lib/utils'
+import { cn, formatDate, formatDateTime } from '@/lib/utils'
 
 const PEOPLE = ['admin-people'] as const
 const ACCESS = { admin: 'Admin', full: 'Full access', member: 'Member' } as const
@@ -31,6 +31,11 @@ const WHAT_ACCESS_GIVES = {
     'Browses the collection, keeps a diary, starts and joins movie nights and cinema trips, and asks to borrow a disc. Can view prices paid and estimated values.',
   full: 'Everything but the admin tools, prices and values included.',
 } as const
+
+/** AS5 (UX62-05): the admin's line for a person whose Letterboxd diary read no entries. */
+function readNothingLine(when: string): string {
+  return `Letterboxd returned no diary entries for their username on ${formatDate(when)}. Ask them to check it is right and their diary is public.`
+}
 
 /**
  * AJ3 (#411): the admin's People screen. Everyone is listed with access, state and last sign-in;
@@ -203,6 +208,10 @@ function PersonCard({ person, houseMaximum, onIssued }: {
       </div>
       <div className="space-y-1 text-sm text-muted-foreground">
         <p>{person.lastSignInUtc ? `Last signed in ${formatDateTime(person.lastSignInUtc)}` : 'Never signed in'}</p>
+        {person.letterboxdReadNothingUtc && (
+          // AS5 (UX62-05): a member's diary read nothing, and only asking found it out.
+          <p className="text-warning">{readNothingLine(person.letterboxdReadNothingUtc)}</p>
+        )}
         {person.state === 'waiting' && (
           <p>
             {person.setupLinkExpiresUtc
@@ -306,7 +315,7 @@ function AssistantLimitsForm({ person, limits, houseMaximum, onSaved }: {
       <p className="field-label">Assistant, each day</p>
       <div className="flex flex-wrap gap-3">
         <div className="w-28">
-          <label htmlFor={messagesId} className="text-xs text-muted-foreground">Messages</label>
+          <label htmlFor={messagesId} className="text-xs text-muted-foreground">Assistant calls</label>
           <Input
             id={messagesId}
             type="number"
@@ -331,7 +340,7 @@ function AssistantLimitsForm({ person, limits, houseMaximum, onSaved }: {
         </div>
       </div>
       <p className="field-hint">
-        At most {houseMaximum.dailyMessageCap} messages and ${houseMaximum.dailyCostCapUsd} a day.
+        At most {houseMaximum.dailyMessageCap} assistant calls and ${houseMaximum.dailyCostCapUsd} a day.
       </p>
       <Button type="submit" variant="outline" size="sm" disabled={save.isPending}>
         Save limits

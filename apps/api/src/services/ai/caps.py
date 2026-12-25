@@ -117,6 +117,8 @@ class UsageToday:
     cost_cap_usd: Decimal
     #: When the counters go back to zero, as a UTC instant.
     resets_at_utc: datetime
+    #: The zone whose midnight that is: the person's own, London unless they chose another.
+    timezone: str = DEFAULT_TIMEZONE
 
     @property
     def messages_remaining(self) -> int:
@@ -139,15 +141,24 @@ class UsageToday:
 
         Names which ceiling was hit and when it lifts. "You have reached your limit" with
         neither is the version that generates a support question rather than answering one.
+
+        **Calls, said as calls, and midnight said as midnight** (AS5, AI58-05). The count is of
+        model calls, one usage row each, and a question takes one to two of them, so "50 of
+        today's messages" promised about twenty more questions than it gave. And the reset was
+        printed in UTC ("00:00 UTC"), an hour from a British summer's midnight. It is the
+        person's own midnight, which for everyone today is London's.
         """
         if not self.blocked:
             return None
-        local_reset = self.resets_at_utc.replace(tzinfo=ZoneInfo("UTC"))
-        when = local_reset.strftime("%H:%M UTC")
+        when = (
+            "midnight, UK time"
+            if self.timezone == DEFAULT_TIMEZONE
+            else f"midnight ({self.timezone} time)"
+        )
         if self.over_message_cap:
             return (
-                f"You have used all {self.message_cap} of today's messages. "
-                f"Your allowance resets at {when}."
+                f"You have used all {self.message_cap} of today's assistant calls "
+                f"(one question can take more than one). They reset at {when}."
             )
         return (
             f"Today's spending limit of ${self.cost_cap_usd:.2f} has been reached. "
@@ -186,6 +197,7 @@ async def usage_today(
         message_cap=min(limits.daily_message_cap, MAX_MESSAGE_CAP),
         cost_cap_usd=effective_cost_cap(Decimal(limits.daily_cost_cap_usd)),
         resets_at_utc=end,
+        timezone=zone.key,
     )
 
 

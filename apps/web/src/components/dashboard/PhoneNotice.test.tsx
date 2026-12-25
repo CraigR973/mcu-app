@@ -34,18 +34,18 @@ afterEach(() => {
 })
 
 describe('PhoneNotice, worded by access — AK2', () => {
-  it('names only what reaches a member when their phone gets nothing', async () => {
+  it('names only what reaches a member when their phone gets nothing, the morning reminder first (AS5)', async () => {
     renderNotice('noDevice')
 
-    expect(await screen.findByText(/^Cinema trips, loans and movie nights will not reach you\./)).not.toBeNull()
+    expect(await screen.findByText(/^Your morning reminder, cinema trips, loans and movie nights will not reach you\./)).not.toBeNull()
     expect(screen.queryByText(/finds/)).toBeNull()
   })
 
-  it.each(['admin', 'viewer'] as const)('names finds too for %s', async (role) => {
+  it.each(['admin', 'viewer'] as const)('names finds too for %s, after the morning reminder', async (role) => {
     auth.role = role
     renderNotice('noDevice')
 
-    expect(await screen.findByText(/^Cinema trips, loans and finds will not reach you\./)).not.toBeNull()
+    expect(await screen.findByText(/^Your morning reminder, cinema trips, loans and finds will not reach you\./)).not.toBeNull()
   })
 
   it('says the same of notices that did not arrive, whoever is signed in', async () => {

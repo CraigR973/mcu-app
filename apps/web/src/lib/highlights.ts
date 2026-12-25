@@ -10,22 +10,6 @@ export function stars(rating: number): string {
   return rating - whole >= 0.5 ? `${String(whole)}½` : String(whole)
 }
 
-/** "Craig", "Craig and Mark", "Craig, Mark and Sam". */
-function names(people: string[]): string {
-  if (people.length <= 1) return people.join('')
-  return `${people.slice(0, -1).join(', ')} and ${people[people.length - 1]}`
-}
-
-/**
- * Whose ratings the row shows — Craig rates on Letterboxd and Mark does not (#159), so the
- * row says so rather than implying both.
- */
-export function whoseRatings(ratedBy: string[], notRatedBy: string[]): string {
-  const rated = `Rated 4½ or 5 stars by ${names(ratedBy)}`
-  if (notRatedBy.length === 0) return `${rated}.`
-  return `${rated}. ${names(notRatedBy)} ${notRatedBy.length === 1 ? 'has' : 'have'} not rated any films.`
-}
-
 /**
  * "Mark · 5 Nov · 4K UHD": who added a copy, the day it was added in London, and what it is —
  * AE2 (#355). The year shows only when it is not this one; a copy whose adder has gone reads

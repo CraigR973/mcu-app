@@ -1,20 +1,17 @@
 """Home's Highlights panel — Batch V5, snag 9 (`DECISIONS.md` #228: "a mix of all").
 
-Three short rows in one request: films on the shelf rated 4½ or 5 stars and whose ratings
-those are, the most rewatched films across both diaries, and the most valuable discs at
-their stored value; since V9, the best reviewed: owned films by Blu-ray.com's review score
-for a format on the shelf; and since AE2 (#355), the films with copies most recently added
-in the app.
+Short rows in one request: the most rewatched films across everyone's diaries, and the most
+valuable discs at their stored value; since V9, the best reviewed: owned films by Blu-ray.com's
+review score for a format on the shelf; and since AE2 (#355), the films with copies most
+recently added in the app. The top-rated row, off Home since AA1, is sent empty since AS5 (PV59-01).
 
 Unlike Batch 37's memories this is not caller-scoped: it is the collection's highlights,
-shared by both people, and each rating and viewing says whose it is.
+shared by everyone signed in, and each viewing says whose it is.
 """
 
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass, field
-from decimal import Decimal
 
 from fastapi import APIRouter
 from sqlalchemy import and_, case, exists, func, or_, select
@@ -31,12 +28,10 @@ from src.models.watch_log import WatchLog
 from src.routers.movies import Database
 from src.schemas.highlights import (
     BestReviewedFilmResponse,
-    HighlightRatingResponse,
     HighlightsResponse,
     PersonViewingsResponse,
     RecentlyAddedFilmResponse,
     RewatchedFilmResponse,
-    TopRatedFilmResponse,
     TopRatedRowResponse,
     ValuableDiscResponse,
 )
@@ -48,83 +43,14 @@ router = APIRouter(prefix="/api/v1", tags=["highlights"])
 #: A short row: enough to scroll on a phone, few enough to take in.
 ROW_LENGTH = 12
 
-#: 4½ stars and up. Ratings are stored on the half-star scale, 0.5 to 5.0.
-TOP_RATING = Decimal("4.5")
-
 #: "Rewatched" means watched twice or more, whoever watched.
 MIN_VIEWINGS = 2
 
 
-@dataclass
-class _Film:
-    movie_id: uuid.UUID
-    title: str
-    year: int | None
-    poster_path: str | None
-    ratings: list[HighlightRatingResponse] = field(default_factory=list)
-
-
-async def _top_rated(db: AsyncSession) -> TopRatedRowResponse:
-    best = func.max(WatchLog.personal_rating)
-    last = func.max(WatchLog.watched_at)
-    on_the_shelf = exists().where(CollectionItem.movie_id == Movie.id, owned_copy())
-    rows = (
-        await db.execute(
-            select(
-                Movie.id,
-                Movie.title,
-                Movie.year,
-                Movie.poster_path,
-                Profile.display_name,
-                best,
-            )
-            .join(WatchLog, WatchLog.movie_id == Movie.id)
-            .join(Profile, Profile.id == WatchLog.user_id)
-            .where(
-                Movie.deleted_at.is_(None),
-                WatchLog.deleted_at.is_(None),
-                WatchLog.personal_rating.is_not(None),
-                on_the_shelf,
-            )
-            .group_by(Movie.id, Profile.display_name)
-            .having(best >= TOP_RATING)
-            .order_by(best.desc(), last.desc(), Movie.title, Profile.display_name)
-            # One row per person per film: room for both people on every film.
-            .limit(ROW_LENGTH * 2)
-        )
-    ).all()
-
-    films: dict[uuid.UUID, _Film] = {}
-    for movie_id, title, year, poster_path, person, rating in rows:
-        film = films.setdefault(movie_id, _Film(movie_id, title, year, poster_path))
-        film.ratings.append(HighlightRatingResponse(personName=person, rating=float(rating)))
-
-    people = (
-        await db.execute(
-            select(Profile.display_name, func.count(WatchLog.personal_rating))
-            .outerjoin(
-                WatchLog, and_(WatchLog.user_id == Profile.id, WatchLog.deleted_at.is_(None))
-            )
-            .where(Profile.deleted_at.is_(None), Profile.is_active.is_(True))
-            .group_by(Profile.display_name)
-            .order_by(Profile.display_name)
-        )
-    ).all()
-
-    return TopRatedRowResponse(
-        items=[
-            TopRatedFilmResponse(
-                movieId=film.movie_id,
-                title=film.title,
-                year=film.year,
-                posterPath=film.poster_path,
-                ratings=film.ratings,
-            )
-            for film in list(films.values())[:ROW_LENGTH]
-        ],
-        ratedBy=[name for name, rated in people if rated > 0],
-        notRatedBy=[name for name, rated in people if rated == 0],
-    )
+#: AS5 (PV59-01, decision 1 of #452): the row no screen shows. AA1 took Top rated off Home, yet
+#: the read still sent every person's top ratings and a list of who had rated nothing, to anyone
+#: signed in. It is sent empty, in the shape installed apps still parse, and nothing is read.
+NO_TOP_RATED = TopRatedRowResponse(items=[], ratedBy=[], notRatedBy=[])
 
 
 async def _most_rewatched(db: AsyncSession) -> list[RewatchedFilmResponse]:
@@ -377,7 +303,7 @@ async def _recently_added(db: AsyncSession) -> list[RecentlyAddedFilmResponse]:
 async def highlights(_user: CurrentUser, db: Database) -> HighlightsResponse:
     """Home's Highlights, five rows in one request. A row with nothing in it comes back empty."""
     return HighlightsResponse(
-        topRated=await _top_rated(db),
+        topRated=NO_TOP_RATED,
         mostRewatched=await _most_rewatched(db),
         mostValuable=await _most_valuable(db),
         bestReviewed=await _best_reviewed(db),

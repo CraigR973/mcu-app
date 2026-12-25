@@ -157,17 +157,17 @@ export function AiSettings() {
         {usage.data ? (
           <>
             <p className="mt-2 text-sm">
-              <strong>{usage.data.messages}</strong> of {usage.data.messageCap} messages ·{' '}
+              <strong>{usage.data.messages}</strong> of {usage.data.messageCap} assistant calls ·{' '}
               {formatAiCost(usage.data.costUsd)} of ${usage.data.costCapUsd}
             </p>
             <div
               className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
               role="progressbar"
-              aria-label="Daily assistant message usage"
+              aria-label="Daily assistant call usage"
               aria-valuemin={0}
               aria-valuemax={usage.data.messageCap}
               aria-valuenow={Math.min(usage.data.messages, usage.data.messageCap)}
-              aria-valuetext={`${usage.data.messages} of ${usage.data.messageCap} messages used`}
+              aria-valuetext={`${usage.data.messages} of ${usage.data.messageCap} assistant calls used`}
             >
               <div
                 className={cn(
@@ -198,15 +198,15 @@ export function AiSettings() {
       <section className="archive-panel p-4 sm:p-5">
         <h2 className="section-heading">Your limits</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Two ceilings, because a message count alone does not bound spend — the same
+          Two ceilings, because a count of calls alone does not bound spend — the same
           question costs more at the end of a long conversation than at the start. Up to 200
-          messages and $10 a day. Set the message cap to 0 to turn the assistant off for
-          yourself.
+          assistant calls and $10 a day; one question can take more than one call. Both reset
+          at midnight, UK time. Set the call cap to 0 to turn the assistant off for yourself.
         </p>
         {settings.data ? (
           <div className="mt-3 flex flex-wrap items-end gap-4">
             <label className="text-sm">
-              <span className="mb-1 block text-muted-foreground">Messages per day</span>
+              <span className="mb-1 block text-muted-foreground">Assistant calls per day</span>
               <Input
                 type="number"
                 min={0}

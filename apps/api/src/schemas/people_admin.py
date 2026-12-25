@@ -37,6 +37,9 @@ class PersonRow(BaseModel):
     #: A member's assistant limits, which the admin sets. ``None`` for anyone else, who sets
     #: their own.
     assistantLimits: AssistantLimits | None
+    #: AS5 (UX62-05): when a sync of their Letterboxd username last read no diary entries at
+    #: all, so the admin can ask them to check it; null otherwise. Never the username itself.
+    letterboxdReadNothingUtc: UtcDatetime | None = None
 
 
 class PeopleResponse(BaseModel):

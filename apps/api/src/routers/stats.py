@@ -31,7 +31,7 @@ from src.models.collection_item import (
     owned_film,
 )
 from src.models.movie import Movie
-from src.models.profile import Profile
+from src.models.profile import Profile, UserRole
 from src.models.valuation import VALUED_FORMATS
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database
@@ -367,6 +367,9 @@ async def collection_stats(
     )
 
 
+#: The audit rows everyone reads in the feed: the collection's own copies (AS5).
+COLLECTION_ITEMS = "collection_items"
+
 #: How an audit action reads in the feed.
 _AUDIT_KINDS: dict[str, ActivityKind] = {
     "create": "added",
@@ -378,7 +381,7 @@ _AUDIT_KINDS: dict[str, ActivityKind] = {
 
 @router.get("/activity", response_model=ActivityResponse)
 async def activity_feed(
-    _user: CurrentUser,
+    user: CurrentUser,
     db: Database,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ActivityResponse:
@@ -392,6 +395,11 @@ async def activity_feed(
     difference matters: ``added_at_utc`` is NULL on all 1,857 imported rows and
     ``created_at`` is the import timestamp, so ordering the feed by the item table would
     put 1,857 identical "added" events at the top and bury everything else forever.
+
+    **The admin's housekeeping is the admin's** (AS5, UX62-02). Everyone else reads watches and
+    the collection's own changes, a copy added, edited, removed or restored: the audit rows on
+    ``collection_items``. Edits to loans, films' records, reviews, shops, venues, profiles and
+    the like ("edited loans", "added assigned reviews") told a member nothing they could use.
     """
     events: list[ActivityEvent] = []
 
@@ -420,11 +428,12 @@ async def activity_feed(
         for entry, movie, profile in watch_rows
     )
 
+    audited = select(AdminAction, Profile).outerjoin(Profile, Profile.id == AdminAction.user_id)
+    if user.role != UserRole.admin:
+        audited = audited.where(AdminAction.target_table == COLLECTION_ITEMS)
     audit_rows = (
         await db.execute(
-            select(AdminAction, Profile)
-            .outerjoin(Profile, Profile.id == AdminAction.user_id)
-            .where(AdminAction.action_type.in_(list(_AUDIT_KINDS)))
+            audited.where(AdminAction.action_type.in_(list(_AUDIT_KINDS)))
             .order_by(AdminAction.created_at.desc())
             .limit(limit)
         )

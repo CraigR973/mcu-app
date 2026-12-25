@@ -34,6 +34,7 @@ function person(overrides: Partial<PersonRow>): PersonRow {
     isYou: false,
     setupLinkExpiresUtc: null,
     assistantLimits: null,
+    letterboxdReadNothingUtc: null,
     ...overrides,
   }
 }
@@ -119,6 +120,17 @@ describe('the People screen — AJ3', () => {
     expect(pat.getByRole('button', { name: 'Resume' })).not.toBeNull()
   })
 
+  it('names a person whose Letterboxd diary read nothing, and nobody else (AS5)', async () => {
+    const robin = person({ displayName: 'Robin', access: 'member', letterboxdReadNothingUtc: '2026-12-19T16:02:00Z', assistantLimits: { dailyMessageCap: 50, dailyCostCapUsd: '2.00' } })
+    api.fetchPeople.mockResolvedValue({ ...PEOPLE, items: [...PEOPLE.items, robin] })
+    renderPage()
+
+    const row = await card('Robin')
+    expect(row.getByText(/^Letterboxd returned no diary entries for their username on 19 Dec/)).not.toBeNull()
+    expect(row.getByText(/Ask them to check it is right and their diary is public\.$/)).not.toBeNull()
+    expect((await card('Mark')).queryByText(/Letterboxd returned/)).toBeNull()
+  })
+
   it('adds a person and shows their link once, with Copy', async () => {
     const alex = person({ displayName: 'Alex', access: 'member', state: 'waiting' })
     api.addPerson.mockResolvedValue(issuedFor(alex))
@@ -192,15 +204,15 @@ describe('the People screen — AJ3', () => {
     api.setAssistantLimits.mockResolvedValue({ ...SAM, assistantLimits: { dailyMessageCap: 20, dailyCostCapUsd: '1.50' } })
     renderPage()
     const sam = await card('Sam')
-    expect(sam.getByText('At most 200 messages and $10.00 a day.')).not.toBeNull()
-    fireEvent.change(sam.getByLabelText('Messages'), { target: { value: '20' } })
+    expect(sam.getByText('At most 200 assistant calls and $10.00 a day.')).not.toBeNull()
+    fireEvent.change(sam.getByLabelText('Assistant calls'), { target: { value: '20' } })
     fireEvent.change(sam.getByLabelText('Dollars'), { target: { value: '1.50' } })
     fireEvent.click(sam.getByRole('button', { name: 'Save limits' }))
     await waitFor(() =>
       expect(api.setAssistantLimits).toHaveBeenCalledWith(SAM.id, { dailyMessageCap: 20, dailyCostCapUsd: '1.50' }),
     )
     // Full access sets their own, so Mark has no such form.
-    expect((await card('Mark')).queryByLabelText('Messages')).toBeNull()
+    expect((await card('Mark')).queryByLabelText('Assistant calls')).toBeNull()
   })
 
   it("says the API's refusal when a change is refused", async () => {

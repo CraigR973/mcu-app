@@ -1,11 +1,14 @@
 import { Link } from 'react-router'
 
+import { DIARY_DISCLOSURE } from '@/lib/access'
+
 /**
  * The privacy policy — Batch T8b (`DECISIONS.md` #227, #245).
  *
  * **Public, because eBay links to it from its sign-in page** (the RuName's privacy policy
  * URL), where the person reading it is not signed in to this app. It says what "Connect
- * eBay" keeps and does, plainly, and nothing it does not do.
+ * eBay" keeps and does, plainly, and nothing it does not do. Since AS5 (PV59-01, decision 1
+ * of #452) it also says who sees a person's watch history: everyone using the app.
  */
 export default function PrivacyPage() {
   return (
@@ -19,6 +22,18 @@ export default function PrivacyPage() {
           A private film-collection app for a few people. It is not open to sign-up.
         </p>
       </header>
+
+      <section className="space-y-2" aria-labelledby="privacy-diary">
+        <h2 id="privacy-diary" className="text-lg font-semibold">
+          Your watch history
+        </h2>
+        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6">
+          <li>
+            {DIARY_DISCLOSURE} Your page shows the last ten entries in your diary, and Recent
+            activity shows your newest watches.
+          </li>
+        </ul>
+      </section>
 
       <section className="space-y-2" aria-labelledby="privacy-ebay">
         <h2 id="privacy-ebay" className="text-lg font-semibold">
