@@ -925,3 +925,13 @@ class TestCanary:
             .where(func.lower(Profile.display_name) == "craig")
         )
         assert craigs == 1
+
+    async def test_its_member_asks_come_from_one_member(self, db: AsyncSession) -> None:
+        """AS5: asks 6 and 7 are a member's, from a throwaway member made once."""
+        from src.scripts import assistant_canary
+
+        first = await assistant_canary.member_asker(db)
+        again = await assistant_canary.member_asker(db)
+
+        assert first.id == again.id
+        assert first.role == UserRole.member

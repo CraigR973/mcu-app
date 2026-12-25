@@ -7,8 +7,9 @@ and at full waves, when Craig says so (`docs/agent-commands/review-wave.md`).
 
 **Nothing is written anywhere real.** The conversation lives in a throwaway database (the
 ``DATABASE_URL`` it is given, which must not be Neon or Railway). Every read tool runs as Craig
-against the read-only role (``NEON_READONLY_URL``), in a read-only transaction that is rolled
-back. A write tool can only ever reach its Yes/No card; this script never answers one Yes.
+(asks 6 and 7: as a member id nobody has) against the read-only role (``NEON_READONLY_URL``),
+in a read-only transaction that is rolled back. A write tool can only ever reach its Yes/No
+card; this script never answers one Yes.
 
 The five asks, and what passing means:
 
