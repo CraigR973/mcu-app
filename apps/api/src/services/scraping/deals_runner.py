@@ -26,6 +26,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlsplit, urlunsplit
 
 import structlog
@@ -64,6 +65,9 @@ from src.services.scraping.fetcher import (
 
 logger = structlog.get_logger()
 
+#: What a switched-on shop with no sale page says: not a sale shop, so no row of its own (AS2).
+NO_DEALS_URL = "no deals URL configured"
+
 #: The pause before retrying a refused sale page when the shop named no wait the check can
 #: give: the price check's, so both follow one rule (Batch 20b, second half).
 RETRY_PAUSE_SECONDS = 2.0
@@ -99,6 +103,11 @@ class RetailerDealsOutcome:
     pages_read: int = 0
     #: AP1. Why reading stopped before the last page, when pages before it were kept.
     stop_reason: str | None = None
+    #: AS2 (MK61-04): the last page the limit allows still gave new cards, so the sale may
+    #: run on past what was read. Counted on the sale check's heartbeat, per shop.
+    capped: bool = False
+    #: AS2: which shop this is, for the sale check's heartbeat and the daily row per shop.
+    retailer_id: uuid.UUID | None = None
 
 
 @dataclass
@@ -293,6 +302,12 @@ class SaleRead:
     #: Why reading stopped early after some pages were read; those pages are kept.
     stop_reason: str | None = None
     error: str | None = None
+    #: AS2 (MK61-04): each listing whose last allowed page still gave new cards.
+    capped_listings: list[str] = field(default_factory=list)
+
+    @property
+    def capped(self) -> bool:
+        return bool(self.capped_listings)
 
 
 def sale_listings(retailer: Retailer) -> list[str]:
@@ -339,6 +354,25 @@ def _where(listing: str, number: int, listings: list[str]) -> str:
     return f"Page {number} of {urlparse(listing).path or listing}"
 
 
+def cap_reason(limit: int, capped: list[str], listings: list[str]) -> str:
+    """What a read that reached its page limit with new cards still coming says — AS2.
+
+    MK61-04: Arrow's two multibuy listings were read to five pages every night (120 deals),
+    and the read looked complete. Raising the limit is the owner's (#438); this says it.
+    """
+    where = ""
+    if len(listings) > 1:
+        where = " on " + " and ".join(urlparse(url).path or url for url in capped)
+    return f"Stopped at the {limit}-page limit{where}; the sale may be longer."
+
+
+def _stopped(read: SaleRead, reason: str, limit: int, listings: list[str]) -> str:
+    """An early stop's reason, keeping an earlier listing's limit in view."""
+    if not read.capped:
+        return reason
+    return f"{reason} {cap_reason(limit, read.capped_listings, listings)}"
+
+
 async def read_sale_pages(
     name: str,
     listings: list[str],
@@ -353,7 +387,9 @@ async def read_sale_pages(
     Requests to the shop are at least ``pause`` seconds apart. **Each page is judged on its
     own:** a first page refused means nothing was read, as before; a later page refused, or
     a request that fails or is refused, stops the shop there, keeps the pages before it and
-    says why.
+    says why. **A listing whose last allowed page still gave new cards says so too** (AS2,
+    MK61-04): "Stopped at the 5-page limit; the sale may be longer." A shop with no page
+    parameter has one page, not a limit, and never says it.
     """
     read = SaleRead()
     param, limit = page_plan(config)
@@ -376,8 +412,11 @@ async def read_sale_pages(
                 if not read.pages:
                     read.error = str(exc)
                     return read
-                read.stop_reason = (
-                    f"{where} could not be read ({exc}); the pages before it were kept."
+                read.stop_reason = _stopped(
+                    read,
+                    f"{where} could not be read ({exc}); the pages before it were kept.",
+                    limit,
+                    listings,
                 )
                 return read
             cards = extract_deals(page.html, config, page_url=page.final_url)
@@ -400,13 +439,23 @@ async def read_sale_pages(
                         "deals_page_shape_failed", retailer=name, reasons=verdict.reasons
                     )
                     return read
-                read.stop_reason = (
-                    f"{where} was refused ({verdict.reasons[0]}); the pages before it were kept."
+                read.stop_reason = _stopped(
+                    read,
+                    f"{where} was refused ({verdict.reasons[0]}); the pages before it were kept.",
+                    limit,
+                    listings,
                 )
                 return read
             seen.update(_card_key(card) for card in new)
             read.found += len(new)
             read.pages.append(SalePage(number=number, listing=listing, cards=new))
+        else:
+            # Every allowed page was read and the last still gave new cards (a page with none
+            # new breaks out above): the listing may run on past the limit.
+            if param is not None:
+                read.capped_listings.append(listing)
+    if read.capped and read.stop_reason is None:
+        read.stop_reason = cap_reason(limit, read.capped_listings, listings)
     return read
 
 
@@ -418,9 +467,9 @@ async def scrape_retailer_deals(
     read: SaleRead | None = None,
 ) -> RetailerDealsOutcome:
     """One retailer's sale pages, end to end. ``read`` is its pages, when already read."""
-    outcome = RetailerDealsOutcome(retailer=retailer.name, ok=False)
+    outcome = RetailerDealsOutcome(retailer=retailer.name, ok=False, retailer_id=retailer.id)
     if not retailer.deals_url:
-        outcome.error = "no deals URL configured"
+        outcome.error = NO_DEALS_URL
         return outcome
     config = dict(retailer.scraper_config or {})
     if read is None:
@@ -428,6 +477,7 @@ async def scrape_retailer_deals(
     outcome.found = read.found
     outcome.pages_read = len(read.pages)
     outcome.stop_reason = read.stop_reason
+    outcome.capped = read.capped
     if not read.pages:
         outcome.page_reasons = read.page_reasons
         outcome.error = read.error or "no sale page could be read"
@@ -467,6 +517,7 @@ async def scrape_retailer_deals(
         not_discounted=outcome.not_discounted,
         rejected=outcome.rejected,
         stopped=outcome.stop_reason,
+        capped=outcome.capped,
     )
     return outcome
 
@@ -605,3 +656,69 @@ async def run_deals_scrape(
     if not dry_run and commit:
         await db.commit()
     return summary
+
+
+# ---------------------------------------------------------------------------
+# AS2 (DS57-01): what the nightly sale check's own heartbeat carries
+# ---------------------------------------------------------------------------
+
+
+def nightly_outcome(summary: DealsRunSummary | None, error: str | None) -> str:
+    """The night's sale check in a few words, for its heartbeat.
+
+    Never the exception's text (AS1's rule): a failing beat's outcome is shown on Home and
+    pushed, and an exception's words can carry an address or a row's values. The job's log
+    has it.
+    """
+    if error is not None or summary is None:
+        return "failed, the check itself broke"
+    line = f"ran, {summary.written} deals from {summary.retailers_with_deals} shops"
+    capped = sum(1 for outcome in summary.outcomes if outcome.capped)
+    if capped:
+        line += f", {capped} {'shop' if capped == 1 else 'shops'} at the page limit"
+    return line
+
+
+def nightly_detail(
+    summary: DealsRunSummary | None, previous: dict[str, Any] | None
+) -> dict[str, Any]:
+    """The sale check's heartbeat detail: each sale shop's night, and when the run began.
+
+    ``shops`` is keyed by the shop's id: its name, what it kept, found and read, whether it
+    reached the page limit (MK61-04), and ``nightsWithout``, the nightly runs in a row it
+    kept nothing, carried from the previous beat. ``startedUtc`` is when the last run that
+    completed began, which the freshness check compares deals against. **A run that broke
+    changes neither:** the job's own row names that failure, and counting it as every shop's
+    empty night would name one cause once per shop.
+    """
+    before = previous or {}
+    found_before = before.get("shops")
+    earlier: dict[str, Any] = found_before if isinstance(found_before, dict) else {}
+    if summary is None:
+        return {
+            "startedUtc": before.get("startedUtc"),
+            "shops": earlier,
+            "capped": 0,
+        }
+    shops: dict[str, Any] = {}
+    for outcome in summary.outcomes:
+        if outcome.retailer_id is None or outcome.error == NO_DEALS_URL:
+            continue
+        key = str(outcome.retailer_id)
+        last = earlier.get(key)
+        nights = last.get("nightsWithout") if isinstance(last, dict) else 0
+        nights = nights if isinstance(nights, int) and not isinstance(nights, bool) else 0
+        shops[key] = {
+            "name": outcome.retailer,
+            "kept": outcome.kept,
+            "found": outcome.found,
+            "pages": outcome.pages_read,
+            "read": outcome.ok,
+            "capped": outcome.capped,
+            "nightsWithout": 0 if outcome.kept > 0 else nights + 1,
+        }
+    return {
+        "startedUtc": summary.started_at_utc.isoformat(),
+        "shops": shops,
+        "capped": sum(1 for shop in shops.values() if shop["capped"]),
+    }
