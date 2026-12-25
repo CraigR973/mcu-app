@@ -37,6 +37,7 @@ from src.schemas.deals import (
     UsualSourceResponse,
 )
 from src.services.audit import record_action
+from src.services.ebay_watch.catalogue import nothing_wanted
 from src.services.ebay_watch.scan import EBAY, deal_backed
 from src.services.scraping.deals_runner import run_deals_scrape
 
@@ -161,6 +162,7 @@ async def list_deals(
         retailers=all_retailers,
         genres=all_genres,
         sources=await _sources(db),
+        wantedEmpty=await nothing_wanted(db),
     )
 
 

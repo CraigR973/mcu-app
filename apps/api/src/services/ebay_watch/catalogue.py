@@ -29,7 +29,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.ebay.matching import (
@@ -145,12 +145,30 @@ def title_variants(title: str) -> list[str]:
     return variants
 
 
+#: AS3: what Deals, Wanted and the sale-season push say while :func:`nothing_wanted` holds.
+#: The web says the same words (`DealsPage`, `WantedListPage`).
+NOTHING_WANTED = "Nothing is on Wanted, so only upgrades are searched on eBay."
+
+
+def _active_want() -> list[ColumnElement[bool]]:
+    """A want the scan searches for: not removed, and not paused."""
+    return [WantedItem.deleted_at.is_(None), WantedItem.is_active.is_(True)]
+
+
+async def nothing_wanted(db: AsyncSession) -> bool:
+    """Whether Wanted holds nothing the scan searches for — AS3 (MK61-06, UX62-03).
+
+    While it does not, the scan's films are only those owned on a format a Blu-ray or 4K would
+    improve on: eBay is searched for upgrades alone. Deals, Wanted and the sale-season push say
+    so, rather than speaking as if Wanted were in use (it has been empty since 24 Nov).
+    """
+    return (await db.scalar(select(WantedItem.id).where(*_active_want()).limit(1))) is None
+
+
 async def load_catalogue(db: AsyncSession) -> Catalogue:
     """The identified live films on the Wanted list or on the shelf."""
     wanted_rows = await db.execute(
-        select(WantedItem.movie_id, WantedItem.preferred_format).where(
-            WantedItem.deleted_at.is_(None), WantedItem.is_active.is_(True)
-        )
+        select(WantedItem.movie_id, WantedItem.preferred_format).where(*_active_want())
     )
     wanted: dict[uuid.UUID, str | None] = {}
     for movie_id, preferred in wanted_rows:

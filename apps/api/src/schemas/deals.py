@@ -87,6 +87,9 @@ class DealListResponse(BaseModel):
     #: nothing.
     retailers: list[str] = Field(default_factory=list)
     genres: list[str] = Field(default_factory=list)
+    #: AS3 (MK61-06): Wanted holds nothing the eBay scan searches for, so it searches for
+    #: upgrades of owned films alone, and the page says so.
+    wantedEmpty: bool = False
 
 
 class RetailerDealsOutcomeResponse(BaseModel):
