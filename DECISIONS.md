@@ -10728,3 +10728,48 @@ contemporaneous.
        the cause only for named causes; message matching only where Anthropic sends no code.
      - **Unverified:** a real failure of these kinds in production (live: 1 error ever, the 7 Dec
        401). No migration, no live write, no paid call, no push.
+
+457. **AS5 shipped: a member's first week (25 Dec, PR 230, `47e55ec`).** Group AS's fifth
+     batch (PV59-01, UX62-02, AI58-01 Medium; AI58-05, UX62-05, UX62-06 Low), at the owner's go
+     and decision 1 of #452 (disclose, not narrow).
+     - **Disclosed where a diary is set up.** Setup's Welcome, its Letterboxd step, Settings'
+       Watch history and a new Privacy section ("Your watch history") say "Everyone using the
+       app sees what you watched and your ratings." Setup says "keep a watch history", not "your
+       own". The highlights read returns no ratings and no "not rated by" names: the Top rated row
+       has had no screen since AA1, so its shape stays and comes back empty for installed apps.
+     - **The person page carries access** (`admin`, `full`, `member`). A member's page says
+       "Members don't add copies or wants." (one line when both are empty) in place of "has added
+       no copies" and "wants nothing yet". **Recent activity** for anyone but the admin is watches
+       plus audit rows on `collection_items`; the admin's other housekeeping is the admin's alone.
+     - **The prompt knows who is asking.** `system_prompt` takes the asker's role and adds one
+       paragraph: a member has no want tool and no other way to add one (so: someone with full
+       access can), and money is hidden from their tools, said as hidden, never missing. The base
+       prompt drops "exactly two people" and the owners' names ("a small group of friends"), tells
+       the model to offer only what its tools can do, and states the allowance.
+     - **The allowance is said as assistant calls**, "one question can take more than one",
+       resetting at "midnight, UK time" (the person's own zone if not London), in the refusal, the
+       prompt and both limits screens. It still counts calls: counting questions would need a turn
+       id and a migration, and calling calls "questions" would be untrue.
+     - **An empty diary is kept on the person:** migration 093 adds
+       `profiles.letterboxd_read_nothing_utc` (nullable; guarded grants to `mcu_readonly` and
+       `mcu_backup` in one block). A sync reading 0 entries sets it, any entries clear it, a failed
+       fetch leaves it, a new username clears it. Watch history names the username to the member;
+       the People screen tells the admin, never showing the username. **No backfill:** 1 member
+       has a username and a 19 Dec sync that read 0; their line appears after their next weekly
+       sync (the 08:00 job, 26 Dec) if it reads nothing again.
+     - **The phone notice** names "Your morning reminder" first.
+     - **Guards:** AK2's member walk reaches the person page and Recent activity;
+       `specs/as5.spec.ts` pictures the eight screens at 390 × 844; the fake world serves
+       Letterboxd's feed (empty unless a case fills it); two member asks join the canary (6 what
+       it can do, 7 a want), member reads run as a member id nobody has. **The canary did not
+       start:** both tries (25 Dec 11:49, 11:50) stopped before the first model call because
+       `railway run --service api` passed neither `ANTHROPIC_API_KEY` nor `NEON_READONLY_URL`; $0
+       spent. Its run waits for the owner (OWNER-ACTIONS, Group AS).
+     - **Choices made on the owner's behalf, open to overrule:** "assistant calls", not
+       "questions"; "midnight, UK time"; the allowance told to the model; the app's name kept in
+       the prompt; Top rated kept as an empty shape; the keeper's feed filtered like a member's;
+       the empty-diary state a column, not derived from sync rows; the disclosure on Watch history
+       too; new fields default on the web for a rolling deploy.
+     - **Unverified:** a member's real conversation with the model (the canary, waiting); the
+       member's line on a real phone after 26 Dec 08:00. Migration 093 is live (head 093, 0 rows
+       set, both roles granted, `pin_hash` still withheld). No live write; no push sent.

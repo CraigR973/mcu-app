@@ -49,6 +49,17 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
       by email. Before the next canary, check that `railway run --service api` passes the API's
       secrets (it did at 17:02 on 24 Dec and not at 17:04).
+- [ ] **AS5's canary run (~$0.08, your word of 24 Dec still stands for one run):** it did not
+      start on 25 Dec. Both tries (11:49, 11:50 GMT, the second with `--environment production`)
+      stopped before the first model call: `railway run --service api` passed neither
+      `ANTHROPIC_API_KEY` nor `NEON_READONLY_URL`. $0 spent. The seven asks (two of them a member's)
+      are merged (`47e55ec`); run it from the repo root once `railway run` passes the secrets,
+      against a throwaway Postgres migrated to head, as `apps/api/src/scripts/assistant_canary.py`
+      says, and log the asks passed and the cost.
+- [ ] **A member's empty diary (AS5, #457):** 1 member has a Letterboxd username whose only sync
+      (19 Dec) read 0 entries. No live row was backfilled; their Watch history and your People
+      screen show the line after the 26 Dec 08:00 weekly sync, if it reads nothing again. Ask them
+      to check the name and that their diary is public.
 
 ## Group AK — the delta review's answers, 15 Dec (#418)
 

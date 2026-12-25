@@ -2,6 +2,21 @@
 
 ## Now
 
+**25 Dec, 11:54 GMT: AS5 live, a member's first week (`47e55ec`, PR 230, #457).** Group AS's
+fifth batch, sitting 3, at the owner's go and decision 1 (disclose). Setup's Welcome, its Letterboxd
+step, Settings' Watch history and a new Privacy section say "Everyone using the app sees what you
+watched and your ratings."; the highlights read sends no ratings and no "not rated by" names. The
+person page carries access: a member's says "Members don't add copies or wants." Recent activity
+keeps the admin's housekeeping to the admin. The assistant's prompt names the asker's access (a
+member: no want tool and no other way, money hidden and said as hidden), drops "exactly two people"
+and the owners' names, and the allowance is said as assistant calls, resetting at midnight, UK
+time. Migration 093 (`profiles.letterboxd_read_nothing_utc`, guarded grants to both roles) keeps a
+sync that read nothing on the person: Watch history names it, the People screen tells the admin.
+The phone notice names the morning reminder first. Eight screens pictured at 390 × 844. **The canary
+did not start:** `railway run --service api` passed no API secrets (twice, $0); its run waits for
+the owner (OWNER-ACTIONS). No backfill: 1 member's empty-diary line appears after the 26 Dec 08:00
+weekly sync if it reads nothing again. No live write, no push sent.
+
 **25 Dec, 09:45 GMT: AS10 live, the assistant says what happened (`80708c0`, PR 229, #456).** Group
 AS's fourth batch, sitting 2, overnight at the owner's go (#452). A reply that drops after its
 first words (the SDK's HTTP library raises its own `TransportError`, which the SDK does not wrap)
@@ -1744,6 +1759,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS5 live (#457, PR 230, `47e55ec`): setup, Letterboxd, Watch history and Privacy say everyone sees a diary; the highlights read sends no ratings; a member's page and Recent activity worded by access; a role-aware prompt with the allowance as assistant calls; an empty diary kept on the person (migration 093); the phone notice names the morning reminder; the canary did not start (`railway run` passed no secrets, $0).**
 - **25 Dec — AS10 live (#456, PR 229, `80708c0`): a reply dropped midway is a recorded connection failure the daily check sees; the error's type before its status (a mid-reply overload says "try again in a minute"); spend limits, the tier cap and billing named, the admin's row leading with the cause.**
 - **25 Dec — AS3 live (#455, PR 228, `d5f05d9`): a shop deal draws its stored picture, titles wrap to two lines; the eBay subtitle rule reads past "3D"; equal yearless namesakes stay unmatched and a deal's link is each night's match (2 clear at the next sight); the estimate is dated; an empty Wanted is said on Deals, Wanted and the sale push; the phone-width close-out screenshot (`phoneShots()`, `batch-verify.md`).**
 - **25 Dec — AS2 live (#454, PR 227, `112870d`): the sale check beats its own heartbeat after it runs, the ninth scheduled thing; a daily row per sale shop (kept last week, none two nights); the freshness check's shop half compares against the last sale run; "Stopped at the 5-page limit" said, the limit unchanged (#438).**
