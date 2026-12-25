@@ -1120,11 +1120,11 @@ async def test_a_run_that_counted_a_failure_is_named_until_one_does_not(db: Asyn
     assert _by_key(await health_checks.check_jobs(db, NOW))["job:cron-reminders"] is None
 
 
-async def test_the_eight_scheduled_things_each_have_a_row(db: AsyncSession) -> None:
+async def test_the_nine_scheduled_things_each_have_a_row(db: AsyncSession) -> None:
     keys = {key for key, _ in await health_checks.check_jobs(db, NOW)}
     keys |= {key for key, _ in await health_checks.check_cinemas(db, NOW)}
     assert {thing.key for thing in heartbeat.SCHEDULED} <= keys
-    assert len(heartbeat.SCHEDULED) == 8
+    assert len(heartbeat.SCHEDULED) == 9  # the sale check joined with AS2
 
 
 async def test_a_thing_that_began_beating_with_ag2_is_not_late_before_it_could_run(

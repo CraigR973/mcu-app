@@ -135,7 +135,8 @@ def test_every_listed_thing_has_a_home_and_a_writer() -> None:
 def test_nothing_is_listed_twice() -> None:
     jobs = [thing.job for thing in heartbeat.SCHEDULED]
     assert len(jobs) == len(set(jobs))
-    assert len(jobs) == 8, "wave 2 counted eight scheduled things; a ninth is welcome, if listed"
+    # Wave 2 counted eight; AS2 (DS57-01) listed the sale check inside the 03:00 job as the ninth.
+    assert len(jobs) == 9, "nine scheduled things since AS2; a tenth is welcome, if listed"
 
 
 @pytest_asyncio.fixture
@@ -150,7 +151,7 @@ async def db(db_conn: AsyncConnection) -> AsyncIterator[AsyncSession]:
 
 
 async def test_the_daily_check_has_a_row_for_every_scheduled_thing(db: AsyncSession) -> None:
-    """Postgres-backed: the check's own results name each of the eight."""
+    """Postgres-backed: the check's own results name each of the nine."""
     now = datetime(2030, 1, 1, 8, 0)
     keys = {key for key, _ in await health_checks.evaluate(db, now)}
     missing = [thing.key for thing in heartbeat.SCHEDULED if thing.key not in keys]

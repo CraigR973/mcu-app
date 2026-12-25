@@ -44,6 +44,9 @@ CINEMAS = "cinema-programme"
 TMDB = "tmdb-refresh"
 #: The weekly copy of the database, a GitHub Actions workflow (X4), beating since AG2.
 BACKUP = "backup"
+#: Inside the 03:00 job, after the prices: AP1's sale check, with a beat of its own since AS2
+#: (DS57-01). Before AS2 the job beat before the sale check ran, so a stopped check read "ran".
+SALES = "sale-check"
 
 
 @dataclass(frozen=True)
@@ -70,7 +73,7 @@ class Scheduled:
 
 
 #: Every scheduled thing (AG2). Daily jobs 26 hours, the two-hourly eBay scan 5, the valuation
-#: (1st, 2nd, 15th, 16th) 17 days, the weekly backup 8.
+#: (1st, 2nd, 15th, 16th) 17 days, the weekly backup 8. The sale check joined with AS2.
 SCHEDULED: tuple[Scheduled, ...] = (
     Scheduled(SCRAPE, "The nightly shop price check", timedelta(hours=26), "railway:cron-scrape"),
     Scheduled(
@@ -105,6 +108,14 @@ SCHEDULED: tuple[Scheduled, ...] = (
         timedelta(days=8),
         "workflow:backup.yml",
         watched_from=datetime(2026, 11, 25, 8, 0),
+    ),
+    Scheduled(
+        SALES,
+        "The nightly sale check",
+        timedelta(hours=26),
+        "inside:cron-scrape",
+        # Its first beat is the 03:00 run after AS2 shipped on 25 Dec.
+        watched_from=datetime(2026, 12, 26, 4, 0),
     ),
 )
 

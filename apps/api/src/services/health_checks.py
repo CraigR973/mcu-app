@@ -68,9 +68,13 @@ EBAY_RUNS_LOOKED_AT = 6
 DATABASE_CAP_BYTES = 1024**3
 #: How long an Identify proposal may wait before the check names it (CT46-03).
 PROPOSAL_AGE = timedelta(days=14)
-#: How old a deal on the page may be, by source: eBay's lifetime, and a shop's freshness.
+#: How old an eBay deal on the page may be. A shop's deal is judged against the last sale
+#: check instead (AS2, DS57-01): it leaves the page two days after it was last seen, so "on
+#: the page and older than two days" could never hold for one.
 EBAY_DEAL_FRESHNESS = timedelta(days=3)
-SHOP_DEAL_FRESHNESS = timedelta(days=2)
+#: A sale shop is named when it kept deals within this long and none for this many nights.
+SALE_SHOP_LOOKBACK = timedelta(days=7)
+SALE_SHOP_EMPTY_NIGHTS = 2
 #: The check itself is late when its last result is older than this (read by the Home row).
 CHECK_STALE_AFTER = timedelta(hours=26)
 #: The cinema programme runs inside the 08:00 reminders job: a day plus a margin, as the others.
@@ -425,30 +429,129 @@ async def check_wants_naming_another_film(db: AsyncSession, now: datetime) -> li
     return results
 
 
+def _parsed(value: object) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
 async def check_deal_freshness(db: AsyncSession, now: datetime) -> list[Result]:
-    """No deal on the page older than its source's freshness: eBay 3 days, shops 2."""
+    """No eBay deal on the page older than 3 days, and the shops' deals refreshed by the last
+    sale check.
+
+    **The shop half compares against the last sale run (AS2, DS57-01)**, from the sale check's
+    own heartbeat: when the page still shows shop deals and that run saw none of them, they
+    are named, the morning after, while they are still there. Before AS2 the shop half asked
+    for deals on the page older than two days, which a shop deal cannot be (it leaves the page
+    two days after it was last seen), so the check could not fire for one. A sale shop's
+    rotating offer (some discs seen last night, some not) is not stale: a run that saw any of
+    the shops' deals refreshed the feed. A shop that alone keeps nothing is
+    :func:`check_sale_shops`'s, and a sale check that did not run is :func:`check_jobs`'s.
+    """
     is_ebay = and_(Deal.retailer_id.is_(None), Deal.retailer_name_snapshot == "eBay")
-    stale = int(
+    stale_ebay = int(
         await db.scalar(
             select(func.count(Deal.id)).where(
-                live_deal(now),
-                or_(
-                    and_(is_ebay, Deal.last_seen_at_utc < now - EBAY_DEAL_FRESHNESS),
-                    and_(~is_ebay, Deal.last_seen_at_utc < now - SHOP_DEAL_FRESHNESS),
-                ),
+                live_deal(now), is_ebay, Deal.last_seen_at_utc < now - EBAY_DEAL_FRESHNESS
             )
         )
         or 0
     )
-    if not stale:
-        return [("deals:freshness", None)]
-    return [
-        (
-            "deals:freshness",
-            f"{stale} {'deal' if stale == 1 else 'deals'} on the page "
-            f"{'is' if stale == 1 else 'are'} older than its source's freshness.",
+    problems: list[str] = []
+    if stale_ebay:
+        problems.append(
+            f"{stale_ebay} {'deal' if stale_ebay == 1 else 'deals'} on the page "
+            f"{'is' if stale_ebay == 1 else 'are'} older than its source's freshness."
         )
-    ]
+
+    sale_beat = await db.get(JobHeartbeat, heartbeat.SALES)
+    started = _parsed((sale_beat.detail or {}).get("startedUtc")) if sale_beat else None
+    if started is not None:
+        refreshed = await db.scalar(
+            select(func.count(Deal.id)).where(~is_ebay, Deal.last_seen_at_utc >= started)
+        )
+        if not refreshed:
+            unseen = int(
+                await db.scalar(
+                    select(func.count(Deal.id)).where(
+                        live_deal(now), ~is_ebay, Deal.last_seen_at_utc < started
+                    )
+                )
+                or 0
+            )
+            if unseen:
+                problems.append(
+                    f"{unseen} shop {'deal' if unseen == 1 else 'deals'} on the page "
+                    f"{'was' if unseen == 1 else 'were'} not seen by the last sale check "
+                    f"({moment(started)} UTC); they leave Deals two days after they were last "
+                    "seen."
+                )
+    return [("deals:freshness", " ".join(problems) or None)]
+
+
+async def check_sale_shops(db: AsyncSession, now: datetime) -> list[Result]:
+    """A row for each switched-on shop with a sale page (AS2, DS57-01).
+
+    It fails when the shop kept deals in the last week and the sale check's last
+    :data:`SALE_SHOP_EMPTY_NIGHTS` nightly runs kept none from it: its deals have left Deals,
+    and before AS2 the page read as "no deals today" with every check green. One empty night
+    is not named (a deal stays on the page two days so that one bad night costs nothing, X1);
+    a shop that has kept nothing all week (a sale page with no sale) is not named either. The
+    counts are the sale check's heartbeat's, written after each nightly run.
+    """
+    shops = (
+        await db.execute(
+            select(Retailer.id, Retailer.name).where(
+                Retailer.deleted_at.is_(None),
+                Retailer.enabled.is_(True),
+                Retailer.deals_url.is_not(None),
+            )
+        )
+    ).all()
+    if not shops:
+        return []
+    sale_beat = await db.get(JobHeartbeat, heartbeat.SALES)
+    nights_by_shop = (sale_beat.detail or {}).get("shops") if sale_beat else None
+    nights_by_shop = nights_by_shop if isinstance(nights_by_shop, dict) else {}
+    rows = (
+        await db.execute(
+            select(Deal.retailer_id, func.max(Deal.last_seen_at_utc))
+            .where(Deal.retailer_id.in_([shop_id for shop_id, _ in shops]))
+            .group_by(Deal.retailer_id)
+        )
+    ).all()
+    last_kept: dict[uuid.UUID | None, datetime] = {shop_id: when for shop_id, when in rows}
+    results: list[Result] = []
+    for shop_id, name in sorted(shops, key=lambda shop: shop[1]):
+        key = f"sale:{shop_id}"
+        night = nights_by_shop.get(str(shop_id))
+        night = night if isinstance(night, dict) else {}
+        empty = night.get("nightsWithout")
+        kept_at = last_kept.get(shop_id)
+        if (
+            not isinstance(empty, int)
+            or empty < SALE_SHOP_EMPTY_NIGHTS
+            or kept_at is None
+            or kept_at < now - SALE_SHOP_LOOKBACK
+        ):
+            results.append((key, None))
+            continue
+        if not night.get("read"):
+            why = "Last night its sale page could not be read."
+        else:
+            found = night.get("found") or 0
+            why = f"Last night it found {found} {'card' if found == 1 else 'cards'} and kept none."
+        results.append(
+            (
+                key,
+                f"{name}'s sale page has given no deals for {empty} nights running, so Deals "
+                f"shows none from it; it last gave some on {day(kept_at)}. {why}",
+            )
+        )
+    return results
 
 
 async def check_assistant(db: AsyncSession, now: datetime) -> list[Result]:
@@ -726,6 +829,7 @@ CHECKS: Sequence[Check] = (
     check_copies_sharing_a_page,
     check_wants_naming_another_film,
     check_deal_freshness,
+    check_sale_shops,
     check_assistant,
     check_assistant_key,
     check_cinemas,

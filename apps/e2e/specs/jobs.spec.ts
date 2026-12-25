@@ -26,6 +26,10 @@ test.describe('the cron jobs, run as Railway runs them', () => {
     expect(Number(db.scalar('SELECT count(*) FROM price_checks'))).toBeGreaterThan(0)
     expect(pushesTo(phone).map((p) => p.title)).toContain('Ember Coast is £8.99')
     expect(db.scalar("SELECT outcome FROM job_heartbeats WHERE job = 'cron-scrape'")).not.toBe('')
+    // AS2 (DS57-01): the sale check beats after it has run, with each sale shop's night.
+    expect(db.scalar("SELECT outcome FROM job_heartbeats WHERE job = 'sale-check'")).toMatch(/^ran, /)
+    expect(db.scalar("SELECT detail->>'failures' FROM job_heartbeats WHERE job = 'sale-check'")).toBe('0')
+    expect(db.scalar("SELECT jsonb_typeof(detail->'shops') FROM job_heartbeats WHERE job = 'sale-check'")).toBe('object')
   })
 
   test('the reminders pass runs the daily check and records that it ran', async ({ db }) => {
