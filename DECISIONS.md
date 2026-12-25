@@ -10650,3 +10650,52 @@ contemporaneous.
      - **Unverified until after 26 Dec 03:00 GMT:** the first `sale-check` beat (agent
        read-back; Arrow expected `capped`). No shop and no live database was asked by this
        batch; the database-backed tests ran on a throwaway Postgres and in CI.
+
+455. **AS3 shipped: Deals show what they are, and close-outs see a phone (25 Dec, PR 228, `d5f05d9`).**
+     Group AS's third batch, sitting 2, at the owner's go (#452). Wave 3's MK61-01, MK61-03, UX62-01,
+     MK61-05, MK61-06, MK61-07 and UX62-03.
+     - **The close-out screenshot is a standing step** (`batch-verify.md`): any batch whose
+       acceptance names what a person sees pictures the screen on the harness with `phoneShots()`
+       (`apps/e2e/support/phone.ts`): 390 × 844, light then dark, the theme set in the app's own
+       storage (the app is dark by default whatever the browser prefers), more screens by
+       scrolling the app's own panel (`fullPage` stops at the viewport). The PNGs go to the
+       gitignored `apps/e2e/screenshots/`, are read before close-out and said in it. Harness data
+       only; a real phone stays the owner's. The fake shops serve a sale page from the scenario
+       (`"sales"`), so a case seeds Deals through the app's own sale check.
+     - **A deal's picture is the film's poster, else the shop's own picture, else the
+       placeholder.** The shop's picture is shown whole (`object-contain`), lazily, with no
+       referrer, and the placeholder if it fails. An eBay find keeps the film's poster (each is a
+       film the scan was looking for). Shop titles wrap to two lines, eBay's stay at three.
+     - **"3D" ends the eBay subtitle window only when what follows it is about the disc.** The
+       roadmap said "when the film has no 3D release", but the app holds no record of which films
+       had one, so the rule reads the listing instead: "3D" followed by a content word before any
+       other format word reads on (the 24 Dec "Night of the Living Dead 3D - Re-animation" is
+       refused for the 1968 film), "3D" followed by a format or edition word ends the window as
+       before ("Avatar 3D Blu-ray", "Piranha 3D Blu-ray" match). A genuine 3D disc with a seller's
+       word after "3D" ("Hugo 3D Martin Scorsese") is refused, as the same title without "3D"
+       already is: a stated failure rather than another film priced as this one.
+     - **Equal yearless namesakes stay unmatched (#151),** namesakes meaning the same title by
+       `title_key` (`Strictness.TITLE`): "Underworld U.S.A." matches "Underworld" word for word
+       once its initials drop, and is not a namesake. **A shop deal's link is each night's
+       match,** cleared when there is none (before, a match was only ever added). The read-only
+       dry run over the 312 live shop deals: **2 links clear at the next sight**, Arrow's
+       "Candyman Blu-ray" (wrongly the 2021 film) and "Dressed to Kill Limited Edition 4K UHD"
+       (rightly 1980, with the 1946 film also catalogued, so now unmatched as #151 prefers). This
+       is the nightly job's own write under the new rule, not a hand write.
+     - **The members' estimate is dated:** `/collection/value/summary` returns `checkedFrom` and
+       `checkedTo` (the full answer's own), and Home says "Checked <from> – <to>" for everyone,
+       from the stored prices, never a written-in string (the year added only across a year).
+     - **While Wanted is empty, three surfaces say so:** "Nothing is on Wanted, so only upgrades
+       are searched on eBay." on Deals and on Wanted (full access only: deals are money), and in
+       the sale-season push, which then opens Deals, not Wanted. "On eBay" was added to the
+       roadmap's line because the shops' sale pages are read whole: most sale deals are not
+       upgrades. "Empty" means no want that is live and not paused, the eBay scan's own rule.
+       Nothing was added to Wanted; whether to use it again is the owner's.
+     - **Choices made on the owner's behalf, open to overrule:** the 3D rule reads the listing,
+       not the film; eBay finds keep the poster; the link clears rather than keeps an old match;
+       the Wanted line is full access only; Home dates the estimate for the admin too.
+     - **Unverified:** the owner's phone (OWNER-ACTIONS §1e, re-opened); the 2 links clearing
+       (read back after 26 Dec 03:00, if the shops still list them). The 24 Dec −61% find is not
+       re-seen under the new rule, so it leaves the page at its expiry, 27 Dec 20:20; its pushes
+       went on 24 Dec. No migration, no live write, no paid call; no shop, eBay or live database
+       was asked by the build (live reads were read-only `live_sql`).

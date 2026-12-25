@@ -7538,7 +7538,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 |---|---|---|---|---|
 | ~~AS1~~ | ~~CR56-01 (with R3's proved hypothesis), DS57-02, UX62-04~~ **Shipped 25 Dec** (`eff7af2`, PR 226, #453); the next 08:00 beat read back after 25 Dec 08:00 | 🟡 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS2~~ | ~~DS57-01, MK61-04~~ **Shipped 25 Dec** (`112870d`, PR 227, #454); the first `sale-check` beat read back after 26 Dec 03:00 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
-| AS3 | MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS3~~ | ~~MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03~~ **Shipped 25 Dec** (`d5f05d9`, PR 228, #455); §1e waits for the owner's phone; the next nightly unlinks 2 deals (read back after 26 Dec 03:00) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS4 | MK61-02 (decision 4) | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | AS5 | PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS6 | PV59-03, PV59-04 | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
@@ -7632,7 +7632,7 @@ limit unchanged. Moving the beat before the check fails 2 tests. All met, the li
 shop's entry on the beat rather than as a Home row (a choice in #454); the first production beat is
 read back after 26 Dec 03:00.*
 
-### AS3 — Deals show what they are, and close-outs see a phone 🟡
+### ~~AS3 — Deals show what they are, and close-outs see a phone~~ 🟡 **shipped 25 Dec (`d5f05d9`, [PR 228](https://github.com/CraigR973/mcu-app/pull/228), #455)**
 
 MK61-01, MK61-03, UX62-01 (Medium); MK61-05, MK61-06, MK61-07, UX62-03 (Low). 264 of 287 live sale
 cards draw the placeholder though all 287 store the shop's picture; titles are cut to one line; a

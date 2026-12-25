@@ -44,6 +44,7 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       and not on 25 Dec), so its offer on Deals is a rotating part of a longer sale. The
       check now says "Stopped at the 5-page limit; the sale may be longer." Raising it asks
       the shop for more pages a night (politeness). Not urgent; no agent changes it.
+- [ ] **Deals' pictures on your phone (AS3, #455):** open Deals; each card should show the shop's picture of the disc, its title on two lines. Then tick §1e below. Whether to use Wanted again is also yours: while it is empty, Deals, Wanted and the sale push say eBay looks for upgrades only, and nothing was added to it.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
       by email. Before the next canary, check that `railway run --service api` passes the API's
@@ -1012,7 +1013,7 @@ remain. Record the barcode, phone/browser and measured time in `STATUS.md` when 
 
 - [ ] **On /retailers: tap Check sale pages, read the three numbers, then tap Save deals.** *24 Dec: re-opened
       (wave 3, MK61-01, #451): every deal stores its picture, but the Deals card never draws it, so 264 of
-      287 cards show a blank poster. Tick again when your phone shows the pictures, after AS3.* *22 Dec: live holds
+      287 cards show a blank poster. Tick again when your phone shows the pictures, after AS3.* *25 Dec, 07:59: AS3 is live (#455): each card without a film poster now draws the shop's picture, and titles wrap to two lines (seen on the harness at 390 × 844, light and dark). Open Deals on your phone; tick this when the pictures show.* *22 Dec: live holds
       6 shop deals, all Zavvi; the owner asked for a batch draft for a fuller check (more pages per shop,
       more shops) before this is run.*
       *22 Dec, later: drafted as Group AP (#438), waiting for your go. Today's check would keep 1 deal:

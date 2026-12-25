@@ -2,6 +2,23 @@
 
 ## Now
 
+**25 Dec, 07:59 GMT: AS3 live, Deals show what they are and close-outs see a phone (`d5f05d9`, PR
+228, #455).** Group AS's third batch, sitting 2, overnight at the owner's go (#452). A shop deal
+with no film poster draws the picture it stores (lazy, no referrer, the placeholder on error);
+titles wrap to two lines. The eBay subtitle rule reads past "3D" when a subtitle follows it (the
+24 Dec −61% push of the 2012 film is refused now; "Avatar 3D Blu-ray" still matches). Equal
+yearless namesakes stay unmatched (#151) and a deal's link is each night's match: the read-only
+dry run says **2 links clear at the next sight** (Arrow's Candyman, wrongly the 2021 film, and
+Dressed to Kill, rightly 1980 but with a 1946 namesake). Home's estimate says "Checked <from> –
+<to>" from the stored prices, members too. While Wanted is empty (since 24 Nov) Deals, Wanted and
+the sale-season push say "Nothing is on Wanted, so only upgrades are searched on eBay." and the
+push opens Deals. **The lasting part:** `phoneShots()` in `apps/e2e` pictures a harness screen at
+390 × 844, light and dark, and `batch-verify.md` asks for one before any close-out whose
+acceptance names what a person sees; Deals' pictures were read before this close-out. No
+migration, no live write, no paid call, no shop or eBay asked. **Not yet seen:** the owner's phone
+(OWNER-ACTIONS §1e, re-opened); the 2 links clearing (read back after 26 Dec 03:00). Next: AS10,
+the assistant says what happened.
+
 **25 Dec, 05:34 GMT: AS2 live, the sale check says when it stops (`112870d`, PR 227, #454).** Group
 AS's second batch, overnight at the owner's go (#452). The 03:00 job now writes the sale check's own
 heartbeat, `sale-check`, after the check has run (before, the job's one beat came first, so a
@@ -1227,7 +1244,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   its first 08:00 beat after 25 Dec 08:00 (`job_heartbeats` `cron-reminders`: `detail` carries
   `needsYouFailed` and `checksFailed`). AS2 shipped (#454); read back its first `sale-check`
   beat after 26 Dec 03:00 (`detail.shops`: each sale shop's kept and `nightsWithout`; Arrow
-  `capped`).
+  `capped`). AS3 shipped (#455); after 26 Dec 03:00 read back that Arrow's "Candyman Blu-ray"
+  and "Dressed to Kill Limited Edition 4K UHD" have no film (`deals.movie_id` null), if the
+  shops still list them; the owner's phone shows Deals' pictures (§1e).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1707,6 +1726,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS3 live (#455, PR 228, `d5f05d9`): a shop deal draws its stored picture, titles wrap to two lines; the eBay subtitle rule reads past "3D"; equal yearless namesakes stay unmatched and a deal's link is each night's match (2 clear at the next sight); the estimate is dated; an empty Wanted is said on Deals, Wanted and the sale push; the phone-width close-out screenshot (`phoneShots()`, `batch-verify.md`).**
 - **25 Dec — AS2 live (#454, PR 227, `112870d`): the sale check beats its own heartbeat after it runs, the ninth scheduled thing; a daily row per sale shop (kept last week, none two nights); the freshness check's shop half compares against the last sale run; "Stopped at the 5-page limit" said, the limit unchanged (#438).**
 - **25 Dec — AS1 live (#453, PR 226, `eff7af2`): each person in the daily push and each daily check guarded; the push and the check named guarded steps on the beat (#384 amended); the eBay job pushes the admin once when the 08:00 job is past 26 hours quiet; the admin's own rows say "you".**
 - **24 Dec — The owner answered wave 3 (#452): all nine choices as recommended; PR 225 merged (`06a8849`); Group AS approved, sitting 1 (AS1 → AS2 → AS7) next at the owner's timing.**
