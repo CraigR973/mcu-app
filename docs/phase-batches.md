@@ -7536,7 +7536,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
-| AS1 | CR56-01 (with R3's proved hypothesis), DS57-02, UX62-04 | 🟡 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS1~~ | ~~CR56-01 (with R3's proved hypothesis), DS57-02, UX62-04~~ **Shipped 25 Dec** (`eff7af2`, PR 226, #453); the next 08:00 beat read back after 25 Dec 08:00 | 🟡 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS2 | DS57-01, MK61-04 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS3 | MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS4 | MK61-02 (decision 4) | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
@@ -7578,7 +7578,7 @@ owner's word with the row count, as `group-start.md` requires.
   half a day and re-read AS5's first criterion.
 - **No history rewrite in AS7** (decision 2); a rewrite is the owner's alone.
 
-### AS1 — The morning job carries on, and someone outside it notices 🟡
+### ~~AS1 — The morning job carries on, and someone outside it notices~~ 🟡 **shipped 25 Dec (`eff7af2`, [PR 226](https://github.com/CraigR973/mcu-app/pull/226), #453)**
 
 CR56-01 (Medium), with R3's hypothesis as the synthesis proved it; DS57-02 (Medium); UX62-04 (Low).
 One person's failing read in the daily Needs you push escapes the reminders pass, and any of the
@@ -7600,6 +7600,12 @@ commit, so the whole morning stops, and Home says "hasn't run" only after 26 hou
   getting notifications"; names stay for "Waiting on others". A component test.
 - Full gate and E2E; after deploy, health and readiness on the merged SHA; read back the next
   08:00 beat.
+
+*Shipped (#453): each person and each check runs inside its own savepoint; a raising check is the
+row `check:failed:<name>`; "daily push" and "daily check" are named guarded steps on the beat; the
+eBay job pushes the admin once past 26 hours (`services/morning_watch.py`); the admin's rows say
+"Check this scheduled job in Railway." and "Your phone is not getting notifications." All met but
+the last criterion's read-back of the next 08:00 beat, which waits for 25 Dec 08:00.*
 
 ### AS2 — The sale check says when it stops 🟢
 

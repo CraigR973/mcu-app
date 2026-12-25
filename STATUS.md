@@ -2,6 +2,20 @@
 
 ## Now
 
+**25 Dec, 00:34 GMT: AS1 live, the 08:00 job carries on and the eBay job watches it (`eff7af2`, PR
+226, #453, amending #384).** Group AS's first batch, overnight at the owner's go (#452). One
+person's failing read in the daily Needs you push now skips that person alone (logged, counted on
+the job's beat, the rest pushed), and a daily check that raises becomes its own App row naming the
+check and the exception's type ("The daily check could not run its … check (KeyError); the other
+checks ran."), the rest still running; both inside savepoints, so a database error keeps the
+overdue-loan reminders queued before it. "Daily push" and "daily check" are named guarded steps on
+the `cron-reminders` beat. The eBay job (every two hours) first checks the 08:00 job's beat and the
+daily check's last run: past 26 hours it pushes the admin once ("Needs attention"). The admin's App
+rows say "Check this scheduled job in Railway." and "Your phone is not getting notifications."
+Production and web report the commit, `db: ok`, every field configured. No migration, no live
+write, no paid call. **Not yet seen:** the first 08:00 beat this code writes (read back after 25 Dec
+08:00); a real phone getting the watcher's push. Next: AS2, the sale check says when it stops.
+
 **24 Dec, ~21:20 GMT: the owner answered wave 3, all nine choices as recommended (#452); PR 225
 merged (`06a8849`) and production runs it.** Group AS is approved. Members' diaries are disclosed,
 not narrowed (AS5). Names leave public files with a guard and no history rewrite (AS7, which needs
@@ -1194,8 +1208,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
 **Waiting on a date or an event:**
 - **The first daily Needs you push, 24 Dec 08:00 (AQ1, #444):** read back the `daily_reminder`
   rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
-- **Wave 3 ran early, on 24 Dec (#451):** Group AS is drafted, not approved; it waits for the
-  owner's go and nine choices (`docs/reviews/BATCH_56-62_ROADMAP.md`, section f).
+- **Group AS is approved (#452) and building overnight, 24–25 Dec:** AS1 shipped (#453); read back
+  its first 08:00 beat after 25 Dec 08:00 (`job_heartbeats` `cron-reminders`: `detail` carries
+  `needsYouFailed` and `checksFailed`).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1675,6 +1690,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS1 live (#453, PR 226, `eff7af2`): each person in the daily push and each daily check guarded; the push and the check named guarded steps on the beat (#384 amended); the eBay job pushes the admin once when the 08:00 job is past 26 hours quiet; the admin's own rows say "you".**
 - **24 Dec — The owner answered wave 3 (#452): all nine choices as recommended; PR 225 merged (`06a8849`); Group AS approved, sitting 1 (AS1 → AS2 → AS7) next at the owner's timing.**
 - **24 Dec — Wave 3, the full review (Batches 56–62, #451): 36 findings, none High or Med-High; Group AS drafted, not approved; the Disc specs queue is 160, not 165; OWNER-ACTIONS §1e re-opened (sale pictures stored, never drawn); the first member's onboarding closed by evidence.**
 - **24 Dec — completion sets refreshed at the owner's word (#450): Oldman in, Rains out, 18 sets changed, 0 owned lost, sizes as the dry run.**

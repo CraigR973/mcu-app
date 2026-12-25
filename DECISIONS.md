@@ -10572,3 +10572,43 @@ contemporaneous.
      - **Still the owner's:** AS7's repository secret, AS5's canary run, each erase in AS6, live writes
        whose counts differ from the dry run, and when each sitting starts. On 24 Dec the week's
        allowance stood at 82% against the standing 85% stop (resets Sun 27 Dec, 17:00 UTC).
+
+453. **AS1 shipped: the 08:00 job carries on, and the eBay job watches it; #384 amended (25 Dec,
+     PR 226, `eff7af2`).** Group AS's first batch, sitting 1, at the owner's go (#452). Wave 3's
+     CR56-01 (with R3's hypothesis, proved by the synthesis), DS57-02 and UX62-04.
+     - **#384 amended (decision 5 of #452):** AG1 kept "the reminders, the daily check and the
+       delivery" unguarded as the job's own work. Now **each person in the daily Needs you push
+       and each daily check is guarded**, and the push and the check are **named guarded steps**
+       of the 08:00 job ("daily push", "daily check"), their failures on the `cron-reminders`
+       beat (`failedSteps`, `needsYouFailed`, `checksFailed`, all counted in `failures`). The
+       senders' own queries (sales, releases, overdue loans, trips, nights) and the delivery stay
+       unguarded: their failure is still the job's failure.
+     - **Guards are savepoints, not bare `try`s:** a database error leaves the transaction
+       unusable, so each person, each check and each named step runs inside `begin_nested()`;
+       a failure rolls back only its own work, and the overdue-loan reminders queued before it
+       are committed. Proved against a real database error, not only a Python one.
+     - **A raising check is a row of its own,** `check:failed:<name>`, saying "The daily check
+       could not run its <name> check (<ExceptionType>); the other checks ran." The exception's
+       text is never stored or pushed (it can carry a URL, a query or a row's values); it is in
+       Railway's log. While any check raised, the run does not clear rows it did not see (a check
+       that could not say is not a check that cleared); a failed check's own row clears the next
+       time that check runs.
+     - **The watcher outside the job** (`services/morning_watch.py`) runs first in the eBay job
+       (`cron-ebay`, every two hours, its own service), before eBay is asked and guarded, so
+       neither an eBay outage nor its own failure hides or stops anything. When the 08:00 job's
+       beat or the daily check's last run (the newest non-cinema `health_checks.checked_utc`) is
+       older than 26 hours, each active admin is pushed once, category `attention`, delivered at
+       once to the admins alone. **One silence, one push:** the dedupe key is the day of the
+       earliest last good run among the quiet ones, so both going quiet together is one push,
+       every later eBay pass in the same silence writes nothing, and the next silence is new.
+     - **The admin's rows speak to them:** the attention read is admin-only, so every "Ask <the
+       admin> to …" became the instruction itself ("Check this scheduled job in Railway."), and
+       the admin's own phone row reads "Your phone is not getting notifications."; rows about
+       others keep their names, under "Waiting on others".
+     - **Choices made on the owner's behalf, open to overrule:** the watcher reads the daily
+       check's rows rather than a new heartbeat (no new scheduled thing, no migration); a failed
+       step or check leaves the job's exit code alone, as AG1's steps do; the watcher's push is
+       titled "Needs attention", like the daily check's; the admin's own-phone row drops the
+       undelivered count ("None of <name>'s N notifications…") for the one sentence.
+     - **Unverified until after 25 Dec 08:00 GMT:** the first beat written by this code (agent
+       read-back). No real failure was injected live; no real push was sent.
