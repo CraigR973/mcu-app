@@ -418,9 +418,7 @@ class TestTheCard:
         wire = Wire([streamed([text("Hello.")])])
 
         await _drain(
-            run_turn(
-                db, conversation=conversation, user=member, client=wire.client(), prompt="Hi"
-            )
+            run_turn(db, conversation=conversation, user=member, client=wire.client(), prompt="Hi")
         )
 
         system = wire.requests[0]["system"]

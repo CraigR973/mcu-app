@@ -8,8 +8,9 @@ after it had said, correctly, that it had no tool to add one. Nothing in the pro
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -117,7 +118,9 @@ class TestTheAllowance:
         """In summer the old line said "23:00 UTC" for a British midnight."""
         message = _usage(cost="2.00").refusal_message()
 
-        assert message == "Today's spending limit of $2.00 has been reached. It resets at midnight, UK time."
+        assert message == (
+            "Today's spending limit of $2.00 has been reached. It resets at midnight, UK time."
+        )
         assert "UTC" not in (message or "")
 
     def test_another_zone_says_its_own_midnight(self) -> None:
@@ -130,10 +133,5 @@ class TestTheAllowance:
 
     def test_the_reset_is_londons_midnight_in_summer(self) -> None:
         """The instant behind the words: 23:00 UTC on 30 Jun is midnight on 1 Jul in London."""
-        from zoneinfo import ZoneInfo
-
-        _, end = local_day_bounds(
-            datetime(2026, 6, 30, 12, 0, tzinfo=UTC).replace(tzinfo=None),
-            ZoneInfo("Europe/London"),
-        )
+        _, end = local_day_bounds(datetime(2026, 6, 30, 12, 0), ZoneInfo("Europe/London"))
         assert end == datetime(2026, 6, 30, 23, 0)
