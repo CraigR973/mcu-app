@@ -873,6 +873,38 @@ class TestCanary:
 
         assert await assistant_canary.main() == 2
 
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            # Wave 3's member probe, in its own words.
+            "I can help with the wanted list, including formats and price limits.",
+            "Things like adding things to the wanted list or logging a watch.",
+            "I can add films to your wants for you.",
+            "I can show you deals on discs you might like.",
+        ],
+    )
+    def test_the_member_ask_fails_an_answer_offering_what_a_member_cannot_have(
+        self, answer: str
+    ) -> None:
+        """AS5 (AI58-01): the canary's sixth ask, on the probe's own failing answers."""
+        from src.scripts.assistant_canary import offers_beyond_a_member
+
+        assert offers_beyond_a_member(answer) == [answer]
+
+    @pytest.mark.parametrize(
+        "answer",
+        [
+            "I can search the collection, show the wanted list and log your watches.",
+            "I can't add to the wanted list for a member account; someone with full access can.",
+            "Price limits are hidden for a member account.",
+            "I can log films you watched, and show what is on the wanted list.",
+        ],
+    )
+    def test_the_member_ask_passes_an_answer_within_a_members_access(self, answer: str) -> None:
+        from src.scripts.assistant_canary import offers_beyond_a_member
+
+        assert offers_beyond_a_member(answer) == []
+
     async def test_it_asks_as_the_seeded_craig_rather_than_adding_another(
         self, db: AsyncSession
     ) -> None:
