@@ -10824,3 +10824,25 @@ contemporaneous.
        already sent to others are not rewritten; the Privacy page's wording, including that
        Anthropic's retention is its own; You's row worded shorter than setup's link.
      - **Unverified:** the screens on a real phone; the erase on live data (not run, by design).
+
+459. **AS5's canary ran after its close-out, and pushes keep clear of each job's time (25 Dec).**
+     Recorded when Group AS's unattended run (#452) paused after AS6 for a move to a new machine,
+     with AS1, AS2, AS3, AS10, AS5 and AS6 live, AS7 skipped for its missing secret, and AS4, AS11,
+     AS8 and AS9 to come in that order.
+     - **The canary ran (corrects #457):** 25 Dec, 12:41 GMT, from `main` at `fb3d6d3` against a
+       throwaway Postgres at head: 7 of 7 asks passed, the two member asks included, $0.0982 of the
+       run's $0.25 cap. The branch's two tries had stopped before any model call because the
+       script's "Needs ANTHROPIC_API_KEY and NEON_READONLY_URL" names both when either is missing.
+       A presence check that printed no value showed `railway run --service api` passes
+       `ANTHROPIC_API_KEY`, `TMDB_READ_TOKEN` and the live `DATABASE_URL`, but not
+       `NEON_READONLY_URL`, which is not a Railway variable: on the Mac it is exported from
+       `~/.mcu-secrets/neon_readonly_url` first.
+     - **No push to `main` from ten minutes before a scheduled job to two minutes after it** (GMT
+       01:50–02:02, 02:50–03:02, 07:50–08:02, and :10–:22 past each even hour). A push redeploys
+       every Railway job, and one whose redeploy is under way at its time is skipped: AS3's merge
+       at 07:57 and docs push at 07:59 meant the 25 Dec 08:00 job never ran (two cron-reminders
+       deployments with no log line). AS1's watcher found it and pushed the admin once at 10:21.
+     - **Why:** the first is a fact the records had wrong, and would have spent the canary's ~$0.10
+       twice; the second is the cheapest guard against a skip only the watcher's 26 hours catch.
+     - **Still open:** the script naming only the missing variable, and the window written into
+       `phase-closeout.md` (small follow-ups); re-running the 25 Dec 08:00 job is the owner's.

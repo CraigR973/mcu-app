@@ -2,6 +2,19 @@
 
 ## Now
 
+**25 Dec, 16:20 GMT: Group AS's unattended run paused for a move to a new machine; 6 of its 10
+batches live.** From 24 Dec 21:30 it landed AS1 (`eff7af2`), AS2 (`112870d`), AS3 (`d5f05d9`),
+AS10 (`80708c0`), AS5 (`47e55ec`) and AS6 (`71e33cd`), one sub-agent each, every one green on CI's
+seven jobs and checked on production. AS7 was skipped: its repository secret `MEMBER_NAMES` is
+missing (OWNER-ACTIONS); nothing depends on it. **Next, in order: AS4 → AS11 → AS8 → AS9**, AS8 and
+AS9 stopping at their live writes (4 boxes and 31 discs; 9 cinema rows) for the owner's word.
+AS5's canary ran at 12:41 after its close-out: 7 of 7, $0.0982 of the run's $0.25 (#459 corrects
+#457). **The 25 Dec 08:00 job did not run:** AS3's merge and docs push at 07:57–07:59 redeployed it
+as it came due; AS1's watcher pushed the admin once at 10:21. Pushes now keep clear of each job's
+time (gotcha 38). **Read back:** after 26 Dec 03:00, AS2's first `sale-check` beat and AS3's 2
+cleared deal links; after 26 Dec 08:00, AS1's beat fields (`failedSteps`, `needsYouFailed`,
+`checksFailed`) and AS5's member's empty-diary line.
+
 **25 Dec, 15:18 GMT: AS6 live, being told and able to leave (`71e33cd`, PR 231, #458).** Group AS's
 sixth batch, sitting 3, at the owner's go (#452). The admin's People screen offers "Remove and
 erase…" on a paused person: a dry run counts each table (read from the schema, with how many rows
@@ -28,8 +41,8 @@ and the owners' names, and the allowance is said as assistant calls, resetting a
 time. Migration 093 (`profiles.letterboxd_read_nothing_utc`, guarded grants to both roles) keeps a
 sync that read nothing on the person: Watch history names it, the People screen tells the admin.
 The phone notice names the morning reminder first. Eight screens pictured at 390 × 844. **The canary
-did not start:** `railway run --service api` passed no API secrets (twice, $0); its run waits for
-the owner (OWNER-ACTIONS). No backfill: 1 member's empty-diary line appears after the 26 Dec 08:00
+ran after close-out** (12:41, from `main`): 7 of 7 asks passed, $0.0982 (#459; the branch's two
+tries had stopped before any model call). No backfill: 1 member's empty-diary line appears after the 26 Dec 08:00
 weekly sync if it reads nothing again. No live write, no push sent.
 
 **25 Dec, 09:45 GMT: AS10 live, the assistant says what happened (`80708c0`, PR 229, #456).** Group
@@ -1773,9 +1786,15 @@ it renders — and report what was observed rather than what passed.
    (its log gives shutdown cause 3). A restart empties `/private/tmp`, the sessions' scratch folders
    included, and stops any throwaway Postgres. Read `uptime` first, run three heavy things at once
    at most, and keep scripts you will need again in the checkout's own ignored `scratchpad/`.
+38. **Never push `main` as a Railway job comes due.** Every push to `main` (a merge or a docs
+   commit) redeploys every Railway job, and a job whose redeploy is under way at its time is
+   skipped with no log line: AS3's merge at 07:57 and docs push at 07:59 on 25 Dec meant the 08:00
+   job never ran. Keep pushes out of 01:50–02:02, 02:50–03:02 and 07:50–08:02 GMT, and :10–:22 past
+   each even hour (cron-ebay, which carries the 08:00 job's watcher) (#459).
 
 ## Log
 
+- **25 Dec — Group AS run paused after AS6 for a move to a new machine: 6 of 10 live, AS7 skipped for its missing secret, AS4 → AS11 → AS8 → AS9 next. AS5's canary ran at 12:41, 7 of 7 for $0.0982 (#459). A push as the 08:00 job came due made Railway skip it: gotcha 38.**
 - **25 Dec — AS6 live (#458, PR 231, `71e33cd`): Remove and erase on the People screen, a dry run per table then one audited transaction at its counts (never run on live data); paused and removed people leave Home and Recent activity; a members' Privacy section linked from setup and You; the hand-fetch runbook keeps the applied plan and deletes the intermediates (18 working copies wait for the owner).**
 - **25 Dec — AS5 live (#457, PR 230, `47e55ec`): setup, Letterboxd, Watch history and Privacy say everyone sees a diary; the highlights read sends no ratings; a member's page and Recent activity worded by access; a role-aware prompt with the allowance as assistant calls; an empty diary kept on the person (migration 093); the phone notice names the morning reminder; the canary did not start (`railway run` passed no secrets, $0).**
 - **25 Dec — AS10 live (#456, PR 229, `80708c0`): a reply dropped midway is a recorded connection failure the daily check sees; the error's type before its status (a mid-reply overload says "try again in a minute"); spend limits, the tier cap and billing named, the admin's row leading with the cause.**

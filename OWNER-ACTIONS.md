@@ -36,7 +36,10 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [x] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
       only, AS8).
 - [ ] **The members' first names as a repository secret** for AS7's guard (decision 2): one
-      command from you, given when AS7 starts.
+      command from you. **AS7 was skipped on 25 Dec because it is missing** (`gh secret list`
+      showed only `BACKUP_DATABASE_URL` at 06:26 GMT); nothing later depends on it. Run
+      `gh secret set MEMBER_NAMES` and paste the names on one line, comma-separated; AS7 then runs
+      on its own (Sonnet 5.5 `high`).
 - [x] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
       green gate, which deploys.
 - [ ] **Whether to raise the sale check's 5-page limit (#438; said since AS2, #454):** Arrow's two
@@ -47,15 +50,18 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [ ] **Deals' pictures on your phone (AS3, #455):** open Deals; each card should show the shop's picture of the disc, its title on two lines. Then tick §1e below. Whether to use Wanted again is also yours: while it is empty, Deals, Wanted and the sale push say eBay looks for upgrades only, and nothing was added to it.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
-      by email. Before the next canary, check that `railway run --service api` passes the API's
-      secrets (it did at 17:02 on 24 Dec and not at 17:04).
-- [ ] **AS5's canary run (~$0.08, your word of 24 Dec still stands for one run):** it did not
-      start on 25 Dec. Both tries (11:49, 11:50 GMT, the second with `--environment production`)
-      stopped before the first model call: `railway run --service api` passed neither
-      `ANTHROPIC_API_KEY` nor `NEON_READONLY_URL`. $0 spent. The seven asks (two of them a member's)
-      are merged (`47e55ec`); run it from the repo root once `railway run` passes the secrets,
-      against a throwaway Postgres migrated to head, as `apps/api/src/scripts/assistant_canary.py`
-      says, and log the asks passed and the cost.
+      by email. Before the next canary on the Mac, export `NEON_READONLY_URL` from
+      `~/.mcu-secrets/neon_readonly_url`: Railway does not hold it (#459).
+- [x] **AS5's canary run (~$0.08, your word of 24 Dec):** ran 25 Dec at 12:41 GMT from `main` at
+      `fb3d6d3` (AS5's merged code), against a throwaway Postgres at head: **7 of 7 asks passed,
+      the two member asks included, $0.0982.** Not to be run again for AS5. The branch's two tries
+      (11:49, 11:50) stopped before any model call because the script names both variables when
+      either is missing: `railway run --service api` does pass `ANTHROPIC_API_KEY`, but
+      `NEON_READONLY_URL` is not a Railway variable (#459).
+- [ ] **The 25 Dec 08:00 job did not run:** AS3's merge and docs push (07:57, 07:59) redeployed it
+      as it came due, so Railway skipped it: no morning push, daily check, cinema programme or TMDB
+      refresh on 25 Dec. AS1's watcher pushed you once at 10:21, as designed. Re-running it by hand
+      is a live job run and yours; otherwise the next is 26 Dec 08:00 (#459).
 - [ ] **A member's empty diary (AS5, #457):** 1 member has a Letterboxd username whose only sync
       (19 Dec) read 0 entries. No live row was backfilled; their Watch history and your People
       screen show the line after the 26 Dec 08:00 weekly sync, if it reads nothing again. Ask them

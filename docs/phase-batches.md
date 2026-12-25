@@ -7540,9 +7540,9 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | ~~AS2~~ | ~~DS57-01, MK61-04~~ **Shipped 25 Dec** (`112870d`, PR 227, #454); the first `sale-check` beat read back after 26 Dec 03:00 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS3~~ | ~~MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03~~ **Shipped 25 Dec** (`d5f05d9`, PR 228, #455); §1e waits for the owner's phone; the next nightly unlinks 2 deals (read back after 26 Dec 03:00) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS4 | MK61-02 (decision 4) | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
-| ~~AS5~~ | ~~PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1)~~ **Shipped 25 Dec** (`47e55ec`, PR 230, #457); the canary did not start (`railway run` passed no API secrets, $0), so its run waits for the owner; 1 member's empty-diary line read back after 26 Dec 08:00 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS5~~ | ~~PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1)~~ **Shipped 25 Dec** (`47e55ec`, PR 230, #457); its canary ran after close-out, 7 of 7 for $0.0982 (#459); 1 member's empty-diary line read back after 26 Dec 08:00 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS6~~ | ~~PV59-03, PV59-04~~ **Shipped 25 Dec** (`71e33cd`, PR 231, #458); no erase run on live data (each is the owner's word); the 18 working copies wait for the owner | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
-| AS7 | DS57-03, PV59-02 (decision 2) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
+| AS7 | DS57-03, PV59-02 (decision 2). **Skipped 25 Dec: the `MEMBER_NAMES` repository secret is missing** (OWNER-ACTIONS); runs on its own once it is added | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
 | AS8 | CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS9 | CT60-02, CT60-04 (decision 7) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
