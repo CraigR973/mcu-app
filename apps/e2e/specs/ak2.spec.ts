@@ -51,3 +51,37 @@ test('AK2 a member is offered nothing outside a member’s gates: Home, the assi
   await expect(page.getByRole('switch', { name: 'Loans' })).toBeVisible()
   await offersNothingBeyondAMember(page, 'Settings')
 })
+
+// AS5 (UX62-02): the walk reaches the person page and Recent activity, which AK2's seven screens
+// left out. The admin's housekeeping (an edit to a loan, here) is the admin's alone; a copy's own
+// change is everyone's. Each phrase below appeared on a member's screen before AS5.
+const BEFORE_AS5 = ['edited loans', 'has added no copies', 'wants nothing yet', 'your own watch history']
+
+test('AS5 a member’s walk reaches the person page and Recent activity, worded for a member', async ({ signedIn, db }) => {
+  const admin = db.scalar("SELECT id FROM profiles WHERE role = 'admin' ORDER BY display_name LIMIT 1")
+  const chore = db.scalar(`INSERT INTO admin_actions (id, user_id, action_type, target_table, target_id, changes, created_at)
+    VALUES (gen_random_uuid(), '${admin}', 'update', 'loans', gen_random_uuid()::text, '{}', now() at time zone 'utc') RETURNING id`)
+  try {
+    const { page } = await signedIn('Sam')
+    await page.setViewportSize({ width: 375, height: 812 })
+
+    await page.goto(`/people/${admin}`)
+    await expect(page.getByRole('region', { name: 'Lately in the diary' })).toBeVisible()
+    await offersNothingBeyondAMember(page, 'The person page')
+
+    await page.goto('/you')
+    // The feed has loaded: a list, or its empty line. Before AS5 the admin's edit was in it.
+    const feed = page.locator('section[aria-labelledby="you-activity"]')
+    await expect(feed.locator('ul li').or(feed.getByText('Nothing yet.', { exact: false })).first()).toBeVisible()
+    await offersNothingBeyondAMember(page, 'Recent activity')
+    const text = (await page.locator('body').innerText()).toLowerCase()
+    expect(BEFORE_AS5.filter(phrase => text.includes(phrase)), 'Recent activity speaks to a member as before AS5').toEqual([])
+
+    // The admin's own feed still carries it.
+    const own = await signedIn('Craig')
+    await own.page.goto('/you')
+    await expect(own.page.locator('section[aria-labelledby="you-activity"]').getByText('edited loans')).toBeVisible()
+  } finally {
+    db.sql(`DELETE FROM admin_actions WHERE id = '${chore}'`)
+  }
+})
