@@ -19,7 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.collection_item import CollectionItem
 from src.models.movie import Movie
-from src.models.profile import Profile
+from src.models.profile import Profile, UserRole
 from src.models.wanted import WantedItem
 from src.models.watch_log import WatchLog
 from src.routers import people as people_router
@@ -36,6 +36,7 @@ FIELDS = {
     "profileId",
     "displayName",
     "isYou",
+    "access",
     "watchedThisYear",
     "watchedTotal",
     "diary",
@@ -127,6 +128,7 @@ async def test_a_person_s_page_reads_their_diary_shelves_wants_and_loans(
 
     page = await _page(client_as("craig"), mark)
     assert page["displayName"] == mark.display_name and page["isYou"] is False
+    assert page["access"] == "full"
     assert (page["watchedThisYear"], page["watchedTotal"]) == (2, 3)
     assert [(e["title"], e["rating"], e["rewatch"]) for e in page["diary"]] == [
         ("AE9 Alien", 4.5, False),
@@ -150,6 +152,22 @@ async def test_your_own_page_says_so_and_a_person_with_no_diary_reads_empty(
     assert mine["isYou"] is True
     assert (mine["watchedThisYear"], mine["watchedTotal"], mine["diary"]) == (0, 0, [])
     assert mine["recentlyAdded"] == [] and mine["wants"] == [] and mine["loans"] == []
+
+
+async def test_the_page_says_each_persons_access_so_a_member_is_worded_by_it(
+    api_session: AsyncSession,
+    people: dict[str, Profile],
+    client_as: Callable[[str], AsyncClient],
+) -> None:
+    """AS5 (UX62-02): a member adds no copies or wants, so the web words those two sections by
+    access, from this field, rather than reporting their absence as a shortfall."""
+    assert (await _page(client_as("third"), people["craig"]))["access"] == "admin"
+    assert (await _page(client_as("craig"), people["mark"]))["access"] == "full"
+    people["third"].role = UserRole.member
+    await api_session.flush()
+    member = await _page(client_as("craig"), people["third"])
+    assert member["access"] == "member"
+    assert member["recentlyAdded"] == [] and member["wants"] == []
 
 
 async def test_an_inactive_or_unknown_profile_is_not_found(

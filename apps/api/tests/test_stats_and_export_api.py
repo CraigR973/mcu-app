@@ -459,6 +459,39 @@ async def test_an_audit_row_becomes_a_feed_event_naming_its_film(
     assert mine["movieId"] == str(movie.id)
 
 
+async def test_the_admins_housekeeping_is_in_the_admins_feed_alone(
+    client: AsyncClient, api_session: AsyncSession, admin: Profile
+) -> None:
+    """AS5 (UX62-02): a member read "edited loans" and "added assigned reviews" by the admin.
+    Everyone but the admin reads watches and the copies' own changes; the admin reads all."""
+    movie, item = await _disc(api_session, "A Disc Everyone Hears Of", formats=["dvd"])
+    copy_row, chore = uuid.uuid4(), uuid.uuid4()
+    for row_id, table, target in (
+        (copy_row, "collection_items", str(item.id)),
+        (chore, "loans", str(uuid.uuid4())),
+    ):
+        api_session.add(
+            AdminAction(
+                id=row_id,
+                user_id=admin.id,
+                action_type="update",
+                target_table=table,
+                target_id=target,
+                changes={},
+            )
+        )
+    await api_session.flush()
+
+    async def ids(actor: str) -> set[str]:
+        response = await client.get("/api/v1/activity?limit=100", headers={ACTOR_HEADER: actor})
+        return {event["id"] for event in response.json()["items"]}
+
+    assert {f"audit:{copy_row}", f"audit:{chore}"} <= await ids("admin")
+    others = await ids("viewer")
+    assert f"audit:{copy_row}" in others
+    assert f"audit:{chore}" not in others
+
+
 async def test_the_feed_honours_its_limit(client: AsyncClient) -> None:
     body = (await client.get("/api/v1/activity?limit=5")).json()
     assert len(body["items"]) <= 5

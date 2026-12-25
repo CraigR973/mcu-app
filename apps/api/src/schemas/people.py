@@ -63,6 +63,9 @@ class PersonPageResponse(BaseModel):
     displayName: str
     #: The reader's own page: the web opens You instead.
     isYou: bool
+    #: Their access (AS5, UX62-02): a member adds no copies and no wants, so the page says that
+    #: rather than "has added no copies" or "wants nothing yet", as if either were a shortfall.
+    access: Literal["admin", "full", "member"]
     #: Different films watched this calendar year (London), and ever.
     watchedThisYear: int = Field(ge=0)
     watchedTotal: int = Field(ge=0)
