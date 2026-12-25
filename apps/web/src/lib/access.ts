@@ -15,3 +15,12 @@ export function useFullAccess(): boolean {
   const { profile } = useAuth()
   return hasFullAccess(profile?.role)
 }
+
+/**
+ * AS5 (PV59-01, decision 1 of #452): each person's diary, ratings included, is on their page and
+ * in Recent activity for everyone signed in. The owner chose to say so where a person decides
+ * (setup, the Letterboxd step, Watch history, Privacy) rather than narrow who sees it: the same
+ * diary is public on Letterboxd, which the weekly sync needs. Before, setup said "your own watch
+ * history", which reads as private.
+ */
+export const DIARY_DISCLOSURE = 'Everyone using the app sees what you watched and your ratings.'

@@ -13,7 +13,7 @@ import { useTheme } from '@/context/theme'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePushSubscription } from '@/hooks/usePushSubscription'
 import { usePwaInstall } from '@/hooks/usePwaInstall'
-import { useFullAccess } from '@/lib/access'
+import { DIARY_DISCLOSURE, useFullAccess } from '@/lib/access'
 import { completeOnboarding, fetchMovies, fetchWatchHistoryStatus, setLetterboxdUsername } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -43,8 +43,8 @@ function StepIntro({ icon: Icon, visual, eyebrow, title, children }: { icon: typ
 /** What the person can do, in the wizard's words: a member changes no discs or wants (AJ1, #411). */
 function whatYouCanDo(role: UserRole | undefined): string {
   if (role === 'admin') return 'You can maintain the collection, its wanted titles and lending record. Every change is recorded.'
-  if (role === 'member') return 'You can explore the full archive, plan film nights and cinema trips, keep your own watch history and ask to borrow a disc.'
-  return 'You can explore the full archive, plan film nights, add to the wanted list and keep your own watch history.'
+  if (role === 'member') return 'You can explore the full archive, plan film nights and cinema trips, keep a watch history and ask to borrow a disc.'
+  return 'You can explore the full archive, plan film nights, add to the wanted list and keep a watch history.'
 }
 
 function Welcome({ role, name }: { role: UserRole | undefined; name: string }) {
@@ -67,6 +67,7 @@ function Welcome({ role, name }: { role: UserRole | undefined; name: string }) {
     >
       <p>Every film in the collection, each copy and where it sits on the shelf, is catalogued here.</p>
       <p>{whatYouCanDo(role)}</p>
+      <p>{DIARY_DISCLOSURE}</p>
     </StepIntro>
   )
 }
@@ -179,6 +180,7 @@ function LetterboxdStep({ onSkip }: { onSkip: () => void }) {
     <div className="space-y-6">
       <StepIntro icon={NotebookPen} eyebrow="Optional" title="Do you log films on Letterboxd?">
         <p>If you do, the app reads your public Letterboxd diary each week, and can bring in everything you logged before. If you don&rsquo;t, skip this: nothing else needs it.</p>
+        <p>{DIARY_DISCLOSURE}</p>
       </StepIntro>
       {username ? (
         <div className="space-y-5">
@@ -248,7 +250,7 @@ function Tour() {
 }
 
 function Done({ isAdmin }: { isAdmin: boolean }) {
-  return <StepIntro icon={Film} eyebrow="Ready for the first feature" title="The archive is yours"><p>{isAdmin ? 'Add a disc whenever the collection changes—even an offline edit will wait safely for a connection.' : 'Explore the collection, keep your own watch history and plan the next screening together.'}</p></StepIntro>
+  return <StepIntro icon={Film} eyebrow="Ready for the first feature" title="The archive is yours"><p>{isAdmin ? 'Add a disc whenever the collection changes—even an offline edit will wait safely for a connection.' : 'Explore the collection, keep a watch history and plan the next screening together.'}</p></StepIntro>
 }
 
 export default function OnboardingPage() {

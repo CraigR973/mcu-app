@@ -63,6 +63,7 @@ beforeEach(() => {
     letterboxdUsername: null,
     lastSync: null,
     watchCount: 0,
+    readNothingUtc: null,
   })
 })
 afterEach(cleanup)
@@ -73,6 +74,20 @@ describe('the setup wizard — AJ4', () => {
 
     expect(screen.getByText('Every film in the collection, each copy and where it sits on the shelf, is catalogued here.')).toBeTruthy()
     expect(document.body.textContent).not.toContain('Craig and Mark')
+  })
+
+  it.each(['member', 'viewer', 'admin'] as const)('tells %s that everyone sees what they watched, and calls it no one’s own (AS5)', (role) => {
+    auth.role = role
+    renderWizard()
+
+    expect(screen.getByText('Everyone using the app sees what you watched and your ratings.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('your own watch history')
+  })
+
+  it('says who sees the diary on the Letterboxd step, before a name is given (AS5)', () => {
+    renderWizard(LETTERBOXD_STEP)
+
+    expect(screen.getByText('Everyone using the app sees what you watched and your ratings.')).toBeTruthy()
   })
 
   it('asks about Letterboxd, and no moves on storing nothing', async () => {
@@ -91,6 +106,7 @@ describe('the setup wizard — AJ4', () => {
       letterboxdUsername: 'robin_watches',
       lastSync: null,
       watchCount: 0,
+      readNothingUtc: null,
     })
     renderWizard(LETTERBOXD_STEP)
 
@@ -109,6 +125,7 @@ describe('the setup wizard — AJ4', () => {
       letterboxdUsername: 'robin_watches',
       lastSync: null,
       watchCount: 12,
+      readNothingUtc: null,
     })
     renderWizard(LETTERBOXD_STEP)
 

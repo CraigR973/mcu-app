@@ -34,6 +34,7 @@ function person(overrides: Partial<PersonRow>): PersonRow {
     isYou: false,
     setupLinkExpiresUtc: null,
     assistantLimits: null,
+    letterboxdReadNothingUtc: null,
     ...overrides,
   }
 }
@@ -117,6 +118,17 @@ describe('the People screen — AJ3', () => {
     expect(pat.getByText('Paused')).not.toBeNull()
     expect((pat.getByRole('button', { name: 'Reset PIN' }) as HTMLButtonElement).disabled).toBe(true)
     expect(pat.getByRole('button', { name: 'Resume' })).not.toBeNull()
+  })
+
+  it('names a person whose Letterboxd diary read nothing, and nobody else (AS5)', async () => {
+    const robin = person({ displayName: 'Robin', access: 'member', letterboxdReadNothingUtc: '2026-12-19T16:02:00Z', assistantLimits: { dailyMessageCap: 50, dailyCostCapUsd: '2.00' } })
+    api.fetchPeople.mockResolvedValue({ ...PEOPLE, items: [...PEOPLE.items, robin] })
+    renderPage()
+
+    const row = await card('Robin')
+    expect(row.getByText(/^Letterboxd returned no diary entries for their username on 19 Dec/)).not.toBeNull()
+    expect(row.getByText(/Ask them to check it is right and their diary is public\.$/)).not.toBeNull()
+    expect((await card('Mark')).queryByText(/Letterboxd returned/)).toBeNull()
   })
 
   it('adds a person and shows their link once, with Copy', async () => {

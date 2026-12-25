@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { collectionValueSummarySchema } from './collection-value'
 
+import { personRowSchema } from './people'
 import {
+  personPageSchema,
   assignedReviewSchema,
   reviewAssignmentSchema,
   wantProposalSchema,
@@ -1699,6 +1701,12 @@ describe('watch history sync schemas', () => {
     expect(parsed.lastSync).toBeNull()
   })
 
+  it('carries when the saved name last read no diary entries, and reads an older API as none (AS5)', () => {
+    const base = { letterboxdUsername: 'someone', lastSync: null, watchCount: 0 }
+    expect(watchHistoryStatusSchema.parse({ ...base, readNothingUtc: '2026-12-19T16:02:00Z' }).readNothingUtc).toBe('2026-12-19T16:02:00Z')
+    expect(watchHistoryStatusSchema.parse(base).readNothingUtc).toBeNull()
+  })
+
   it('keeps a failed run rather than dropping it', () => {
     // A sync that failed and left no trace is indistinguishable from one that never ran,
     // which is the expensive confusion given the 50-entry feed cap.
@@ -2999,5 +3007,42 @@ describe('AI3 — a doubtful diary line asks its own person which film', () => {
       assignedTo: entry.assignedTo,
       expectedFingerprint: 'a'.repeat(64),
     })).toThrow()
+  })
+})
+
+describe('AS5 — a member\u2019s first week', () => {
+  const page = {
+    profileId: '00000000-0000-4000-8000-000000000001',
+    displayName: 'A member',
+    isYou: false,
+    watchedThisYear: 0,
+    watchedTotal: 0,
+    diary: [],
+    recentlyAdded: [],
+    wants: [],
+    wantsTotal: 0,
+    loans: [],
+  }
+
+  it('reads a person page\u2019s access, and an older API as full access', () => {
+    expect(personPageSchema.parse({ ...page, access: 'member' }).access).toBe('member')
+    expect(personPageSchema.parse(page).access).toBe('full')
+    expect(personPageSchema.safeParse({ ...page, access: 'viewer' }).success).toBe(false)
+  })
+
+  it('reads when a person\u2019s diary read nothing on the People screen, and an older API as never', () => {
+    const row = {
+      id: '00000000-0000-4000-8000-000000000002',
+      displayName: 'A member',
+      access: 'member',
+      state: 'active',
+      keepsShelves: false,
+      lastSignInUtc: null,
+      isYou: false,
+      setupLinkExpiresUtc: null,
+      assistantLimits: null,
+    }
+    expect(personRowSchema.parse({ ...row, letterboxdReadNothingUtc: '2026-12-19T16:02:00Z' }).letterboxdReadNothingUtc).toBe('2026-12-19T16:02:00Z')
+    expect(personRowSchema.parse(row).letterboxdReadNothingUtc).toBeNull()
   })
 })

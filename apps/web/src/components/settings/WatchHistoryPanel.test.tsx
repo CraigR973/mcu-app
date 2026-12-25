@@ -86,6 +86,7 @@ describe('WatchHistoryPanel', () => {
       letterboxdUsername: 'CraigR973',
       lastSync: RUN,
       watchCount: 1173,
+      readNothingUtc: null,
     })
 
     renderPanel()
@@ -100,6 +101,7 @@ describe('WatchHistoryPanel', () => {
       letterboxdUsername: 'markr973',
       lastSync: null,
       watchCount: 0,
+      readNothingUtc: null,
     })
 
     renderPanel()
@@ -111,6 +113,7 @@ describe('WatchHistoryPanel', () => {
       letterboxdUsername: 'markr973',
       lastSync: RUN,
       watchCount: 972,
+      readNothingUtc: null,
     })
 
     renderPanel()
@@ -126,6 +129,7 @@ describe('WatchHistoryPanel', () => {
       letterboxdUsername: 'CraigR973',
       lastSync: { ...RUN, error: 'HTTPStatusError: 503', written: 0 },
       watchCount: 12,
+      readNothingUtc: null,
     })
 
     renderPanel()
@@ -138,6 +142,7 @@ describe('WatchHistoryPanel', () => {
       letterboxdUsername: null,
       lastSync: null,
       watchCount: 0,
+      readNothingUtc: null,
     })
 
     renderPanel()
@@ -149,11 +154,43 @@ describe('WatchHistoryPanel', () => {
     expect(syncButton.disabled).toBe(true)
   })
 
+  it('says everyone using the app sees what you watched and your ratings (AS5)', async () => {
+    vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({ letterboxdUsername: null, lastSync: null, watchCount: 0, readNothingUtc: null })
+    renderPanel()
+
+    expect(await screen.findByText(/Everyone using the app sees what you watched and your ratings\./)).not.toBeNull()
+  })
+
+  it('names a diary that read nothing, and what to check (AS5, UX62-05)', async () => {
+    vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({
+      letterboxdUsername: 'robin_watches',
+      lastSync: { ...RUN, entries: 0, written: 0, alreadyImported: 0 },
+      watchCount: 0,
+      readNothingUtc: '2026-12-19T16:02:00Z',
+    })
+    renderPanel()
+
+    const line = await screen.findByText(/^Letterboxd returned no diary entries/)
+    expect(line.closest('[role="status"]')).not.toBeNull()
+    expect(line.textContent).toBe(
+      'Letterboxd returned no diary entries for robin_watches. Check the name is right and your diary is public, or log a film there first.',
+    )
+  })
+
+  it('says nothing of an empty read when the last read found entries', async () => {
+    vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({ letterboxdUsername: 'CraigR973', lastSync: RUN, watchCount: 1173, readNothingUtc: null })
+    renderPanel()
+
+    expect(await screen.findByText('3 days ago')).not.toBeNull()
+    expect(screen.queryByText(/returned no diary entries/)).toBeNull()
+  })
+
   it('offers the whole diary from Letterboxd\'s export, below the sync — AJ4', async () => {
     vi.mocked(fetchWatchHistoryStatus).mockResolvedValue({
       letterboxdUsername: null,
       lastSync: null,
       watchCount: 0,
+      readNothingUtc: null,
     })
     renderPanel()
 

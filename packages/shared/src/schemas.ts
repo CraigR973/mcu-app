@@ -254,7 +254,8 @@ export const topRatedFilmSchema = z.object({
   ratings: z.array(highlightRatingSchema),
 })
 
-/** Films on the shelf rated 4½ or 5, and whose ratings those are: only Craig rates (#159). */
+/** Films on the shelf rated 4½ or 5, and whose ratings those are. No screen shows the row (AA1),
+ *  so since AS5 (PV59-01) the API sends it empty, in this shape for apps already installed. */
 export const topRatedRowSchema = z.object({
   items: z.array(topRatedFilmSchema),
   ratedBy: z.array(z.string()),
@@ -2202,6 +2203,9 @@ export const watchHistoryStatusSchema = z.object({
   letterboxdUsername: z.string().nullable(),
   lastSync: syncRunSchema.nullable(),
   watchCount: z.number().int().nonnegative(),
+  /** AS5 (UX62-05): when a sync of the saved username last read no diary entries at all
+   *  (a wrong name, a private diary, or nothing logged yet); null otherwise. */
+  readNothingUtc: z.string().nullable().default(null),
 })
 
 export const syncResponseSchema = z.object({
@@ -2949,6 +2953,9 @@ export const personPageSchema = z.object({
   displayName: z.string().min(1),
   /** The reader's own page: the web opens You instead. */
   isYou: z.boolean(),
+  /** Their access (AS5, UX62-02): a member adds no copies or wants, so their page says so
+   *  rather than reporting either as a shortfall. Full access until an older API sends it. */
+  access: z.enum(['admin', 'full', 'member']).default('full'),
   /** Different films watched this calendar year (London), and ever. */
   watchedThisYear: z.number().int().nonnegative(),
   watchedTotal: z.number().int().nonnegative(),

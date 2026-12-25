@@ -8,6 +8,7 @@ import { DiaryImport } from '@/components/settings/DiaryImport'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StatePanel } from '@/components/ui/state-panel'
+import { DIARY_DISCLOSURE } from '@/lib/access'
 import { fetchWatchHistoryStatus, setLetterboxdUsername, syncWatchHistory } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -25,6 +26,11 @@ export function sinceLabel(iso: string, now: number = Date.now()): string {
   if (days === 1) return 'yesterday'
   if (days < 56) return `${String(days)} days ago`
   return `on ${formatDate(then)}`
+}
+
+/** AS5 (UX62-05): what an empty read means, said to the person whose diary it is. */
+function emptyDiaryLine(username: string): string {
+  return `Letterboxd returned no diary entries for ${username}. Check the name is right and your diary is public, or log a film there first.`
 }
 
 /**
@@ -85,7 +91,7 @@ export function WatchHistoryPanel() {
     )
   }
 
-  const { letterboxdUsername, lastSync, watchCount } = status.data
+  const { letterboxdUsername, lastSync, watchCount, readNothingUtc } = status.data
   const editing = draft !== null || !letterboxdUsername
 
   return (
@@ -95,7 +101,7 @@ export function WatchHistoryPanel() {
         <h3 id="watch-history-heading" className="section-heading">Watch history</h3>
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
           Reads your <strong>public</strong> diary feed and logs what you have watched.
-          No password, and nothing is posted back.
+          No password, and nothing is posted back. {DIARY_DISCLOSURE}
         </p>
       </div>
 
@@ -182,6 +188,17 @@ export function WatchHistoryPanel() {
           {watchCount.toLocaleString()} {watchCount === 1 ? 'watch' : 'watches'} logged
         </span>
       </div>
+
+      {/* AS5 (UX62-05): an empty read was explained to nobody. Letterboxd's feed does not say
+          whether the name is wrong, the diary private, or nothing logged yet, so the line names
+          all three and what to do. Kept on the person until a read finds an entry or the name
+          changes. */}
+      {readNothingUtc && letterboxdUsername && !editing ? (
+        <p role="status" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-foreground">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
+          <span>{emptyDiaryLine(letterboxdUsername)}</span>
+        </p>
+      ) : null}
 
       {lastSync?.error ? (
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">

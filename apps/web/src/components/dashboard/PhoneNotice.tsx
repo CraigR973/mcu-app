@@ -11,14 +11,15 @@ import { fetchOwnAttention } from '@/lib/api'
  * the daily check used to tell only the admin. Worked out as it is read, so it goes the moment
  * notifications are turned on. For both people; a failed or offline read says nothing, since a
  * missing notice must not read as a problem of its own. A member is sent no finds, so their
- * notice names only what reaches them (AK2).
+ * notice names only what reaches them (AK2). The morning reminder of a person's own Needs you
+ * (AQ1, #444) comes first since AS5 (UX62-06): it is everyone's daily push, a member's main one.
  */
 export function PhoneNotice() {
   const { profile } = useAuth()
   const query = useQuery({ queryKey: ['own-attention', profile?.id], queryFn: fetchOwnAttention, enabled: Boolean(profile) })
   const trouble = query.data?.notifications
   if (!trouble) return null
-  const missed = hasFullAccess(profile?.role) ? 'Cinema trips, loans and finds' : 'Cinema trips, loans and movie nights'
+  const missed = hasFullAccess(profile?.role) ? 'Your morning reminder, cinema trips, loans and finds' : 'Your morning reminder, cinema trips, loans and movie nights'
   return (
     <Link
       to="/settings?tab=notifications"
