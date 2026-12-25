@@ -20,6 +20,14 @@ answered as the real API answers it, and logged as ``kind: "model-info"``. A sce
 it fail with the status the real API would send::
 
     {"anthropic": {"modelInfo": {"status": 401}}}
+
+A rule can also make a streamed reply fail once it has begun (AS10, AI58-02 and -03):
+``"drop": true`` sends the first words and then breaks the connection, as a phone losing its
+signal does (the SDK raises the HTTP library's own ``ReadError``); ``"errorEvent":
+{"type": "overloaded_error"}`` sends the first words and then the API's mid-stream error
+event, whose HTTP status is the stream's 200::
+
+    {"anthropic": {"rules": [{"lastUserContains": "garage", "text": "Here are", "drop": true}]}}
 """
 
 from __future__ import annotations
@@ -31,6 +39,10 @@ from uuid import uuid4
 import httpx
 
 HOSTS = ("api.anthropic.com",)
+
+#: The header that asks ``core`` to break the connection after this response's bytes (AS10).
+#: Only the fake world reads it; ``core`` takes it off before the SDK sees the response.
+DROP_HEADER = "x-outside-world-drop"
 
 #: The only fields the API accepts on a text block it is sent back. Anything else is a 400.
 _TEXT_FIELDS = {"type", "text", "cache_control", "citations"}
@@ -226,6 +238,7 @@ def handle(request: httpx.Request, world: Any) -> httpx.Response:
 
     text: str | None = None
     tool: dict[str, Any] | None = None
+    failure: dict[str, Any] = {}
     for rule in world.scenario().get("anthropic", {}).get("rules", []):
         if rule.get("lastIsToolResult") and not last_is_result:
             continue
@@ -233,6 +246,7 @@ def handle(request: httpx.Request, world: Any) -> httpx.Response:
         if needle and (last_is_result or needle.lower() not in question.lower()):
             continue
         text, tool = rule.get("text"), rule.get("toolUse")
+        failure = {key: rule[key] for key in ("drop", "errorEvent") if key in rule}
         break
     else:
         text = (
@@ -268,6 +282,29 @@ def handle(request: httpx.Request, world: Any) -> httpx.Response:
                 "usage": {"input_tokens": 120, "output_tokens": 40},
             },
         )
+    if failure and body.get("stream"):
+        return _failed_stream(model, text or "Here are", failure)
     return httpx.Response(
         200, content=_stream(model, text, tool), headers={"content-type": "text/event-stream"}
+    )
+
+
+def _failed_stream(model: str, text: str, failure: dict[str, Any]) -> httpx.Response:
+    """The first words of a reply, then a broken connection or the API's error event (AS10)."""
+    whole = _stream(model, text, None).split(b"\n\n")
+    # message_start and content_block_start, then the rule's text as one delta: what the
+    # person sees before the reply fails.
+    delta = {
+        "type": "content_block_delta",
+        "index": 0,
+        "delta": {"type": "text_delta", "text": text},
+    }
+    head = b"\n\n".join(whole[:2]) + b"\n\n" + _sse([("content_block_delta", delta)])
+    headers = {"content-type": "text/event-stream"}
+    if failure.get("drop"):
+        headers[DROP_HEADER] = "1"
+        return httpx.Response(200, content=head, headers=headers)
+    error = {"type": "error", "error": {"message": "recorded", **failure["errorEvent"]}}
+    return httpx.Response(
+        200, content=head + f"event: error\ndata: {json.dumps(error)}\n\n".encode(), headers=headers
     )

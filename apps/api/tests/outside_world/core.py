@@ -136,6 +136,8 @@ def install() -> None:
     except ImportError:  # pragma: no cover - the SDK is a dependency
         pass
 
+    from .anthropic import DROP_HEADER
+
     for library in libraries:
 
         def make(library: Any) -> Any:
@@ -143,6 +145,15 @@ def install() -> None:
                 response = answer(request)
                 if library is httpx:
                     return response
+                if response.headers.get(DROP_HEADER):
+                    # A reply that breaks after its first words (AS10): the bytes, then the
+                    # error a lost connection raises in the SDK's own HTTP library.
+                    headers = {k: v for k, v in response.headers.items() if k != DROP_HEADER}
+                    return library.Response(
+                        response.status_code,
+                        headers=headers,
+                        stream=_dropping(library, response.content),
+                    )
                 return library.Response(
                     response.status_code, headers=response.headers, content=response.content
                 )
@@ -195,6 +206,20 @@ def install() -> None:
 
     socket.socket.connect = connect  # type: ignore[method-assign]
     socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
+
+
+def _dropping(library: Any, content: bytes) -> Any:
+    """A response body that sends ``content`` and then loses its connection (AS10)."""
+
+    class Dropping(library.AsyncByteStream):  # type: ignore[misc,name-defined]
+        async def __aiter__(self) -> Any:
+            yield content
+            raise library.ReadError("Connection reset by peer (the fake world dropped it)")
+
+        async def aclose(self) -> None:
+            return None
+
+    return Dropping()
 
 
 def library_for(client: Any) -> Any:
