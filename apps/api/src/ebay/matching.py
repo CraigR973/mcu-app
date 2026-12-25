@@ -645,9 +645,19 @@ def _subtitle_after(listing_tokens: list[str], start: int) -> str | None:
     tokens, and everything in :data:`_WINDOW_NOISE` or ``extract.TITLE_NOISE``. The first
     survivor is the subtitle. Reaching a format word first means there is no subtitle and
     the listing is the film.
+
+    **Except "3D" with a subtitle after it** (AS3, MK61-03). "3D" is the one format word that
+    is also part of film titles ("Piranha 3D", "Night of the Living Dead 3D: Re-Animation"),
+    so it ends the window only when what follows it is about the disc too: "Avatar 3D
+    Blu-ray" is Avatar on 3D, "Night of the Living Dead 3D - Re-animation Blu-Ray" is the 2012
+    film, which went out on 24 Dec as a 61% deal on the 1968 one. A genuine 3D disc with a
+    word of its own after "3D" ("Hugo 3D Martin Scorsese") is refused, as the same listing
+    without "3D" already is: a stated failure rather than another film priced as this one.
     """
-    for token in listing_tokens[start:]:
+    for index, token in enumerate(listing_tokens[start:], start):
         if token in FORMAT_TOKENS:
+            if token == "3d" and _subtitle_after(listing_tokens, index + 1) is not None:
+                continue
             return None
         if len(token) <= 2 or YEAR_PATTERN.match(token) or token.isdigit():
             continue
