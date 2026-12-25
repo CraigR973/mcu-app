@@ -53,10 +53,12 @@ public feed.
 9. Keep the plan file in `.letterboxd-export/`: it lists every viewing written, which is the
    undo.
 10. **Then delete the intermediates (AS6, PV59-04).** Once `apply` has run and its counts are read
-    back, delete every other file this fetch made for the person: the fetched diary, its
-    normalised and settled copies, the backfill and doubtful lists, and the fetch target (which
-    holds their name and username). Keep only the plan file. They are full copies of a friend's
-    diary that the app no longer needs, and the Privacy page says only the plan is kept.
+    back, keep only the plan file `apply --plan` was given (`<name>-backfill.json` in the
+    script's example) and delete every other file this fetch made for the person: the fetched
+    diary and its normalised or settled copies, earlier plans that were not applied, the doubtful
+    lists, any review plan, and the fetch target (which holds their name and username). They are
+    full copies of a friend's diary that the app no longer needs, and the Privacy page says only
+    the plan is kept.
 11. **If the person later leaves** (People → Remove and erase, at the owner's word), delete their
     plan file too: it is the undo of a history that no longer exists.
 
