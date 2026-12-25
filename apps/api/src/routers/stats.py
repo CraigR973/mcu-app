@@ -31,7 +31,7 @@ from src.models.collection_item import (
     owned_film,
 )
 from src.models.movie import Movie
-from src.models.profile import Profile, UserRole
+from src.models.profile import Profile, UserRole, present
 from src.models.valuation import VALUED_FORMATS
 from src.models.watch_log import WatchLog
 from src.routers.movies import Database
@@ -400,6 +400,9 @@ async def activity_feed(
     the collection's own changes, a copy added, edited, removed or restored: the audit rows on
     ``collection_items``. Edits to loans, films' records, reviews, shops, venues, profiles and
     the like ("edited loans", "added assigned reviews") told a member nothing they could use.
+
+    **A paused or removed person leaves the feed** (AS6, PV59-03): their watches and their
+    audited changes. A change whose person is gone (``user_id`` null) stays, unnamed.
     """
     events: list[ActivityEvent] = []
 
@@ -407,7 +410,7 @@ async def activity_feed(
         await db.execute(
             select(WatchLog, Movie, Profile)
             .join(Movie, Movie.id == WatchLog.movie_id)
-            .outerjoin(Profile, Profile.id == WatchLog.user_id)
+            .join(Profile, and_(Profile.id == WatchLog.user_id, present()))
             .where(WatchLog.deleted_at.is_(None))
             .order_by(WatchLog.created_at.desc())
             .limit(limit)
@@ -428,7 +431,11 @@ async def activity_feed(
         for entry, movie, profile in watch_rows
     )
 
-    audited = select(AdminAction, Profile).outerjoin(Profile, Profile.id == AdminAction.user_id)
+    audited = (
+        select(AdminAction, Profile)
+        .outerjoin(Profile, Profile.id == AdminAction.user_id)
+        .where(or_(AdminAction.user_id.is_(None), present()))
+    )
     if user.role != UserRole.admin:
         audited = audited.where(AdminAction.target_table == COLLECTION_ITEMS)
     audit_rows = (

@@ -4,6 +4,8 @@ Short rows in one request: the most rewatched films across everyone's diaries, a
 valuable discs at their stored value; since V9, the best reviewed: owned films by Blu-ray.com's
 review score for a format on the shelf; and since AE2 (#355), the films with copies most
 recently added in the app. The top-rated row, off Home since AA1, is sent empty since AS5 (PV59-01).
+Since AS6 (PV59-03) a paused or removed person's viewings leave Most rewatched, and their name
+leaves Recently added (the copy stays: it is the collection's).
 
 Unlike Batch 37's memories this is not caller-scoped: it is the collection's highlights,
 shared by everyone signed in, and each viewing says whose it is.
@@ -21,7 +23,7 @@ from src.auth import CurrentUser
 from src.ebay.pricing import AS_USED_COPIES
 from src.models.collection_item import CollectionItem, owned_copy
 from src.models.movie import Movie
-from src.models.profile import Profile
+from src.models.profile import Profile, present
 from src.models.reviews import FilmReview
 from src.models.valuation import DiscValuation
 from src.models.watch_log import WatchLog
@@ -59,7 +61,8 @@ async def _most_rewatched(db: AsyncSession) -> list[RewatchedFilmResponse]:
     top = (
         select(WatchLog.movie_id, viewings.label("viewings"), last.label("last_watched"))
         .join(Movie, Movie.id == WatchLog.movie_id)
-        .where(WatchLog.deleted_at.is_(None), Movie.deleted_at.is_(None))
+        .join(Profile, Profile.id == WatchLog.user_id)
+        .where(WatchLog.deleted_at.is_(None), Movie.deleted_at.is_(None), present())
         .group_by(WatchLog.movie_id)
         .having(viewings >= MIN_VIEWINGS)
         .order_by(viewings.desc(), last.desc())
@@ -80,7 +83,7 @@ async def _most_rewatched(db: AsyncSession) -> list[RewatchedFilmResponse]:
             )
             .join(top, top.c.movie_id == Movie.id)
             .join(WatchLog, and_(WatchLog.movie_id == Movie.id, WatchLog.deleted_at.is_(None)))
-            .join(Profile, Profile.id == WatchLog.user_id)
+            .join(Profile, and_(Profile.id == WatchLog.user_id, present()))
             .group_by(
                 Movie.id, top.c.viewings, top.c.last_watched, Profile.display_name, Profile.id
             )
@@ -279,7 +282,7 @@ async def _recently_added(db: AsyncSession) -> list[RecentlyAddedFilmResponse]:
                 ranked.c.formats,
             )
             .join(ranked, ranked.c.movie_id == Movie.id)
-            .outerjoin(Profile, Profile.id == ranked.c.added_by)
+            .outerjoin(Profile, and_(Profile.id == ranked.c.added_by, present()))
             .where(ranked.c.rank == 1, Movie.deleted_at.is_(None))
             .order_by(ranked.c.added_at.desc(), Movie.title)
             .limit(ROW_LENGTH)
