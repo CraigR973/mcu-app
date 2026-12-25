@@ -2,6 +2,21 @@
 
 ## Now
 
+**25 Dec, 05:34 GMT: AS2 live, the sale check says when it stops (`112870d`, PR 227, #454).** Group
+AS's second batch, overnight at the owner's go (#452). The 03:00 job now writes the sale check's own
+heartbeat, `sale-check`, after the check has run (before, the job's one beat came first, so a
+stopped check read "ran"): the check breaking is its failure, and each sale shop's night rides in it
+(kept, found, pages, the page limit, empty nights in a row). It is the ninth scheduled thing the
+daily check watches (26 hours). A new daily row per sale shop fails when a shop that kept deals in
+the last week kept none for two nights running; the freshness check's shop half now names shop deals
+on the page that the last sale run saw none of (before, it could not fire for a shop deal). A
+listing read to the 5-page limit with new cards still coming says "Stopped at the 5-page limit; the
+sale may be longer." (Arrow's two listings, every night); the limit is unchanged and the owner's
+(#438, now in OWNER-ACTIONS). Production and web report the commit, `db: ok`, every field
+configured. No migration, no live write, no paid call, no shop asked. **Not yet seen:** the first
+`sale-check` beat (read back after 26 Dec 03:00; Arrow expected at the limit). Next: AS7, names out
+of public files, and a guard.
+
 **25 Dec, 00:34 GMT: AS1 live, the 08:00 job carries on and the eBay job watches it (`eff7af2`, PR
 226, #453, amending #384).** Group AS's first batch, overnight at the owner's go (#452). One
 person's failing read in the daily Needs you push now skips that person alone (logged, counted on
@@ -1210,7 +1225,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
 - **Group AS is approved (#452) and building overnight, 24–25 Dec:** AS1 shipped (#453); read back
   its first 08:00 beat after 25 Dec 08:00 (`job_heartbeats` `cron-reminders`: `detail` carries
-  `needsYouFailed` and `checksFailed`).
+  `needsYouFailed` and `checksFailed`). AS2 shipped (#454); read back its first `sale-check`
+  beat after 26 Dec 03:00 (`detail.shops`: each sale shop's kept and `nightsWithout`; Arrow
+  `capped`).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1690,6 +1707,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS2 live (#454, PR 227, `112870d`): the sale check beats its own heartbeat after it runs, the ninth scheduled thing; a daily row per sale shop (kept last week, none two nights); the freshness check's shop half compares against the last sale run; "Stopped at the 5-page limit" said, the limit unchanged (#438).**
 - **25 Dec — AS1 live (#453, PR 226, `eff7af2`): each person in the daily push and each daily check guarded; the push and the check named guarded steps on the beat (#384 amended); the eBay job pushes the admin once when the 08:00 job is past 26 hours quiet; the admin's own rows say "you".**
 - **24 Dec — The owner answered wave 3 (#452): all nine choices as recommended; PR 225 merged (`06a8849`); Group AS approved, sitting 1 (AS1 → AS2 → AS7) next at the owner's timing.**
 - **24 Dec — Wave 3, the full review (Batches 56–62, #451): 36 findings, none High or Med-High; Group AS drafted, not approved; the Disc specs queue is 160, not 165; OWNER-ACTIONS §1e re-opened (sale pictures stored, never drawn); the first member's onboarding closed by evidence.**

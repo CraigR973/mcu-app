@@ -10612,3 +10612,41 @@ contemporaneous.
        undelivered count ("None of <name>'s N notifications…") for the one sentence.
      - **Unverified until after 25 Dec 08:00 GMT:** the first beat written by this code (agent
        read-back). No real failure was injected live; no real push was sent.
+
+454. **AS2 shipped: the sale check says when it stops (25 Dec, PR 227, `112870d`).** Group AS's
+     second batch, sitting 1, at the owner's go (#452). Wave 3's DS57-01 and MK61-04.
+     - **The sale check has its own heartbeat, `sale-check`, written after it runs** inside the
+       03:00 job, and is the ninth thing in `heartbeat.SCHEDULED` (`inside:cron-scrape`, 26
+       hours, watched from 26 Dec 04:00), so the CI pin and the job rows cover it. Its failure
+       figure is the check itself breaking, as the exit code is; a shop's page failing stays a
+       shop's line (AP1, X2). Its outcome never carries the exception's text (#453's rule):
+       "failed, the check itself broke". The `cron-scrape` beat stays after the price night.
+     - **Each sale shop's night rides in the beat's detail,** keyed by shop id: kept, found,
+       pages, read, capped, and `nightsWithout` (nightly runs in a row that kept nothing,
+       carried from the previous beat, reset by any kept deal). A run that broke changes
+       neither the shops nor `startedUtc`, so one cause is named once, by the job row.
+     - **A daily row per sale shop, `sale:<shop id>`:** fails when a switched-on shop with a
+       sale page kept deals in the last 7 days (its newest deal's last sight) and none in its
+       last 2 nightly runs. Not for one night (X1 keeps a deal two days for that) and not for a
+       shop with no deals all week (Powerhouse). It says why last night was empty (the page
+       could not be read, or N cards found and none kept), never an error's text.
+     - **The freshness check's shop half compares against the last sale run:** when the page
+       still shows shop deals and the last completed run saw none of them, it names how many,
+       the next morning. A rotating offer does not fire: a run that saw any shop deal refreshed
+       the feed. One cause, one first row: a shop alone keeping nothing is the shop's row, a
+       sale check that broke or did not run is the job row.
+     - **The page limit is said, not changed (#438):** "Stopped at the 5-page limit; the sale
+       may be longer." when a listing's last allowed page still gave new cards (both listings
+       named for a shop with two); a one-page shop never says it. Counted on the beat (each
+       shop's `capped`, the total, and the outcome's "N shop(s) at the page limit"), shown on
+       /retailers' Save deals line and in the job's log. Whether to raise it is in
+       OWNER-ACTIONS.
+     - **Choices made on the owner's behalf, open to overrule:** the limit is counted on the beat
+       and the shop's lines, not raised as a Home row (a daily row whose remedy is the owner's
+       open choice would teach rows to be ignored); "kept deals in the last week" reads the
+       deals table and "two nights" the beat; freshness judges the whole shop feed, not each
+       shop; the sale check got a heartbeat of its own rather than a field on `cron-scrape`'s,
+       so the one rule judges it.
+     - **Unverified until after 26 Dec 03:00 GMT:** the first `sale-check` beat (agent
+       read-back; Arrow expected `capped`). No shop and no live database was asked by this
+       batch; the database-backed tests ran on a throwaway Postgres and in CI.

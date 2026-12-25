@@ -39,6 +39,11 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       command from you, given when AS7 starts.
 - [x] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
       green gate, which deploys.
+- [ ] **Whether to raise the sale check's 5-page limit (#438; said since AS2, #454):** Arrow's two
+      multibuy listings reach it every night (108 deals kept on 25 Dec; 31 seen on 24 Dec
+      and not on 25 Dec), so its offer on Deals is a rotating part of a longer sale. The
+      check now says "Stopped at the 5-page limit; the sale may be longer." Raising it asks
+      the shop for more pages a night (politeness). Not urgent; no agent changes it.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
       by email. Before the next canary, check that `railway run --service api` passes the API's

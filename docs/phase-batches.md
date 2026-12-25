@@ -7537,7 +7537,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | Batch | Covers | Size | Claude Code | Codex |
 |---|---|---|---|---|
 | ~~AS1~~ | ~~CR56-01 (with R3's proved hypothesis), DS57-02, UX62-04~~ **Shipped 25 Dec** (`eff7af2`, PR 226, #453); the next 08:00 beat read back after 25 Dec 08:00 | 🟡 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
-| AS2 | DS57-01, MK61-04 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS2~~ | ~~DS57-01, MK61-04~~ **Shipped 25 Dec** (`112870d`, PR 227, #454); the first `sale-check` beat read back after 26 Dec 03:00 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS3 | MK61-01, MK61-03, MK61-05, MK61-06, MK61-07, UX62-01, UX62-03 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS4 | MK61-02 (decision 4) | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | AS5 | PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
@@ -7607,7 +7607,7 @@ eBay job pushes the admin once past 26 hours (`services/morning_watch.py`); the 
 "Check this scheduled job in Railway." and "Your phone is not getting notifications." All met but
 the last criterion's read-back of the next 08:00 beat, which waits for 25 Dec 08:00.*
 
-### AS2 — The sale check says when it stops 🟢
+### ~~AS2 — The sale check says when it stops~~ 🟢 **shipped 25 Dec (`112870d`, [PR 227](https://github.com/CraigR973/mcu-app/pull/227), #454)**
 
 DS57-01 (Medium), MK61-04 (Low). The 03:00 job beats before the sale check runs; the freshness
 check cannot fire for a shop deal; Arrow's sale is read to the 5-page cap every night (120 deals =
@@ -7622,6 +7622,15 @@ two listings × five pages × twelve), with no stop reason.
 - **A stop reason at the cap:** "stopped at the 5-page limit; the sale may be longer" when the last
   allowed page still gave new cards, counted in the shop's row. Raising the cap is the owner's
   (#438). Tests for each path; reverting the beat's order fails one.
+
+*Shipped (#454): the `sale-check` heartbeat, written after the check, the ninth in
+`heartbeat.SCHEDULED` (`inside:cron-scrape`, 26 hours), carrying each sale shop's kept, found,
+pages, page limit and empty nights; the row `sale:<shop id>` (kept deals in 7 days, none in the last
+2 nightly runs); the freshness check's shop half names shop deals on the page that the last
+completed sale run saw none of; "Stopped at the 5-page limit; the sale may be longer." with the
+limit unchanged. Moving the beat before the check fails 2 tests. All met, the limit counted in each
+shop's entry on the beat rather than as a Home row (a choice in #454); the first production beat is
+read back after 26 Dec 03:00.*
 
 ### AS3 — Deals show what they are, and close-outs see a phone 🟡
 
