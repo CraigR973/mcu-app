@@ -2123,6 +2123,9 @@ export const dealListSchema = z.object({
    *  choice that matches nothing. */
   retailers: z.array(z.string()),
   genres: z.array(z.string()),
+  /** AS3 (MK61-06): nothing is on Wanted, so eBay is searched for upgrades of owned films
+   *  alone, and the page says so. Defaulted so the page parses an API a deploy behind. */
+  wantedEmpty: z.boolean().default(false),
 })
 
 export const dealsRunSchema = z.object({

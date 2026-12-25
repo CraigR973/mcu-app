@@ -10,7 +10,7 @@ import { useAuth } from '@/context/auth'
 import { useFullAccess } from '@/lib/access'
 import { fetchStats, poundsFromCents } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
-import { cn, formatMonth } from '@/lib/utils'
+import { cn, formatDayMonth, formatMonth, formatShortDate } from '@/lib/utils'
 
 const COUNT = new Intl.NumberFormat('en-GB')
 
@@ -133,6 +133,18 @@ function Figure({ label, value, detail }: { label: string; value: ReactNode; det
 }
 
 /**
+ * AS3 (MK61-07): when the prices behind the estimate were checked, so the figure is not read
+ * as today's: "Checked 29 Oct – 24 Dec". Taken from the stored prices, never written in.
+ */
+function checkedRange(from: string | null, to: string | null): string | null {
+  if (!from || !to) return null
+  const sameYear = from.slice(0, 4) === to.slice(0, 4)
+  const first = sameYear ? formatDayMonth(from) : formatShortDate(from)
+  const last = sameYear ? formatDayMonth(to) : formatShortDate(to)
+  return first === last ? `Checked ${last}` : `Checked ${first} – ${last}`
+}
+
+/**
  * The estimated value, the ledger's second figure, with its method behind a tap (AC2).
  * "Update values" and the bid trial stay in Admin's Collection value (W2, #249). Both people
  * see an explicit no-value state; only an admin sees where to start one.
@@ -157,6 +169,7 @@ function Worth({ value, isAdmin, pending, error, offline }: { value: CollectionV
       />
     )
   }
+  const checked = checkedRange(value.checkedFrom, value.checkedTo)
   return (
     <Figure
       label="Estimated used value"
@@ -165,6 +178,7 @@ function Worth({ value, isAdmin, pending, error, offline }: { value: CollectionV
         <>
           <span className="block">{COUNT.format(value.pricedDiscs)} of {COUNT.format(value.discs)} physical copies priced</span>
           {value.salesBackedDiscs > 0 ? <span className="mt-0.5 block">{COUNT.format(value.salesBackedDiscs)} based on observed sales</span> : null}
+          {checked ? <span className="mt-0.5 block">{checked}</span> : null}
           {running ? <span className="mt-0.5 block" role="status">Pricing now</span> : null}
           {error ? <span className="mt-0.5 block" role="status">The latest value could not be loaded; showing the stored estimate.</span> : null}
         </>

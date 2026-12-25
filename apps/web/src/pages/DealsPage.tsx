@@ -18,6 +18,7 @@ import {
   type DealFilters,
   type DealList,
 } from '@/lib/api'
+import { NOTHING_WANTED } from '@/lib/nothing-wanted'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatDayMonth } from '@/lib/utils'
 
@@ -54,6 +55,32 @@ function sourcesLine(sources: DealList['sources']): string {
   )
 }
 
+/**
+ * AS3 (MK61-01): the film's poster, else the shop's own picture of the disc, else the
+ * placeholder. Every shop deal stores its picture, but the card drew only a matched film's
+ * poster, so 264 of 287 live sale cards were grey tiles. The shop's picture is the edition
+ * itself (the box, the slipcase), so it is shown whole rather than cropped to a poster. Loaded
+ * lazily, with no referrer sent to the shop's image host, and the placeholder if it fails.
+ * eBay finds keep the film's poster: each is a film the scan was looking for.
+ */
+function DealPicture({ deal, isEbay }: { deal: Deal; isEbay: boolean }) {
+  const [failed, setFailed] = useState(false)
+  if (deal.posterPath || isEbay || !deal.imageUrl || failed) {
+    return <Poster path={failed ? null : deal.posterPath} title={deal.title} className="w-full" />
+  }
+  return (
+    <img
+      src={deal.imageUrl}
+      alt={`${deal.title} picture`}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy="no-referrer"
+      className="aspect-[2/3] w-full bg-muted object-contain"
+      onError={() => setFailed(true)}
+    />
+  )
+}
+
 function DealCard({ deal }: { deal: Deal }) {
   const queryClient = useQueryClient()
   const { profile } = useAuth()
@@ -73,7 +100,7 @@ function DealCard({ deal }: { deal: Deal }) {
     // title is 80 characters (Batch T8a). The truncated title then ran off the card.
     <article className="archive-panel flex min-w-0 gap-3 p-3 sm:p-4">
       <div className="w-16 shrink-0 sm:w-20">
-        <Poster path={deal.posterPath} title={deal.title} className="w-full" />
+        <DealPicture deal={deal} isEbay={isEbay} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -81,11 +108,12 @@ function DealCard({ deal }: { deal: Deal }) {
           <div className="min-w-0">
             {/* Batch X1: an eBay find's title is the listing's own, and it is the one tell
                 for a wrong product no rule can see ("… James Cameron"), so it wraps to three
-                lines rather than one. A shop's title is its own product name and stays one. */}
+                lines. AS3 (UX62-01): a shop's title wraps to two, not one: cut to a line,
+                "Harbour Lights (1961) …" lost exactly the words naming the edition. */}
             <h3
               className={cn(
-                'font-display text-base font-semibold text-foreground',
-                isEbay ? 'line-clamp-3 break-words' : 'truncate',
+                'break-words font-display text-base font-semibold text-foreground',
+                isEbay ? 'line-clamp-3' : 'line-clamp-2',
               )}
             >
               {deal.movieId ? (
@@ -208,6 +236,8 @@ export default function DealsPage() {
         title="Deals"
         description="Discounted discs from the shops the archive watches. Anything you already own on the same format or better is filtered out."
       />
+
+      {data?.wantedEmpty ? <p className="text-sm text-muted-foreground">{NOTHING_WANTED}</p> : null}
 
       {/* §5.10's four filters: retailer, genre, format, discount. Only values actually
           present in the feed are offered, so no filter can produce a guaranteed blank. */}

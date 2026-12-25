@@ -149,6 +149,7 @@ function fill() {
   api.fetchCollectionValueSummary.mockResolvedValue({
     total: VALUE.total, currency: VALUE.currency, discs: VALUE.discs,
     pricedDiscs: VALUE.pricedDiscs, salesBackedDiscs: VALUE.salesBackedDiscs,
+    checkedFrom: VALUE.checkedFrom, checkedTo: VALUE.checkedTo,
   })
   api.fetchCalendar.mockResolvedValue({ items: [RELEASE], total: 1, refreshedAt: null })
   api.fetchHighlights.mockResolvedValue(HIGHLIGHTS)
@@ -348,6 +349,27 @@ describe('Home as one ledger and varied modules — AC2, Craig\'s pick A (#337)'
     expect(numbers.getByText('Estimated used value')).not.toBeNull()
     expect(numbers.queryByRole('link', { name: 'Value it in Admin' })).toBeNull()
     expect(screen.queryByText(/Spend over time/)).toBeNull()
+    // AS3 (MK61-07): the member's estimate says when its prices were checked.
+    expect(numbers.getByText('Checked 24 Sep – 25 Sep')).not.toBeNull()
+  })
+
+  it('dates the estimate from the stored prices, and says nothing of a date it was not sent — AS3', async () => {
+    api.fetchCollectionValue.mockResolvedValue({ ...VALUE, checkedFrom: '2026-10-29T04:02:28Z', checkedTo: '2026-12-24T00:28:08Z' })
+    renderHome()
+    const numbers = within(await screen.findByRole('list', { name: 'The collection in numbers' }))
+    expect(await numbers.findByText('Checked 29 Oct – 24 Dec')).not.toBeNull()
+    cleanup()
+
+    auth.role = 'member'
+    api.fetchCollectionValueSummary.mockResolvedValue({
+      total: VALUE.total, currency: VALUE.currency, discs: VALUE.discs,
+      pricedDiscs: VALUE.pricedDiscs, salesBackedDiscs: VALUE.salesBackedDiscs,
+      checkedFrom: null, checkedTo: null,
+    })
+    renderHome()
+    const memberNumbers = within(await screen.findByRole('list', { name: 'The collection in numbers' }))
+    expect(await memberNumbers.findByText('≈ £1,903')).not.toBeNull()
+    expect(memberNumbers.queryByText(/^Checked /)).toBeNull()
   })
 
   it('keeps actual physical counts and overlap when valuation fails', async () => {

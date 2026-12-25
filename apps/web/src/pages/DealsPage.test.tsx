@@ -11,7 +11,7 @@ vi.mock('@/context/auth', () => ({
 
 const { default: DealsPage } = await import('./DealsPage')
 
-function markup(node: React.ReactElement, deals: Deal[] = []) {
+function markup(node: React.ReactElement, deals: Deal[] = [], extra: { wantedEmpty?: boolean } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Seed the cache so the page renders its loaded state without a network round trip —
   // the same approach the other page tests take.
@@ -20,6 +20,7 @@ function markup(node: React.ReactElement, deals: Deal[] = []) {
     total: deals.length,
     retailers: [...new Set(deals.map((deal) => deal.retailer))],
     genres: [...new Set(deals.flatMap((deal) => deal.genres))],
+    ...extra,
   })
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
@@ -183,4 +184,59 @@ describe('DealsPage', () => {
     expect(html).toContain('checked from Retailers')
   })
 
+  // AS3 (MK61-01, UX62-01): 264 of 287 live sale cards stored the shop's picture and drew the
+  // grey placeholder, because the card drew only a matched film's poster.
+  const shopOnly: Deal = {
+    ...deal,
+    id: '3f2504e0-4f89-11d3-9a0c-0305e82c3306',
+    retailer: '101 Films',
+    title: 'Harbour Lights (1961) Limited Edition Blu-ray with Booklet and Reversible Sleeve',
+    url: 'https://101-films-store.com/products/harbour-lights',
+    imageUrl: 'https://101-films-store.com/cdn/shop/files/harbour-lights.jpg?v=1&width=600',
+    movieId: null,
+    tmdbId: null,
+    posterPath: null,
+  }
+
+  it('draws a shop deal\'s own picture when it has no film poster — AS3', () => {
+    const html = markup(<DealsPage />, [shopOnly])
+
+    expect(html).toContain(`src="${shopOnly.imageUrl?.replaceAll('&', '&amp;')}"`)
+    expect(html).toContain(`alt="${shopOnly.title} picture"`)
+    expect(html).toContain('loading="lazy"')
+    // No referrer goes to the shop's image host.
+    expect(html).toMatch(/referrer[pP]olicy="no-referrer"/)
+    expect(html).not.toContain('/placeholder-poster.svg')
+  })
+
+  it('still draws the film\'s poster when the deal has one — AS3', () => {
+    const html = markup(<DealsPage />, [{ ...shopOnly, movieId: deal.movieId, posterPath: '/harbour.jpg' }])
+
+    expect(html).toContain('https://image.tmdb.org/t/p/w342/harbour.jpg')
+    expect(html).not.toContain('harbour-lights.jpg')
+  })
+
+  it('keeps the film\'s poster for an eBay find, never the listing\'s photo — AS3', () => {
+    const html = markup(<DealsPage />, [{ ...ebayFind, posterPath: null, imageUrl: 'https://i.ebayimg.com/images/g/x/s-l1600.jpg' }])
+
+    expect(html).not.toContain('i.ebayimg.com')
+    expect(html).toContain('/placeholder-poster.svg')
+  })
+
+  it('wraps a shop\'s title to two lines instead of cutting it to one — AS3', () => {
+    const html = markup(<DealsPage />, [shopOnly])
+
+    expect(html).toMatch(/<h3 class="[^"]*line-clamp-2[^"]*">/)
+    expect(html).not.toMatch(/<h3 class="[^"]*truncate[^"]*">/)
+    expect(html).toContain('with Booklet and Reversible Sleeve')
+  })
+
+  it('says only upgrades are searched while nothing is on Wanted — AS3', () => {
+    const line = 'Nothing is on Wanted, so only upgrades are searched on eBay.'
+
+    expect(markup(<DealsPage />, [shopOnly], { wantedEmpty: true })).toContain(line)
+    expect(markup(<DealsPage />, [shopOnly], { wantedEmpty: false })).not.toContain(line)
+    // An API before AS3 says nothing, so neither does the page.
+    expect(markup(<DealsPage />, [shopOnly])).not.toContain(line)
+  })
 })

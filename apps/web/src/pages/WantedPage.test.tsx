@@ -397,3 +397,33 @@ describe('WantedPage — the empty list, worded by access (AK2)', () => {
     expect(screen.queryByText('Titles still wanted for the collection will appear here.')).toBeNull()
   })
 })
+
+describe('WantedPage — while nothing is on Wanted, say what that means for deals (AS3)', () => {
+  const LINE = 'Nothing is on Wanted, so only upgrades are searched on eBay.'
+
+  it.each([['viewer', VIEWER], ['admin', ADMIN]] as const)('tells %s only upgrades are searched', async (_role, profile) => {
+    auth.profile = profile
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, activeCount: 0 }))))
+    renderPage()
+
+    expect(await screen.findByText(LINE)).not.toBeNull()
+  })
+
+  it('says nothing of it while a film is still sought', async () => {
+    auth.profile = ADMIN
+    vi.stubGlobal('fetch', listThenCapture())
+    renderPage()
+
+    expect(await screen.findByText('The Fall Guy')).not.toBeNull()
+    expect(screen.queryByText(LINE)).toBeNull()
+  })
+
+  it('does not tell a member, who has no deals', async () => {
+    auth.profile = { id: '3f2504e0-4f89-11d3-9a0c-0305e82c3399', displayName: 'A member', role: 'member' }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ items: [], total: 0, activeCount: 0 }))))
+    renderPage()
+
+    expect(await screen.findByText('Titles still wanted for the collection will appear here.')).not.toBeNull()
+    expect(screen.queryByText(LINE)).toBeNull()
+  })
+})

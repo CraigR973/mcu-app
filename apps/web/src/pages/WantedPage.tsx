@@ -25,6 +25,7 @@ import {
   searchTmdb,
   updateWanted,
 } from '@/lib/api'
+import { NOTHING_WANTED } from '@/lib/nothing-wanted'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatDayMonth } from '@/lib/utils'
 
@@ -441,6 +442,11 @@ export default function WantedPage() {
         meta={wantedQuery.data ? <span>{wantedQuery.data.activeCount} still being sought</span> : undefined}
         actions={fullAccess ? <Button type="button" onClick={() => setAdding((value) => !value)} aria-expanded={adding}><Plus aria-hidden />{adding ? 'Close add form' : 'Add a film'}</Button> : undefined}
       />
+
+      {/* AS3 (UX62-03): deals are full access only, so only full access is told this. */}
+      {fullAccess && wantedQuery.data?.activeCount === 0 ? (
+        <p className="text-sm text-muted-foreground">{NOTHING_WANTED}</p>
+      ) : null}
 
       {fullAccess && adding ? <AddWantedPanel /> : null}
 
