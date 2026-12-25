@@ -111,6 +111,17 @@ unfaked host, or to a path on a faked host nobody wrote, fails the case that cau
   origin (`vite preview`) still closes one after five idle seconds, so a case that sends more than
   one Node-side request there can meet the same failure.
 
+## The close-out screenshot (AS3)
+
+`phoneShots()` in `support/phone.ts` opens a screen as one of the harness's people at 390 × 844,
+in the light theme and then the dark one (set in the app's own storage, as the app sets it: the
+app is dark by default whatever the browser prefers), and saves
+`screenshots/<screen>-<theme>-390x844.png` (gitignored; also attached to the report). `more: n`
+takes n more, each a screen further down the app's own scrolling panel, because `fullPage`
+stops at the viewport here. `batch-verify.md` asks for one before any close-out whose acceptance
+names what a person sees. `specs/as3.spec.ts` is the first: Deals, seeded by the app's own sale
+check reading the fake shop's sale page (`"sales"` in the scenario, `outside_world/shops.py`).
+
 ## What this suite cannot prove
 
 Reading a barcode from a real camera, the tap on a real push notification, speech recognition

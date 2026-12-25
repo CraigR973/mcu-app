@@ -41,6 +41,13 @@ end-to-end job does.
 
 For frontend-visible batches, open the app and record what you actually looked at.
 
+**Any batch whose acceptance names what a person sees reads a phone-width screenshot before
+close-out** (AS3, UX62-01: twice a fix to Deals was closed out on stored rows while the phone
+showed grey tiles). Picture the screen on the harness with `phoneShots()` (`apps/e2e/support/phone.ts`):
+390 × 844, light and dark, saved to the gitignored `apps/e2e/screenshots/`. Open each PNG
+(the Read tool shows it) and say in the close-out what it shows. Harness data only, never live
+data; a real phone is still the owner's (`OWNER-ACTIONS.md`).
+
 Report pass/fail **by acceptance criterion**, with the exact remaining gaps. If everything
 is green, `phase-closeout` follows automatically (`DECISIONS.md` #24) — including the push
 that deploys. If anything is red, or the batch touched hosting/credentials or performed a

@@ -78,3 +78,5 @@ scratchpad/
 apps/e2e/.run/
 apps/e2e/test-results/
 apps/e2e/playwright-report/
+# AS3: the close-out screenshots (support/phone.ts), read before close-out, never committed
+apps/e2e/screenshots/
