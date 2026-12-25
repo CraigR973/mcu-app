@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, DateTime, Enum, ForeignKey, Integer, String
+from sqlalchemy import Boolean, ColumnElement, DateTime, Enum, ForeignKey, Integer, String, and_
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -147,6 +147,13 @@ class Profile(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<Profile {self.display_name} ({self.role})>"
+
+
+def present() -> ColumnElement[bool]:
+    """AS6 (PV59-03): someone still here, neither paused nor removed. Home's rows and the activity
+    feed show only them: a paused person's name and counts stayed in Most rewatched and Recent
+    activity, and their name there led to a page that answered "No such person"."""
+    return and_(Profile.is_active.is_(True), Profile.deleted_at.is_(None))
 
 
 class RefreshToken(Base, UUIDPrimaryKeyMixin):

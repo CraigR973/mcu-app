@@ -84,6 +84,14 @@ describe('the setup wizard — AJ4', () => {
     expect(document.body.textContent).not.toContain('your own watch history')
   })
 
+  it('links the welcome to what the app keeps, and how to leave (AS6, PV59-03)', () => {
+    auth.role = 'member'
+    renderWizard()
+
+    const link = screen.getByRole('link', { name: 'What the app keeps about you, and how to leave' })
+    expect(link.getAttribute('href')).toBe('/privacy')
+  })
+
   it('says who sees the diary on the Letterboxd step, before a name is given (AS5)', () => {
     renderWizard(LETTERBOXD_STEP)
 

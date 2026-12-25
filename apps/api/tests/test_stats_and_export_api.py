@@ -492,6 +492,46 @@ async def test_the_admins_housekeeping_is_in_the_admins_feed_alone(
     assert f"audit:{chore}" not in others
 
 
+async def test_a_paused_or_removed_person_leaves_the_feed(
+    client: AsyncClient, api_session: AsyncSession, admin: Profile, viewer: Profile
+) -> None:
+    """AS6 (PV59-03): pausing kept a person's watches and changes in Recent activity, their name
+    leading to a page that says "No such person". A paused or removed person leaves it; a
+    change whose person was erased (``user_id`` null) stays, unnamed."""
+    movie, item = await _disc(api_session, "A Disc The Leaver Watched", formats=["dvd"])
+    watch, change, orphan = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    api_session.add(
+        WatchLog(id=watch, movie_id=movie.id, user_id=viewer.id, watched_at=date(2026, 12, 24))
+    )
+    for row_id, actor in ((change, viewer.id), (orphan, None)):
+        api_session.add(
+            AdminAction(
+                id=row_id,
+                user_id=actor,
+                action_type="update",
+                target_table="collection_items",
+                target_id=str(item.id),
+                changes={},
+            )
+        )
+    await api_session.flush()
+
+    async def ids() -> set[str]:
+        response = await client.get("/api/v1/activity?limit=100", headers={ACTOR_HEADER: "admin"})
+        return {event["id"] for event in response.json()["items"]}
+
+    assert {f"watch:{watch}", f"audit:{change}", f"audit:{orphan}"} <= await ids()
+    viewer.is_active = False
+    await api_session.flush()
+    paused = await ids()
+    assert f"watch:{watch}" not in paused and f"audit:{change}" not in paused
+    assert f"audit:{orphan}" in paused
+    viewer.is_active, viewer.deleted_at = True, datetime(2026, 12, 25)
+    await api_session.flush()
+    removed = await ids()
+    assert f"watch:{watch}" not in removed and f"audit:{change}" not in removed
+
+
 async def test_the_feed_honours_its_limit(client: AsyncClient) -> None:
     body = (await client.get("/api/v1/activity?limit=5")).json()
     assert len(body["items"]) <= 5

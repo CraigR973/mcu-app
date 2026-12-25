@@ -401,3 +401,41 @@ async def test_recently_added_is_a_short_row(
     rows = _recent(await _highlights(client))
     assert len(rows) == 12
     assert rows[0]["title"] == "Added 14"
+
+
+async def test_a_paused_person_leaves_most_rewatched_and_recently_added(
+    client: AsyncClient, api_session: AsyncSession, rater: Profile
+) -> None:
+    """AS6 (PV59-03): a paused person's name and viewings stayed on Home. Paused, their viewings
+    leave Most rewatched (the film's count with them) and their name leaves Recently added;
+    the copy stays, as it is the collection's."""
+    film = await _film(api_session, "Twice Each", formats=[])
+    leaver = await _person(api_session, "Leaver", UserRole.member)
+    for person in (rater, leaver):
+        await _watch(api_session, film, person, date(2026, 12, 1))
+        await _watch(api_session, film, person, date(2026, 12, 2))
+    api_session.add(
+        CollectionItem(
+            id=uuid.uuid4(),
+            movie_id=film.id,
+            formats=["blu_ray"],
+            listing_status="in_collection",
+            added_by=leaver.id,
+            added_at_utc=datetime(2026, 12, 3, 9, 0),
+        )
+    )
+    await api_session.flush()
+
+    async def home() -> tuple[int, list[str], object]:
+        body = (await client.get("/api/v1/highlights")).json()
+        row = next(r for r in body["mostRewatched"] if r["movieId"] == str(film.id))
+        added = next(r for r in body["recentlyAdded"] if r["movieId"] == str(film.id))
+        return row["viewings"], [p["personName"] for p in row["byPerson"]], added["addedBy"]
+
+    viewings, names, added = await home()
+    assert viewings == 4 and leaver.display_name in names
+    assert added == leaver.display_name
+
+    leaver.is_active = False
+    await api_session.flush()
+    assert await home() == (2, [rater.display_name], None)

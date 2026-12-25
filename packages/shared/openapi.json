@@ -7035,6 +7035,165 @@
     "title": "EbayWatchingResponse",
     "type": "object"
    },
+   "EraseLine": {
+    "properties": {
+     "count": {
+      "minimum": 0.0,
+      "title": "Count",
+      "type": "integer"
+     },
+     "effect": {
+      "enum": [
+       "deleted",
+       "reassigned",
+       "renamed",
+       "unlinked"
+      ],
+      "title": "Effect",
+      "type": "string"
+     },
+     "label": {
+      "title": "Label",
+      "type": "string"
+     },
+     "others": {
+      "minimum": 0.0,
+      "title": "Others",
+      "type": "integer"
+     },
+     "table": {
+      "title": "Table",
+      "type": "string"
+     }
+    },
+    "required": [
+     "table",
+     "effect",
+     "count",
+     "others",
+     "label"
+    ],
+    "title": "EraseLine",
+    "type": "object"
+   },
+   "ErasePlanResponse": {
+    "description": "The dry run (AS6): counts per table, and what stops the erase. Reads only.",
+    "properties": {
+     "access": {
+      "enum": [
+       "admin",
+       "full",
+       "member"
+      ],
+      "title": "Access",
+      "type": "string"
+     },
+     "blockers": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Blockers",
+      "type": "array"
+     },
+     "displayName": {
+      "title": "Displayname",
+      "type": "string"
+     },
+     "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/EraseLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "personId": {
+      "format": "uuid",
+      "title": "Personid",
+      "type": "string"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "personId",
+     "displayName",
+     "access",
+     "lines",
+     "total",
+     "blockers",
+     "fingerprint"
+    ],
+    "title": "ErasePlanResponse",
+    "type": "object"
+   },
+   "EraseRequest": {
+    "properties": {
+     "confirmName": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Confirmname",
+      "type": "string"
+     },
+     "fingerprint": {
+      "maxLength": 16,
+      "minLength": 16,
+      "title": "Fingerprint",
+      "type": "string"
+     }
+    },
+    "required": [
+     "confirmName",
+     "fingerprint"
+    ],
+    "title": "EraseRequest",
+    "type": "object"
+   },
+   "ErasedResponse": {
+    "description": "What the erase did, as the audit row records it, never their name.",
+    "properties": {
+     "access": {
+      "enum": [
+       "admin",
+       "full",
+       "member"
+      ],
+      "title": "Access",
+      "type": "string"
+     },
+     "lines": {
+      "items": {
+       "$ref": "#/components/schemas/EraseLine"
+      },
+      "title": "Lines",
+      "type": "array"
+     },
+     "personId": {
+      "format": "uuid",
+      "title": "Personid",
+      "type": "string"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "personId",
+     "access",
+     "lines",
+     "total"
+    ],
+    "title": "ErasedResponse",
+    "type": "object"
+   },
    "ExistingCopyResponse": {
     "description": "One copy already owned, as the duplicate prompt shows it.\n\n§3.5 asks for \"existing formats and locations\" — exactly these two fields plus\nenough to tell two copies of the same film apart.",
     "properties": {
@@ -20627,7 +20786,7 @@
  "paths": {
   "/api/v1/activity": {
    "get": {
-    "description": "§13.2's feed — \"last 20 events across all users\".\n\n**Two of the four sources §13.2 names do not exist yet.** Price drops are Batch 20 and\nloans are Batch 15; both add their rows to this endpoint when they land. What is here\nis real: watches from `watch_log`, and every admin write from `admin_actions`.\n\nAdditions come from the audit log rather than from ``collection_items``, and the\ndifference matters: ``added_at_utc`` is NULL on all 1,857 imported rows and\n``created_at`` is the import timestamp, so ordering the feed by the item table would\nput 1,857 identical \"added\" events at the top and bury everything else forever.\n\n**The admin's housekeeping is the admin's** (AS5, UX62-02). Everyone else reads watches and\nthe collection's own changes, a copy added, edited, removed or restored: the audit rows on\n``collection_items``. Edits to loans, films' records, reviews, shops, venues, profiles and\nthe like (\"edited loans\", \"added assigned reviews\") told a member nothing they could use.",
+    "description": "§13.2's feed — \"last 20 events across all users\".\n\n**Two of the four sources §13.2 names do not exist yet.** Price drops are Batch 20 and\nloans are Batch 15; both add their rows to this endpoint when they land. What is here\nis real: watches from `watch_log`, and every admin write from `admin_actions`.\n\nAdditions come from the audit log rather than from ``collection_items``, and the\ndifference matters: ``added_at_utc`` is NULL on all 1,857 imported rows and\n``created_at`` is the import timestamp, so ordering the feed by the item table would\nput 1,857 identical \"added\" events at the top and bury everything else forever.\n\n**The admin's housekeeping is the admin's** (AS5, UX62-02). Everyone else reads watches and\nthe collection's own changes, a copy added, edited, removed or restored: the audit rows on\n``collection_items``. Edits to loans, films' records, reviews, shops, venues, profiles and\nthe like (\"edited loans\", \"added assigned reviews\") told a member nothing they could use.\n\n**A paused or removed person leaves the feed** (AS6, PV59-03): their watches and their\naudited changes. A change whose person is gone (``user_id`` null) stays, unnamed.",
     "operationId": "activity_feed_api_v1_activity_get",
     "parameters": [
      {
@@ -21048,6 +21207,112 @@
      }
     ],
     "summary": "Set Assistant Limits",
+    "tags": [
+     "people"
+    ]
+   }
+  },
+  "/api/v1/admin/people/{person_id}/erase": {
+   "get": {
+    "description": "The dry run for \"Remove and erase\": what would go, per table, and what stops it. Reads\nonly; nothing is written.",
+    "operationId": "erase_plan_api_v1_admin_people__person_id__erase_get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErasePlanResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Erase Plan",
+    "tags": [
+     "people"
+    ]
+   },
+   "post": {
+    "description": "Erase a paused person at the dry run's exact counts, in one audited transaction.\nRefused (409) while they are active or a disc is lent to them, or when the counts have\nchanged since the dry run; refused (422) unless their name is typed.",
+    "operationId": "erase_person_api_v1_admin_people__person_id__erase_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "person_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Person Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EraseRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErasedResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Erase Person",
     "tags": [
      "people"
     ]

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy, Share2 } from 'lucide-react'
 import type { AssistantLimits, PeopleResponse, PersonRow, SetupLinkIssued } from '@mcu/shared/people'
 
+import { EraseDialog } from '@/components/admin/EraseDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -19,6 +20,7 @@ import {
   setAssistantLimits,
   setupLinkFor,
 } from '@/lib/people-api'
+import { erasedSummary } from '@/lib/erase'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn, formatDate, formatDateTime } from '@/lib/utils'
 
@@ -40,11 +42,15 @@ function readNothingLine(when: string): string {
 /**
  * AJ3 (#411): the admin's People screen. Everyone is listed with access, state and last sign-in;
  * a person is added with a one-time setup link, shown once. Nothing here changes an admin, and
- * the API refuses it if asked.
+ * the API refuses it if asked. AS6 (PV59-03): a paused person can be removed and erased, after a
+ * dry run of what goes, table by table.
  */
 export default function PeopleAdminPage() {
+  const client = useQueryClient()
   const query = useQuery({ queryKey: PEOPLE, queryFn: fetchPeople })
   const [issued, setIssued] = useState<SetupLinkIssued | null>(null)
+  const [erasing, setErasing] = useState<PersonRow | null>(null)
+  const [erased, setErased] = useState<string | null>(null)
   const items = query.data?.items ?? []
   const state = listState(query, items.length === 0)
 
@@ -55,6 +61,9 @@ export default function PeopleAdminPage() {
         title="People"
         description="Who can sign in, and what each person may do. Someone new gets a one-time link to choose their PIN."
       />
+      {erased && (
+        <p role="status" className="archive-panel p-4 text-sm text-foreground">{erased}</p>
+      )}
       <AddPerson onIssued={setIssued} />
       {state === 'loading' && <StatePanel tone="loading" title="Loading people…" compact />}
       {state === 'offline' && (
@@ -72,12 +81,31 @@ export default function PeopleAdminPage() {
         <ul className="space-y-3" aria-label="Everyone">
           {items.map((person) => (
             <li key={person.id}>
-              <PersonCard person={person} houseMaximum={query.data.houseMaximum} onIssued={setIssued} />
+              <PersonCard
+                person={person}
+                houseMaximum={query.data.houseMaximum}
+                onIssued={setIssued}
+                onErase={setErasing}
+              />
             </li>
           ))}
         </ul>
       )}
       {issued && <LinkShownOnce key={issued.setupToken} issued={issued} onClose={() => setIssued(null)} />}
+      {erasing && (
+        <EraseDialog
+          key={erasing.id}
+          person={erasing}
+          onClose={() => setErasing(null)}
+          onErased={(done) => {
+            client.setQueryData<PeopleResponse>(PEOPLE, (old) =>
+              old && { ...old, items: old.items.filter((item) => item.id !== done.personId) },
+            )
+            setErased(erasedSummary(erasing.displayName, done))
+            setErasing(null)
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -161,10 +189,11 @@ function Choice<T extends 'member' | 'full'>({ options, value, onChange, disable
   )
 }
 
-function PersonCard({ person, houseMaximum, onIssued }: {
+function PersonCard({ person, houseMaximum, onIssued, onErase }: {
   person: PersonRow
   houseMaximum: AssistantLimits
   onIssued: (issued: SetupLinkIssued) => void
+  onErase: (person: PersonRow) => void
 }) {
   const client = useQueryClient()
   const put = (row: PersonRow) =>
@@ -271,10 +300,23 @@ function PersonCard({ person, houseMaximum, onIssued }: {
             >
               {person.state === 'waiting' ? 'New setup link' : 'Reset PIN'}
             </Button>
+            {person.state === 'paused' && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="border-destructive text-destructive hover:bg-destructive/10"
+                disabled={busy}
+                onClick={() => onErase(person)}
+              >
+                Remove and erase…
+              </Button>
+            )}
           </div>
           {person.state === 'paused' && (
             <p className="text-xs text-muted-foreground">
-              Paused: signed out, sent nothing, and unable to sign in. Resume them to reset their PIN.
+              Paused: signed out, sent nothing, and unable to sign in. Resume them to reset their PIN,
+              or remove and erase them if they have asked to leave.
             </p>
           )}
           {failed && (

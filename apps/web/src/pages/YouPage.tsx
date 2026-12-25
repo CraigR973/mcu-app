@@ -1,7 +1,7 @@
 import { ProfilePhotoEditor } from '@/components/ProfilePhotoEditor'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Activity, ChevronRight, LogOut } from 'lucide-react'
+import { Activity, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -11,7 +11,7 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { useAuth } from '@/context/auth'
-import { hasFullAccess } from '@/lib/access'
+import { hasFullAccess, PRIVACY_ROW } from '@/lib/access'
 import { fetchNavSections, fetchSmartCollections, tellCraig } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 import {
@@ -190,6 +190,11 @@ export default function YouPage() {
       {admin ? <DestinationGroup group={admin} /> : null}
 
       {profile && !isAdmin ? <TellCraig /> : null}
+
+      {/* AS6 (PV59-03): the members' notice: what is kept, who sees it, and how to leave. */}
+      <div className="archive-panel overflow-hidden">
+        <DestinationLink item={{ label: PRIVACY_ROW, path: '/privacy', icon: ShieldCheck }} />
+      </div>
 
       <Button type="button" variant="outline" className="w-full justify-center" onClick={() => void signOut()}>
         <LogOut aria-hidden /> Sign out

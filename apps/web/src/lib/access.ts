@@ -24,3 +24,11 @@ export function useFullAccess(): boolean {
  * history", which reads as private.
  */
 export const DIARY_DISCLOSURE = 'Everyone using the app sees what you watched and your ratings.'
+
+/**
+ * AS6 (PV59-03): the link to the members' notice on the Privacy page, from setup's Welcome and
+ * from You. What is kept, who sees it, where it goes, and how to leave.
+ */
+export const PRIVACY_LINK = 'What the app keeps about you, and how to leave'
+/** The same link as a row on You, where a row is one line on a phone. */
+export const PRIVACY_ROW = 'Privacy, and how to leave'

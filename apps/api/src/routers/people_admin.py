@@ -6,6 +6,11 @@ member ↔ full access; switches "keeps the shelves" for full access; pauses and
 a PIN (which signs the person out everywhere and issues a link); and sets a member's assistant
 limits within the house maximum. **It never creates, changes or pauses an admin, and never
 acts on the signed-in admin.** Every change is audited, in the same transaction as the change.
+
+AS6 (PV59-03): **"Remove and erase"**, for a paused person. A dry run counts, per table, what
+would be deleted, moved to the admin, renamed or kept without them (``services/erase.py``); the
+erase itself runs at those exact counts, in one transaction, with one audit row that keeps the
+counts and their access, never their name. Each real use is at the owner's word (#452).
 """
 
 from __future__ import annotations
@@ -29,6 +34,10 @@ from src.schemas.people_admin import (
     AssistantLimits,
     AssistantLimitsRequest,
     ChangePersonRequest,
+    ErasedResponse,
+    EraseLine,
+    ErasePlanResponse,
+    EraseRequest,
     PeopleResponse,
     PersonAccess,
     PersonRow,
@@ -41,6 +50,7 @@ from src.services.ai.caps import (
     get_or_create_settings,
 )
 from src.services.audit import record_action
+from src.services.erase import NAME_MISMATCH, ErasePlan, EraseRefused, erase, plan_erase
 from src.services.setup_links import (
     IssuedLink,
     display_name_key,
@@ -116,9 +126,12 @@ async def _row(db: AsyncSession, person: Profile, admin: Profile) -> PersonRow:
     return (await _rows(db, [person], admin))[0]
 
 
-async def _someone_not_an_admin(db: AsyncSession, person_id: uuid.UUID, admin: Profile) -> Profile:
-    """The person a change is for: never an admin, never the admin making it."""
-    person = await db.get(Profile, person_id)
+async def _someone_not_an_admin(
+    db: AsyncSession, person_id: uuid.UUID, admin: Profile, *, lock: bool = False
+) -> Profile:
+    """The person a change is for: never an admin, never the admin making it. ``lock`` holds
+    their row until the transaction ends, so nothing changes it mid-erase."""
+    person = await db.get(Profile, person_id, with_for_update=lock)
     if person is None or person.deleted_at is not None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No such person")
     if person.role == UserRole.admin or person.id == admin.id:
@@ -339,3 +352,54 @@ async def set_assistant_limits(
     row = await _row(db, person, admin)
     await db.commit()
     return row
+
+
+def _lines(plan: ErasePlan) -> list[EraseLine]:
+    return [
+        EraseLine(
+            table=line.table,
+            effect=line.effect,
+            count=line.count,
+            others=line.others,
+            label=line.label,
+        )
+        for line in plan.lines
+    ]
+
+
+@router.get("/admin/people/{person_id}/erase", response_model=ErasePlanResponse)
+async def erase_plan(person_id: uuid.UUID, admin: AdminUser, db: Database) -> ErasePlanResponse:
+    """The dry run for "Remove and erase": what would go, per table, and what stops it. Reads
+    only; nothing is written."""
+    person = await _someone_not_an_admin(db, person_id, admin)
+    plan = await plan_erase(db, person)
+    return ErasePlanResponse(
+        personId=person.id,
+        displayName=person.display_name,
+        access=plan.access,
+        lines=_lines(plan),
+        total=plan.total,
+        blockers=plan.blockers,
+        fingerprint=plan.fingerprint,
+    )
+
+
+@router.post("/admin/people/{person_id}/erase", response_model=ErasedResponse)
+async def erase_person(
+    person_id: uuid.UUID, payload: EraseRequest, admin: AdminUser, db: Database
+) -> ErasedResponse:
+    """Erase a paused person at the dry run's exact counts, in one audited transaction.
+    Refused (409) while they are active or a disc is lent to them, or when the counts have
+    changed since the dry run; refused (422) unless their name is typed."""
+    person = await _someone_not_an_admin(db, person_id, admin, lock=True)
+    if display_name_key(payload.confirmName) != display_name_key(person.display_name):
+        raise HTTPException(status_code=422, detail=NAME_MISMATCH)
+    try:
+        plan = await erase(db, person, admin, fingerprint=payload.fingerprint)
+    except EraseRefused as refused:
+        # Refused before anything was written; the row lock ends with the request.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(refused)) from None
+    await db.commit()
+    return ErasedResponse(
+        personId=plan.person_id, access=plan.access, lines=_lines(plan), total=plan.total
+    )
