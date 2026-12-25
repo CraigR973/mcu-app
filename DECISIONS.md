@@ -10699,3 +10699,32 @@ contemporaneous.
        re-seen under the new rule, so it leaves the page at its expiry, 27 Dec 20:20; its pushes
        went on 24 Dec. No migration, no live write, no paid call; no shop, eBay or live database
        was asked by the build (live reads were read-only `live_sql`).
+
+456. **AS10 shipped: the assistant says what happened (25 Dec, PR 229, `80708c0`).** Group AS's
+     fourth batch (AI58-02 Medium, AI58-03 Low), at the owner's go (#452).
+     - **A reply that drops midway is a connection failure.** `stream_turn` catches
+       `httpx2.TransportError` (Anthropic's error reference: a stream that drops or stalls midway
+       is the HTTP library's own error, outside `APIError`) and yields the same `error` event as
+       any connection failure, so `_record_failure` writes its row: `connection error, dropped
+       mid-reply: <type> …`, cost 0, not counted against the allowance. The person reads the
+       existing connection sentence; the half answer that streamed is not stored, as before.
+     - **The error's own type is read before the status.** `overloaded_error` says "busy, try
+       again in a minute" at any status (a 529 used to say "try again shortly"); `api_error` and
+       `timeout_error` say "try again shortly"; a mid-stream `rate_limit_error` is busy. Status
+       rules follow for anything else, unchanged.
+     - **Money limits are named, from the API's own words** (error reference and rate-limits page,
+       read 25 Dec): `error_code` `enforced_spend_limit_reached` is the tier's monthly cap; 402 or
+       `billing_error` is billing; a 400 whose message begins "You have reached your specified" is
+       a spend limit set in the Console (it has no code); a 429 with no `retry-after` whose message
+       begins "You have reached your API usage limits" is the cap when no code is sent. The person
+       still reads that the admin has been told (true: the admin must act).
+     - **The admin's row leads with a named cause** (a money limit or a lost connection), the
+       count and status after it; other failures read as before. Home shows two lines of a row on
+       a phone, and the close-out shot showed the cause cut off when it came last.
+     - **The fake model** gains `drop` (first words, then `ReadError` in the SDK's library) and
+       `errorEvent` rules, used by `specs/as10.spec.ts`.
+     - **Choices made on the owner's behalf, open to overrule:** the drop reuses the connection
+       sentence rather than a new one; a 529 now says "a minute", not "shortly"; the row leads with
+       the cause only for named causes; message matching only where Anthropic sends no code.
+     - **Unverified:** a real failure of these kinds in production (live: 1 error ever, the 7 Dec
+       401). No migration, no live write, no paid call, no push.

@@ -7545,7 +7545,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | AS7 | DS57-03, PV59-02 (decision 2) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
 | AS8 | CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS9 | CT60-02, CT60-04 (decision 7) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
-| AS10 | AI58-02, AI58-03 | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
+| ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
 | AS11 | DS57-04, DS57-05 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 
 **About 8 days of agent work** by the roadmap's sizes, plus 30–60 minutes of gate per batch.

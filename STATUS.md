@@ -2,6 +2,22 @@
 
 ## Now
 
+**25 Dec, 09:45 GMT: AS10 live, the assistant says what happened (`80708c0`, PR 229, #456).** Group
+AS's fourth batch, sitting 2, overnight at the owner's go (#452). A reply that drops after its
+first words (the SDK's HTTP library raises its own `TransportError`, which the SDK does not wrap)
+is now a recorded connection failure: the person reads the connection sentence as before, the usage
+row says "connection error, dropped mid-reply", costs nothing and is not counted. Before, it escaped
+the chat loop with no row and the daily check stayed green. The error's own type is read before
+the HTTP status, so an overload that arrives mid-reply (status 200) says "Try again in a minute."
+A spend limit set in the Console (400 `invalid_request_error`), the tier's monthly spend cap (429
+`enforced_spend_limit_reached`) and billing (402) are named in the usage row, and the admin's App
+row leads with the cause ("A lost connection cut off the assistant's reply at …"), because Home's
+phone shot showed a cause written last cut off. Members and the keeper read what they read before
+for money limits. The fake model can now drop a reply or fail it mid-stream; the chat and the
+admin's Home were pictured at 390 × 844, light and dark. No migration, no live write, no paid call,
+no push. Live: 1 assistant error ever (7 Dec, 401), 29 calls. **Not yet seen:** a real failure of
+these kinds in production. Next: sitting 3 (AS5 → AS6) at the owner's go and decision 1.
+
 **25 Dec, 07:59 GMT: AS3 live, Deals show what they are and close-outs see a phone (`d5f05d9`, PR
 228, #455).** Group AS's third batch, sitting 2, overnight at the owner's go (#452). A shop deal
 with no film poster draws the picture it stores (lazy, no referrer, the placeholder on error);
@@ -1247,6 +1263,8 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   `capped`). AS3 shipped (#455); after 26 Dec 03:00 read back that Arrow's "Candyman Blu-ray"
   and "Dressed to Kill Limited Edition 4K UHD" have no film (`deals.movie_id` null), if the
   shops still list them; the owner's phone shows Deals' pictures (§1e).
+  AS10 shipped (#456): nothing to read back on a date; the first real assistant failure of a
+  named kind shows its cause first on the admin's Home.
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1726,6 +1744,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS10 live (#456, PR 229, `80708c0`): a reply dropped midway is a recorded connection failure the daily check sees; the error's type before its status (a mid-reply overload says "try again in a minute"); spend limits, the tier cap and billing named, the admin's row leading with the cause.**
 - **25 Dec — AS3 live (#455, PR 228, `d5f05d9`): a shop deal draws its stored picture, titles wrap to two lines; the eBay subtitle rule reads past "3D"; equal yearless namesakes stay unmatched and a deal's link is each night's match (2 clear at the next sight); the estimate is dated; an empty Wanted is said on Deals, Wanted and the sale push; the phone-width close-out screenshot (`phoneShots()`, `batch-verify.md`).**
 - **25 Dec — AS2 live (#454, PR 227, `112870d`): the sale check beats its own heartbeat after it runs, the ninth scheduled thing; a daily row per sale shop (kept last week, none two nights); the freshness check's shop half compares against the last sale run; "Stopped at the 5-page limit" said, the limit unchanged (#438).**
 - **25 Dec — AS1 live (#453, PR 226, `eff7af2`): each person in the daily push and each daily check guarded; the push and the check named guarded steps on the beat (#384 amended); the eBay job pushes the admin once when the 08:00 job is past 26 hours quiet; the admin's own rows say "you".**
