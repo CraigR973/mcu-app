@@ -1,9 +1,13 @@
 import { tokenPairSchema, type TokenPair } from '@mcu/shared'
 import {
+  erasedSchema,
+  erasePlanSchema,
   peopleResponseSchema,
   personRowSchema,
   setupLinkCheckSchema,
   setupLinkIssuedSchema,
+  type Erased,
+  type ErasePlan,
   type PeopleResponse,
   type PersonRow,
   type SetupLinkIssued,
@@ -85,6 +89,23 @@ export async function setAssistantLimits(
       body: JSON.stringify(input),
     }),
     personRowSchema,
+  )
+}
+
+/** AS6 (PV59-03): the dry run for "Remove and erase". Reads only. */
+export async function fetchErasePlan(id: string): Promise<ErasePlan> {
+  return parseOrThrowApiError(await authFetch(`/admin/people/${id}/erase`), erasePlanSchema)
+}
+
+/** Erases a paused person at the dry run's exact counts: their name typed, and the dry run's
+ *  fingerprint, so the API refuses if anything changed since it was shown. */
+export async function erasePerson(
+  id: string,
+  input: { confirmName: string; fingerprint: string },
+): Promise<Erased> {
+  return parseOrThrowApiError(
+    await authFetch(`/admin/people/${id}/erase`, { method: 'POST', body: JSON.stringify(input) }),
+    erasedSchema,
   )
 }
 

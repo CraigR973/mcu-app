@@ -101,7 +101,7 @@ class ErasePlanResponse(BaseModel):
     displayName: str
     access: PersonAccess
     lines: list[EraseLine]
-    total: int
+    total: int = Field(ge=0)
     #: Why it cannot run yet, as the screen says it; empty when it can.
     blockers: list[str]
     #: The counts in a few characters: the erase refuses when they have changed since.
@@ -121,4 +121,4 @@ class ErasedResponse(BaseModel):
     personId: uuid.UUID
     access: PersonAccess
     lines: list[EraseLine]
-    total: int
+    total: int = Field(ge=0)

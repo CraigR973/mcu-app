@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { PeopleResponse, PersonRow, SetupLinkIssued } from '@mcu/shared/people'
+import type { ErasePlan, PeopleResponse, PersonRow, SetupLinkIssued } from '@mcu/shared/people'
 
 const api = vi.hoisted(() => ({
   fetchPeople: vi.fn(),
@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   resumePerson: vi.fn(),
   resetPerson: vi.fn(),
   setAssistantLimits: vi.fn(),
+  fetchErasePlan: vi.fn(),
+  erasePerson: vi.fn(),
 }))
 vi.mock('@/lib/people-api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/people-api')>()),
@@ -221,5 +223,91 @@ describe('the People screen — AJ3', () => {
     renderPage()
     fireEvent.click((await card('Mark')).getByRole('button', { name: 'Pause' }))
     expect(await (await card('Mark')).findByRole('alert')).not.toBeNull()
+  })
+})
+
+describe('Remove and erase — AS6 (PV59-03)', () => {
+  const PLAN: ErasePlan = {
+    personId: PAT.id,
+    displayName: 'Pat',
+    access: 'member',
+    lines: [
+      { table: 'profiles', effect: 'deleted', count: 1, others: 0, label: 'their account' },
+      { table: 'watch_log', effect: 'deleted', count: 774, others: 0, label: 'watches' },
+      { table: 'cinema_trip_invitees', effect: 'deleted', count: 3, others: 2, label: 'cinema trip invitations' },
+      { table: 'assigned_reviews', effect: 'reassigned', count: 1, others: 0, label: 'collection question' },
+      { table: 'loans', effect: 'renamed', count: 2, others: 0, label: 'loans to them' },
+      { table: 'collection_items', effect: 'unlinked', count: 1, others: 0, label: 'copy they added' },
+    ],
+    total: 782,
+    blockers: [],
+    fingerprint: '0123456789abcdef',
+  }
+
+  it('is offered only for a paused person, never for an admin or someone active', async () => {
+    renderPage()
+    expect((await card('Pat')).getByRole('button', { name: 'Remove and erase…' })).not.toBeNull()
+    for (const name of ['Craig', 'Mark', 'Sam']) {
+      expect((await card(name)).queryByRole('button', { name: 'Remove and erase…' })).toBeNull()
+    }
+  })
+
+  it('shows the dry run per table, and erases only once their name is typed', async () => {
+    api.fetchErasePlan.mockResolvedValue(PLAN)
+    api.erasePerson.mockResolvedValue({ personId: PAT.id, access: 'member', lines: PLAN.lines, total: PLAN.total })
+    renderPage()
+    fireEvent.click((await card('Pat')).getByRole('button', { name: 'Remove and erase…' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove and erase Pat' }))
+    expect(await dialog.findByText('774 watches')).not.toBeNull()
+    expect(dialog.getByText('their account')).not.toBeNull()
+    expect(dialog.getByText('3 cinema trip invitations (2 of them other people’s)')).not.toBeNull()
+    expect(within(dialog.getByRole('region', { name: 'Moved to you' })).getByText('1 collection question')).not.toBeNull()
+    expect(within(dialog.getByRole('region', { name: 'Their name replaced with “Someone who left”' })).getByText('2 loans to them')).not.toBeNull()
+    expect(within(dialog.getByRole('region', { name: 'Kept, without their name' })).getByText('1 copy they added')).not.toBeNull()
+    expect(api.fetchErasePlan).toHaveBeenCalledWith(PAT.id)
+
+    const button = dialog.getByRole('button', { name: 'Erase Pat' }) as HTMLButtonElement
+    expect(button.disabled).toBe(true)
+    fireEvent.change(dialog.getByLabelText('Type their name to confirm'), { target: { value: 'pa' } })
+    expect(button.disabled).toBe(true)
+    fireEvent.change(dialog.getByLabelText('Type their name to confirm'), { target: { value: ' pat ' } })
+    expect(button.disabled).toBe(false)
+    fireEvent.click(button)
+
+    await waitFor(() =>
+      expect(api.erasePerson).toHaveBeenCalledWith(PAT.id, { confirmName: ' pat ', fingerprint: PLAN.fingerprint }),
+    )
+    expect(await screen.findByText('Pat was erased: 778 rows deleted, 1 moved to you.')).not.toBeNull()
+    expect(screen.queryByRole('article', { name: 'Pat' })).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('says what stops it, and offers no erase while it does', async () => {
+    api.fetchErasePlan.mockResolvedValue({
+      ...PLAN,
+      blockers: ['1 disc is lent to them or asked for. Close it on Loans first, so the app still knows where each disc is.'],
+    })
+    renderPage()
+    fireEvent.click((await card('Pat')).getByRole('button', { name: 'Remove and erase…' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove and erase Pat' }))
+    expect(await dialog.findByText(/^1 disc is lent to them or asked for\./)).not.toBeNull()
+    expect(dialog.queryByRole('button', { name: 'Erase Pat' })).toBeNull()
+    expect(dialog.queryByLabelText('Type their name to confirm')).toBeNull()
+  })
+
+  it("reads the counts again when the API refuses a changed plan", async () => {
+    const { ApiError } = await import('@/lib/api')
+    api.fetchErasePlan.mockResolvedValue(PLAN)
+    api.erasePerson.mockRejectedValue(
+      new ApiError('What the app holds of them changed since you looked. Look again.', 409),
+    )
+    renderPage()
+    fireEvent.click((await card('Pat')).getByRole('button', { name: 'Remove and erase…' }))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Remove and erase Pat' }))
+    fireEvent.change(await dialog.findByLabelText('Type their name to confirm'), { target: { value: 'Pat' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Erase Pat' }))
+    expect(await dialog.findByText('What the app holds of them changed since you looked. Look again.')).not.toBeNull()
+    await waitFor(() => expect(api.fetchErasePlan).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('article', { name: 'Pat' })).not.toBeNull()
   })
 })
