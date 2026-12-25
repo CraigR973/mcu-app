@@ -87,6 +87,7 @@ async def watch_history_status(user: CurrentUser, db: Database) -> WatchHistoryS
         letterboxdUsername=user.letterboxd_username,
         lastSync=_run_response(run) if run is not None else None,
         watchCount=int(watches or 0),
+        readNothingUtc=user.letterboxd_read_nothing_utc if user.letterboxd_username else None,
     )
 
 
@@ -99,6 +100,9 @@ async def set_username(
     Caller-scoped with no admin override: there is no reason for one person to set the
     other's, and every reason not to have the endpoint that would allow it.
     """
+    if payload.letterboxdUsername != user.letterboxd_username:
+        # AS5: an empty read was of the old name; the new one has not been read yet.
+        user.letterboxd_read_nothing_utc = None
     user.letterboxd_username = payload.letterboxdUsername
     await db.commit()
     await db.refresh(user)

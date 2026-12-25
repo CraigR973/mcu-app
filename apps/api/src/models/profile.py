@@ -122,6 +122,15 @@ class Profile(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
     #: like a path segment or a full URL can reach the feed URL builder.
     letterboxd_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
+    #: AS5 (UX62-05). When a sync of this username last read **no diary entries at all**: a wrong
+    #: name, a private diary, or nothing logged yet, which Letterboxd's feed does not tell apart.
+    #: Set by a sync that reads none, cleared by one that reads any and when the username
+    #: changes, so it always speaks of the name now saved. Their Watch history and the admin's
+    #: People screen say so; before, an empty diary was explained to nobody. Not a credential.
+    letterboxd_read_nothing_utc: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=False), nullable=True
+    )
+
     #: AJ1 (#411). Whether this person keeps the shelves beside the admins: puts discs back,
     #: hands them over, and is asked about wants. It replaced #306's binding of those jobs to
     #: Mark's id, and is set for Mark once, by migration 085. A check holds that no member

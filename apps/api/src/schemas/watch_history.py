@@ -38,6 +38,9 @@ class WatchHistoryStatusResponse(BaseModel):
     lastSync: SyncRunResponse | None
     #: Live watch rows for this person. 0 for both until the S8 import is run.
     watchCount: int = Field(ge=0)
+    #: AS5 (UX62-05): when a sync of the saved username last read no diary entries at all;
+    #: null when the last read found some, or none has run since the name was saved.
+    readNothingUtc: UtcDatetime | None = None
 
 
 class SyncRequest(BaseModel):
