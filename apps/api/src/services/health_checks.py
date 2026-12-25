@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -739,18 +739,56 @@ CHECKS: Sequence[Check] = (
 # ---------------------------------------------------------------------------
 
 
+#: The row a check that raised becomes (AS1): ``check:failed:<name>``.
+FAILED_CHECK_PREFIX = "check:failed:"
+
+
 @dataclass
 class CheckSummary:
     checked: int = 0
     problems: int = 0
     #: Problems that appeared today, each pushed once.
     new: list[str] | None = None
+    #: AS1 (CR56-01): the checks that raised this run, by name; each is a row of its own, and
+    #: the 08:00 job's heartbeat counts them.
+    failed: list[str] = field(default_factory=list)
+
+
+def check_name(check: Check) -> str:
+    """ "assistant_key" for :func:`check_assistant_key`: the stable part of a failed check's key."""
+    return check.__name__.removeprefix("check_")
 
 
 async def evaluate(db: AsyncSession, now: datetime) -> list[Result]:
+    """Every check's results, in order; **a check that raises does not stop the others** (AS1).
+
+    Wave 3 proved that the sixteen checks ran in one loop with no guard: driven with the key
+    check raising, the checks after it (the cinemas, the shops, TMDB's age) never ran, and the
+    exception stopped the whole 08:00 job (R3's hypothesis, joined to CR56-01). Each check now
+    runs inside a savepoint, so a database error in one rolls back only its own reads, and a
+    check that raises becomes a row of its own, ``check:failed:<name>``, naming the check and
+    the exception's type. Never the exception's text: a message is shown on Home and pushed,
+    and an exception's words can carry a URL, a query or a row's values.
+    """
     results: list[Result] = []
     for check in CHECKS:
-        results.extend(await check(db, now))
+        name = check_name(check)
+        try:
+            async with db.begin_nested():
+                found = await check(db, now)
+        except Exception as exc:  # noqa: BLE001 - one check's failure never stops the rest
+            logger.warning(
+                "daily_check_failed", check=name, error=type(exc).__name__, exc_info=True
+            )
+            label = name.replace("_", " ")
+            found = [
+                (
+                    f"{FAILED_CHECK_PREFIX}{name}",
+                    f"The daily check could not run its {label} check ({type(exc).__name__}); "
+                    "the other checks ran.",
+                )
+            ]
+        results.extend(found)
     return results
 
 
@@ -786,8 +824,14 @@ async def record(
             row.failing_since_utc = now
             row.pushed_utc = None
             appeared.append(row)
-    # A check that no longer applies (a person removed) is no longer a problem.
+    # A check that no longer applies (a person removed) is no longer a problem. AS1: unless a
+    # check raised this run, when its own rows are missing because it could not say, not
+    # because they cleared; they keep what they said until a run that is whole. A failed
+    # check's own row clears as soon as that check runs again.
+    whole = not any(key.startswith(FAILED_CHECK_PREFIX) for key, _ in results)
     for key, row in stored.items():
+        if not whole and not key.startswith(FAILED_CHECK_PREFIX):
+            continue
         if key not in seen and not row.ok:
             row.ok, row.message, row.failing_since_utc, row.pushed_utc = True, None, None, None
             row.checked_utc = now
@@ -839,11 +883,23 @@ async def run_daily_check(db: AsyncSession, *, now: datetime | None = None) -> C
     appeared = await record(db, results, now)
     await tell_craig(db, appeared, now)
     problems = [message for _, message in results if message is not None]
-    logger.info("daily_check", checked=len(results), problems=len(problems), new=len(appeared))
+    failed = [
+        key.removeprefix(FAILED_CHECK_PREFIX)
+        for key, _ in results
+        if key.startswith(FAILED_CHECK_PREFIX)
+    ]
+    logger.info(
+        "daily_check",
+        checked=len(results),
+        problems=len(problems),
+        new=len(appeared),
+        failed=failed,
+    )
     return CheckSummary(
         checked=len(results),
         problems=len(problems),
         new=[row.message or "" for row in appeared],
+        failed=failed,
     )
 
 

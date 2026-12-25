@@ -10,13 +10,20 @@ to send what it finds. It spends at most what is left of the day's share of eBay
 
 It **exits non-zero** when eBay is not configured or the pass stopped on eBay's errors, so
 a job that quietly did nothing does not look like a quiet two hours.
+
+**Since AS1 (DS57-02) it first watches the 08:00 job** (`services/morning_watch.py`): when that
+job's beat, or its daily check's, is older than 26 hours, the admin is pushed once. It runs
+before eBay is asked, so an eBay outage cannot hide it, on a session of its own and guarded, so
+its failure is printed and never stops the eBay pass.
 """
 
 from __future__ import annotations
 
 import asyncio
 import sys
+import traceback
 
+from src.clock import utcnow
 from src.database import AsyncSessionLocal
 from src.ebay.client import EbayClient
 from src.models.ebay_watch import EbayWatchRun
@@ -30,6 +37,8 @@ from src.services.ebay_watch.runs import (
     start_run,
     work_run,
 )
+from src.services.morning_watch import watch_the_morning
+from src.services.push_transport import push_sender
 
 _NOT_STARTED = {
     "running": "Another pass is running; nothing was done.",
@@ -57,7 +66,24 @@ def report(outcome: StartOutcome, run: EbayWatchRun | None) -> int:
     return 1 if run.status == "stopped" else 0
 
 
+async def watch() -> None:
+    """The 08:00 job, watched from outside it (AS1, DS57-02): guarded, so it never stops eBay."""
+    try:
+        async with AsyncSessionLocal() as db, push_sender() as sender:
+            result = await watch_the_morning(db, now=utcnow(), sender=sender)
+    except Exception as exc:  # noqa: BLE001 - the watcher never fails the eBay pass
+        print(f"morning watch: failed, {type(exc).__name__}: {exc}", file=sys.stderr)
+        traceback.print_exc(file=sys.stderr)
+        return
+    if result.stale:
+        print(
+            f"morning watch:   {', '.join(result.stale)} past 26 hours; "
+            f"{result.queued} pushes written, {result.sent} sent"
+        )
+
+
 async def main() -> int:
+    await watch()
     async with EbayClient() as client:
         if not client.configured:
             print("EBAY_CLIENT_ID and EBAY_CLIENT_SECRET are not set; nothing was done.")

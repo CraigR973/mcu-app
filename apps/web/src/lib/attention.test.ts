@@ -30,17 +30,27 @@ describe('attentionDestination — AA2', () => {
     expect(attentionDestination('job:cron-scrape')).toMatchObject({ to: '/retailers' })
     expect(attentionDestination('identify:year-doubt')).toMatchObject({ to: '/identify#identify-doubts-heading' })
     // #381, the ODEON fast lane: the cinema programme's job, and a cinema whose listings failed.
-    expect(attentionDestination('cinema:job')).toMatchObject({ advice: 'Ask Craig to check this scheduled job in Railway.' })
+    expect(attentionDestination('cinema:job')).toMatchObject({ advice: 'Check this scheduled job in Railway.' })
     expect(attentionDestination('cinema:odeon-braehead')).toMatchObject({
-      advice: "Ask Craig to look at this cinema's listings source; the app cannot repair it.",
+      advice: "Look at this cinema's listings source; the app cannot repair it.",
     })
     // AG2: the four rows the daily check gained.
     expect(attentionDestination('job:backup')).toMatchObject({
       advice: 'Check the backup workflow’s latest run in GitHub Actions.',
     })
-    expect(attentionDestination('job:tmdb-refresh')).toMatchObject({ advice: 'Ask Craig to check this scheduled job in Railway.' })
+    expect(attentionDestination('job:tmdb-refresh')).toMatchObject({ advice: 'Check this scheduled job in Railway.' })
     expect(attentionDestination('shop:3f2504e0-4f89-41d3-9a0c-0305e82c3409')).toMatchObject({ to: '/retailers' })
     expect(attentionDestination('tmdb:age')).toMatchObject({ advice: 'Check the 08:00 job’s TMDB refresh in Railway.' })
+    // AS1 (CR56-01): a daily check that raised is a row of its own.
+    expect(attentionDestination('check:failed:assistant_key')).toMatchObject({ advice: 'Check the 08:00 job’s log in Railway.' })
+  })
+
+  it('speaks to the admin, who alone reads these rows, and never names them (AS1, UX62-04)', () => {
+    const keys = ['job:cron-reminders', 'check:stale', 'cinema:job', 'cinema:a-cinema', 'person:1:lockout', 'api:readiness', 'database:size', 'something:new']
+    for (const key of keys) {
+      const destination = attentionDestination(key)
+      expect('advice' in destination && destination.advice).not.toMatch(/^Ask /)
+    }
   })
 })
 
@@ -75,7 +85,7 @@ describe('attentionRows — AF1 (#372): Needs attention as rows of Craig’s Nee
         problem('person:p-mark:notifications', 'Mark has no phone getting notifications.'),
       ],
     }, 'p-craig')
-    expect(stale).toMatchObject({ to: null, detail: 'Ask Craig to check this scheduled job in Railway.' })
+    expect(stale).toMatchObject({ to: null, detail: 'Check this scheduled job in Railway.' })
     expect(otherPhone.to).toBeNull()
     expect(otherPhone.detail).toBe('Since 13 Oct · Ask this person to open Settings → Notifications on their own phone.')
   })
@@ -96,6 +106,9 @@ describe('attentionRows — AF1 (#372): Needs attention as rows of Craig’s Nee
     expect(scott).toMatchObject({ kind: 'app', label: 'Scott', own: false, ownerId: MARK })
     // The reader's own phone, and a row from an API before AQ3, stay App rows on the reader.
     expect(own).toMatchObject({ label: 'App', own: true, ownerId: null, to: '/settings?tab=notifications' })
+    // AS1 (UX62-04): the reader's own phone is said to them, not by their name.
+    expect(own.title).toBe('Your phone is not getting notifications.')
+    expect(scott.title).not.toBe('Your phone is not getting notifications.')
     expect(older).toMatchObject({ label: 'App', own: true, ownerId: null })
   })
 
