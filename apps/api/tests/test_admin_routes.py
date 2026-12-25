@@ -115,6 +115,9 @@ ADMIN_ROUTES = frozenset(
         ("POST", "/api/v1/admin/people/{person_id}/resume"),
         ("POST", "/api/v1/admin/people/{person_id}/reset"),
         ("PUT", "/api/v1/admin/people/{person_id}/assistant-limits"),
+        # AS6 (PV59-03): Remove and erase, its dry run and the erase.
+        ("GET", "/api/v1/admin/people/{person_id}/erase"),
+        ("POST", "/api/v1/admin/people/{person_id}/erase"),
     }
 )
 

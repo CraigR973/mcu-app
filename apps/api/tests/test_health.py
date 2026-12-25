@@ -175,6 +175,8 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/admin/people/{person_id}/resume",
         "/api/v1/admin/people/{person_id}/reset",
         "/api/v1/admin/people/{person_id}/assistant-limits",
+        # AS6 (PV59-03): Remove and erase, the admin's alone.
+        "/api/v1/admin/people/{person_id}/erase",
         "/api/v1/tmdb/search",
         # Batch 12. Box sets read by either person and written by an admin; smart
         # collections read and written by their owner and nobody else.
