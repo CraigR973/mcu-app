@@ -517,6 +517,16 @@ SPEND_LIMIT = "the spend limit set in the Claude Console was reached"
 SPEND_CAP = "the usage tier's monthly spend cap was reached"
 BILLING = "Anthropic refused the account's billing"
 
+#: How the admin's daily-check row begins when the last failure is one of these (AS10). Home
+#: shows a row's first two lines on a phone, so the cause leads and the detail follows; the
+#: row's first form put it last, where a phone cut it off.
+FAILURE_LEADS = {
+    SPEND_LIMIT: "The spend limit set in the Claude Console stopped the assistant",
+    SPEND_CAP: "The usage tier's monthly spend cap stopped the assistant",
+    BILLING: "Anthropic refused the account's billing, which stopped the assistant",
+    DROPPED: "A lost connection cut off the assistant's reply",
+}
+
 
 def _money_limit(exc: anthropic.APIStatusError) -> str | None:
     """Which money limit stopped the call, if one did (AS10, AI58-03).

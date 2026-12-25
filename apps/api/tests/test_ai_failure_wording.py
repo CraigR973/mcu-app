@@ -37,6 +37,7 @@ from src.services.ai.client import (
     BUSY,
     CRAIG_HAS_BEEN_TOLD,
     DROPPED,
+    FAILURE_LEADS,
     SPEND_CAP,
     SPEND_LIMIT,
     TROUBLE,
@@ -235,7 +236,11 @@ class TestADroppedReply:
         assert row.error is not None and row.error.startswith(f"{DROPPED}: ReadError")
         assert row.cost_usd == 0
         message = await _admins_row(db)
-        assert "failed once" in message and "(connection error, dropped mid-reply)" in message
+        # The cause leads: Home shows a row's first two lines on a phone.
+        assert message.startswith("A lost connection cut off the assistant's reply at ")
+        assert message.endswith(
+            "; it failed once in the last day (connection error, dropped mid-reply)."
+        )
 
     async def test_it_does_not_count_against_the_allowance_or_store_half_an_answer(
         self, db: AsyncSession, chat: AiConversation, asker: Profile
@@ -376,7 +381,9 @@ class TestMoneyLimitsAreNamed:
         assert events[-1].text == CRAIG_HAS_BEEN_TOLD
         [row] = await _rows(db, asker)
         assert row.error is not None and row.error.startswith(f"{head}:")
-        assert f"({head})" in await _admins_row(db)
+        row = await _admins_row(db)
+        assert f"({head})" in row
+        assert row.startswith(FAILURE_LEADS[head.split(", ", 1)[1]])
 
     async def test_a_malformed_request_is_not_called_a_limit(
         self, db: AsyncSession, chat: AiConversation, asker: Profile
