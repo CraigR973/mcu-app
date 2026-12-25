@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
-  role: 'viewer' as 'viewer' | 'admin',
+  role: 'viewer' as 'viewer' | 'admin' | 'member',
   signOut: vi.fn(),
   tellCraig: vi.fn(),
   sections: { boxSets: 1, collections: 1, deals: 1, loans: 1 },
@@ -104,6 +104,13 @@ describe('YouPage — Batch T3', () => {
     renderYou()
     await screen.findByRole('link', { name: /Wanted/ })
     expect(screen.queryByRole('link', { name: /Audit log/ })).toBeNull()
+  })
+
+  it.each(['member', 'viewer', 'admin'] as const)('links %s to what the app keeps about them, and how to leave (AS6)', async (role) => {
+    state.role = role
+    renderYou()
+    const link = await screen.findByRole('link', { name: 'What the app keeps about you, and how to leave' })
+    expect(link.getAttribute('href')).toBe('/privacy')
   })
 
   it('signs out', async () => {

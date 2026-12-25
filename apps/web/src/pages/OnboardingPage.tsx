@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BookOpen, Check, Disc3, Film, Loader2, LogOut, Monitor, Moon, NotebookPen, Smartphone, Sun } from 'lucide-react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import type { UserRole } from '@mcu/shared'
 
 import { BrandMark } from '@/components/brand/BrandMark'
@@ -13,7 +13,7 @@ import { useTheme } from '@/context/theme'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { usePushSubscription } from '@/hooks/usePushSubscription'
 import { usePwaInstall } from '@/hooks/usePwaInstall'
-import { DIARY_DISCLOSURE, useFullAccess } from '@/lib/access'
+import { DIARY_DISCLOSURE, PRIVACY_LINK, useFullAccess } from '@/lib/access'
 import { completeOnboarding, fetchMovies, fetchWatchHistoryStatus, setLetterboxdUsername } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -68,6 +68,11 @@ function Welcome({ role, name }: { role: UserRole | undefined; name: string }) {
       <p>Every film in the collection, each copy and where it sits on the shelf, is catalogued here.</p>
       <p>{whatYouCanDo(role)}</p>
       <p>{DIARY_DISCLOSURE}</p>
+      <p>
+        <Link to="/privacy" className="font-medium text-primary underline underline-offset-2">
+          {PRIVACY_LINK}
+        </Link>
+      </p>
     </StepIntro>
   )
 }
