@@ -766,3 +766,21 @@ assistant with no key stays the readiness check's. The model stays `claude-sonne
 No structure moved. Six lines read by access through `useFullAccess` (the wizard's alerts step,
 Home's watched figure and phone notice, the assistant's opening, Wanted's and Loans' empty
 states), and the end-to-end member walk fails on any of seven full-access phrases (#420).
+
+## AS6, shipped 25 Dec (PR 231, `71e33cd`) — Remove and erase, and paused people off Home
+
+```mermaid
+flowchart TB
+    Admin[Admin → People<br/>a paused person] --> Dry[GET …/erase<br/>count per table · writes nothing]
+    Dry -->|blockers?| Stop[Active, or a disc lent:<br/>no erase offered]
+    Dry -->|name typed + fingerprint| Erase[POST …/erase<br/>one transaction, row locked]
+    Erase --> Hand[By hand first: diary questions deleted ·<br/>other questions to the admin · notes, checks deleted ·<br/>name on loans and audit → Someone who left]
+    Hand --> Row[profiles row deleted<br/>25 CASCADE · 25 SET NULL]
+    Row --> Audit[admin_actions: counts, access, id<br/>never the name]
+```
+
+`services/erase.py` reads its plan from `Base.metadata` (every key to `profiles`, and what
+cascades from those), so a new table with a key to a person joins the dry run by itself, and
+`test_erase.py` fails until its line is worded; it also fails if the database's keys to a person
+are not the models' own. A plan changed since the dry run is a 409. Home's highlights and Recent activity read only
+people `present()` (active, not deleted).

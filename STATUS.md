@@ -2,6 +2,21 @@
 
 ## Now
 
+**25 Dec, 15:18 GMT: AS6 live, being told and able to leave (`71e33cd`, PR 231, #458).** Group AS's
+sixth batch, sitting 3, at the owner's go (#452). The admin's People screen offers "Remove and
+erase…" on a paused person: a dry run counts each table (read from the schema, with how many rows
+are other people's), then one transaction erases at those exact counts once their name is typed,
+and one audit row keeps counts, access and id, never the name. Diary questions to them are deleted
+first (the `RESTRICT` key), other questions move to the admin, and their name kept as text on
+loans and earlier audit entries becomes "Someone who left". It refuses an active person, an open
+loan and any admin. No migration. **Never used on live data:** each real erase is the owner's word
+(OWNER-ACTIONS). Paused and removed people leave Home's Most rewatched, Recently added's names and
+Recent activity. The Privacy page has a members' section (what is kept, who sees it, where it goes:
+Anthropic, the weekly copy kept newest 8 and none past 90 days; how to leave), linked from setup's
+Welcome and a You row. The hand-fetch runbook keeps the applied plan and deletes the intermediates;
+the 18 existing working copies (two members) wait for the owner, none deleted. Nine views pictured
+at 390 × 844. No live write, no push sent.
+
 **25 Dec, 11:54 GMT: AS5 live, a member's first week (`47e55ec`, PR 230, #457).** Group AS's
 fifth batch, sitting 3, at the owner's go and decision 1 (disclose). Setup's Welcome, its Letterboxd
 step, Settings' Watch history and a new Privacy section say "Everyone using the app sees what you
@@ -1280,6 +1295,8 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   shops still list them; the owner's phone shows Deals' pictures (§1e).
   AS10 shipped (#456): nothing to read back on a date; the first real assistant failure of a
   named kind shows its cause first on the admin's Home.
+  AS6 shipped (#458): nothing to read back on a date; each real erase and the 18 members'
+  working copies are the owner's (OWNER-ACTIONS).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1759,6 +1776,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **25 Dec — AS6 live (#458, PR 231, `71e33cd`): Remove and erase on the People screen, a dry run per table then one audited transaction at its counts (never run on live data); paused and removed people leave Home and Recent activity; a members' Privacy section linked from setup and You; the hand-fetch runbook keeps the applied plan and deletes the intermediates (18 working copies wait for the owner).**
 - **25 Dec — AS5 live (#457, PR 230, `47e55ec`): setup, Letterboxd, Watch history and Privacy say everyone sees a diary; the highlights read sends no ratings; a member's page and Recent activity worded by access; a role-aware prompt with the allowance as assistant calls; an empty diary kept on the person (migration 093); the phone notice names the morning reminder; the canary did not start (`railway run` passed no secrets, $0).**
 - **25 Dec — AS10 live (#456, PR 229, `80708c0`): a reply dropped midway is a recorded connection failure the daily check sees; the error's type before its status (a mid-reply overload says "try again in a minute"); spend limits, the tier cap and billing named, the admin's row leading with the cause.**
 - **25 Dec — AS3 live (#455, PR 228, `d5f05d9`): a shop deal draws its stored picture, titles wrap to two lines; the eBay subtitle rule reads past "3D"; equal yearless namesakes stay unmatched and a deal's link is each night's match (2 clear at the next sight); the estimate is dated; an empty Wanted is said on Deals, Wanted and the sale push; the phone-width close-out screenshot (`phoneShots()`, `batch-verify.md`).**

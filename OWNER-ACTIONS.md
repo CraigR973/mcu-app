@@ -60,6 +60,15 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       (19 Dec) read 0 entries. No live row was backfilled; their Watch history and your People
       screen show the line after the 26 Dec 08:00 weekly sync, if it reads nothing again. Ask them
       to check the name and that their diary is public.
+- [ ] **Remove and erase, each real use (AS6, #458):** none has been run on live data. When a
+      member asks to leave, pause them on People, then "Remove and erase…" shows the count per
+      table; type their name to erase. Each use is yours to make; no agent runs it.
+- [ ] **The members' hand-fetch working copies (AS6, PV59-04):** 18 files of two members (12 and
+      6, made 18–19 Dec) in the gitignored `.letterboxd-export/` on your Mac, none deleted. The
+      runbook now keeps only the plan file `apply --plan` was given and deletes the rest: the
+      fetched diaries, their normalised and settled copies, plans not applied, the doubtful lists,
+      a review plan and a fetch target. Which of each member's backfill files was applied is not
+      recorded in the repo, so which to keep is yours. Then delete the others with Finder or `rm`.
 
 ## Group AK — the delta review's answers, 15 Dec (#418)
 

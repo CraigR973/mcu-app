@@ -10773,3 +10773,54 @@ contemporaneous.
      - **Unverified:** a member's real conversation with the model (the canary, waiting); the
        member's line on a real phone after 26 Dec 08:00. Migration 093 is live (head 093, 0 rows
        set, both roles granted, `pin_hash` still withheld). No live write; no push sent.
+
+458. **AS6 shipped: being told, and able to leave (25 Dec, PR 231, `71e33cd`).** Group AS's
+     sixth batch (PV59-03 Medium, PV59-04 Low), sitting 3, at the owner's go (#452).
+     - **Remove and erase, for the admin on the People screen.** `GET /admin/people/{id}/erase`
+       is the dry run: a count per table, read from the schema (every key to `profiles`, and the
+       tables that cascade from those), with how many deleted rows are other people's (a trip they
+       proposed takes the others' replies). It writes nothing. `POST` runs the erase in one
+       transaction at the dry run's exact counts (a 16-character fingerprint of the plan; anything
+       changed in between is a 409 and the screen reads again), once the admin types the person's
+       name, and records one `admin_actions` row (`delete` on `profiles`): what was removed,
+       per-table counts, the access, the id.
+     - **By hand, first, in the same transaction:** questions to them in the diary kinds are
+       deleted (the `RESTRICT` key on `assigned_reviews.assigned_to` that blocks a hand delete);
+       any other question to them moves to the erasing admin; their notes to the admin and the Home
+       checks keyed `person:<id>:…` are deleted; their name, where it was kept as text (loans to
+       them, earlier audit entries about them or those loans), becomes "Someone who left", by
+       exact value only. The rest goes by the database's own 25 CASCADE and 25 SET NULL keys. **No
+       migration;** the constraints stand as they were.
+     - **It refuses:** a person not paused ("Pause them first"); a disc lent to them or asked for
+       (closed on Loans first, so the app still knows where each disc is); an admin, or the admin
+       erasing. **Never used on live data:** each real erase is at the owner's word (0 done; the
+       live dry run was counts only, read-only).
+     - **Paused and removed people leave Home and the feed** through one `present()` filter
+       (active and not deleted): their viewings stop counting in Most rewatched, Recently added
+       keeps the copy without their name, and Recent activity drops their watches and changes.
+     - **The Privacy page tells a member** what the app keeps, who sees it, where it goes (questions
+       to Anthropic, whose retention is its own terms; the weekly copy, Sundays and the 1st,
+       encrypted to the admin's key and listed on the public repository, newest 8 kept and none
+       past 90 days, per `backup.yml` and decision 3; hand-fetch files on the admin's computer;
+       Railway, Vercel, Neon) and how to leave (pause, then Remove and erase; copies age out within
+       90 days). Setup's Welcome links to it; You has a "Privacy, and how to leave" row.
+     - **The hand-fetch runbook** keeps the plan file `apply --plan` was given and deletes the
+       intermediates once apply is read back, and the plan too when the person is erased. **The
+       18 existing working copies** (two members, 12 and 6, 18–19 Dec, `.letterboxd-export/`)
+       are the owner's to delete (OWNER-ACTIONS); none was deleted.
+     - **Guards:** `test_erase.py` (8: the keys are the database's own, the dry run on a seeded
+       person writes nothing, the blockers, never an admin, the erase at the dry run's counts with
+       one audit row and the name nowhere in the log, a changed plan or an untyped name refused);
+       a paused person absent from Home and the feed (API); the dialog, the Privacy sections and
+       both links (web); `specs/as6.spec.ts` pictures nine views at 390 × 844 in light and dark
+       and erases one seeded person on the throwaway database. The route-surface pins gained the
+       two routes, the admin's alone.
+     - **Choices made on the owner's behalf, open to overrule:** the audit row keeps counts, access
+       and id, never the name or username; earlier audit entries' and loans' copies of the name
+       become "Someone who left" rather than being deleted; notes they sent the admin are deleted,
+       not anonymised; non-diary questions move to the erasing admin; pausing is required first;
+       an open loan blocks; the name typed plus a plan fingerprint as the confirmation; a trip or
+       night they started goes with others' replies (counted as other people's); notifications
+       already sent to others are not rewritten; the Privacy page's wording, including that
+       Anthropic's retention is its own; You's row worded shorter than setup's link.
+     - **Unverified:** the screens on a real phone; the erase on live data (not run, by design).
