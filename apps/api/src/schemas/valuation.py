@@ -61,6 +61,10 @@ class CollectionValueSummaryResponse(BaseModel):
     discs: int = Field(ge=0)
     pricedDiscs: int = Field(ge=0)
     salesBackedDiscs: int = Field(ge=0)
+    #: AS3 (MK61-07): the oldest and newest price behind the estimate, as the full-access
+    #: response has always said, so a member can tell the figure's age.
+    checkedFrom: UtcDatetime | None
+    checkedTo: UtcDatetime | None
 
 
 class CollectionValueResponse(BaseModel):

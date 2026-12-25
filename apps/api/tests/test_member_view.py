@@ -694,10 +694,21 @@ async def test_member_collection_value_is_a_signed_in_read_without_run_controls(
         response = await full.get(path)
     assert response.status_code == 200
     full_value = response.json()
+    # AS3 (MK61-07): the member's estimate carries its dates, the full answer's own.
     assert summary.json() == {
         key: full_value[key]
-        for key in ("total", "currency", "discs", "pricedDiscs", "salesBackedDiscs")
+        for key in (
+            "total",
+            "currency",
+            "discs",
+            "pricedDiscs",
+            "salesBackedDiscs",
+            "checkedFrom",
+            "checkedTo",
+        )
     }
+    assert summary.json()["checkedFrom"] is not None
+    assert summary.json()["checkedTo"] is not None
     assert Decimal(summary.json()["total"]) >= Decimal(WORTH)
 
 

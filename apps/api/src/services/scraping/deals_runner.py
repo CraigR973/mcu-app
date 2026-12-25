@@ -62,6 +62,7 @@ from src.services.scraping.fetcher import (
     fetch_page,
     retry_wait,
 )
+from src.services.title_key import Strictness, same_title
 
 logger = structlog.get_logger()
 
@@ -221,7 +222,8 @@ async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
     Deliberately conservative: it matches against films **already in the catalogue** by
     significant-word overlap, and requires every significant word of the film's title to
     appear in the deal's. That direction matters — "Jaws" is contained in "Jaws 2", so
-    matching the other way round would file a Jaws 2 deal under Jaws.
+    matching the other way round would file a Jaws 2 deal under Jaws. Two films that match
+    equally, with no year in the title to choose between them, make no match (AS3).
 
     A deal that matches nothing is **kept with a null `movie_id`**, not dropped. An
     unmatched deal is the evidence that the matcher needs work; dropping it would make a
@@ -248,6 +250,10 @@ async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
     # so a one-word film named like a shop's word cannot beat the film the title names.
     best: Movie | None = None
     best_size = 0
+    # AS3 (MK61-05): another film matching as well as the best. Arrow's "Candyman Blu-ray"
+    # matched the 2021 film, the first the database returned, while Arrow's disc is the
+    # 1992 one; with no year in the title nothing can choose between namesakes.
+    tied = False
     for word in narrowing_words(title):
         candidates = (
             (
@@ -266,8 +272,23 @@ async def match_to_film(db: AsyncSession, title: str) -> Movie | None:
             film_words = _normalise(movie.title)
             if own and not own <= film_words:
                 continue
-            if film_words and film_words <= words and len(film_words) > best_size:
-                best, best_size = movie, len(film_words)
+            if not film_words or not film_words <= words:
+                continue
+            if len(film_words) > best_size:
+                best, best_size, tied = movie, len(film_words), False
+            elif (
+                len(film_words) == best_size
+                and best is not None
+                and movie.id != best.id
+                and same_title(movie.title, best.title, Strictness.TITLE)
+            ):
+                # Namesakes only: "Underworld U.S.A." has the words "Underworld" has, once
+                # its initials are dropped, and is not the same title.
+                tied = True
+    # Equal yearless matches stay unmatched, as #151 prefers to a guess: the card is shown,
+    # says it is not matched, and no owned-format decision rests on the wrong film.
+    if tied and year is None:
+        return None
     return best
 
 
@@ -586,9 +607,11 @@ async def _upsert(
         existing.image_url = candidate.image_url or existing.image_url
         existing.format_code = format_code
         existing.last_seen_at_utc = now
-        if movie is not None:
-            existing.movie_id = movie.id
-            existing.tmdb_id = movie.tmdb_id
+        # AS3 (MK61-05): the link is tonight's match, cleared when there is none, so a deal
+        # filed under the wrong film by an earlier rule is unfiled the next night it is seen.
+        # Before, a match was only ever added, and Arrow's Candyman stayed on the 2021 film.
+        existing.movie_id = movie.id if movie is not None else None
+        existing.tmdb_id = movie.tmdb_id if movie is not None else None
         return
 
     db.add(

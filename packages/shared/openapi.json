@@ -4878,6 +4878,28 @@
    "CollectionValueSummaryResponse": {
     "description": "The collection estimate and its coverage, available to signed-in members.",
     "properties": {
+     "checkedFrom": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checkedfrom"
+     },
+     "checkedTo": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checkedto"
+     },
      "currency": {
       "title": "Currency",
       "type": "string"
@@ -4914,7 +4936,9 @@
      "currency",
      "discs",
      "pricedDiscs",
-     "salesBackedDiscs"
+     "salesBackedDiscs",
+     "checkedFrom",
+     "checkedTo"
     ],
     "title": "CollectionValueSummaryResponse",
     "type": "object"
@@ -5791,6 +5815,11 @@
       "minimum": 0.0,
       "title": "Total",
       "type": "integer"
+     },
+     "wantedEmpty": {
+      "default": false,
+      "title": "Wantedempty",
+      "type": "boolean"
      }
     },
     "required": [

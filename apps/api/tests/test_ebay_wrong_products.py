@@ -94,6 +94,15 @@ REFUSED = [
         "The Day the Earth Stood Still [Blu-ray] [2008]",
         "year",
     ),
+    # AS3 (MK61-03): 24 Dec's push, the 2012 film filed under the 1968 one at -61%. "3D" stood
+    # before the subtitle and ended the window, so "Re-animation" was never read.
+    (
+        "Night of the Living Dead",
+        1968,
+        "Night of the Living Dead 3D - Re-animation Blu-Ray DVD.. EXCELLENT CONDITION",
+        "subtitle, past 3D",
+    ),
+    ("Night of the Living Dead", 1968, "Night of the Living Dead 3D: Re-Animation Blu-ray", "3D"),
 ]
 
 
@@ -141,6 +150,11 @@ def test_a_blu_ray_that_names_4k_is_not_a_4k(film_title: str, year: int, title: 
         ("Fargo", 1996, "Fargo Blu-ray Coen brothers", "blu_ray"),
         # A US import that states no region is passed (X1's call, DECISIONS #258).
         ("Near Dark", 1987, "Near Dark Blu-ray US import", "blu_ray"),
+        # AS3: a genuine 3D disc of a film that had one is the film: "3D" followed by words
+        # about the disc still ends the window. So is a film with "3D" in its own title.
+        ("Avatar", 2009, "Avatar 3D Blu-ray + 2D Blu-ray", "blu_ray"),
+        ("Avatar", 2009, "Avatar 3D Limited Edition Blu-ray", "blu_ray"),
+        ("Piranha 3D", 2010, "Piranha 3D Blu-ray", "blu_ray"),
     ],
 )
 def test_the_right_disc_still_matches(

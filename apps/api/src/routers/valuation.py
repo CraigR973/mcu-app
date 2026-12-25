@@ -177,6 +177,8 @@ async def get_collection_value_summary(
         discs=value.discs,
         pricedDiscs=value.priced,
         salesBackedDiscs=value.sales_backed,
+        checkedFrom=value.checked_from,
+        checkedTo=value.checked_to,
     )
 
 

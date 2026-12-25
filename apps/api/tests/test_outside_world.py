@@ -13,6 +13,7 @@ import json
 import subprocess
 import sys
 import textwrap
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -278,3 +279,37 @@ def test_recorded_model_answers_the_morning_key_check(tmp_path: Path) -> None:
     asked = [entry for entry in logged(tmp_path) if entry["kind"] == "model-info"]
     assert [entry["model"] for entry in asked] == ["claude-sonnet-5", "claude-sonnet-5"]
     assert not [entry for entry in logged(tmp_path) if entry["kind"] in ("model", "unknown")]
+
+
+def test_a_shops_sale_page_lists_the_scenarios_cards_as_the_sale_reader_reads_them() -> None:
+    """AS3: the harness's Deals screenshot seeds sale cards through the app's own sale check,
+    so the fake shop's sale page must be markup the real reader reads, picture and RRP too."""
+    import httpx
+
+    from src.services.scraping.builtins import applied_scraper_config, deals_config_for
+    from src.services.scraping.deals import extract_deals
+    from tests.outside_world import shops
+
+    card = {"title": "Harbour Lights (1961) Blu-ray", "price": "12.00", "was": "24.99"}
+    sale = {"sales": {"www.zavvi.com": [{**card, "image": "/images/as3/harbour-lights.jpg"}]}}
+
+    class Scenario:
+        def scenario(self) -> dict[str, object]:
+            return sale
+
+    zavvi = deals_config_for("Zavvi")
+    config = applied_scraper_config("Zavvi")
+    assert zavvi is not None and config is not None
+    url = str(zavvi["url"])
+    page = shops.handle(httpx.Request("GET", url), Scenario())
+    [deal] = extract_deals(page.text, config, page_url=url)
+    assert deal.title == card["title"]
+    assert (deal.price, deal.was_price) == (Decimal("12.00"), Decimal("24.99"))
+    assert deal.image_url == "https://www.zavvi.com/images/as3/harbour-lights.jpg"
+    # A search on the same shop is still a search, and a shop with no sale has no cards.
+    search = shops.handle(httpx.Request("GET", "https://www.zavvi.com/search?q=heat"), Scenario())
+    assert "No results found." in search.text
+    other = deals_config_for("Second Sight")
+    assert other is not None
+    quiet = shops.handle(httpx.Request("GET", str(other["url"])), Scenario())
+    assert extract_deals(quiet.text, config, page_url=str(other["url"])) == []

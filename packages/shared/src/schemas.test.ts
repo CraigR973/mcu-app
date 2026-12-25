@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { collectionValueSummarySchema } from './collection-value'
+
 import {
   assignedReviewSchema,
   reviewAssignmentSchema,
@@ -2569,6 +2571,19 @@ describe('Batch X2 — what needs attention, and where deals come from', () => {
     expect(dealListSchema.parse(list).sources).toEqual([])
     const sources = [{ name: 'eBay', lastAnsweredAt: null }]
     expect(dealListSchema.parse({ ...list, sources }).sources).toEqual(sources)
+  })
+
+  it('AS3: reads whether Wanted is empty, and says nothing for an API before AS3', () => {
+    const list = { items: [], total: 0, retailers: [], genres: [] }
+    expect(dealListSchema.parse(list).wantedEmpty).toBe(false)
+    expect(dealListSchema.parse({ ...list, wantedEmpty: true }).wantedEmpty).toBe(true)
+  })
+
+  it("AS3: the members' estimate carries its dates, and none from an API before AS3", () => {
+    const summary = { total: '1234.50', currency: 'GBP', discs: 10, pricedDiscs: 8, salesBackedDiscs: 3 }
+    expect(collectionValueSummarySchema.parse(summary)).toMatchObject({ checkedFrom: null, checkedTo: null })
+    const dated = { ...summary, checkedFrom: '2026-10-29T04:02:28Z', checkedTo: '2026-12-24T00:28:08Z' }
+    expect(collectionValueSummarySchema.parse(dated)).toMatchObject({ checkedFrom: dated.checkedFrom, checkedTo: dated.checkedTo })
   })
 })
 

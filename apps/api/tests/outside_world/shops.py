@@ -8,6 +8,13 @@ markup the verified configs read::
                                    "price": "8.99"}]}}
 
 A shop with nothing for the query answers a plain "no results" page, as a real one does.
+
+**A sale page** (AS3): any page that is not a search, on a shop the scenario gives ``sales``,
+lists those cards in the same product-card markup with the RRP span and picture the sale
+configs read (Zavvi's and Arrow's); every other shop's sale page has no cards::
+
+    {"sales": {"www.zavvi.com": [{"title": "Harbour Lights (1961) Blu-ray", "price": "12.00",
+                                  "was": "24.99", "image": "/images/harbour-lights.jpg"}]}}
 """
 
 from __future__ import annotations
@@ -43,8 +50,31 @@ def _card(title: str, price: str, path: str) -> str:
     )
 
 
+def _sale_card(rule: dict[str, Any]) -> str:
+    path = rule.get("path", "/p/" + re.sub(r"\W+", "-", rule["title"].lower()) + "/1/")
+    image = f'<img src="{html.escape(rule["image"])}" alt="">' if rule.get("image") else ""
+    return (
+        '<div class="product-card" data-testid="product-item">'
+        f"{image}"
+        f'<a data-testid="product-title" href="{html.escape(path)}">'
+        f"{html.escape(rule['title'])}</a>"
+        '<div data-testid="product-price">'
+        f'<p class="text-md font-bold">£{html.escape(str(rule["price"]))}</p></div>'
+        f'<span data-product-price="rrp">RRP: £{html.escape(str(rule["was"]))}</span>'
+        "</div>"
+    )
+
+
 def handle(request: httpx.Request, world: Any) -> httpx.Response:
     host = request.url.host
+    sales = world.scenario().get("sales", {}).get(host)
+    # Every built-in search address has "search" in its path, except Amazon's "/s".
+    path = urlsplit(str(request.url)).path
+    searching = "search" in path or path == "/s"
+    if sales and not searching:
+        cards = "".join(_sale_card(rule) for rule in sales)
+        body = f"<html><body><main>{cards}</main></body></html>"
+        return httpx.Response(200, text=body, headers={"content-type": "text/html; charset=utf-8"})
     scenario = world.scenario().get("shops", {})
     query = " ".join(request.url.params.values()).lower()
     if not query and "search" in urlsplit(str(request.url)).path:

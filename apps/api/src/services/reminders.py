@@ -42,6 +42,7 @@ from src.models.release_calendar import (
 )
 from src.services.audiences import full_access_people, overdue_audience, shelf_keepers
 from src.services.cinema_trips.trips import remind_today, remind_unbooked
+from src.services.ebay_watch.catalogue import NOTHING_WANTED, nothing_wanted
 from src.services.movie_night.reminding import remind_planned
 from src.services.needs_you import daily_wording, own_tasks
 from src.services.notifications import queue_notification
@@ -112,6 +113,14 @@ async def notify_upcoming_sales(
 
     # AJ2 (#411): a sale season is money, so full access only.
     people = await full_access_people(db)
+    # AS3 (UX62-03): with Wanted empty (since 24 Nov) the push sent two people to an empty
+    # list on 12 Dec. It now says so and opens Deals, where the shops' sales are.
+    empty = await nothing_wanted(db)
+    advice = (
+        f"{NOTHING_WANTED} Deals shows what the shops have on sale."
+        if empty
+        else "Now is a good time to check your wanted list."
+    )
     for entry in entries:
         days_away = (entry.release_date - as_of).days
         when = "today" if days_away == 0 else f"in {days_away} day{'s' if days_away > 1 else ''}"
@@ -121,11 +130,8 @@ async def notify_upcoming_sales(
                 user_id=person.id,
                 category=NotificationCategory.sale_events,
                 title=f"{entry.title} starts {when}",
-                body=(
-                    f"{entry.title} is on {entry.release_date:%A %-d %B}. "
-                    "Now is a good time to check your wanted list."
-                ),
-                url="/wanted",
+                body=f"{entry.title} is on {entry.release_date:%A %-d %B}. {advice}",
+                url="/deals" if empty else "/wanted",
                 dedupe_key=f"sale-event:{entry.id}:{person.id}",
                 now=now,
             )
