@@ -409,6 +409,25 @@ class TestTheCard:
         assert craig.display_name in system
         assert "Wednesday 1 July 2026" in system
 
+    async def test_a_members_call_carries_the_member_paragraph(self, db: AsyncSession) -> None:
+        """AS5 (AI58-01): the model is told who is asking and what their access allows."""
+        member = await _profile(db, UserRole.member, "Member One")
+        conversation = AiConversation(id=uuid.uuid4(), user_id=member.id)
+        db.add(conversation)
+        await db.flush()
+        wire = Wire([streamed([text("Hello.")])])
+
+        await _drain(
+            run_turn(
+                db, conversation=conversation, user=member, client=wire.client(), prompt="Hi"
+            )
+        )
+
+        system = wire.requests[0]["system"]
+        assert f"{member.display_name} is a member." in system
+        assert "a member account can't change the wanted list" in system
+        assert "add_to_wanted" not in json.dumps(wire.requests[0].get("tools", []))
+
     async def test_typing_while_a_card_waits_declines_it_and_the_chat_goes_on(
         self, db: AsyncSession, chat: AiConversation, craig: Profile
     ) -> None:

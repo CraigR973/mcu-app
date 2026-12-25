@@ -256,8 +256,11 @@ class TestCaps:
         body = response.json()
         assert response.status_code == 200, "a limit is an answer, not an error to render"
         assert body["stopReason"] == "cap_reached"
-        assert "all 2 of today's messages" in body["text"]
-        assert "resets at" in body["text"]
+        # AS5 (AI58-05): calls said as calls, the reset as the person's own midnight.
+        assert body["text"] == (
+            "You have used all 2 of today's assistant calls "
+            "(one question can take more than one). They reset at midnight, UK time."
+        )
 
     async def test_a_blocked_request_never_reaches_the_model(
         self, client: AsyncClient, db: AsyncSession, person: Profile, claude: StubClaude

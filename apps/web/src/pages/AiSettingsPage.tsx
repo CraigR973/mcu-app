@@ -157,17 +157,17 @@ export function AiSettings() {
         {usage.data ? (
           <>
             <p className="mt-2 text-sm">
-              <strong>{usage.data.messages}</strong> of {usage.data.messageCap} messages ·{' '}
+              <strong>{usage.data.messages}</strong> of {usage.data.messageCap} assistant calls ·{' '}
               {formatAiCost(usage.data.costUsd)} of ${usage.data.costCapUsd}
             </p>
             <div
               className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted"
               role="progressbar"
-              aria-label="Daily assistant message usage"
+              aria-label="Daily assistant call usage"
               aria-valuemin={0}
               aria-valuemax={usage.data.messageCap}
               aria-valuenow={Math.min(usage.data.messages, usage.data.messageCap)}
-              aria-valuetext={`${usage.data.messages} of ${usage.data.messageCap} messages used`}
+              aria-valuetext={`${usage.data.messages} of ${usage.data.messageCap} assistant calls used`}
             >
               <div
                 className={cn(
