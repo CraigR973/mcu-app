@@ -32,6 +32,7 @@ import sys
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from src.config import settings
+from src.models.health import JobHeartbeat
 from src.models.price_history import RETENTION_DAYS
 from src.services import heartbeat
 from src.services.push_transport import push_sender
@@ -39,6 +40,8 @@ from src.services.scraping.daily import DailyRunSummary, failure_records, run_da
 from src.services.scraping.deals_runner import (
     SALE_PAGE_PAUSE_SECONDS,
     DealsRunSummary,
+    nightly_detail,
+    nightly_outcome,
     run_deals_scrape,
 )
 
@@ -156,6 +159,8 @@ async def _run(*, dry_run: bool, retention_days: int) -> int:
                     db, heartbeat.SCRAPE, outcome_word(summary), failures=real_failures(summary)
                 )
             deals, deals_error = await _sale_pages(db, dry_run=dry_run)
+            if not dry_run:
+                await beat_sale_check(db, deals, deals_error)
     finally:
         await engine.dispose()
     code = report(summary, dry_run=dry_run)
@@ -178,6 +183,27 @@ async def _sale_pages(
     except Exception as exc:  # reported and counted; the price night is already saved
         await db.rollback()
         return None, str(exc)[:500]
+
+
+async def beat_sale_check(
+    db: AsyncSession, deals: DealsRunSummary | None, error: str | None
+) -> None:
+    """AS2 (DS57-01): the sale check's own heartbeat, **after it has run**.
+
+    Until AS2 the job's one beat came before the sale check, so a check that broke, or a shop
+    whose sale page moved, still read "ran". This beat counts the check breaking as its failure
+    (what the exit code is about) and carries each shop's night, which the daily check reads:
+    a shop that kept deals last week and none for two nights is named, and the freshness
+    check compares the page against this run.
+    """
+    previous = await db.get(JobHeartbeat, heartbeat.SALES)
+    await heartbeat.beat(
+        db,
+        heartbeat.SALES,
+        nightly_outcome(deals, error),
+        failures=1 if error is not None else 0,
+        detail=nightly_detail(deals, previous.detail if previous is not None else None),
+    )
 
 
 def main() -> int:
