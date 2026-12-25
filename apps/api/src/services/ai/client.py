@@ -30,6 +30,7 @@ from decimal import Decimal
 from typing import Any, Literal, Protocol
 
 import anthropic
+import httpx2
 import structlog
 from anthropic.types import MessageParam
 from anthropic.types.output_config_param import OutputConfigParam
@@ -111,6 +112,17 @@ CRAIG_HAS_BEEN_TOLD = "The assistant isn't working right now; Craig has been tol
 #: single-turn ask and, since AG8 (AI51-01), the chat. It is also what the chat stores
 #: for that turn, so the conversation replays and carries on.
 DECLINED = "The assistant declined to answer that one. Try rephrasing the question."
+
+#: What a person reads when Anthropic cannot be reached, or a reply drops midway (AS10).
+UNREACHABLE = "The assistant could not be reached. Try again in a moment."
+
+#: The start of the usage row's error for a reply that dropped once it had begun (AS10,
+#: AI58-02): a connection failure, named as one, so the daily check's row says so.
+DROPPED = "connection error, dropped mid-reply"
+
+#: What a passing overload, a passing rate limit, and a server fault tell a person.
+BUSY = "The assistant is busy right now. Try again in a minute."
+TROUBLE = "The assistant is having trouble at the moment. Try again shortly."
 
 
 class Usage(Protocol):
@@ -283,15 +295,13 @@ class ClaudeClient:
                 messages=messages,
             )
         except anthropic.APIStatusError as exc:
-            return self._failure(
-                _describe(exc), exc, started, friendly=_friendly(exc.status_code, _retry_after(exc))
-            )
+            return self._failure(_describe(exc), exc, started, friendly=_friendly_for(exc))
         except anthropic.APIConnectionError as exc:
             return self._failure(
                 "connection error",
                 exc,
                 started,
-                friendly="The assistant could not be reached. Try again in a moment.",
+                friendly=UNREACHABLE,
             )
 
         usage = getattr(message, "usage", None)
@@ -399,7 +409,7 @@ class ClaudeClient:
             )
             yield TurnEvent(
                 kind="error",
-                text=_friendly(exc.status_code, _retry_after(exc)),
+                text=_friendly_for(exc),
                 error=_describe(exc),
                 status=exc.status_code,
                 error_type=error_type,
@@ -409,8 +419,23 @@ class ClaudeClient:
             logger.warning("ai_stream_unreachable", error=str(exc)[:300])
             yield TurnEvent(
                 kind="error",
-                text="The assistant could not be reached. Try again in a moment.",
+                text=UNREACHABLE,
                 error=f"connection error: {exc}"[:1000],
+                error_type=type(exc).__name__,
+            )
+            return
+        except httpx2.TransportError as exc:
+            # A reply that drops or stalls once it has started (AS10, AI58-02). The SDK does
+            # not wrap this one: Anthropic's error reference lists a stream broken midway as
+            # the HTTP library's own `TransportError`, outside `APIError`. Before, it escaped
+            # the chat loop, left no usage row, and the daily check read green while a phone
+            # with poor signal failed every question. Now it is a connection failure like
+            # any other: the person reads the same sentence, the row is written.
+            logger.warning("ai_stream_dropped", error_type=type(exc).__name__, error=str(exc)[:300])
+            yield TurnEvent(
+                kind="error",
+                text=UNREACHABLE,
+                error=f"{DROPPED}: {type(exc).__name__} {exc}"[:1000],
                 error_type=type(exc).__name__,
             )
             return
@@ -470,21 +495,113 @@ def _retry_after(exc: anthropic.APIStatusError) -> str | None:
     return exc.response.headers.get("retry-after") if exc.response is not None else None
 
 
-def _describe(exc: anthropic.APIStatusError) -> str:
-    """What the usage log records: status, type and the API's message, bounded."""
-    return f"{exc.status_code} {_error_type(exc)}: {exc}"[:1000]
+def _error_field(exc: anthropic.APIStatusError, name: str) -> str:
+    """One string field of the API's error object ("message"), or empty."""
+    body = exc.body
+    error = body.get("error") if isinstance(body, dict) else None
+    value = error.get(name) if isinstance(error, dict) else None
+    return value if isinstance(value, str) else ""
 
 
-def _friendly(status_code: int, retry_after: str | None = None) -> str:
-    """What to show a person for an API status. Never the raw error (AI45-04).
+def _error_code(exc: anthropic.APIStatusError) -> str:
+    """The API's `error.details.error_code` ("enforced_spend_limit_reached"), or empty."""
+    body = exc.body
+    error = body.get("error") if isinstance(body, dict) else None
+    details = error.get("details") if isinstance(error, dict) else None
+    code = details.get("error_code") if isinstance(details, dict) else None
+    return code if isinstance(code, str) else ""
 
-    A 429 with ``retry-after`` is a passing rate limit; one without is a spend cap, which
-    lasts until access resumes, so waiting a minute would not help. 400, 401, 402, 403, 404
-    and 413 are faults in the key, the account, the model or the request: rephrasing fails the
-    same way every time.
+
+#: The money limits Anthropic answers with, named for the admin's row (AS10, AI58-03).
+SPEND_LIMIT = "the spend limit set in the Claude Console was reached"
+SPEND_CAP = "the usage tier's monthly spend cap was reached"
+BILLING = "Anthropic refused the account's billing"
+
+#: How the admin's daily-check row begins when the last failure is one of these (AS10). Home
+#: shows a row's first two lines on a phone, so the cause leads and the detail follows; the
+#: row's first form put it last, where a phone cut it off.
+FAILURE_LEADS = {
+    SPEND_LIMIT: "The spend limit set in the Claude Console stopped the assistant",
+    SPEND_CAP: "The usage tier's monthly spend cap stopped the assistant",
+    BILLING: "Anthropic refused the account's billing, which stopped the assistant",
+    DROPPED: "A lost connection cut off the assistant's reply",
+}
+
+
+def _money_limit(exc: anthropic.APIStatusError) -> str | None:
+    """Which money limit stopped the call, if one did (AS10, AI58-03).
+
+    Anthropic's error reference (read 25 Dec): a spend limit you set answers **400
+    `invalid_request_error`**, the type a malformed request has, with a message beginning
+    "You have reached your specified (workspace) API usage limits"; the usage tier's monthly
+    cap answers **429 `rate_limit_error`** with `error_code` "enforced_spend_limit_reached",
+    no `retry-after`, and a message beginning "You have reached your API usage limits";
+    billing answers **402 `billing_error`**. The admin read "invalid request" for the first
+    and looked for a bug. The message is read only where no code says it.
     """
+    message = _error_field(exc, "message")
+    if _error_code(exc) == "enforced_spend_limit_reached":
+        return SPEND_CAP
+    if exc.status_code == 402 or _error_type(exc) == "billing_error":
+        return BILLING
+    if exc.status_code == 400 and message.startswith("You have reached your specified"):
+        return SPEND_LIMIT
+    if (
+        exc.status_code == 429
+        and not _retry_after(exc)
+        and message.startswith("You have reached your API usage limits")
+    ):
+        return SPEND_CAP
+    return None
+
+
+def _describe(exc: anthropic.APIStatusError) -> str:
+    """What the usage log records: status, type, any money limit by name, and the API's
+    message, bounded. The daily check's row shows what comes before the first colon."""
+    named = _money_limit(exc)
+    head = f"{exc.status_code} {_error_type(exc)}" + (f", {named}" if named else "")
+    return f"{head}: {exc}"[:1000]
+
+
+def _friendly_for(exc: anthropic.APIStatusError) -> str:
+    """What to show a person for a failed call, from the error itself (AS10)."""
+    return _friendly(
+        exc.status_code,
+        _retry_after(exc),
+        error_type=_error_type(exc),
+        money_limit=_money_limit(exc) is not None,
+    )
+
+
+def _friendly(
+    status_code: int,
+    retry_after: str | None = None,
+    *,
+    error_type: str | None = None,
+    money_limit: bool = False,
+) -> str:
+    """What to show a person for a failure. Never the raw error (AI45-04).
+
+    **The error's own type is read before the status** (AS10, AI58-03): an error that
+    arrives after the stream has started carries the stream's 200, so an overload mid-reply
+    told the person the admin would fix it, when a minute's wait would have done.
+
+    A money limit lasts until the admin acts, so the person is told the admin knows. A 429
+    with ``retry-after`` is a passing rate limit; one without is a spend cap, which lasts until
+    access resumes, so waiting a minute would not help. 400, 401, 402, 403, 404 and 413 are
+    faults in the key, the account, the model or the request: rephrasing fails the same way
+    every time.
+    """
+    if money_limit:
+        return CRAIG_HAS_BEEN_TOLD
+    if error_type == "overloaded_error":
+        return BUSY
+    if error_type == "rate_limit_error" and (retry_after or status_code < 400):
+        return BUSY
+    if error_type in ("api_error", "timeout_error"):
+        return TROUBLE
     if status_code == 429 and retry_after:
-        return "The assistant is busy right now. Try again in a minute."
+        return BUSY
     if status_code >= 500:
-        return "The assistant is having trouble at the moment. Try again shortly."
+        return TROUBLE
     return CRAIG_HAS_BEEN_TOLD

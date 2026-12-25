@@ -48,7 +48,7 @@ from src.models.specs_state import SINGLETON_ID, SpecsIntegrationState
 from src.models.valuation import ValuationRun
 from src.models.wanted import Retailer, WantedItem
 from src.services import heartbeat
-from src.services.ai.client import Access, ClaudeClient
+from src.services.ai.client import FAILURE_LEADS, Access, ClaudeClient
 from src.services.format_names import formats_phrase
 from src.services.identify.doubts import count_old as count_old_doubts
 from src.services.identify.doubts import count_page_disagreements
@@ -593,10 +593,19 @@ async def check_assistant(db: AsyncSession, now: datetime) -> list[Result]:
         .limit(1)
     )
     what = (last_error or "").split(":", 1)[0].strip()
+    times = "once" if count == 1 else f"{count} times"
+    lead = next((lead for name, lead in FAILURE_LEADS.items() if name in what), None)
+    if lead:
+        # AS10 (AI58-02, -03): a money limit or a lost connection is named first, so a phone's
+        # two lines show the cause; "invalid request" sent the admin looking for a bug.
+        message = f"{lead} at {moment(latest)} UTC; it failed {times} in the last day ({what})" + (
+            f" and {refusals}." if declined else "."
+        )
+        return [("assistant:failures", message)]
     return [
         (
             "assistant:failures",
-            f"The assistant failed {'once' if count == 1 else f'{count} times'} in the last day, "
+            f"The assistant failed {times} in the last day, "
             f"last at {moment(latest)} UTC"
             + (f" ({what})" if what else "")
             + (f"; it {refusals}." if declined else "."),
