@@ -125,6 +125,22 @@ class OutOfBounds(Exception):
     """The URL is outside what #110 permits. Never fetched."""
 
 
+#: A release's address ends with its format: "Contagion-4K-Blu-ray", "Contagion-Blu-ray".
+_PAGE_FORMAT = re.compile(r"-(?:(4K|3D)-)?Blu-ray$", re.IGNORECASE)
+
+
+def page_format(url: str) -> str | None:
+    """The disc format a release page is for, as its address says it, or ``None`` when it is
+    neither of the two the app looks up (AS8, CT60-03). On 27 Dec all 995 owned discs with a
+    page had one this reads."""
+    parts = urlsplit(url).path.strip("/").split("/")
+    found = _PAGE_FORMAT.search(parts[1]) if len(parts) > 1 else None
+    if found is None:
+        return None
+    named = (found.group(1) or "").lower()
+    return {"": "blu_ray", "4k": "4k_uhd"}.get(named)
+
+
 def is_release_url(url: str) -> bool:
     """Is this an exact Blu-ray.com release page?
 

@@ -78,6 +78,7 @@ from src.services.identification import IdentifyError, set_aside
 from src.services.identify.matcher import find_series
 from src.services.lookalike import lookalike, unidentified_owned
 from src.services.movie_metadata import parse_year
+from src.services.specs.backfill import forget_page_of_another_format, looked_up_as
 from src.spreadsheet.parser import parse_location
 from src.tmdb.client import TMDBRefused
 from src.tmdb.models import Movie as TmdbMovie
@@ -672,11 +673,20 @@ async def update_collection_item(
         )
 
     before = item_snapshot(item)
+    was = looked_up_as(item.formats)
     _apply_fields(item, payload)
+    forgotten: str | None = None
+    if looked_up_as(item.formats) != was:
+        # AS8 (CT60-03): the disc page answered the old format. Three copies changed from
+        # Blu-ray to 4K kept a Blu-ray's specs.
+        typed = item.edition if item.edition != before["edition"] else None
+        forgotten = await forget_page_of_another_format(db, item, typed_edition=typed)
     await db.flush()
     after = item_snapshot(item)
 
     changes = diff_snapshots(before, after)
+    if forgotten is not None:
+        changes["disc_page"] = {"from": forgotten, "to": None}
     if changes:
         # A submit that changed nothing writes no audit row. §13.6's acceptance counts
         # entries against changes made, and a no-op logged as an entry breaks that count.

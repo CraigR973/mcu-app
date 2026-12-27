@@ -36,6 +36,8 @@ const FIELD_LABELS: Record<string, string> = {
   purchase_source: 'Bought from',
   purchase_date: 'Bought on',
   duplicate_reason: 'Added because',
+  // AS8: a change of format forgets the page its disc details came from.
+  disc_page: 'Disc details from',
 }
 
 function render(field: string, value: unknown): string {
@@ -44,6 +46,8 @@ function render(field: string, value: unknown): string {
   if (Array.isArray(value)) {
     return value.map((entry) => formatLabel(String(entry)) ?? String(entry)).join(' + ')
   }
+  // A release page's address ends "/Contagion-Blu-ray/32/": its name is what reads.
+  if (field === 'disc_page') return /\/movies\/([^/]+)\//.exec(String(value))?.[1]?.replaceAll('-', ' ').replace(/Blu ray$/, 'Blu-ray') ?? String(value)
   if (field === 'condition') return conditionLabel(String(value)) ?? String(value)
   return String(value)
 }
