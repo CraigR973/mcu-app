@@ -315,6 +315,32 @@ def test_a_shops_sale_page_lists_the_scenarios_cards_as_the_sale_reader_reads_th
     assert extract_deals(quiet.text, config, page_url=str(other["url"])) == []
 
 
+def test_a_shops_sale_page_can_name_its_multibuy_and_strike_a_price_that_is_no_rrp() -> None:
+    """AS4: the Deals pictures need a card of each kind, so the fake Arrow names its multibuy
+    in the breadcrumb and the fake 101 Films strikes its own "was", each as its reader reads it."""
+    import httpx
+
+    from src.services.scraping.builtins import applied_scraper_config, deals_config_for
+    from src.services.scraping.deals import extract_deals, listing_offer
+    from tests.outside_world import shops
+
+    card = {"title": "Harbour Lights (1961) Blu-ray", "price": "12.00", "was": "24.99"}
+
+    class Scenario:
+        def scenario(self) -> dict[str, object]:
+            named = {"breadcrumb": "3 for £45 on selected Blu-rays", "cards": [card]}
+            return {"sales": {"www.arrowfilms.com": named, "101-films-store.com": [card]}}
+
+    for shop, offer in (("Arrow Video", "3 for £45"), ("101 Films", None)):
+        sale, config = deals_config_for(shop), applied_scraper_config(shop)
+        assert sale is not None and config is not None
+        url = str(sale["url"])
+        page = shops.handle(httpx.Request("GET", url), Scenario())
+        [deal] = extract_deals(page.text, config, page_url=url)
+        assert (deal.price, deal.was_price) == (Decimal("12.00"), Decimal("24.99")), shop
+        assert listing_offer(page.text) == offer
+
+
 def test_a_letterboxd_diary_is_the_feed_the_sync_reads_and_empty_by_default() -> None:
     """AS5 (UX62-05): the harness syncs a member's diary through the app's own reader. Unless a
     case says otherwise the feed holds nothing, as Letterboxd's does for a private diary, a name
