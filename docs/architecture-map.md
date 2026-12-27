@@ -784,3 +784,20 @@ cascades from those), so a new table with a key to a person joins the dry run by
 `test_erase.py` fails until its line is worded; it also fails if the database's keys to a person
 are not the models' own. A plan changed since the dry run is a 409. Home's highlights and Recent activity read only
 people `present()` (active, not deleted).
+
+## AS11, shipped 27 Dec (PR 233, `0e56347`) — a live write run by hand
+
+```mermaid
+flowchart TB
+    Step[A batch's step<br/>src/live_steps] --> Plan[plan · Postgres read-only<br/>counts · hash · snapshot file]
+    Plan --> Word[The owner's word<br/>on those counts and that hash]
+    Word --> Apply[apply · one transaction<br/>the plan read again]
+    Way[Backup under 24 h<br/>or the snapshot] --> Apply
+    Apply -->|anything differs| Refuse[Refused · nothing written]
+    Apply --> Check[Written, then checked:<br/>the plan and nothing else]
+    Check --> Audit[One live_writes row<br/>on the Audit log · commit]
+```
+
+`services/live_write.py` holds every rule and `scripts/live_write.py` runs it inside the API
+container (`docs/agent-commands/live-write.md`). The weekly backup keeps its copies by what started
+the run (`services/backup_keep.py`): 8 scheduled, 3 by hand.

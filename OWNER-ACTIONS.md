@@ -55,6 +55,9 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [ ] **Whether Deals should reach past its first 60 (found in AS4, #460):** it showed 60 of 287 on 27
       Dec, and 60 of 101 Films' 151 inside that filter; the rest cannot be reached. It was so before
       AS4. A "Show more" button is a small follow-up; not approved, not built.
+- [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
+      about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
+      10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
       by email. Before the next canary on the Mac, export `NEON_READONLY_URL` from

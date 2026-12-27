@@ -7546,7 +7546,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | AS8 | CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | AS9 | CT60-02, CT60-04 (decision 7) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
-| AS11 | DS57-04, DS57-05 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS11~~ | ~~DS57-04, DS57-05~~ **Shipped 27 Dec** (`0e56347`, PR 233, #461); the first real run of the keep-by-kind step read back after 1 Jan 04:30 UTC (expected: one copy deleted, 11 Dec's by hand); the wrapper's first real use is AS8 or AS9 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 
 **About 8 days of agent work** by the roadmap's sizes, plus 30–60 minutes of gate per batch.
 **Not batches:** CR56-03 (one London-time helper) is deferred until the next feature that needs a
@@ -7766,7 +7766,7 @@ billing all read "the admin has been told".
 - **The error's own type is read before the status**, so a mid-stream overload says "try again in
   a minute"; spend limits and billing are named in the admin's row.
 
-### AS11 — Live writes and backups by tool 🟢
+### ~~AS11 — Live writes and backups by tool~~ 🟢 **shipped 27 Dec (`0e56347`, [PR 233](https://github.com/CraigR973/mcu-app/pull/233), #461)**
 
 DS57-04, DS57-05 (Low). Of five hand-run live writes on 23–24 Dec, 2 left an audit row; the backups
 keep the newest 8 of any kind, so they reach back 23 days, not eight weeks.

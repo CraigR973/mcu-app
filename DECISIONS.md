@@ -10909,3 +10909,72 @@ contemporaneous.
        uses the same platform's captured breadcrumb; the page on a real phone.
      - **Found, not changed:** Deals sends its first 60 with no way to the rest but the filters, and
        the same limit holds inside a filter: 101 Films alone has 151. It was so before AS4.
+
+461. **AS11: a live write run by hand goes through one audited wrapper, and backups are kept by kind
+     (27 Dec).** DS57-04 and DS57-05, approved in #452. `0e56347`, PR 233.
+     - **What was wrong:** of five live writes run by hand on 23 and 24 Dec, two left an audit row;
+       the backup check, the hash and the exact counts were habits, written afresh in each script.
+       The backups kept the newest 8 of any kind, so runs by hand before live writes had pushed out
+       scheduled copies and they reached back 23 days.
+     - **Now:** a batch hands `services/live_write.py` a step: a name, a sentence, how to read the
+       rows it would change, how to write them. The wrapper owns the dry run, the hash, every
+       refusal, the one transaction, the check afterwards and the audit row. A step is a module in
+       `src/live_steps`, found by its name; adding one changes nothing else. The procedure is
+       `docs/agent-commands/live-write.md`.
+     - **Rejected:** another settling script a batch, copied from the last (#407, #439), which is how
+       two of five came to be audited; and a dry run that writes and rolls back, which gives exact
+       values but needs a read-write connection to live only to look.
+     - **Choices made on the owner's behalf, open to overrule:**
+       - **A backup covers a write for 24 hours.** One by hand takes two minutes, and at most one
+         night's jobs have written since. It is judged by the `backup` heartbeat (`ok`, no failures,
+         not in the future) and the database's own clock. A failed run hides the good one before it:
+         the heartbeat holds one row.
+       - **The snapshot is the dry run's own file:** every planned row's values before and after.
+         Apply checks its digest, its step and that it is of the very rows live holds, and puts its
+         name and SHA-256 on the audit row. The same plan saves the same bytes anywhere. It is kept on
+         the Mac, outside the repository, 90 days; the container's disk goes at the next deploy.
+       - **The hash** is over the step's name and each row's table, key, and changed values before and
+         after, in an order of its own. A value that is the moment of the run is written "(when
+         applied)" and a new row's random id is left out, since neither can be known in a dry run.
+       - **The transaction is REPEATABLE READ, with one advisory lock:** a second live write at once is
+         refused, and so is a planned row anybody changed since it was read. **The same plan is never
+         applied twice,** even if its rows are put back: the audit row's hash says so.
+       - **After writing it asks Postgres which rows the transaction wrote** and refuses one the plan
+         does not name. A table written as a consequence (a disc's film, by a trigger) is named by the
+         step in `also`.
+       - **The app's own code can be a step as it stands** (`Step.through_the_app`): the dry run runs it
+         on a session that sends nothing. Made for AS9's review films.
+       - **Putting back is built in** (`--put-back`), a live write like any other. It refuses when a row
+         has changed since.
+       - **Only deployed code may apply** (it needs Railway's commit), and only the one active profile
+         with the admin role is the actor. No step may plan a credential or an audit row.
+       - **The audit row's `target_table` is `live_writes`,** so one filter lists them all and Recent
+         activity shows them to the admin alone. Its keys are named so the Audit log shows them in a
+         reading order: Postgres keeps a JSON object's keys shortest first.
+       - **The CI guard counts opening the database, not writing to it:** a write can hide in any
+         service. Every command that opens it is a scheduled job, the wrapper, or named in the test:
+         14 finished one-offs, 5 standing commands, 2 that only read. It cannot see code typed into a
+         shell or Neon's editor, a route called by hand, or a scheduled job run early (#442, #443).
+         The finished scripts were left as they are.
+       - **Backups:** the kind is the event of the run that made the copy. A copy of unknown kind is
+         kept, named and not counted; the run's own copy is never deleted; a list that is empty, or
+         lacks that copy, deletes nothing; one that fails also fails the step, as a refused delete
+         did before.
+       - **Both schedules count as scheduled,** as approved, so 8 copies reach back five to seven
+         weeks, six and a half on average before the next run, not eight; the full eight are held from
+         17 Jan. 10 would reach about eight weeks (OWNER-ACTIONS).
+       - **The Privacy page's "Only the newest 8 copies are kept" became untrue** and now says up to 3
+         more made by hand. "Usually within two months, and 90 days at the latest" and the erase
+         dialog's "within 90 days" are still true.
+     - **Tests whose expectations this decision changed, two:** `PrivacyPage.test.tsx` and
+       `specs/as6.spec.ts`, each the one sentence above.
+     - **Guards:** `test_live_write.py`, `test_backup_keep.py`, `test_live_writes_go_one_way.py`. 65
+       rules were each broken in turn; four failed nothing at first and were given a case.
+     - **Proved read-only on the real list (27 Dec):** the run on 1 Jan would delete one copy, 11 Dec's
+       by hand; the old rule would have deleted 6 Dec's scheduled one.
+     - **Not proven:** the keep-by-kind step on a runner; the wrapper against the live database, its
+       read-only dry run from the Mac and its apply inside the container included (both were run on a
+       throwaway Postgres, the dry run as a read-only role).
+     - **Still open:** the line `AGENTS.md` should gain (that file was not to be edited in this run);
+       `refresh_completion_sets` still writes by itself, so a refresh the owner approves at counts
+       should be made a step (AS8).

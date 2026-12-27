@@ -2,6 +2,20 @@
 
 ## Now
 
+**27 Dec, 17:05 GMT: AS11 live, live writes and backups by tool (`0e56347`, PR 233, #461).** Group AS's
+eighth batch, sitting 5, at the owner's go (#452). A live write run by hand is now a *step* (a module
+in `src/live_steps`) handed to one wrapper. Its dry run is read-only and gives counts, rows, a hash
+and a snapshot file; its apply is one transaction that refuses any other count or hash, no words
+from the owner, no backup under 24 hours old (or a snapshot of those very rows), a plan applied
+before, a second live write at once or a row changed meanwhile, checks that it wrote the plan and
+nothing else, and leaves one `live_writes` row on the Audit log. `--put-back` undoes a write from
+its snapshot. The procedure is `docs/agent-commands/live-write.md`; a test fails a new script that
+opens the database beside it. **Backups are kept by kind:** the newest 8 scheduled copies (about six
+weeks back) and the newest 3 run by hand; the Privacy page says so. No migration, no live write, no
+live step shipped, no backup started or deleted. **Not yet seen:** the keep-by-kind step's first
+real run (after 1 Jan 04:30 UTC) and the wrapper's first real use. **Next:** AS8, then AS9, whose live
+writes go through it and stop for the owner's word.
+
 **27 Dec, 14:30 GMT: AS4 live, a "was" price the app has seen (`5e68831`, PR 232, #460).** Group AS's
 seventh batch, sitting 5, on the new Mac at the owner's go (#452, decision 4). A shop's card on
 Deals has a struck price and a percentage only when the app itself saw a higher price at that
@@ -1327,6 +1341,10 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   (Arrow, 101 Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows
   only, naming the multibuy its page shows. No offer on any Arrow row means its live breadcrumb
   differs from the platform's captured one; Deals then says no multibuy, and nothing else breaks.
+  AS11 shipped (#461); after the 1 Jan 04:30 UTC backup (GitHub starts it hours late) read its
+  "Keep the newest 8 scheduled copies and 3 by hand" step: it should delete exactly one copy,
+  `db-backup-2026-12-11-48850675624`, and leave 5 scheduled (6 Dec's among them) and 3 by hand. A
+  backup run by hand before then deletes 11 Dec's and 12 Dec's first instead.
   AS6 shipped (#458): nothing to read back on a date; each real erase and the 18 members'
   working copies are the owner's (OWNER-ACTIONS).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
@@ -1813,6 +1831,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — AS11 live (#461, PR 233, `0e56347`): a hand-run live write goes through one wrapper (read-only dry run, hash, a backup under 24 h or a snapshot, one checked transaction, one `live_writes` audit row, `--put-back`), with a CI guard and `live-write.md`; backups kept by kind, 8 scheduled and 3 by hand, about six weeks back; Privacy says so.**
 - **27 Dec — AS4 live (#460, PR 232, `5e68831`): a shop's percentage, strike, order and filter only against a higher price the app saw at that address within 28 days; "RRP £x", "the shop says was £x", "At this price since", the multibuy named; `sale_prices` (migration 094) written nightly, kept 28 days, empty until 28 Dec 03:00.**
 - **25 Dec — Group AS run paused after AS6 for a move to a new machine: 6 of 10 live, AS7 skipped for its missing secret, AS4 → AS11 → AS8 → AS9 next. AS5's canary ran at 12:41, 7 of 7 for $0.0982 (#459). A push as the 08:00 job came due made Railway skip it: gotcha 38.**
 - **25 Dec — AS6 live (#458, PR 231, `71e33cd`): Remove and erase on the People screen, a dry run per table then one audited transaction at its counts (never run on live data); paused and removed people leave Home and Recent activity; a members' Privacy section linked from setup and You; the hand-fetch runbook keeps the applied plan and deletes the intermediates (18 working copies wait for the owner).**
