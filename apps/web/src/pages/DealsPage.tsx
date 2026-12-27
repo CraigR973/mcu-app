@@ -181,10 +181,12 @@ function DealCard({ deal }: { deal: Deal }) {
           {shop?.seen ? (
             <s className="text-sm text-muted-foreground">£{shop.seen}</s>
           ) : null}
+          {deal.formatCode ? <FormatBadge format={deal.formatCode} /> : null}
+          {/* After the format, so that on a phone the longer one takes a line of its own rather
+              than leaving the format alone on one. */}
           {shop?.beside ? (
             <span className="text-sm text-muted-foreground">{shop.beside}</span>
           ) : null}
-          {deal.formatCode ? <FormatBadge format={deal.formatCode} /> : null}
         </div>
 
         {isEbay && deal.usualSources ? (
