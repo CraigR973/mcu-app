@@ -597,6 +597,25 @@ export const completionInsightsSchema = z.object({
   oldestRefresh: z.string().nullable(),
 })
 
+/** AS8: an owned film a refresh left out of a set, and why, in words. */
+export const completionDroppedFilmSchema = z.object({
+  tmdbId: z.number().int(),
+  title: z.string().min(1),
+  year: z.number().int().nullable(),
+  setType: completionSetTypeSchema,
+  setName: z.string().min(1),
+  reason: z.enum(['job', 'billing', 'self', 'uncredited', 'video', 'undated', 'unvoted', 'short']),
+  why: z.string().min(1),
+})
+
+/** AS8: an owned film its own credits put in these sets, which do not hold it. */
+export const completionMissingFilmSchema = z.object({
+  tmdbId: z.number().int(),
+  title: z.string().min(1),
+  year: z.number().int().nullable(),
+  sets: z.array(z.string().min(1)),
+})
+
 export const completionRefreshSchema = z.object({
   created: z.number().int().nonnegative(),
   updated: z.number().int().nonnegative(),
@@ -604,6 +623,9 @@ export const completionRefreshSchema = z.object({
   skipped: z.number().int().nonnegative(),
   total: z.number().int().nonnegative(),
   errors: z.array(z.string()),
+  // Defaulted for an API from before AS8, which the web can meet for a minute after a deploy.
+  dropped: z.array(completionDroppedFilmSchema).default([]),
+  missing: z.array(completionMissingFilmSchema).default([]),
   dryRun: z.boolean(),
 })
 
@@ -612,6 +634,8 @@ export type CompletionFilm = z.infer<typeof completionFilmSchema>
 export type CompletionSet = z.infer<typeof completionSetSchema>
 export type CompletionSetDetail = z.infer<typeof completionSetDetailSchema>
 export type CompletionInsights = z.infer<typeof completionInsightsSchema>
+export type CompletionDroppedFilm = z.infer<typeof completionDroppedFilmSchema>
+export type CompletionMissingFilm = z.infer<typeof completionMissingFilmSchema>
 export type CompletionRefresh = z.infer<typeof completionRefreshSchema>
 
 // ---------------------------------------------------------------------------

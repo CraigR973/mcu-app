@@ -28,16 +28,19 @@ from src.models.movie import Movie
 from src.models.wanted import WantedItem
 from src.routers.movies import Database, TmdbClient
 from src.schemas.collections import (
+    CompletionDroppedFilmResponse,
     CompletionExclusionRequest,
     CompletionFilmResponse,
     CompletionInsightsResponse,
+    CompletionMissingFilmResponse,
     CompletionRefreshResponse,
     CompletionSetDetailResponse,
     CompletionSetResponse,
     SetType,
 )
 from src.services.audit import record_action
-from src.services.completion import refresh_sets
+from src.services.completion import WHY, refresh_sets
+from src.services.health_checks import run_sets_check
 
 router = APIRouter(prefix="/api/v1", tags=["insights"])
 
@@ -360,9 +363,15 @@ async def refresh_completion_sets(
     platform, and adding a Railway cron is a hosting change this project keeps explicit.
     This endpoint and `src/scripts/refresh_completion_sets.py` are what a schedule would
     call; wiring the schedule is an owner action.
+
+    AS8: the answer says which owned films a rule left out and why, and which are still missing
+    with no reason; Home's row about them is brought up to date with it.
     """
     del user
     result = await refresh_sets(db, tmdb, limit_per_type=limit_per_type, dry_run=dry_run)
+    if not dry_run:
+        await run_sets_check(db)
+        await db.commit()
     return CompletionRefreshResponse(
         created=result.created,
         updated=result.updated,
@@ -370,5 +379,23 @@ async def refresh_completion_sets(
         skipped=result.skipped,
         total=result.total,
         errors=result.errors,
+        dropped=[
+            CompletionDroppedFilmResponse(
+                tmdbId=film.tmdb_id,
+                title=film.title,
+                year=film.year,
+                setType=cast(SetType, film.set_type),
+                setName=film.set_name,
+                reason=film.why,
+                why=WHY[film.why],
+            )
+            for film in result.dropped
+        ],
+        missing=[
+            CompletionMissingFilmResponse(
+                tmdbId=film.tmdb_id, title=film.title, year=film.year, sets=list(film.sets)
+            )
+            for film in result.missing
+        ],
         dryRun=dry_run,
     )

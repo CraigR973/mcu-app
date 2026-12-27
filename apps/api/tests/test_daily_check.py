@@ -54,6 +54,7 @@ from src.models.specs_state import SINGLETON_ID, SpecsIntegrationState
 from src.models.wanted import Retailer
 from src.scripts import backup as backup_script
 from src.services import health_checks, heartbeat
+from src.services.completion import MissingFilm
 from src.services.found_for import stamp
 from src.services.health_checks import run_daily_check
 from src.services.heartbeat import beat
@@ -1260,3 +1261,56 @@ async def test_a_cinema_switched_off_after_a_refusal_is_named(db: AsyncSession) 
     )
     await db.flush()
     assert "cinema:odeon-braehead" not in _by_key(await health_checks.check_cinemas(db, NOW))
+
+
+# ---------------------------------------------------------------------------
+# AS8 — the completion sets short of an owned film
+# ---------------------------------------------------------------------------
+
+
+async def test_the_sets_missing_five_films_are_one_row_and_one_push(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The five of 27 Dec, in seven sets: one refresh mends them all, so one thing to do."""
+    films = [
+        MissingFilm(3090, "The Treasure of the Sierra Madre", 1948, ("Humphrey Bogart",)),
+        MissingFilm(826, "The Bridge on the River Kwai", 1957, ("Alec Guinness", "David Lean")),
+        MissingFilm(213, "North by Northwest", 1959, ("Alfred Hitchcock",)),
+        MissingFilm(1422, "The Departed", 2006, ("Matt Damon",)),
+        MissingFilm(453201, "The 15:17 to Paris", 2018, ("Clint Eastwood",)),
+    ]
+
+    async def missing(session: AsyncSession) -> list[MissingFilm]:
+        return films
+
+    monkeypatch.setattr(health_checks, "owned_but_missing", missing)
+    admin = await _person(db, UserRole.admin)
+
+    async def pushed() -> list[str]:
+        rows = await db.scalars(select(Notification).where(Notification.user_id == admin.id))
+        return [row.body for row in rows if "Completion" in row.body]
+
+    said = (
+        "5 owned films are missing from Completion's sets: The Treasure of the Sierra "
+        "Madre, The Bridge on the River Kwai, North by Northwest and 2 more. Open "
+        "Completion and tap Refresh from TMDB to put them back."
+    )
+    summary = await run_daily_check(db, now=NOW)
+    assert [body for body in summary.new if "Completion" in body] == [said]
+    assert await pushed() == [said]
+    await run_daily_check(db, now=NOW + timedelta(days=1))
+    assert await pushed() == [said], "it does not push again while it persists"
+
+    films[:] = films[:2]
+    [(_, two)] = await health_checks.check_completion_sets(db, NOW)
+    assert two is not None and "Sierra Madre and The Bridge on the River Kwai. Open" in two
+
+
+async def test_a_copy_with_another_formats_page_is_part_of_the_daily_check(
+    db: AsyncSession,
+) -> None:
+    assert health_checks.check_page_formats in health_checks.CHECKS
+    summary = await run_daily_check(db, now=NOW)
+    assert not [body for body in summary.new if "another format" in body]
+    row = await db.scalar(select(HealthCheck).where(HealthCheck.check_key == "copies:page-format"))
+    assert row is not None and row.ok

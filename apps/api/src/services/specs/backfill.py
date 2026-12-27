@@ -38,7 +38,7 @@ from __future__ import annotations
 import asyncio
 import re
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Literal, Protocol
@@ -71,7 +71,9 @@ from src.services.specs.bluray_com import (
     canonical_release_url,
     extract_year,
     is_release_url,
+    page_format,
 )
+from src.services.specs.box_labels import settle_box_label
 from src.services.specs.candidates import (
     IMPORT_CUTOFF,
     NO_UK_PAGE,
@@ -378,6 +380,72 @@ async def forget_page_fields(
     item.specs_fetched_at_utc = None
 
 
+def looked_up_as(formats: Sequence[str] | None) -> str | None:
+    """The format a disc is looked up as, as :func:`_format_sql` says: 4K before Blu-ray.
+    ``None`` for one that never is: a DVD, a download."""
+    return next((code for code in BACKFILL_FORMATS if code in (formats or [])), None)
+
+
+async def forget_page_of_another_format(
+    db: AsyncSession, item: CollectionItem, *, typed_edition: str | None = None
+) -> str | None:
+    """A copy's format changed, so its disc page answers a disc it is not — AS8 (CT60-03).
+
+    Everything the page gave goes, and the lookup with its results, **whoever settled it**: a
+    page a person chose and a "No UK page" were both answers about the old format. A 4K or
+    Blu-ray copy is then searched again as never searched; any other format is not looked up.
+    ``typed_edition`` is an edition typed in the same edit, the copy's own word, which stays;
+    one the page gave goes, though the form sent it back unchanged.
+
+    Returns what was forgotten in words for the audit row (the page's address, or why there was
+    none), or ``None`` when there was nothing. Does not commit.
+    """
+    lookup = await db.scalar(select(SpecLookup).where(SpecLookup.collection_item_id == item.id))
+    page = item.specs_source_url
+    if page:
+        await forget_page_fields(db, item, lookup)
+    if typed_edition is not None:
+        item.edition, item.edition_source = typed_edition, None
+    elif item.edition_source is not None:
+        item.edition = item.edition_source = None
+    if lookup is None:
+        return page
+    # Its search results go with it (`ON DELETE CASCADE`).
+    await db.execute(delete(SpecLookup).where(SpecLookup.id == lookup.id))
+    return page or lookup.accepted_url or lookup.note
+
+
+@dataclass(frozen=True)
+class WrongPage:
+    """An owned copy whose disc page is for another format."""
+
+    item: CollectionItem
+    movie: Movie
+    lookup: SpecLookup | None
+
+
+async def pages_of_another_format(db: AsyncSession) -> list[WrongPage]:
+    """Owned 4K and Blu-ray copies showing the other's page — AS8 (CT60-03). Reads only. A page
+    a person chose for the copy is left out: it is their call about the disc in hand."""
+    fmt, conditions = _in_scope()
+    rows = await db.execute(
+        select(CollectionItem, Movie, SpecLookup, fmt)
+        .join(Movie, Movie.id == CollectionItem.movie_id)
+        .outerjoin(SpecLookup, SpecLookup.collection_item_id == CollectionItem.id)
+        .where(
+            *conditions,
+            CollectionItem.specs_source_url.is_not(None),
+            SpecLookup.decided_by.is_(None),
+        )
+        .order_by(Movie.title, CollectionItem.id)
+    )
+    return [
+        WrongPage(item, movie, lookup)
+        for item, movie, lookup, code in rows
+        if (page_format(item.specs_source_url or "") or code) != code
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Runs
 # ---------------------------------------------------------------------------
@@ -623,6 +691,8 @@ async def record_search(
         item = await db.get(CollectionItem, row.item_id)
         if confirmed and item is not None and not item.specs_source_url:
             _restore_from(old, item)
+            await db.flush()
+            await settle_box_label(db, item)
             lookup.status = "done"
             lookup.accepted_url = canonical_release_url(old_url)
             lookup.how = "restored"
@@ -853,6 +923,11 @@ async def _harder_row(row: DiscRow, uk_title: UkTitle | None) -> DiscRow:
     return replace(row, aliases=(title,))
 
 
+async def _format_now(db: AsyncSession, item_id: uuid.UUID) -> str | None:
+    code: str | None = await db.scalar(select(_format_sql()).where(CollectionItem.id == item_id))
+    return code
+
+
 async def search_phase(
     db: AsyncSession,
     run: SpecRun,
@@ -898,6 +973,10 @@ async def search_phase(
     for kind, lookup, row in work:
         if searcher.search_calls + searcher.attempts_per_search > run.search_budget:
             return PhaseEnd("budget")
+        if await _format_now(db, row.item_id) != row.format_code:
+            # AS8: its format was changed since this batch listed it. The edit forgot the lookup,
+            # and the next batch searches it as the disc it now is.
+            continue
         if kind == "harder":
             row = await _harder_row(row, uk_title)
             name = row.aliases[0] if row.aliases else row.disc.title
@@ -1068,6 +1147,15 @@ def _send_back(lookup: SpecLookup, note: str) -> None:
     lookup.note = note
 
 
+async def _forgotten(db: AsyncSession, lookup: SpecLookup) -> bool:
+    """AS8: an edit of the copy's format took this lookup since the batch listed it, or while its
+    page was being read. The batch drops it; the copy is searched again as the disc it now is."""
+    if await db.scalar(select(SpecLookup.id).where(SpecLookup.id == lookup.id)) is not None:
+        return False
+    db.expunge(lookup)
+    return True
+
+
 async def fetch_phase(
     db: AsyncSession,
     run: SpecRun,
@@ -1092,6 +1180,8 @@ async def fetch_phase(
     failures_in_a_row = 0
     requested = False
     for lookup in lookups:
+        if await _forgotten(db, lookup):
+            continue
         item = await db.get(CollectionItem, lookup.collection_item_id)
         url = lookup.accepted_url
         chosen_url = url
@@ -1154,6 +1244,9 @@ async def fetch_phase(
 
         failures_in_a_row = 0
         run.fetched += 1
+        if await _forgotten(db, lookup):
+            await db.commit()
+            continue
         now = clock()
         if page.url != url:
             # Batch U1: the page moved to a new address for the same release. That address
@@ -1214,17 +1307,12 @@ async def fetch_phase(
 # ---------------------------------------------------------------------------
 
 
-def _looked_up_as(item: CollectionItem) -> str | None:
-    """The format a disc is looked up as, as :func:`_format_sql` says: 4K before Blu-ray."""
-    return next((code for code in BACKFILL_FORMATS if code in (item.formats or [])), None)
-
-
 async def fill_edition(
     db: AsyncSession, lookup: SpecLookup, item: CollectionItem
 ) -> SettledEdition | None:
     """Write a disc's edition from its settled page, when that page is certainly the copy and
     names one. Never over an edition already there, typed or filled."""
-    code = _looked_up_as(item)
+    code = looked_up_as(item.formats)
     movie = await db.get(Movie, item.movie_id)
     if item.edition is not None or code is None or movie is None:
         return None

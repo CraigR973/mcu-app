@@ -293,6 +293,11 @@ def release_date(snippet: str) -> date | None:
         return None
 
 
+def names_a_box_set(grouping: str | None) -> bool:
+    """Whether a copy's grouping says it came in a set."""
+    return bool(grouping and _BOX_SET.search(grouping))
+
+
 @dataclass(frozen=True)
 class Disc:
     """What the matcher knows about one disc."""
@@ -308,7 +313,7 @@ class Disc:
 
     @property
     def in_box_set(self) -> bool:
-        return bool(self.grouping and _BOX_SET.search(self.grouping))
+        return names_a_box_set(self.grouping)
 
 
 @dataclass(frozen=True)

@@ -162,6 +162,15 @@ def _releases(world: object) -> dict[int, dict[str, Any]]:
     return {int(film["id"]): film for film in scenario.get("releases", [])}
 
 
+def _people(world: object) -> dict[int, dict[str, Any]]:
+    """AS8: whose films a case says TMDB lists, by person id (``tmdb.people``). Each is
+    ``{"id", "name", "crew": [credit], "cast": [credit], "shorts": [film id]}``, where
+    ``shorts`` is what discover answers when asked for that person's films of 1 to 40 minutes.
+    """
+    scenario = world.scenario().get("tmdb", {})  # type: ignore[attr-defined]
+    return {int(person["id"]): person for person in scenario.get("people", [])}
+
+
 def _listed(films: list[dict[str, Any]]) -> dict[str, object]:
     results = [
         {
@@ -189,6 +198,20 @@ def handle(request: httpx.Request, world: object) -> httpx.Response:
     path = request.url.path.removeprefix("/3")
     params = request.url.params
     releases = _releases(world)
+
+    people = _people(world)
+    known = re.fullmatch(r"/person/(\d+)(/movie_credits)?", path)
+    if known and int(known.group(1)) in people:
+        person = people[int(known.group(1))]
+        if known.group(2):
+            listed = {kind: person.get(kind, []) for kind in ("cast", "crew")}
+            return httpx.Response(200, json={"id": person["id"], **listed})
+        body = {"id": person["id"], "name": person["name"], "profile_path": None}
+        return httpx.Response(200, json=body)
+    asked = params.get("with_crew") or params.get("with_cast")
+    if path == "/discover/movie" and asked and int(asked) in people:
+        shorts = [{"id": tmdb_id} for tmdb_id in people[int(asked)].get("shorts", [])]
+        return httpx.Response(200, json={"page": 1, "results": shorts, "total_pages": 1})
 
     dated = re.fullmatch(r"/movie/(\d+)/release_dates", path)
     if dated and int(dated.group(1)) in releases:

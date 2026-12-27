@@ -301,6 +301,33 @@ class CompletionInsightsResponse(BaseModel):
     oldestRefresh: UtcDatetime | None
 
 
+CompletionDropReason = Literal[
+    "job", "billing", "self", "uncredited", "video", "undated", "unvoted", "short"
+]
+
+
+class CompletionDroppedFilmResponse(BaseModel):
+    """AS8 (CT60-01): an owned film a refresh left out of a set, and the rule that did it."""
+
+    tmdbId: int
+    title: str
+    year: int | None
+    setType: SetType
+    setName: str
+    reason: CompletionDropReason
+    #: The reason in words: "40 minutes or less".
+    why: str
+
+
+class CompletionMissingFilmResponse(BaseModel):
+    """AS8: an owned film its own credits put in these sets, which do not hold it."""
+
+    tmdbId: int
+    title: str
+    year: int | None
+    sets: list[str]
+
+
 class CompletionRefreshResponse(BaseModel):
     created: int = Field(ge=0)
     updated: int = Field(ge=0)
@@ -308,6 +335,8 @@ class CompletionRefreshResponse(BaseModel):
     skipped: int = Field(ge=0)
     total: int = Field(ge=0)
     errors: list[str]
+    dropped: list[CompletionDroppedFilmResponse]
+    missing: list[CompletionMissingFilmResponse]
     dryRun: bool
 
 
