@@ -1384,10 +1384,10 @@ async def test_a_cinema_film_is_named_once_it_has_waited_over_a_week(db: AsyncSe
         "1 cinema film has waited over a week for your check: The Cat in the Hat, since 6 Oct."
     )
     # The oldest is named, however many there are; one that arrived yesterday is not counted.
-    await _waiting(db, "King", NOW - timedelta(days=9))
+    await _waiting(db, "Zulu", NOW - timedelta(days=9))
     await _waiting(db, "Gone to Earth", NOW - timedelta(days=1))
     assert await _review_row(db) == (
-        "2 cinema films have waited over a week for your check, the oldest King, since 4 Oct."
+        "2 cinema films have waited over a week for your check, the oldest Zulu, since 4 Oct."
     )
 
 
