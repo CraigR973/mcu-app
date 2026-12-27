@@ -847,19 +847,9 @@ def _safeguard(found: Plan, snapshot: Path | None) -> tuple[str, dict[str, str]]
     return f"snapshot {held.name}", {"snapshot_sha256": held.sha256}
 
 
-def _in_order(rows: Sequence[Row]) -> list[Row]:
-    """The order the app's own session writes in: a row before those that point at it, then the
-    deletes the other way round. A lookup and its results put back in the plan's own order would
-    put the results first, and Postgres would refuse them (AS8)."""
-    depth = {table.name: place for place, table in enumerate(Base.metadata.sorted_tables)}
-    kept = sorted((row for row in rows if row.values is not None), key=lambda r: depth[r.table])
-    gone = sorted((row for row in rows if row.values is None), key=lambda r: -depth[r.table])
-    return [*kept, *gone]
-
-
 async def _write(conn: AsyncConnection, rows: Sequence[Row], run: Run) -> None:
     """The planned values as they stand, for a step with no ``write`` of its own."""
-    for row in _in_order(rows):
+    for row in rows:
         table = _table(row.table)
         this = tuple_(*table.primary_key) == tuple_(*row.key)
         if row.values is None:
