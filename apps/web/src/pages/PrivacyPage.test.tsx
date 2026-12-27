@@ -45,7 +45,7 @@ describe('The privacy page eBay links to — Batch T8b', () => {
     }
     // Where it goes: Anthropic for assistant questions, and the weekly copy (decision 3 of #452).
     expect(screen.getByText(/go to Anthropic, the company whose model answers them/)).not.toBeNull()
-    expect(screen.getByText(/listed on the app’s public code repository\. Only the newest 8 copies are kept, and none for more than 90 days\./)).not.toBeNull()
+    expect(screen.getByText(/listed on the app’s public code repository\. The newest 8 of them are kept, with up to 3 more the admin made by hand before a change, and none for more than 90 days\./)).not.toBeNull()
     // How to leave, and that copies age out with the backups.
     expect(screen.getByText(/“Remove and erase” deletes your account/)).not.toBeNull()
     expect(screen.getByText(/Backup copies age out/)).not.toBeNull()

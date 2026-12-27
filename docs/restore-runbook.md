@@ -1,8 +1,12 @@
 # Restoring the database from the weekly copy
 
 Batch X4 (DS44-03, #257, #268). Neon's free plan can undo a mistake only within six hours.
-Past that, this is the way back: the weekly encrypted copy GitHub Actions keeps for 90 days
-(newest 8), restored into a **new Neon branch**, checked, and only then switched to.
+Past that, this is the way back: the weekly encrypted copy GitHub Actions keeps, restored into
+a **new Neon branch**, checked, and only then switched to.
+
+**Copies are kept by kind (AS11, #461): the newest 8 scheduled ones, which reach back about six
+weeks (five to seven, since the monthly drill's copy is one of the eight), and the newest 3 run
+by hand; none past 90 days.**
 
 **Never restore over the live database.** A restore that goes wrong on a branch costs
 nothing; the live database stays as it was until the switch.
@@ -49,7 +53,7 @@ decrypts data sent to the backups' key, a second run leaves the file untouched, 
 empty clipboard says "does NOT match".
 
 1. **Pick the copy.** GitHub → Actions → Backup: the newest green run from before the
-   mistake. Download its artifact (`db-backup-<date>-<run>`):
+   mistake that still has its artifact. Download its artifact (`db-backup-<date>-<run>`):
 
    ```bash
    gh run download <run-id> -R CraigR973/mcu-app -D ~/restore

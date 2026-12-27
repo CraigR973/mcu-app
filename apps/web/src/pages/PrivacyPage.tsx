@@ -87,8 +87,8 @@ export default function PrivacyPage() {
           <li>
             Every Sunday, and on the 1st of each month, the whole database is copied, encrypted so
             that only the admin&rsquo;s key opens it, and kept on GitHub, where the copies are
-            listed on the app&rsquo;s public code repository. Only the newest 8 copies are kept,
-            and none for more than 90 days.
+            listed on the app&rsquo;s public code repository. The newest 8 of them are kept, with up
+            to 3 more the admin made by hand before a change, and none for more than 90 days.
           </li>
           <li>
             If the admin brought your Letterboxd history in by hand, the files from that are on the
