@@ -20,7 +20,7 @@ import {
 } from '@/lib/api'
 import { NOTHING_WANTED } from '@/lib/nothing-wanted'
 import { listState, queryErrorMessage } from '@/lib/query-state'
-import { cn, formatDayMonth } from '@/lib/utils'
+import { cn, formatDate, formatDayMonth } from '@/lib/utils'
 
 /** §5.10's discount filter, as thresholds rather than a slider — the question is
  *  "anything worth looking at?", not "exactly 37%". */
@@ -81,6 +81,29 @@ function DealPicture({ deal, isEbay }: { deal: Deal; isEbay: boolean }) {
   )
 }
 
+/**
+ * AS4 (MK61-02, #452): what a shop deal's price can honestly be set beside. Only a higher price
+ * the app itself saw there in the last 28 days is struck through and earns a percentage; a
+ * recommended retail price is called one, and any other earlier price is the shop's own word.
+ * An API a deploy behind sends the shop's "was" with no date, so it shows neither.
+ */
+function shopPrice(deal: Deal) {
+  const seen = deal.wasPrice && deal.seenHigherOn ? deal.wasPrice : null
+  const beside = deal.rrp
+    ? `RRP £${deal.rrp}`
+    : !seen && deal.shopSaysWas
+      ? `the shop says was £${deal.shopSaysWas}`
+      : null
+  const notes = [
+    seen && deal.seenHigherOn ? `The app saw it here at £${seen} on ${formatDate(deal.seenHigherOn)}.` : null,
+    deal.samePriceSince ? `At this price since ${formatDate(deal.samePriceSince)}.` : null,
+    deal.multibuy
+      ? `Multibuy: ${deal.multibuy}${deal.multibuyEach ? `, £${deal.multibuyEach} each` : ''}.`
+      : null,
+  ].filter((note) => note !== null)
+  return { seen, beside, notes }
+}
+
 function DealCard({ deal }: { deal: Deal }) {
   const queryClient = useQueryClient()
   const { profile } = useAuth()
@@ -94,6 +117,8 @@ function DealCard({ deal }: { deal: Deal }) {
   })
 
   const isEbay = deal.retailer === EBAY
+  const shop = isEbay ? null : shopPrice(deal)
+  const backed = deal.discountBacked && (isEbay || Boolean(shop?.seen))
 
   return (
     // `min-w-0`: a grid item is otherwise as wide as its longest unbroken line, and an eBay
@@ -132,11 +157,12 @@ function DealCard({ deal }: { deal: Deal }) {
                 .join(' · ')}
             </p>
           </div>
-          {/* AG6 (MK53-04): a percentage only on a figure of 5+ asks or 3+ sales. */}
-          {deal.discountPercent && deal.discountBacked ? (
+          {/* A percentage only on a figure of 5+ asks or 3+ sales (AG6, MK53-04), or against a
+              higher price the app saw at the shop (AS4, MK61-02). */}
+          {deal.discountPercent && backed ? (
             <Badge tone="success">−{deal.discountPercent}%</Badge>
           ) : null}
-          {deal.discountPercent && !deal.discountBacked ? (
+          {deal.discountPercent && isEbay && !backed ? (
             <Badge tone="neutral">Under the few asks seen</Badge>
           ) : null}
         </div>
@@ -152,8 +178,11 @@ function DealCard({ deal }: { deal: Deal }) {
               with postage · judged against £{deal.wasPrice}
             </span>
           ) : null}
-          {deal.wasPrice && !isEbay ? (
-            <span className="text-sm text-muted-foreground line-through">£{deal.wasPrice}</span>
+          {shop?.seen ? (
+            <s className="text-sm text-muted-foreground">£{shop.seen}</s>
+          ) : null}
+          {shop?.beside ? (
+            <span className="text-sm text-muted-foreground">{shop.beside}</span>
           ) : null}
           {deal.formatCode ? <FormatBadge format={deal.formatCode} /> : null}
         </div>
@@ -161,6 +190,10 @@ function DealCard({ deal }: { deal: Deal }) {
         {isEbay && deal.usualSources ? (
           <p className="break-words text-xs text-muted-foreground">{usualSourcesLine(deal.usualSources)}</p>
         ) : null}
+
+        {shop?.notes.map((note) => (
+          <p key={note} className="text-xs text-muted-foreground">{note}</p>
+        ))}
 
         {/* An unmatched deal is shown rather than hidden — it is the evidence the matcher
             needs work, and hiding it would make a broken matcher look like a quiet sale. */}
@@ -234,7 +267,7 @@ export default function DealsPage() {
       <PageHeader
         eyebrow="On offer"
         title="Deals"
-        description="Discounted discs from the shops the archive watches. Anything you already own on the same format or better is filtered out."
+        description="Discounted discs from the shops the archive watches. Anything you already own on the same format or better is filtered out. A percentage is only ever against prices the app has seen itself."
       />
 
       {data?.wantedEmpty ? <p className="text-sm text-muted-foreground">{NOTHING_WANTED}</p> : null}
@@ -379,7 +412,9 @@ export default function DealsPage() {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            {items.length} {items.length === 1 ? 'deal' : 'deals'}
+            {/* AS4: the feed sends its first 60, and until AS4 this said "60 deals" of 279. */}
+            {items.length < (data?.total ?? 0) ? `${items.length} of ${data?.total}` : items.length}{' '}
+            {(data?.total ?? items.length) === 1 ? 'deal' : 'deals'}
             {filtered ? ' matching your filters' : ''}.
           </p>
           <div className={cn('grid gap-4', 'sm:grid-cols-2 xl:grid-cols-3')}>

@@ -11,7 +11,7 @@ vi.mock('@/context/auth', () => ({
 
 const { default: DealsPage } = await import('./DealsPage')
 
-function markup(node: React.ReactElement, deals: Deal[] = [], extra: { wantedEmpty?: boolean } = {}) {
+function markup(node: React.ReactElement, deals: Deal[] = [], extra: { wantedEmpty?: boolean; total?: number } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   // Seed the cache so the page renders its loaded state without a network round trip —
   // the same approach the other page tests take.
@@ -41,6 +41,13 @@ const deal: Deal = {
   currency: 'GBP',
   discountPercent: 48,
   discountBacked: true,
+  // AS4 (#452): the app saw it at £24.99 there itself, which is what earns the badge.
+  seenHigherOn: '2026-09-10',
+  rrp: null,
+  shopSaysWas: null,
+  samePriceSince: null,
+  multibuy: null,
+  multibuyEach: null,
   movieId: '3f2504e0-4f89-11d3-9a0c-0305e82c3304',
   tmdbId: 11234,
   posterPath: '/cross.jpg',
@@ -64,6 +71,7 @@ const ebayFind: Deal = {
   price: '4.75',
   wasPrice: '12.00',
   discountPercent: 60,
+  seenHigherOn: null,
   lastSeenAt: '2026-09-30T19:14:57Z',
   condition: 'Very good',
   usualListings: 12,
@@ -127,6 +135,84 @@ describe('DealsPage', () => {
     const firm = markup(<DealsPage />, [ebayFind])
     expect(firm).toContain('−60%')
     expect(firm).not.toContain('Under the few asks seen')
+  })
+
+  // AS4 (MK61-02, #452): every shop "was" got a struck price, a green badge and the sort, though
+  // Arrow's is its RRP and Second Sight's a price unchanged for three months.
+  /** Arrow's cards as they stood on 27 Dec: £18 against an RRP of £24.99, in "3 for £45". */
+  const arrow: Deal = {
+    ...deal,
+    id: '3f2504e0-4f89-11d3-9a0c-0305e82c3307',
+    retailer: 'Arrow Video',
+    title: 'The Game Trilogy Blu-ray',
+    url: 'https://www.arrowfilms.com/p/blu-ray/the-game-trilogy-blu-ray/15844400/',
+    price: '18.00',
+    wasPrice: null,
+    discountPercent: null,
+    discountBacked: false,
+    seenHigherOn: null,
+    rrp: '24.99',
+    multibuy: '3 for £45',
+    multibuyEach: '15.00',
+  }
+  /** The struck price and the percentage: what no unbacked shop price may have. */
+  const claimsASaving = (html: string) => /<s[ >]|line-through|−\d+%/.test(html)
+
+  it('calls an RRP an RRP, with no strike and no badge, and names the multibuy — AS4', () => {
+    const html = markup(<DealsPage />, [arrow])
+
+    expect(html).toContain('RRP £24.99')
+    expect(html).toContain('Multibuy: 3 for £45, £15.00 each.')
+    expect(html).not.toContain('the shop says')
+    expect(claimsASaving(html)).toBe(false)
+  })
+
+  it('gives a multibuy no price each when it is no cheaper, and none when none is named — AS4', () => {
+    expect(markup(<DealsPage />, [{ ...arrow, multibuyEach: null }])).toContain('Multibuy: 3 for £45.')
+    expect(markup(<DealsPage />, [{ ...arrow, multibuy: null, multibuyEach: null }])).not.toContain('Multibuy')
+  })
+
+  it('says a shop\'s own "was" is the shop\'s word until the app has seen it — AS4', () => {
+    const html = markup(<DealsPage />, [{ ...arrow, retailer: '101 Films', rrp: null, multibuy: null, shopSaysWas: '22.00' }])
+
+    expect(html).toContain('the shop says was £22.00')
+    expect(html).not.toContain('RRP')
+    expect(claimsASaving(html)).toBe(false)
+  })
+
+  it('strikes and badges the higher price the app saw, not the one the shop claims — AS4', () => {
+    const html = markup(<DealsPage />, [
+      { ...arrow, retailer: '101 Films', rrp: null, multibuy: null, shopSaysWas: '25.00', wasPrice: '22.00', discountPercent: 18, discountBacked: true, seenHigherOn: '2026-09-10' },
+    ])
+
+    expect(html).toContain('−18%')
+    expect(html).toMatch(/<s [^>]*>£22\.00<\/s>/)
+    expect(html).toMatch(/The app saw it here at £22\.00 on 10 Sep/)
+    expect(html).not.toContain('25.00')
+  })
+
+  it('says how long a price has stood, beside the shop\'s word for it — AS4', () => {
+    const html = markup(<DealsPage />, [
+      { ...arrow, retailer: 'Second Sight', rrp: null, multibuy: null, shopSaysWas: '24.99', samePriceSince: '2025-11-28' },
+    ])
+
+    expect(html).toContain('At this price since 28 Nov 2025.')
+    expect(html).toContain('the shop says was £24.99')
+    expect(claimsASaving(html)).toBe(false)
+  })
+
+  it('claims nothing from an API before AS4, which sent the shop\'s "was" as if seen', () => {
+    const html = markup(<DealsPage />, [{ ...arrow, rrp: null, multibuy: null, wasPrice: '24.99', discountPercent: 28, discountBacked: true }])
+
+    expect(html).toContain('£18.00')
+    expect(claimsASaving(html)).toBe(false)
+    expect(html).not.toContain('24.99')
+    expect(html).not.toContain('Under the few asks seen')
+  })
+
+  it('says how many deals there are when it shows only the first of them — AS4', () => {
+    expect(markup(<DealsPage />, [arrow], { total: 279 })).toContain('1 of 279 deals.')
+    expect(markup(<DealsPage />, [arrow])).toContain('1 deal.')
   })
 
   it('says what an eBay find was judged against, and links to sold listings', () => {
