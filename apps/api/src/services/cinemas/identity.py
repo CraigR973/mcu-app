@@ -11,6 +11,11 @@ unlinked. Live events, double bills and programmes of shorts never link to a fil
 famous-classic rule (#339): a title matching one film with 1,000 or more TMDB votes, when no other
 film of that title has 100 or more, agrees too, so an unlabelled Elf in November is the 2003 film.
 
+**A film really called that comes first** (AS9, CT60-02). Two decorations may be part of a film's
+own name: a studio's possessive ("Disney's The Kid") and "The IMAX Experience". The title as
+listed is kept beside the cleaned one (`Title.whole`), is looked up before it, and wins when a film
+has that very name; only then is the cleaned title asked.
+
 **Run.** From the film's first UK cinema release (TMDB, GB, theatrical): a first run when it is
 within 16 weeks before the showing, or after it (a preview); a rerun when it is 12 months or
 more before, or when the cinema labels the showing a reissue, an anniversary or a restoration;
@@ -76,14 +81,29 @@ _PREFIXES = re.compile(
     r"|(?:[\w.&' -]{1,40}?\s)?curates:\s*)+",
     re.I,
 )
+#: A studio's possessive before the title: "Disney's Hexed" is Hexed (AS9, CT60-02). Studios only,
+#: whose name on a film says who made it. **A person's stays** ("Tyler Perry's …", "Bram Stoker's
+#: Dracula", "National Lampoon's …", "Andrew Lloyd Webber's …"): it is part of the film's name on
+#: TMDB, and what tells it from another film of the rest.
+_STUDIO = re.compile(
+    r"^(?:(?:walt )?disney(?: ?(?:/|&|and|-) ?pixar| pixar)?|pixar|marvel(?: studios)?"
+    r"|dreamworks(?: animation)?)(?:'s|')\s+(?=\S)",
+    re.I,
+)
+#: "Dune: Part Three - The IMAX Experience" (AS9, CT60-02).
+_IMAX_EXPERIENCE = re.compile(r"\b(?:the )?imax experience\b", re.I)
+_IMAX = re.compile(r"\bimax\b", re.I)
 #: Decorations a listing adds to a film's own title: a run label, a format, a language, a
 #: membership screening or an after-show discussion. Stripped for the search, read for the run.
+#: Each starts a word: "Climax" does not end in IMAX (AS9).
 _SUFFIXES = re.compile(
-    r"(?:\s*[-–:]?\s*(?:"
+    r"(?:\s*[-–:]?\s*(?:(?<!\w)|(?=[(+]))(?:"
     r"\(?(?:\d+(?:st|nd|rd|th) anniversary(?: \d+k restoration)?|\d+k restoration|4k"
     r"|restored|re-?release|reissue)\)?"
     # A certificate may be a word or an unconfirmed one: "(12A)", "(18 TBC)".
     r"|imax(?: 2d| 3d)?(?: \([\w ]{1,10}\))?"
+    # AS9 (CT60-02): the format in brackets, or as Cineworld's name for its screen.
+    r"|\(imax(?: 2d| 3d)?\)|(?:the )?imax experience"
     r"|\((?:hindi|tamil|telugu|japanese|korean|mandarin|english dubbed|subtitled|dubbed)\)"
     r"|unlimited screening"
     r"|\+ (?:discussion|q\s*&\s*a|intro|introduction|panel)"
@@ -107,6 +127,17 @@ class Title:
     rerun_label: str | None = None
     anniversary_year: int | None = None
     preview: bool = False
+    #: AS9: the title with the words that may be the film's own still on it, when there are any.
+    whole: str | None = None
+    #: AS9: the listing's own words say IMAX.
+    imax: bool = False
+    #: A cinema's strand came before the title ("Toddler Club:"), not a preview or a format.
+    strand: bool = False
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """What to look the film up as, in order: its title as listed, then as cleaned."""
+        return (self.whole, self.query) if self.whole else (self.query,)
 
 
 def read_title(title: str, shown: date) -> Title:
@@ -124,8 +155,13 @@ def read_title(title: str, shown: date) -> Title:
     # the decoration from the suffix rule, so the anniversary was searched as part of the name.
     rest = re.sub(r"\)\.\s*$", ")", rest)
     suffix = _SUFFIXES.search(rest)
-    query = (rest[: suffix.start()] if suffix else rest).strip(" -–:")
-    decoration = f"{prefix.group(0) if prefix else ''} {suffix.group(0) if suffix else ''}"
+    studio = _STUDIO.match(rest)
+    end = suffix.start() if suffix else len(rest)
+    query = rest[studio.end() if studio else 0 : end].strip(" -–:")
+    own = _IMAX_EXPERIENCE.search(suffix.group(0)) if suffix else None
+    whole = rest[: end + own.end() if own else end].strip(" -–:") if studio or own else None
+    before = prefix.group(0) if prefix else ""
+    decoration = f"{before} {suffix.group(0) if suffix else ''}"
     label_match = _RERUN_LABEL.search(decoration)
     anniversary = _ANNIVERSARY.search(decoration)
     return Title(
@@ -133,7 +169,20 @@ def read_title(title: str, shown: date) -> Title:
         rerun_label=label_match.group(0).lower() if label_match else None,
         anniversary_year=shown.year - int(anniversary.group(1)) if anniversary else None,
         preview=bool(_PREVIEW.search(decoration)),
+        whole=whole if query else None,
+        imax=bool(_IMAX.search(decoration)),
+        # What is left of the prefix once "(IMAX)" is out of it.
+        strand=bool(re.sub(r"\(imax\)", "", before, flags=re.I).strip())
+        and not _PREVIEW.search(before),
     )
+
+
+def formats_said(given: tuple[str, ...], title: Title) -> list[str]:
+    """A showing's formats, with IMAX when only the listing's title said so (AS9): once the
+    listing is its film, that title is no longer what a reader sees."""
+    if title.imax and not any(_IMAX.search(value) for value in given):
+        return [*given, "IMAX"]
+    return list(given)
 
 
 @dataclass(frozen=True)
@@ -154,6 +203,9 @@ class Candidate:
     @property
     def first_uk_release(self) -> date | None:
         return min(self.uk_cinema) if self.uk_cinema else None
+
+    def called(self, name: str) -> bool:
+        return same_title(name, self.title) or same_title(name, self.original_title)
 
 
 @dataclass(frozen=True)
@@ -178,12 +230,24 @@ class Decision:
     others: tuple[int, ...] = field(default_factory=tuple)
 
 
+#: The lookup was made and TMDB has no film of the title: the one answer a listing can be joined
+#: to another cinema's film on (`join.py`).
+NO_FILM = "no film with this title"
 #: A film with no UK cinema date on TMDB still matches the programme if it is this recent.
 RECENT = timedelta(days=365)
 #: Craig's famous-classic rule (#339): this many TMDB votes is a famous film, and every other film
 #: of the title must have fewer than OBSCURE_VOTES, read or not.
 FAMOUS_VOTES = 1000
 OBSCURE_VOTES = 100
+
+
+#: Two running times this many minutes apart, or closer, are one film's.
+RUNTIME = 5
+
+
+def people(names: str) -> set[str]:
+    """The people a source's one line names, each as a key."""
+    return {normal(n) for n in re.split(r",|\s+and\s+|\s*&\s*", names) if n.strip()}
 
 
 def _agreeing(
@@ -214,11 +278,9 @@ def _agreeing(
         and abs(candidate.release_date.year - title.anniversary_year) <= 1
     ):
         proof.append(f"the anniversary's year {title.anniversary_year}")
-    if facts.director:
-        named = {normal(n) for n in re.split(r",|\s+and\s+|\s*&\s*", facts.director) if n.strip()}
-        if named & {normal(d) for d in candidate.directors}:
-            proof.append("the director")
-    if facts.runtime and candidate.runtime and abs(facts.runtime - candidate.runtime) <= 5:
+    if facts.director and people(facts.director) & {normal(d) for d in candidate.directors}:
+        proof.append("the director")
+    if facts.runtime and candidate.runtime and abs(facts.runtime - candidate.runtime) <= RUNTIME:
         proof.append("the running time")
     first = candidate.first_uk_release
     if first and abs(first - shown) <= IN_CINEMAS and not title.rerun_label:
@@ -260,24 +322,20 @@ def identify(
             or (facts.imdb_id and c.imdb_id == facts.imdb_id)
         ]
         if len(named) == 1:
-            if not (
-                same_title(title.query, named[0].title)
-                or same_title(title.query, named[0].original_title)
-            ):
+            if not any(named[0].called(name) for name in title.names):
                 return Decision(
                     "review", named[0], reason="the cinema's own id names a film with another title"
                 )
             return Decision("linked", named[0], ("the cinema's own id",))
         return Decision("review", reason="the cinema's own id was not found")
-    exact = [
-        c
-        for c in candidates
-        if same_title(title.query, c.title) or same_title(title.query, c.original_title)
-    ]
+    # AS9: the films with the title as listed, if there is one, are the only ones asked.
+    exact = next(
+        (found for name in title.names if (found := [c for c in candidates if c.called(name)])), []
+    )
     if not exact:
         return Decision(
             "unlinked",
-            reason="no film with this title",
+            reason=NO_FILM,
             others=tuple(c.tmdb_id for c in candidates),
         )
     famous = [c for c in exact if c.vote_count >= FAMOUS_VOTES]

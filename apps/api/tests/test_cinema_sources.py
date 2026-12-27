@@ -108,6 +108,96 @@ def test_vue_real_cinema_day_and_booking_identity():
         parse_vue({"responseCode": 403, "result": []}, date(2026, 10, 31), BY_SLUG["vue-st-enoch"])
 
 
+# ---------------------------------------------------------------------------
+# AS9 (CT60-04): Vue lists a showing after midnight under the evening before
+# ---------------------------------------------------------------------------
+
+
+def _vue(day, *stamps, end=None):
+    """Vue's answer for ``day``: the after-midnight listing with these starts in place of its own.
+
+    ``vue-after-midnight.json`` is made up, in the shape of the recorded ``vue.json``: Vue's own
+    answer was never kept, only the error it caused. So it is not in ``provenance.json``."""
+    data = json.loads(body("vue-after-midnight.json"))
+    [group] = data["result"][0]["showingGroups"]
+    if stamps:
+        first = group["sessions"][0]
+        group["sessions"] = [
+            {
+                **first,
+                "sessionId": str(n),
+                "bookingUrl": f"/book-tickets/summary/10097/HO00020288/{n}",
+                "showTimeWithTimeZone": stamp,
+                "endTime": end,
+            }
+            for n, stamp in enumerate(stamps, 1)
+        ]
+    return parse_vue(data, day, BY_SLUG["vue-st-enoch"])
+
+
+def test_a_vue_showing_after_midnight_is_kept_under_its_real_date():
+    monday = date(2026, 11, 2)
+    result = _vue(monday)
+    assert result.errors == []
+    late = result.rows[-1]
+    assert late.key == "112772" and late.start.isoformat() == "2026-11-03T00:30:00+00:00"
+    assert late.start.date() == date(2026, 11, 3) and late.booking is not None
+    # The answer speaks for Monday alone: Tuesday's other showings were not asked about.
+    assert result.observed_dates == result.complete_dates == {monday}
+
+
+@pytest.mark.parametrize(
+    ("stamp", "kept"),
+    [
+        ("2026-11-03T00:00:00+00:00", True),
+        ("2026-11-03T04:59:00+00:00", True),
+        ("2026-11-03T05:00:00+00:00", False),
+        ("2026-11-03T20:00:00+00:00", False),
+        ("2026-11-04T00:30:00+00:00", False),
+        ("2026-11-01T00:30:00+00:00", False),
+        ("2026-11-01T23:30:00+00:00", False),
+        # A day's own early hours, should Vue ever list them there.
+        ("2026-11-02T00:30:00+00:00", True),
+    ],
+)
+def test_only_the_early_hours_of_the_next_day_belong_to_an_evening(stamp, kept):
+    monday = date(2026, 11, 2)
+    result = _vue(monday, "2026-11-02T20:00:00+00:00", stamp)
+    assert len(result.rows) == 1 + kept
+    assert bool(result.errors) is not kept
+    assert result.complete_dates == ({monday} if kept else set())
+    assert result.observed_dates == {monday}
+
+
+@pytest.mark.parametrize(
+    ("day", "stamp", "local", "end"),
+    [
+        # The clocks go back at 02:00 on 25 Oct: 01:30 comes twice, and the offset says which.
+        (date(2026, 10, 24), "2026-10-25T01:30:00+01:00", "2026-10-25T01:30:00+01:00", None),
+        (date(2026, 10, 24), "2026-10-25T01:30:00+00:00", "2026-10-25T01:30:00+00:00", None),
+        # They go forward at 01:00 on 28 Mar: 04:30 is still the early hours, by the clock.
+        (date(2027, 3, 27), "2027-03-28T04:30:00+01:00", "2027-03-28T04:30:00+01:00", None),
+        # An end inside the repeated hour could be either: the showing is kept without one.
+        (
+            date(2026, 10, 24),
+            "2026-10-25T00:15:00+01:00",
+            "2026-10-25T00:15:00+01:00",
+            "2026-10-25T01:45:00",
+        ),
+    ],
+)
+def test_the_nights_the_clocks_change(day, stamp, local, end):
+    result = _vue(day, stamp, end=end)
+    assert result.errors == [] and result.complete_dates == {day}
+    [row] = result.rows
+    assert row.start.isoformat() == local and row.end is None
+
+
+def test_a_vue_end_that_is_not_a_time_is_still_an_error():
+    result = _vue(date(2026, 11, 2), "2026-11-03T00:30:00+00:00", end="late")
+    assert result.errors and not result.rows
+
+
 @pytest.mark.parametrize(
     ("source", "slug", "count"),
     [

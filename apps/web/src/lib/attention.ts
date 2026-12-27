@@ -42,6 +42,8 @@ export function attentionDestination(key: string, currentPersonId?: string): Att
   if (key.endsWith(':lockout')) return { advice: 'Review the PIN lock; Settings cannot clear it.' }
   if (key === 'identify:year-doubt') return { to: '/identify#identify-doubts-heading', label: 'Open films in doubt' }
   if (key.startsWith('identify:')) return { to: '/identify', label: 'Open Identify films' }
+  // AS9: the cinema films the 08:00 job could not settle, waiting over a week.
+  if (key === 'review:cinema-films') return { to: '/identify#cinema-review-heading', label: 'Open Cinema films to check' }
   // AS8: one tap on Completion mends the sets; a wrong format's page is forgotten by any change
   // of the copy's format, and the nightly run then looks for the right one.
   if (key === 'sets:missing') return { to: '/insights', label: 'Refresh on Completion' }

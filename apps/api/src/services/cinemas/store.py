@@ -21,9 +21,10 @@ from src.services.cinemas.domain import (
     Snapshot,
     SourceError,
     days_between,
+    early_hours,
     release_category,
 )
-from src.services.cinemas.metadata import Metadata, facts_of, fingerprint
+from src.services.cinemas.metadata import Candidate, Metadata, facts_of, fingerprint
 from src.services.cinemas.venues import Venue
 
 
@@ -41,6 +42,29 @@ async def fence(db: AsyncSession, run_id: uuid.UUID) -> CinemaRefreshRun:
     return run
 
 
+async def catalogue_film(db: AsyncSession, linked: identity.Candidate) -> Movie | None:
+    """The one film in the catalogue that is ``linked``, by its TMDB id or its IMDb id."""
+    conditions = [Movie.tmdb_id == linked.tmdb_id]
+    if linked.imdb_id:
+        conditions.append(Movie.imdb_id == linked.imdb_id)
+    found = (
+        await db.scalars(
+            select(Movie).where(
+                Movie.deleted_at.is_(None), Movie.is_tv.is_(False), or_(*conditions)
+            )
+        )
+    ).all()
+    return found[0] if len(found) == 1 else None
+
+
+def joined_film(evidence: dict[str, Any]) -> identity.Candidate | None:
+    """The film another cinema's listing gave this one (`join.py`), or None."""
+    try:
+        return Candidate.model_validate(evidence["joined"]["candidate"]).as_identity()
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 async def _film(
     db: AsyncSession,
     source: str,
@@ -54,6 +78,8 @@ async def _film(
     A linked film is ``verified``; ``review`` waits for Craig; ``event`` is never a film;
     anything else stays ``unverified``. A decision Craig made (the review list, or a reviewed
     mapping from the refresh CLI, ``picked``) holds while the listing's title and facts do.
+    So does a join to a film another cinema lists (AS9, `join.py`), until the listing's own
+    lookup finds a film or sends it to review: that answer always comes first.
     Returns the film and the candidate it is linked to, for the showings' run labels.
     """
     film = await db.scalar(
@@ -106,20 +132,11 @@ async def _film(
         decision = identity.identify(
             title, facts_of(row), candidates, row.start.date(), unread_votes=metadata.unread_votes
         )
+    joined = joined_film(prior) if unchanged and decision.outcome == "unlinked" else None
+    if joined is not None:
+        decision = identity.Decision("linked", joined, (prior["joined"]["reason"],))
     linked = decision.candidate if decision.outcome == "linked" else None
-    movie = None
-    if linked is not None:
-        conditions = [Movie.tmdb_id == linked.tmdb_id]
-        if linked.imdb_id:
-            conditions.append(Movie.imdb_id == linked.imdb_id)
-        found = (
-            await db.scalars(
-                select(Movie).where(
-                    Movie.deleted_at.is_(None), Movie.is_tv.is_(False), or_(*conditions)
-                )
-            )
-        ).all()
-        movie = found[0] if len(found) == 1 else None
+    movie = await catalogue_film(db, linked) if linked is not None else None
     film.title = row.title
     film.movie_id = movie.id if movie else None
     film.identity_status = {
@@ -134,6 +151,7 @@ async def _film(
     film.evidence = {
         **({"metadata": metadata.model_dump(mode="json")} if metadata else {}),
         **({"reviewed": reviewed} if reviewed else {}),
+        **({"joined": prior["joined"]} if joined is not None else {}),
         **row.evidence,
         "tmdbId": linked.tmdb_id if linked else None,
         "imdbId": linked.imdb_id if linked else None,
@@ -151,6 +169,19 @@ async def _film(
     film.deleted_at = None
     await db.flush()
     return film, linked
+
+
+def unread_early_hours(venue: Venue, row: CinemaScreening, snapshot: Snapshot) -> bool:
+    """Whether a Vue showing after midnight was not asked about, so its absence says nothing.
+
+    Vue lists it under the evening before (`parsers.parse_vue`), so the first day a run asks for
+    is answered without its own early hours. It matters only to a run made in those hours, by
+    hand: by 08:00 they are past."""
+    return (
+        venue.source == "vue"
+        and early_hours(row.starts_utc.replace(tzinfo=UTC))
+        and row.local_date - timedelta(days=1) not in snapshot.observed_dates
+    )
 
 
 async def promote(
@@ -217,6 +248,7 @@ async def promote(
                 )
                 films[source.film_key] = known
             film, linked = known
+            title = identity.read_title(source.title, source.start.date())
             if film.title != source.title:
                 raise SourceError("One film identity has conflicting programme titles")
             row = existing.get(source.key)
@@ -233,7 +265,7 @@ async def promote(
             row.starts_utc = source.start.astimezone(UTC).replace(tzinfo=None)
             row.ends_utc = source.end.astimezone(UTC).replace(tzinfo=None) if source.end else None
             row.screen = source.screen
-            row.formats = list(source.formats)
+            row.formats = identity.formats_said(source.formats, title)
             row.source_expired = source.expired
             row.booking_url = source.booking
             # #335's run, from the linked film's first UK cinema release or the cinema's own
@@ -241,9 +273,7 @@ async def promote(
             evidence = dict(source.evidence)
             if linked is not None:
                 category, reason = identity.classify(
-                    linked.first_uk_release,
-                    source.start.date(),
-                    identity.read_title(source.title, source.start.date()),
+                    linked.first_uk_release, source.start.date(), title
                 )
                 evidence.update(
                     run={"newRelease": "firstRun", "olderFilm": "rerun"}.get(category, "between"),
@@ -270,6 +300,7 @@ async def promote(
                 and row.deleted_at is None
                 and row.starts_utc > now
                 and row.local_date in snapshot.observed_dates
+                and not unread_early_hours(venue, row, snapshot)
                 and row.confirmation in ("confirmed", "unconfirmed")
             ):
                 confirmation = (

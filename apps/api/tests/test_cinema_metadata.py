@@ -172,6 +172,50 @@ async def test_vue_only_today_tomorrow_literal_format_and_later_selection_no_req
         assert "cookie" not in seen[-1].headers
 
 
+async def test_a_vue_run_with_a_showing_after_midnight_is_healthy():
+    """AS9 (CT60-04): 7 of the last 10 ``partial`` runs were partial for this alone. Each day's
+    answer carries its own night; the window's last night falls outside it and is left out."""
+    late = json.loads(body("vue-after-midnight.json"))
+    asked = []
+
+    def handler(request):
+        if str(request.url) == VENUE.programme_url:
+            return httpx.Response(200, text=VUE_PAGE)
+        day = request.url.params["showingDate"][:10]
+        asked.append(day)
+        if day == DAY.isoformat():
+            return httpx.Response(200, json=late)
+        tomorrow = json.dumps(late).replace("2026-11-03", "2026-11-04")
+        tomorrow = tomorrow.replace("2026-11-02", "2026-11-03").replace("11277", "11278")
+        return httpx.Response(200, text=tomorrow)
+
+    async def read(end):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await collect.collect_venue(VENUE, DAY, end, Budget(client))
+
+    fortnight = await read(DAY + timedelta(days=13))
+    assert asked == ["2026-11-02", "2026-11-03"] and fortnight.errors == []
+    assert [str(r.start.replace(tzinfo=None)) for r in fortnight.rows] == [
+        "2026-11-02 22:30:00",
+        "2026-11-03 00:30:00",
+        "2026-11-03 22:30:00",
+        "2026-11-04 00:30:00",
+    ]
+    assert fortnight.observed_dates == fortnight.complete_dates == {DAY, DAY + timedelta(days=1)}
+    prepared = refresh.PreparedRun(
+        prepared_utc=NOW,
+        date_from=DAY,
+        date_to=DAY + timedelta(days=13),
+        requests=3,
+        decoded_bytes=1,
+        snapshots={VENUE.slug: fortnight},
+    )
+    assert refresh.read_short(prepared) == [] and refresh.run_status(prepared) == "healthy"
+    # A window that ends tonight has no place for a showing dated tomorrow.
+    tonight = await read(DAY)
+    assert [r.start.hour for r in tonight.rows] == [22] and tonight.errors == []
+
+
 async def test_vue_refusal_does_not_publish_successful_prefix():
     seen = []
 
@@ -786,6 +830,86 @@ def test_vue_wrong_day_response_cannot_become_a_complete_empty_day():
     wrong_group = parse_vue(data, date(2026, 10, 31), VENUE)
     assert any("group date" in e for e in wrong_group.errors)
     assert not wrong_group.complete_dates
+
+
+# ---------------------------------------------------------------------------
+# AS9 (CT60-02): the title is asked as listed first, and a new rule asks again
+# ---------------------------------------------------------------------------
+
+
+def searching(films, seen):
+    """TMDB with these films by the words searched for: ``{query: sample}``."""
+
+    def handler(request):
+        if request.url.path.endswith("/search/movie"):
+            query = request.url.params["query"]
+            seen.append(query)
+            found = films.get(query)
+            return httpx.Response(200, json={"results": found["candidates"] if found else []})
+        return handler_for(next(iter(films.values())), [])(request)
+
+    return handler
+
+
+async def _enrich(row, films, cache=None):
+    seen = []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(searching(films, seen))) as client:
+        records, report = await metadata.enrich(
+            {VENUE.slug: snapshot(row)},
+            Budget(client),
+            "fixture-token",
+            {("vue", row.film_key): cache} if cache else {},
+        )
+    return seen, records, report
+
+
+async def test_a_title_with_a_studios_name_is_searched_whole_and_then_without_it():
+    row = replace(film("Clayface"), title="Disney's Clayface")
+    seen, [record], _ = await _enrich(row, {"Clayface": SAMPLES[0]})
+    assert seen == ["Disney's Clayface", "Clayface"]
+    assert record.asked == "Clayface" and [c.tmdb_id for c in record.candidates] == [1400940]
+    # A film of the whole name is the answer, and the cut name is not asked.
+    own = copy.deepcopy(SAMPLES[0])
+    own["candidates"][0]["title"] = own["details"]["title"] = "Disney's Clayface"
+    seen, [record], _ = await _enrich(row, {"Disney's Clayface": own, "Clayface": SAMPLES[1]})
+    assert seen == ["Disney's Clayface"]
+    assert [c.title for c in record.candidates] == ["Disney's Clayface"]
+    # A title with nothing to cut costs one search, as before.
+    seen, _, _ = await _enrich(film("Clayface"), {"Clayface": SAMPLES[0]})
+    assert seen == ["Clayface"]
+
+
+@pytest.mark.parametrize(
+    ("title", "asked", "again"),
+    [
+        # Kept from before AS9: only a title AS9 reads differently is asked again.
+        ("Clayface", None, False),
+        ("Clayface - The IMAX Experience", None, True),
+        ("Clayface (IMAX)", None, True),
+        ("Disney's Clayface", None, True),
+        # Kept since: the question it asked is the question now, or it is not.
+        ("Disney's Clayface", "Clayface", False),
+        ("Disney's Clayface", "Disney's Clayface", True),
+        ("Clayface", "Clayface (IMAX)", True),
+    ],
+)
+async def test_a_kept_not_found_never_outlives_the_title_rule_it_was_asked_by(title, asked, again):
+    """The trap in a new title rule: "no film with this title" is kept for a week, so without
+    this the three listings would have stayed apart until 31 Dec."""
+    row = replace(film("Clayface"), title=title)
+    kept = saved_record(row).model_copy(
+        update={"state": "missing", "candidates": [], "asked": asked}
+    )
+    seen, records, report = await _enrich(row, {"Clayface": SAMPLES[0]}, kept)
+    assert bool(seen) is again and report["cached"] == int(not again)
+    assert [r.state for r in records] == ["candidate" if again else "missing"]
+
+
+def test_two_listings_with_one_cleaned_title_are_two_questions():
+    row = film("Clayface")
+    disneys = replace(row, title="Disney's Clayface")
+    assert metadata.lookup_key(row) != metadata.lookup_key(disneys)
+    assert metadata.lookup_key(row) == metadata.lookup_key(replace(row, title="Clayface (IMAX)"))
 
 
 async def test_a_short_budget_goes_first_to_a_labelled_film_with_source_facts():

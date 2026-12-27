@@ -35,6 +35,18 @@ BOOKING_PATHS = {
 }
 
 
+#: The end of a cinema's evening (AS9, CT60-04): a showing that starts before this hour in London
+#: is the night before's last, not the day's first. Two hours past the 03:00 at which Everyman's
+#: and Cineworld's own listings turn over, so a launch night's last start is kept, and hours
+#: before any cinema opens.
+EVENING_ENDS = 5
+
+
+def early_hours(start: datetime) -> bool:
+    """Whether an aware ``start`` is after midnight in London and before the evening's end."""
+    return start.astimezone(LONDON).hour < EVENING_ENDS
+
+
 class SourceError(ValueError):
     """A specimen cannot establish a safe, complete observation."""
 

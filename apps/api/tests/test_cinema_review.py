@@ -9,6 +9,7 @@ from src.models.admin_action import AdminAction
 from src.models.cinema import CinemaFilm, CinemaScreening
 from src.routers import cinemas as cinemas_router
 from src.services.cinemas import store
+from src.services.cinemas.review import review_key
 from tests.test_cinemas import DAY, NOW, VENUE, enable, looked_up, run, showing, snapshot
 from tests.test_cinemas import clock as clock
 from tests.test_collection_write_api import admin as admin
@@ -80,6 +81,17 @@ async def test_choosing_a_film_links_every_row_relabels_and_is_audited(api_sessi
         select(AdminAction).where(AdminAction.target_table == "cinema_films")
     )
     assert audit is not None and audit.changes["decision"] == {"tmdbId": 1366}
+
+
+def test_a_studios_name_makes_it_another_question():
+    """AS9: "Disney's The Kid" may be a film of that whole name, so choosing a film for "The Kid"
+    must not settle it too."""
+    kid, disneys, imax = (
+        CinemaFilm(title=title, evidence={}, last_seen_utc=NOW)
+        for title in ("The Kid", "Disney's The Kid", "The Kid (IMAX)")
+    )
+    assert review_key(kid) != review_key(disneys)
+    assert review_key(kid) == review_key(imax)
 
 
 async def test_the_decision_survives_the_daily_run_until_the_listing_changes(

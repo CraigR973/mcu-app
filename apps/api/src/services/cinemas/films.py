@@ -10,8 +10,12 @@ coverage, staleness and ticket-link rules are the programme's own.
 **Anything else stays its cinema's own listing**: not matched yet, waiting for Craig's check,
 a listing that conflicts, or an event that is never one film. A listing gathers the rows one
 source lists under one title and the same facts (AC3's `review_key`), because GFT and
-CinemaTimes list some films once per showing; it never joins another cinema chain's listing or
-a linked film on the title alone (#327, #342).
+CinemaTimes list some films once per showing; it never joins another cinema chain's listing
+(#327, #342).
+
+**A listing joins a film in one case only** (AS9, #463, amending #342): TMDB has no film of its
+title, and exactly one film another cinema shows in the same days goes by it. The refresh decides
+that once and stores it (`join.py`); nothing here compares a listing with a film.
 
 **Addresses are stable** (#341). A linked film is `tmdb-<id>`; a listing is `listing-<row id>`,
 and that address keeps working once the listing is linked: it then opens the film.
@@ -94,10 +98,12 @@ def _listing_of(film: CinemaFilm) -> tuple[str, str]:
 
 
 def _candidate(film: CinemaFilm) -> dict[str, Any] | None:
-    """The TMDB record AC3 linked the row to, from the lookup it kept."""
+    """The TMDB record the row is linked to: AC3's, from the lookup it kept, or the one the
+    listing was joined to (AS9)."""
     evidence = film.evidence or {}
     tmdb = evidence.get("tmdbId")
-    for candidate in (evidence.get("metadata") or {}).get("candidates") or []:
+    joined = (evidence.get("joined") or {}).get("candidate")
+    for candidate in [*((evidence.get("metadata") or {}).get("candidates") or []), joined]:
         if isinstance(candidate, dict) and candidate.get("tmdb_id") == tmdb:
             return candidate
     return None
@@ -485,7 +491,7 @@ def _row_facts(film: CinemaFilm, key: str, today: date) -> CinemaFilmFacts:
 
 def _also(title: str, key: str, groups: dict[str, Group], today: date) -> list[AlsoListed]:
     """Other films and listings of the same title: during AC3's backfill, often the same film
-    listed by another cinema chain; after it, a namesake. Never merged on the title alone."""
+    listed by another cinema chain; after it, a namesake. Named, never merged, here."""
     wanted = identity.normal(_cleaned(title, today))
     out = []
     for other in groups.values():

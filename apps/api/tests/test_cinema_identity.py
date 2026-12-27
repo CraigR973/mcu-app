@@ -2,7 +2,17 @@
 
 from datetime import date, timedelta
 
-from src.services.cinemas.identity import Candidate, Facts, classify, identify, read_title
+import pytest
+
+from src.services.cinemas.identity import (
+    NO_FILM,
+    Candidate,
+    Facts,
+    classify,
+    formats_said,
+    identify,
+    read_title,
+)
 
 SHOWN = date(2026, 11, 5)
 
@@ -254,3 +264,113 @@ def test_the_three_titles_from_8_nov_read_as_the_films_and_event_they_are():
 def test_a_title_that_ends_in_its_own_full_stop_keeps_it():
     """Only a full stop after a decoration's bracket goes: "Monsters, Inc." is the film's own."""
     assert read_title("Monsters, Inc.", SHOWN).query == "Monsters, Inc."
+
+
+# ---------------------------------------------------------------------------
+# AS9 (CT60-02): the three listings of late December that sat apart from their film
+# ---------------------------------------------------------------------------
+
+XMAS = date(2026, 12, 28)
+
+
+@pytest.mark.parametrize(
+    ("listed", "query", "imax"),
+    [
+        ("Dune: Part Three - The IMAX Experience", "Dune: Part Three", True),
+        ("The Odyssey: The IMAX Experience", "The Odyssey", True),
+        ("Dune: Part Three (IMAX)", "Dune: Part Three", True),
+        ("Dune: Part Three (IMAX 3D)", "Dune: Part Three", True),
+        ("(IMAX) Interstellar", "Interstellar", True),
+        ("Disney's Hexed", "Hexed", False),
+        ("Disney\u2019s Hexed", "Hexed", False),
+        ("Walt Disney's Bambi", "Bambi", False),
+        ("Disney Pixar's Coco", "Coco", False),
+        ("Disney and Pixar's Coco", "Coco", False),
+        ("Pixar's Coco", "Coco", False),
+        ("Marvel Studios' Avengers: Doomsday", "Avengers: Doomsday", False),
+        ("DreamWorks Animation's Shrek", "Shrek", False),
+        ("Toddler Club: Disney's Hexed (IMAX)", "Hexed", True),
+    ],
+)
+def test_a_format_and_a_studios_name_are_not_the_films(listed, query, imax):
+    title = read_title(listed, XMAS)
+    assert title.query == query and title.imax is imax and title.event is None
+
+
+@pytest.mark.parametrize(
+    "own",
+    [
+        # A person's name is part of the film's, and tells it from its namesakes.
+        "Tyler Perry's Joe's College Road Trip",
+        "Bram Stoker's Dracula",
+        "National Lampoon's Christmas Vacation",
+        "Pan's Labyrinth",
+        "The Bishop's Wife",
+        # A studio's name that is not a possessive, and one alone.
+        "Disney",
+        "Pixar's",
+        "The Pixar Story",
+        # A decoration starts a word: "Climax" used to be searched as "Cl".
+        "Climax",
+        "Unrestored",
+        "IMAX",
+    ],
+)
+def test_a_films_own_words_stay(own):
+    title = read_title(own, XMAS)
+    assert title.query == own and title.whole is None and title.names == (own,)
+
+
+def test_the_two_listings_link_to_their_film_and_say_imax():
+    dune = film(1170608, "Dune: Part Three", "2026-12-16", "2026-12-18")
+    imax = read_title("Dune: Part Three - The IMAX Experience", XMAS)
+    assert identify(imax, Facts(), [dune], XMAS).candidate == dune
+    hexed = film(1538497, "Hexed", "2026-11-25", "2026-11-27")
+    listing = read_title("Disney's Hexed", XMAS)
+    assert identify(listing, Facts(), [hexed], XMAS).candidate == hexed
+    # Once the listing is its film its title is not read, so the showing itself says IMAX.
+    assert formats_said((), imax) == ["IMAX"]
+    assert formats_said(("Format.Projection.Imax",), imax) == ["Format.Projection.Imax"]
+    assert formats_said(("3D",), imax) == ["3D", "IMAX"]
+    assert formats_said((), listing) == [] and formats_said(("2D",), listing) == ["2D"]
+
+
+def test_a_film_really_called_that_is_found_first():
+    """TMDB has "Disney's The Kid" and "The Kid": the title as listed is asked first."""
+    title = read_title("Disney's The Kid (4K)", XMAS)
+    assert title.names == ("Disney's The Kid", "The Kid") and title.rerun_label == "4k"
+    disneys = film(10428, "Disney's The Kid", "2000-07-07", "2000-11-03", votes=1200)
+    chaplins = film(10098, "The Kid", "1921-01-21", "1921-02-06", votes=2200)
+    assert identify(title, Facts(), [chaplins, disneys], XMAS).candidate == disneys
+    # With no film of the whole name, the cleaned one is asked.
+    assert identify(title, Facts(), [chaplins], XMAS).candidate == chaplins
+    documentary = read_title("Space Station: The IMAX Experience", XMAS)
+    assert documentary.names == ("Space Station: The IMAX Experience", "Space Station")
+    # "(IMAX)" is never a film's own words.
+    assert read_title("Dune: Part Three (IMAX)", XMAS).names == ("Dune: Part Three",)
+
+
+def test_a_source_id_for_a_studios_film_is_not_a_conflict():
+    kid = film(10428, "The Kid", "2000-07-07", "2000-11-03")
+    decision = identify(read_title("Disney's The Kid", XMAS), Facts(tmdb_id=10428), [kid], XMAS)
+    assert decision.outcome == "linked"
+
+
+def test_no_film_of_the_title_says_so_in_the_words_the_join_reads():
+    decision = identify(read_title("ZERO A.D.", XMAS), Facts(), [], XMAS)
+    assert decision.outcome == "unlinked" and decision.reason == NO_FILM
+
+
+@pytest.mark.parametrize(
+    ("listed", "strand"),
+    [
+        ("Toddler Club: Frozen", True),
+        ("Throwback: Rocky", True),
+        ("(IMAX) Toddler Club: Frozen", True),
+        ("Members' Preview: Frozen", False),
+        ("(IMAX) Frozen", False),
+        ("Frozen", False),
+    ],
+)
+def test_a_cinemas_strand_is_told_from_a_preview_and_a_format(listed, strand):
+    assert read_title(listed, XMAS).strand is strand
