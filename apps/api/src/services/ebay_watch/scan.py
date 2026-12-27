@@ -133,10 +133,12 @@ class ScanEnd:
 
 
 def deal_backed(deal: Deal) -> bool:
-    """A stored eBay find's figure is firm enough for a percentage (AG6); a shop's own
-    "was" price always is, being the shop's."""
+    """A stored eBay find's figure is firm enough for a percentage (AG6).
+
+    Never a shop's deal: its stored "was" is the shop's word, and since AS4 (#452) its
+    percentage comes only from a higher price the app saw (``scraping/sale_prices.py``)."""
     if deal.retailer_id is not None or deal.retailer_name_snapshot != EBAY:
-        return True
+        return False
     sources = deal.usual_sources or []
     name = sources[0].get("source") if sources else None
     return figure_backed(basis_of_source(name), deal.usual_listings)

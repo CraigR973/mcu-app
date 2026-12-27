@@ -47,6 +47,7 @@ from src.services.scraping.deals import (
     deal_format,
     extract_deals,
     judge_cards,
+    listing_offer,
 )
 from src.services.scraping.extract import (
     TITLE_NOISE,
@@ -62,6 +63,7 @@ from src.services.scraping.fetcher import (
     fetch_page,
     retry_wait,
 )
+from src.services.scraping.sale_prices import forget_old_sale_prices, record_sale_prices
 from src.services.title_key import Strictness, same_title
 
 logger = structlog.get_logger()
@@ -310,6 +312,8 @@ class SalePage:
     number: int
     listing: str
     cards: list[DealCandidate]
+    #: AS4: the multibuy the page says it is for ("3 for £45"), when it names one.
+    offer: str | None = None
 
 
 @dataclass
@@ -469,7 +473,9 @@ async def read_sale_pages(
                 return read
             seen.update(_card_key(card) for card in new)
             read.found += len(new)
-            read.pages.append(SalePage(number=number, listing=listing, cards=new))
+            read.pages.append(
+                SalePage(number=number, listing=listing, cards=new, offer=listing_offer(page.html))
+            )
         else:
             # Every allowed page was read and the last still gave new cards (a page with none
             # new breaks out above): the listing may run on past the limit.
@@ -504,6 +510,7 @@ async def scrape_retailer_deals(
         outcome.error = read.error or "no sale page could be read"
         return outcome
     now = utcnow()
+    priced: list[tuple[DealCandidate, str | None]] = []
     for page in read.pages:
         # A hostname, as the price runner passes it. Batch 22 passed the whole base URL,
         # which failed every one of Second Sight's and 101 Films' own listings.
@@ -516,6 +523,7 @@ async def scrape_retailer_deals(
         outcome.rejected += judged.rejected
         room = REJECTED_REASON_EXAMPLES - len(outcome.rejected_reasons)
         outcome.rejected_reasons.extend(judged.rejected_reasons[: max(room, 0)])
+        priced.extend((card, page.offer) for card in judged.priced)
         for candidate in judged.deals:
             format_code = deal_format(candidate)
             movie = await match_to_film(db, candidate.title or "")
@@ -527,6 +535,10 @@ async def scrape_retailer_deals(
             if not dry_run:
                 await _upsert(db, retailer, candidate, movie, format_code, now)
             outcome.kept += 1
+    if not dry_run:
+        # AS4 (MK61-02): every card's price tonight, deal or not, owned or not, so that a later
+        # drop is against a price the app saw rather than one the shop claims.
+        await record_sale_prices(db, retailer.id, priced, today=now.date())
     outcome.ok = True
     logger.info(
         "deals_scraped",
@@ -537,6 +549,7 @@ async def scrape_retailer_deals(
         skipped_owned=outcome.skipped_owned,
         not_discounted=outcome.not_discounted,
         rejected=outcome.rejected,
+        priced=len(priced),
         stopped=outcome.stop_reason,
         capped=outcome.capped,
     )
@@ -676,8 +689,10 @@ async def run_deals_scrape(
             await scrape_retailer_deals(db, retailer, dry_run=dry_run, read=by_id.get(retailer.id))
         )
 
-    if not dry_run and commit:
-        await db.commit()
+    if not dry_run:
+        await forget_old_sale_prices(db, today=summary.started_at_utc.date())
+        if commit:
+            await db.commit()
     return summary
 
 

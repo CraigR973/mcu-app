@@ -2077,14 +2077,29 @@ export const dealSchema = z.object({
   imageUrl: z.string().nullable(),
   formatCode: z.string().nullable(),
   price: z.string(),
+  /** An eBay find's usual price. **A shop's deal: the higher price the app itself saw there in
+   *  the last 28 days (AS4, #452)**, dated by `seenHigherOn`; an API before AS4 sent the shop's
+   *  own "was" here, with no date, and the page then shows neither it nor a percentage. */
   wasPrice: z.string().nullable(),
   currency: z.string().min(1),
   discountPercent: z.number().int().nullable(),
   /** AG6 (MK53-04): whether `discountPercent` may be shown. An eBay find's figure must rest
    *  on 5 or more asks or 3 or more sales; below that the card says "under the few asks
-   *  seen". Always true for a shop's deal. Defaulted so the page parses an API a deploy
-   *  behind, as before AG6. */
+   *  seen". A shop's deal: true only against a higher price the app saw there (AS4).
+   *  Defaulted so the page parses an API a deploy behind, as before AG6. */
   discountBacked: z.boolean().default(true),
+  /** AS4, a shop's deal only, and each defaulted so the page parses an API a deploy behind.
+   *  The day the app last saw `wasPrice` there: no date, no badge. */
+  seenHigherOn: z.string().nullable().default(null),
+  /** The recommended retail price, at a shop whose "was" is one. Never struck, never a saving. */
+  rrp: z.string().nullable().default(null),
+  /** The earlier price the shop claims, at any other shop: its word, not the app's. */
+  shopSaysWas: z.string().nullable().default(null),
+  /** The day the price has stood since, once that is 28 days or more. */
+  samePriceSince: z.string().nullable().default(null),
+  /** The multibuy the disc's listing is for ("3 for £45"), and what one disc costs in it. */
+  multibuy: z.string().nullable().default(null),
+  multibuyEach: z.string().nullable().default(null),
   /** Null when the title matched no catalogued film. Such a deal is still shown — it is
    *  the evidence the matcher needs work, and hiding it would make a broken matcher look
    *  like a quiet sale page. */

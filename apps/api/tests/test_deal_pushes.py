@@ -197,7 +197,10 @@ def test_the_deals_page_shows_a_percentage_only_when_backed() -> None:
     assert _to_response(ebay(3, "3 observed sales, postage in"), None).discountBacked
     shop = ebay(1, asks)
     shop.retailer_id, shop.retailer_name_snapshot = uuid.uuid4(), "HMV"
-    assert deal_backed(shop)
+    # AS4 (#452): a shop's own "was" is its word. Its percentage comes only from a higher
+    # price the app saw there (`test_as4_prices_seen.py`), never from the stored claim.
+    assert not deal_backed(shop)
+    assert _to_response(shop, None).discountPercent is None
 
 
 # ---------------------------------------------------------------------------

@@ -39,8 +39,9 @@ two prices that have each passed a range and currency check already contain the 
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from urllib.parse import urljoin, urlparse
 
 from bs4 import BeautifulSoup, Tag
@@ -75,6 +76,13 @@ MIN_CARDS_FOR_POPULATION_CHECKS = 5
 REJECTED_REASON_EXAMPLES = 3
 
 
+def discount_between(price: Decimal | None, was: Decimal | None) -> int | None:
+    """How far ``price`` is under ``was``, in whole percent; ``None`` when it is not under it."""
+    if price is None or was is None or was <= 0 or was <= price:
+        return None
+    return int(round((was - price) / was * 100))
+
+
 @dataclass(frozen=True)
 class DealCandidate:
     """One card on a sale page, before it has been judged."""
@@ -91,11 +99,7 @@ class DealCandidate:
     @property
     def discount_percent(self) -> int | None:
         """Arithmetic on the two prices. Never a number read off the page."""
-        if self.price is None or self.was_price is None or self.was_price <= 0:
-            return None
-        if self.was_price <= self.price:
-            return None
-        return int(round((self.was_price - self.price) / self.was_price * 100))
+        return discount_between(self.price, self.was_price)
 
 
 @dataclass
@@ -136,6 +140,55 @@ def extract_deals(html: str, config: dict[str, object], *, page_url: str) -> lis
             continue
         candidates.append(_card_to_candidate(card, config, page_url=page_url))
     return candidates
+
+
+#: A multibuy as a shop words one: "3 for £45", "2 for £40 on selected UHDs".
+_OFFER = re.compile(r"\b(\d{1,2})\s+for\s+£\s?(\d{1,3}(?:\.\d{2})?)(?![\d.]*\d)", re.IGNORECASE)
+
+#: Arrow's breadcrumb read as text, "Home Offers 2 for £40 on selected UHDs": the words its
+#: own listing put there on 22 Dec, whatever elements carry them.
+_OFFERS_TRAIL = re.compile(rf"\bHome[\s/>›»|]+Offers[\s/>›»|]+({_OFFER.pattern})", re.IGNORECASE)
+
+#: The breadcrumb of the platform Arrow and Zavvi share, and its usual other spellings.
+_BREADCRUMB = "[aria-label*='readcrumb'], nav[class*='readcrumb'], ol[class*='readcrumb']"
+
+
+def listing_offer(html: str) -> str | None:
+    """The multibuy a sale listing is for, in its own words, or ``None`` — AS4 (MK61-02).
+
+    Arrow sells each disc at its everyday price, and the saving is the multibuy ("3 for £45"),
+    which its cards never mention. **Only where a page names itself is read**: its ``h1``, the
+    current page in its breadcrumb, and the breadcrumb's words in its main part. A banner or a
+    menu can advertise another offer (101 Films' menu says "2 for £10" on every page), so
+    anywhere else is ignored. Every place that names an offer must name the same one, and a page
+    that names none gives none: a card with no label is better than one that is wrong once the
+    shop changes its offer.
+    """
+    soup = BeautifulSoup(html, "html.parser")
+    places = [heading.get_text(" ", strip=True) for heading in soup.select("h1")]
+    for crumbs in soup.select(_BREADCRUMB):
+        here = crumbs.select("[aria-current='page']") or crumbs.select("li")[-1:]
+        places += [crumb.get_text(" ", strip=True) for crumb in here]
+    main = soup.select_one("main")
+    if main is not None:
+        trail = _OFFERS_TRAIL.search(main.get_text(" ", strip=True))
+        if trail is not None:
+            places.append(trail.group(1))
+    named = {
+        f"{int(count)} for £{total.removesuffix('.00')}"
+        for place in places
+        for count, total in _OFFER.findall(place)
+    }
+    return named.pop() if len(named) == 1 else None
+
+
+def offer_each(offer: str | None) -> Decimal | None:
+    """What one disc costs inside a multibuy: "3 for £45" is £15.00 each."""
+    match = _OFFER.fullmatch(offer or "")
+    if match is None or int(match.group(1)) == 0:
+        return None
+    each = Decimal(match.group(2)) / int(match.group(1))
+    return each.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _pick(card: Tag, selector: object) -> Tag | None:
@@ -413,6 +466,10 @@ class JudgedCards:
     rejected: int = 0
     #: The first reason of each of the first few rejected cards.
     rejected_reasons: list[str] = field(default_factory=list)
+    #: AS4: every card that passed the checks, discounted or not, for the nightly record of
+    #: what each disc sold at (``sale_prices.py``). A card that fails one is left out: its price
+    #: is not trusted, or it names no disc format and could never be a deal.
+    priced: list[DealCandidate] = field(default_factory=list)
 
 
 def judge_cards(
@@ -445,12 +502,14 @@ def judge_cards(
     """
     judged = JudgedCards()
     for candidate in candidates:
-        if candidate.price is not None and candidate.was_price is None:
-            judged.not_discounted += 1
-            continue
         verdict = check_deal_shape(
             candidate, expected_currency=expected_currency, retailer_host=retailer_host
         )
+        if verdict.ok:
+            judged.priced.append(candidate)
+        if candidate.price is not None and candidate.was_price is None:
+            judged.not_discounted += 1
+            continue
         if not verdict.ok:
             judged.rejected += 1
             if len(judged.rejected_reasons) < REJECTED_REASON_EXAMPLES:

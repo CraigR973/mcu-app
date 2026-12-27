@@ -2411,6 +2411,12 @@ describe('Batch V8 — where an eBay find\'s "usually" comes from', () => {
     currency: 'GBP',
     discountPercent: 74,
     discountBacked: true,
+    seenHigherOn: null,
+    rrp: null,
+    shopSaysWas: null,
+    samePriceSince: null,
+    multibuy: null,
+    multibuyEach: null,
     movieId: '00000000-0000-4000-8000-000000000082',
     tmdbId: 181808,
     posterPath: null,
@@ -2445,6 +2451,20 @@ describe('Batch V8 — where an eBay find\'s "usually" comes from', () => {
     expect(() =>
       dealSchema.parse({ ...find, usualSources: [{ source: 'eBay', price: 16 }] }),
     ).toThrow()
+  })
+
+  it('reads what the app has seen of a shop\'s price, and an API before AS4 as having seen nothing', () => {
+    const seen = {
+      seenHigherOn: '2026-12-26',
+      rrp: '29.99',
+      shopSaysWas: '24.99',
+      samePriceSince: '2026-11-28',
+      multibuy: '2 for £40',
+      multibuyEach: '20.00',
+    }
+    expect(dealSchema.parse({ ...find, ...seen })).toMatchObject(seen)
+    const { seenHigherOn: _on, rrp: _rrp, shopSaysWas: _says, samePriceSince: _since, multibuy: _offer, multibuyEach: _each, ...before } = find
+    expect(dealSchema.parse(before)).toEqual(find)
   })
 
   it('reads whether the percentage is backed, and an API before AG6 as backed', () => {

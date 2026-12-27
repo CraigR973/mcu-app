@@ -132,6 +132,7 @@ from src.models.reviews import (
     FilmReview,
     ReviewRun,
 )
+from src.models.sale_price import SalePrice
 from src.models.smart_collection import (
     SMART_COLLECTION_ICONS,
     SMART_COLLECTION_ORDERS,
@@ -245,6 +246,7 @@ __all__ = [
     "ReviewRun",
     "RETENTION_DAYS",
     "SCRAPE_TRIGGERS",
+    "SalePrice",
     "PriceHistoryDaily",
     "ScrapeRun",
     "Profile",

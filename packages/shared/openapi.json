@@ -5917,6 +5917,28 @@
       ],
       "title": "Movieid"
      },
+     "multibuy": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Multibuy"
+     },
+     "multibuyEach": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Multibuyeach"
+     },
      "posterPath": {
       "anyOf": [
        {
@@ -5935,6 +5957,52 @@
      "retailer": {
       "title": "Retailer",
       "type": "string"
+     },
+     "rrp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rrp"
+     },
+     "samePriceSince": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Samepricesince"
+     },
+     "seenHigherOn": {
+      "anyOf": [
+       {
+        "format": "date",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seenhigheron"
+     },
+     "shopSaysWas": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shopsayswas"
      },
      "soldListingsUrl": {
       "anyOf": [
@@ -24865,7 +24933,7 @@
   },
   "/api/v1/deals": {
    "get": {
-    "description": "§5.10's filters: genre, discount %, retailer, format.\n\n**Dismissed deals are excluded and there is no way to ask for them.** §5.10's\nacceptance is *\"dismissed items don't reappear\"*, and an `includeDismissed` flag\nwould be a way for them to. Putting one back is\n`POST /deals/{id}/dismiss {\"dismissed\": false}` — an act, not a view.\n\nGenre is filtered in Python rather than in SQL. `movies.genres` is a JSONB array of\nobjects, and the containment query that would do this in Postgres needs a GIN index\nthis table has no other use for — against a feed capped at 200 rows, the join is\nalready the expensive part.",
+    "description": "§5.10's filters: genre, discount %, retailer, format.\n\n**Dismissed deals are excluded and there is no way to ask for them.** §5.10's\nacceptance is *\"dismissed items don't reappear\"*, and an `includeDismissed` flag\nwould be a way for them to. Putting one back is\n`POST /deals/{id}/dismiss {\"dismissed\": false}` — an act, not a view.\n\nGenre is filtered in Python rather than in SQL. `movies.genres` is a JSONB array of\nobjects, and the containment query that would do this in Postgres needs a GIN index\nthis table has no other use for — against a few hundred live deals, the join is\nalready the expensive part.\n\n**Ordered and filtered by backed percentages only (AS4, #452).** So every live deal is\nread and ordered here: until AS4 the 200 with the largest *claimed* discounts were, which\nwould now drop deals by a figure the page no longer shows.",
     "operationId": "list_deals_api_v1_deals_get",
     "parameters": [
      {
