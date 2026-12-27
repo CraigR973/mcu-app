@@ -10978,3 +10978,87 @@ contemporaneous.
      - **Still open:** the line `AGENTS.md` should gain (that file was not to be edited in this run);
        `refresh_completion_sets` still writes by itself, so a refresh the owner approves at counts
        should be made a step (AS8).
+462. **AS8: an owned film never leaves a completion set without a word, a format change forgets the
+     disc page, and a box whose labels disagree shows none (27 Dec).** CT60-01, CT60-03, CT60-05 and
+     CR56-02, with decisions 6 and 8 of #452. `87e0bc6`, PR 234.
+     - **What was wrong with the sets (decision 8's first step, 27 Dec, TMDB reads only):** the shorts
+       filter took all 7 memberships. The refresh asked TMDB for a person's films of 1 to 40 minutes
+       and dropped whatever it listed. For all seven people it lists *North by Northwest* (137
+       minutes), *The 15:17 to Paris* (94), *The Bridge on the River Kwai* (162), *The Departed* (151)
+       and *The Treasure of the Sierra Madre* (126), though each film's own record is right. In those
+       7 sets it took 23 credits (21 films): the 7, *Stillwater* (139 minutes, not owned), and 15
+       that nobody owns and are taken to be shorts.
+     - **Sets now:** that list nominates. A nominated film that would otherwise be a member leaves only
+       when its own record says 40 minutes or less: the length the catalogue stores, else one read of
+       the film. Each rule that leaves an **owned** film out has a name (credited for another job,
+       billed below ten, as themselves, a video, undated, unrated, a short, or no longer on TMDB's
+       list), kept in the set's metadata and said by the route, Completion and the script. **A check**
+       names an owned film whose own stored credits put it in a set that lacks it, with no reason
+       recorded, in the refresh and at 08:00.
+     - **Rejected for the sets:** a vote threshold on the shorts list (*Stillwater*'s 1,540 votes and a
+       real short's hundreds are a guess apart), and dropping the filter (#448's shorts come back).
+     - **Format now:** an edit that changes what a copy is looked up as (4K, else Blu-ray, else
+       nothing) takes everything its page gave and deletes its lookup in the same transaction, so the
+       next nightly batch searches it as never searched. A batch already at work drops a disc whose
+       format changed under it. **The doors:** only `PUT /collection/{id}` writes a format on a copy
+       that exists: the edit form, "Mark damaged" and an edit replayed after being offline all send
+       it. Adding makes a new copy; moving, restoring, "This copy is another film", the assistant
+       and the sheet's import change none. A test fails if another place starts to.
+     - **Boxes now:** whenever a page's label is stored on a disc in a box, the whole box is judged. If
+       its labels disagree none shows one. A box whose paged discs carry no label was cleared, and
+       stays cleared, so no new column.
+     - **Titles now:** the specs queue's key is the shared fold with the article kept. The guard reads
+       the source's syntax for a title lower-cased or two titles compared with `==`.
+     - **Choices made on the owner's behalf, open to overrule:**
+       - **A film whose length TMDB does not know stays in the set.** A short that should not count is
+         on the page to mark "Doesn't count"; a film left out by mistake is nowhere. A length that
+         cannot be read leaves that set as it was, with an error naming it, as a failed list did.
+       - **The check is one row and one push however many films,** naming three and what to do; the
+         refresh clears it at once. It believes a recorded reason, except "a short" of a film whose
+         own length says otherwise. Low billing and other jobs are counted, not listed.
+       - **A second daily row names copies showing another format's page.** The roadmap's guard table
+         asks for it. It reads and never writes: a nightly sweep would have rewritten the three known
+         copies without the owner's word. A page a person chose is left alone.
+       - **A change to DVD or download loses the page and waits for nothing;** changed back, it is
+         looked up again. A page a person confirmed and a "No UK page" are forgotten too: both were
+         about the old format. The order of formats, or a DVD beside the Blu-ray, changes nothing.
+       - **An edition typed in the same edit stays;** one the page gave goes, though the form sends it
+         back unchanged. The History line says which page went. A review found from the page stays:
+         it is of the same film.
+       - **"As themselves" is a whole part of a credit** (parted by brackets, a comma, a slash or a
+         spaced dash). "Archival footage" counts as "archive footage"; "archive sound" does not. Of
+         live's 68,298 different stored characters 2 read differently (6 credits, none a set's).
+       - **A "box" is what the disc matcher calls one:** a grouping with "box set", "collection",
+         "vol" or a number. So "Criterion Collection" is one too, though it is a publisher; its discs
+         all agree today. 18 boxes agree, 11 of them with a single labelled disc. The follow-through
+         said 12 of 16; its count cannot be rebuilt, but leaving out the four "Criterion Collection /
+         …" groupings and the two DVD notes gives 16. The 4 that disagree and their 31 labels are the
+         same either way.
+     - **The guard's exemptions, each named with its reason in the test:** the title typed again on the
+       add form and its lock; the assistant's two exact matches; the diary import's cache; the longer
+       title rule ("Rogue One: …"), which needs the colon the fold removes; words read inside a
+       listing or a page title; a field compared with its own earlier value; and sort orders, which
+       are passed over. **It cannot see** a title under another name or handed to another file's
+       function, raw SQL, `in` or sets, a pattern that is a rule of its own, or the web app.
+     - **The queue, before and after the new key, on a copy of live's rows:** 160 waiting, 0 settled by
+       rule with either key, 0 discs moved.
+     - **Live writes, prepared and tested, none applied** (OWNER-ACTIONS): `as8-box-labels` 31 rows,
+       `as8-format-pages` 9 rows, `as8-refresh-sets` counted in the live container. The first two were
+       dry-run on a copy of live's seven tables, each equal to live's by checksum over every row.
+     - **The refresh replayed on the saved answers** (7 sets; the other 33 unknown until its dry run):
+       Hitchcock 54 to 55, Eastwood (director) 40 to 41, Lean 15 to 16, Huston 40 to 41, Damon 59 to
+       61 (*The Departed*, *Stillwater*), Bogart 73 to 75 (*Sierra Madre*, and a 2018 Audrey Hepburn
+       documentary TMDB newly bills him in), Guinness 53 to 53 (*Kwai* in; *Little Lord Fauntleroy*
+       out, which TMDB no longer dates). Lean's set read complete at 15 of 15; it will at 16 of 16.
+     - **Tests whose expectations changed: none.** The refresh's fake TMDB gained a film's own record.
+     - **Guards:** `test_completion_members.py`, `test_completion_sets.py`, `test_format_change.py`,
+       `test_box_labels.py`, `test_titles_compared_in_one_place.py`, `test_as8_live_steps.py`,
+       `specs/as8.spec.ts`. Each new rule was broken in turn; 86 breaks, 8 failed nothing at first and
+       were given a case.
+     - **Not proven:** the refresh against real TMDB, its time included (about 22 seconds before; up to
+       two more reads a set, so perhaps twice that); a real re-search of the 3 copies; the steps
+       against the live database.
+     - **Not covered:** a disc moved into or out of a box by editing its grouping, until a page's label
+       is next stored there; labels do not come back if the disagreeing disc leaves. A page being
+       searched for (not read) in the second an edit lands can still be stored under the old format;
+       the daily row would name it.

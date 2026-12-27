@@ -55,6 +55,46 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [ ] **Whether Deals should reach past its first 60 (found in AS4, #460):** it showed 60 of 287 on 27
       Dec, and 60 of 101 Films' 151 inside that filter; the rest cannot be reached. It was so before
       AS4. A "Show more" button is a small follow-up; not approved, not built.
+- [ ] **AS8's three live writes (#462): your word on each.** Prepared, tested and dry-run; none
+      applied. Each goes through `docs/agent-commands/live-write.md` and needs a backup under 24
+      hours old (the last good one, 27 Dec 10:37 UTC, covers until 28 Dec 10:37) or the snapshot the
+      dry run saves. Dry-run each on the day: any other count or hash needs a new word. The apply
+      runs inside the live API container (`railway ssh --service api`).
+  - [ ] **1. Box labels: 31 rows.** The release label goes from every disc of the four boxes whose
+        discs disagree: the Bond box (19), Kubrick (5), Daniel Craig (4), Evil Dead (3). Nothing else
+        on the discs changes. Hash `db4d4ac9d01bb030145dc92ac2b9683044608237e613e2e93282ae157d80c513`.
+
+        ```bash
+        DATABASE_URL="$(<"$HOME/.mcu-secrets/neon_readonly_url")" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.live_write plan as8-box-labels --out ~/.mcu-live-writes/as8-box-labels.json
+        ```
+        ```bash
+        python -m src.scripts.live_write apply as8-box-labels --rows 31 --hash db4d4ac9d01bb030145dc92ac2b9683044608237e613e2e93282ae157d80c513 --words "<what you said>"
+        ```
+  - [ ] **2. Three copies' disc pages: 9 rows** (3 copies changed; their 3 lookups and 3 search
+        results deleted). *Clear and Present Danger*, *Contagion* and *Shutter Island* are 4K and show
+        a Blu-ray's video, audio, extras, region and label. Those go, and the next 02:00 disc specs
+        run searches for the 4K release. Hash `677944181495cc51a739230ca455243dd85163feb5e2f069807de58fad1f4c3e`.
+
+        ```bash
+        DATABASE_URL="$(<"$HOME/.mcu-secrets/neon_readonly_url")" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.live_write plan as8-format-pages --out ~/.mcu-live-writes/as8-format-pages.json
+        ```
+        ```bash
+        python -m src.scripts.live_write apply as8-format-pages --rows 9 --hash 677944181495cc51a739230ca455243dd85163feb5e2f069807de58fad1f4c3e --words "<what you said>"
+        ```
+  - [ ] **3. The sets' refresh: about 40 rows, no hash yet.** It puts the 5 films back in their 7
+        sets. **The admin's own "Refresh from TMDB" button on Completion now does the same in one
+        tap**, about a minute, and clears Home's row. The counted way adds a dry run you see first,
+        all 40 sets or none, a refusal if TMDB's answer moved since, and an Audit log entry; it
+        reads TMDB, so its dry run runs in the live container too and has not been made. Nobody can
+        yet say what it does to the other 33 sets; the last refresh changed 18. Recommended: the dry
+        run, then the button.
+
+        ```bash
+        python -m src.scripts.live_write plan as8-refresh-sets --out /tmp/as8-refresh-sets.json
+        ```
+        ```bash
+        python -m src.scripts.live_write apply as8-refresh-sets --rows <N> --hash <hash> --words "<what you said>"
+        ```
 - [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
       about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
       10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.

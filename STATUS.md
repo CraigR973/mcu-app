@@ -2,6 +2,20 @@
 
 ## Now
 
+**27 Dec, 19:17 GMT: AS8 live, sets and disc pages agree with what is owned (`87e0bc6`, PR 234, #462).**
+Group AS's ninth batch, sitting 5, at the owner's go (#452). **Three live writes wait for the
+owner's word, none applied** (OWNER-ACTIONS has the counts, hashes and commands): 31 release labels
+in 4 boxes, the disc pages of 3 copies changed from Blu-ray to 4K, and the sets' refresh. *Sets:*
+TMDB's list of a person's shorts took 5 owned films out of 7 sets; it now only nominates, and a
+film's own length decides. Each rule that leaves an owned film out is recorded with the set and said
+by the refresh; the refresh and the daily check name one missing with no reason. *Format:* an edit
+that changes what a copy is looked up as forgets its disc page in the same transaction and queues it
+again. *Boxes:* discs that disagree on a label show none. *Titles:* the specs queue uses the shared
+fold, with a guard on every other comparison. No migration, no live write, nothing asked of TMDB or
+Blu-ray.com. **Expect at the next 08:00 check** two new App rows on the admin's Home and a push
+each, until those writes: 5 owned films missing from Completion's sets, and 3 copies with another
+format's disc details. **Next:** the owner's word on the three writes; then AS9, which stops at its own.
+
 **27 Dec, 17:05 GMT: AS11 live, live writes and backups by tool (`0e56347`, PR 233, #461).** Group AS's
 eighth batch, sitting 5, at the owner's go (#452). A live write run by hand is now a *step* (a module
 in `src/live_steps`) handed to one wrapper. Its dry run is read-only and gives counts, rows, a hash
@@ -1341,6 +1355,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   (Arrow, 101 Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows
   only, naming the multibuy its page shows. No offer on any Arrow row means its live breadcrumb
   differs from the platform's captured one; Deals then says no multibuy, and nothing else breaks.
+  AS8 shipped (#462); after the next 08:00 job read `health_checks` `sets:missing` (5 films) and
+  `copies:page-format` (3 copies), each pushed once. After the sets' refresh, `sets:missing` is ok;
+  after the copies' write, the next 02:00 disc specs run should search the 3 as 4K.
   AS11 shipped (#461); after the 1 Jan 04:30 UTC backup (GitHub starts it hours late) read its
   "Keep the newest 8 scheduled copies and 3 by hand" step: it should delete exactly one copy,
   `db-backup-2026-12-11-48850675624`, and leave 5 scheduled (6 Dec's among them) and 3 by hand. A
@@ -1831,6 +1848,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — AS8 live (#462, PR 234, `87e0bc6`): TMDB's shorts list only nominates and a film's own length decides, every owned film left out of a set has its reason, the refresh and the daily check name one with none; a format change forgets the disc page and queues the copy again; discs that disagree in a box show no label; the specs queue on the shared title fold with a guard. Three live writes prepared, none applied.**
 - **27 Dec — AS11 live (#461, PR 233, `0e56347`): a hand-run live write goes through one wrapper (read-only dry run, hash, a backup under 24 h or a snapshot, one checked transaction, one `live_writes` audit row, `--put-back`), with a CI guard and `live-write.md`; backups kept by kind, 8 scheduled and 3 by hand, about six weeks back; Privacy says so.**
 - **27 Dec — AS4 live (#460, PR 232, `5e68831`): a shop's percentage, strike, order and filter only against a higher price the app saw at that address within 28 days; "RRP £x", "the shop says was £x", "At this price since", the multibuy named; `sale_prices` (migration 094) written nightly, kept 28 days, empty until 28 Dec 03:00.**
 - **25 Dec — Group AS run paused after AS6 for a move to a new machine: 6 of 10 live, AS7 skipped for its missing secret, AS4 → AS11 → AS8 → AS9 next. AS5's canary ran at 12:41, 7 of 7 for $0.0982 (#459). A push as the 08:00 job came due made Railway skip it: gotcha 38.**
