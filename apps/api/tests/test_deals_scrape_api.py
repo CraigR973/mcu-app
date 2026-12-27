@@ -241,10 +241,22 @@ async def test_saving_skips_what_is_owned_keeps_an_upgrade_and_does_not_duplicat
     assert "The Mummy (2017) - 4K Ultra HD (Includes Digital Download)" not in titles
     assert "Harvey 4K Ultra HD" not in titles
     spectre = titles["Spectre - 4K Ultra HD (Includes 2D Blu-ray)"]
-    assert (spectre["formatCode"], spectre["discountPercent"]) == ("4k_uhd", 47)
+    # AS4 (#452): the sale page's own claims are stored as before, and said as what they are.
+    # Zavvi's "was" is its tagged RRP and Second Sight's a price the app has never seen, so
+    # neither earns a percentage.
+    claimed = await db.scalar(
+        select(Deal.discount_percent).where(Deal.id == uuid.UUID(spectre["id"]))
+    )
+    assert (spectre["formatCode"], claimed) == ("4k_uhd", 47)
+    assert (spectre["rrp"], spectre["wasPrice"], spectre["discountPercent"]) == (
+        "33.99",
+        None,
+        None,
+    )
     assert spectre["movieId"] is not None
     dog_soldiers = titles["Dog Soldiers Standard Edition 4K UHD"]
-    assert (dog_soldiers["retailer"], dog_soldiers["price"], dog_soldiers["wasPrice"]) == (
+    assert (dog_soldiers["wasPrice"], dog_soldiers["discountPercent"]) == (None, None)
+    assert (dog_soldiers["retailer"], dog_soldiers["price"], dog_soldiers["shopSaysWas"]) == (
         "Second Sight",
         "17.99",
         "24.99",

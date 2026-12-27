@@ -15,6 +15,13 @@ configs read (Zavvi's and Arrow's); every other shop's sale page has no cards::
 
     {"sales": {"www.zavvi.com": [{"title": "Harbour Lights (1961) Blu-ray", "price": "12.00",
                                   "was": "24.99", "image": "/images/harbour-lights.jpg"}]}}
+
+101 Films' cards come in its own markup (AS4): its "was" is a struck-through price, not an RRP.
+A sale page that names its offer gives it in the breadcrumb the platform draws, beside a menu
+that advertises another, as 101 Films' does::
+
+    {"sales": {"www.arrowfilms.com": {"breadcrumb": "3 for £45 on selected Blu-rays",
+                                      "cards": [...]}}}
 """
 
 from __future__ import annotations
@@ -50,16 +57,29 @@ def _card(title: str, price: str, path: str) -> str:
     )
 
 
-def _sale_card(rule: dict[str, Any]) -> str:
-    path = rule.get("path", "/p/" + re.sub(r"\W+", "-", rule["title"].lower()) + "/1/")
+def _sale_card(rule: dict[str, Any], host: str) -> str:
+    slug = re.sub(r"\W+", "-", rule["title"].lower())
     image = f'<img src="{html.escape(rule["image"])}" alt="">' if rule.get("image") else ""
+    if host == "101-films-store.com":
+        return (
+            f'<div class="product-info-inner">{image}'
+            f'<a href="{html.escape(rule.get("path", f"/collections/sale/products/{slug}"))}">'
+            f'<span class="prod-title">{html.escape(rule["title"])}</span></a>'
+            f'<div class="price"><div class="onsale"><span class="money">'
+            f"£{html.escape(str(rule['price']))}</span></div>"
+            f'<div class="was"><span class="money">£{html.escape(str(rule["was"]))}</span></div>'
+            "</div></div>"
+        )
+    path = rule.get("path", f"/p/{slug}/1/")
     return (
         '<div class="product-card" data-testid="product-item">'
         f"{image}"
         f'<a data-testid="product-title" href="{html.escape(path)}">'
         f"{html.escape(rule['title'])}</a>"
         '<div data-testid="product-price">'
-        f'<p class="text-md font-bold">£{html.escape(str(rule["price"]))}</p></div>'
+        # Arrow's cards tag the price as well; its reader looks for that tag.
+        '<p class="text-md product-variant-price font-bold">'
+        f"£{html.escape(str(rule['price']))}</p></div>"
         f'<span data-product-price="rrp">RRP: £{html.escape(str(rule["was"]))}</span>'
         "</div>"
     )
@@ -72,8 +92,17 @@ def handle(request: httpx.Request, world: Any) -> httpx.Response:
     path = urlsplit(str(request.url)).path
     searching = "search" in path or path == "/s"
     if sales and not searching:
-        cards = "".join(_sale_card(rule) for rule in sales)
-        body = f"<html><body><main>{cards}</main></body></html>"
+        named = sales if isinstance(sales, dict) else {"cards": sales}
+        cards = "".join(_sale_card(rule, host) for rule in named["cards"])
+        offer = (
+            "<nav><a href='/sale'>2 for £10</a></nav><nav aria-label='Breadcrumbs'><ol>"
+            "<li><a href='/'>Home</a></li><li><a href='/c/offers/'>Offers</a></li>"
+            f"<li aria-current='page'><span>{html.escape(named['breadcrumb'])}</span></li>"
+            "</ol></nav>"
+            if "breadcrumb" in named
+            else ""
+        )
+        body = f"<html><body>{offer}<main>{cards}</main></body></html>"
         return httpx.Response(200, text=body, headers={"content-type": "text/html; charset=utf-8"})
     scenario = world.scenario().get("shops", {})
     query = " ".join(request.url.params.values()).lower()

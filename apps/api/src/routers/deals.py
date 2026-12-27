@@ -13,6 +13,7 @@ skipped as already owned — which are the criterion's own three numbers.
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 from typing import Annotated
 
 import structlog
@@ -39,7 +40,9 @@ from src.schemas.deals import (
 from src.services.audit import record_action
 from src.services.ebay_watch.catalogue import nothing_wanted
 from src.services.ebay_watch.scan import EBAY, deal_backed
+from src.services.scraping.deals import offer_each
 from src.services.scraping.deals_runner import run_deals_scrape
+from src.services.scraping.sale_prices import Standing, standings
 
 router = APIRouter(prefix="/api/v1", tags=["deals"])
 
@@ -82,7 +85,41 @@ def _sold_listings_url(deal: Deal, movie: Movie | None) -> str | None:
     return sold_listings_url(search_query(title, deal.format_code))
 
 
-def _to_response(deal: Deal, movie: Movie | None) -> DealResponse:
+async def _shop_standings(db: Database, deals: list[Deal]) -> dict[uuid.UUID, Standing]:
+    """What the app has seen for itself of each shop deal's price (AS4)."""
+    return await standings(db, [deal for deal in deals if not _is_ebay_find(deal)], now=utcnow())
+
+
+def _backed_percent(deal: Deal, standing: Standing | None) -> int | None:
+    """The percentage the app can stand behind, or ``None``: what is shown, sorted and filtered.
+
+    An eBay find's rests on enough asks or sales (AG6, #399), a shop's on a higher price the
+    app saw there in the last 28 days (AS4, #452), never on the shop's own "was".
+    """
+    if _is_ebay_find(deal):
+        return deal.discount_percent if deal_backed(deal) else None
+    return standing.percent(deal.price) if standing is not None else None
+
+
+def _best_first(deal: Deal, percent: int | None) -> tuple[int, int, Decimal, str]:
+    """The feed's order: backed percentages, largest first; then what is new, cheapest first.
+
+    A deal with no backed percentage is never ranked by the one its shop claims, so what is
+    left to order it by is what the app knows: the day it first saw it, and its price.
+    """
+    return (
+        -(percent or 0),
+        -deal.first_seen_at_utc.toordinal(),
+        deal.price,
+        deal.title_snapshot,
+    )
+
+
+def _to_response(deal: Deal, movie: Movie | None, standing: Standing | None = None) -> DealResponse:
+    shop = None if _is_ebay_find(deal) else standing or Standing()
+    was = deal.was_price if shop is None else shop.higher_price
+    claimed = str(deal.was_price) if shop is not None and deal.was_price is not None else None
+    each = offer_each(shop.offer) if shop is not None else None
     return DealResponse(
         id=deal.id,
         retailer=deal.retailer_name_snapshot,
@@ -91,10 +128,16 @@ def _to_response(deal: Deal, movie: Movie | None) -> DealResponse:
         imageUrl=deal.image_url,
         formatCode=deal.format_code,
         price=str(deal.price),
-        wasPrice=str(deal.was_price) if deal.was_price is not None else None,
+        wasPrice=str(was) if was is not None else None,
         currency=deal.currency,
-        discountPercent=deal.discount_percent,
-        discountBacked=deal_backed(deal),
+        discountPercent=deal.discount_percent if shop is None else shop.percent(deal.price),
+        discountBacked=_backed_percent(deal, shop) is not None,
+        seenHigherOn=shop.higher_on if shop is not None else None,
+        rrp=claimed if shop is not None and shop.rrp else None,
+        shopSaysWas=claimed if shop is not None and not shop.rrp else None,
+        samePriceSince=shop.since if shop is not None else None,
+        multibuy=shop.offer if shop is not None else None,
+        multibuyEach=str(each) if each is not None and each < deal.price else None,
         movieId=deal.movie_id,
         tmdbId=deal.tmdb_id,
         posterPath=movie.poster_path if movie else None,
@@ -127,18 +170,23 @@ async def list_deals(
 
     Genre is filtered in Python rather than in SQL. `movies.genres` is a JSONB array of
     objects, and the containment query that would do this in Postgres needs a GIN index
-    this table has no other use for — against a feed capped at 200 rows, the join is
+    this table has no other use for — against a few hundred live deals, the join is
     already the expensive part.
+
+    **Ordered and filtered by backed percentages only (AS4, #452).** So every live deal is
+    read and ordered here: until AS4 the 200 with the largest *claimed* discounts were, which
+    would now drop deals by a figure the page no longer shows.
     """
     rows = (
         await db.execute(
             select(Deal, Movie)
             .outerjoin(Movie, Movie.id == Deal.movie_id)
             .where(live_deal(utcnow()))
-            .order_by(Deal.discount_percent.desc().nullslast(), Deal.last_seen_at_utc.desc())
-            .limit(MAX_LIMIT)
         )
     ).all()
+    seen = await _shop_standings(db, [deal for deal, _ in rows])
+    backed = {deal.id: _backed_percent(deal, seen.get(deal.id)) for deal, _ in rows}
+    rows = sorted(rows, key=lambda row: _best_first(row[0], backed[row[0].id]))
 
     # The unfiltered vocabulary, so the filter controls can offer only what is there.
     all_retailers = sorted({deal.retailer_name_snapshot for deal, _ in rows})
@@ -150,11 +198,11 @@ async def list_deals(
             continue
         if format_code and deal.format_code != format_code:
             continue
-        if min_discount is not None and (deal.discount_percent or 0) < min_discount:
+        if min_discount and (backed[deal.id] or 0) < min_discount:
             continue
         if genre and genre not in _genres(movie):
             continue
-        items.append(_to_response(deal, movie))
+        items.append(_to_response(deal, movie, seen.get(deal.id)))
 
     return DealListResponse(
         items=items[:limit],
@@ -221,7 +269,8 @@ async def dismiss_deal(
     await db.refresh(deal)
 
     movie = await db.get(Movie, deal.movie_id) if deal.movie_id else None
-    return _to_response(deal, movie)
+    seen = await _shop_standings(db, [deal])
+    return _to_response(deal, movie, seen.get(deal.id))
 
 
 @router.post("/deals/scrape", response_model=DealsRunResponse)
