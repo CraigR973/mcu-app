@@ -30,18 +30,14 @@ page picked other films. Neither is here.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Literal
 
 from src.services.specs.candidates import Candidate, Disc, settle_by_rule
 from src.services.specs.editions import edition_from_title
+from src.services.title_key import Strictness, bare, title_key
 
 RuleName = Literal["exact title", "listed twice", "alternative title", "import"]
-
-_ARTICLE = re.compile(r"^(?:the|a|an)\s+")
-_NOT_WORDS = re.compile(r"[^a-z0-9 ]")
-_SPACES = re.compile(r"\s+")
 
 
 @dataclass(frozen=True)
@@ -56,12 +52,13 @@ class Settlement:
 
 
 def _key(name: str) -> str:
-    """A title as S1 compares it: lower case, punctuation gone, the article kept."""
-    return _NOT_WORDS.sub("", _SPACES.sub(" ", name.lower())).strip()
+    """A title as S1 compares it: the shared fold, the article kept (AS8, CR56-02). Its own key
+    deleted accents rather than reading through them, so "Léon" was not "Leon"."""
+    return title_key(name, Strictness.WORDS)
 
 
 def _unarticled(name: str) -> str:
-    return _ARTICLE.sub("", _key(name))
+    return bare(_key(name))
 
 
 def plain_or_another_title(page: Candidate) -> bool:
