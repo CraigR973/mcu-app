@@ -1381,13 +1381,13 @@ async def test_a_cinema_film_is_named_once_it_has_waited_over_a_week(db: AsyncSe
     showing.first_seen_utc = NOW - week - timedelta(minutes=1)
     await db.flush()
     assert await _review_row(db) == (
-        "1 cinema film has waited over a week for your check: The Cat in the Hat, since 6 Oct."
+        "Check 1 cinema film: The Cat in the Hat has waited since 6 Oct."
     )
     # The oldest is named, however many there are; one that arrived yesterday is not counted.
     await _waiting(db, "Zulu", NOW - timedelta(days=9))
     await _waiting(db, "Gone to Earth", NOW - timedelta(days=1))
     assert await _review_row(db) == (
-        "2 cinema films have waited over a week for your check, the oldest Zulu, since 4 Oct."
+        "Check 2 cinema films: Zulu has waited since 4 Oct, and the rest for over a week."
     )
 
 
@@ -1418,9 +1418,7 @@ async def test_two_cinemas_asking_one_question_are_one_film_from_its_first_sight
         )
     )
     await db.flush()
-    assert await _review_row(db) == (
-        "1 cinema film has waited over a week for your check: King, since 3 Sep."
-    )
+    assert await _review_row(db) == ("Check 1 cinema film: King has waited since 3 Sep.")
 
 
 async def test_the_waiting_films_are_one_row_one_push_and_go_when_the_list_does(
@@ -1433,7 +1431,7 @@ async def test_the_waiting_films_are_one_row_one_push_and_go_when_the_list_does(
 
     async def pushed() -> int:
         rows = await db.scalars(select(Notification).where(Notification.user_id == admin.id))
-        return len([row for row in rows if "for your check" in row.body])
+        return len([row for row in rows if row.body.startswith("Check ")])
 
     async def on_home() -> list[str]:
         async with _as(db, admin.id) as client:
@@ -1442,12 +1440,12 @@ async def test_the_waiting_films_are_one_row_one_push_and_go_when_the_list_does(
 
     await run_daily_check(db, now=NOW)
     assert await pushed() == 1
-    assert len(await on_home()) == 1 and "2 cinema films" in (await on_home())[0]
+    assert len(await on_home()) == 1 and "Check 2 cinema films" in (await on_home())[0]
     # Another film passes a week: the same row and no second push.
     await _waiting(db, "Gone to Earth", NOW - timedelta(days=10))
     await run_daily_check(db, now=NOW + timedelta(days=1))
     assert await pushed() == 1
-    assert "3 cinema films" in (await on_home())[0]
+    assert "Check 3 cinema films" in (await on_home())[0]
     # The refresh's own pass, after the daily check, leaves it alone.
     await health_checks.run_cinema_check(db, now=NOW + timedelta(days=1))
     stored = await db.scalar(

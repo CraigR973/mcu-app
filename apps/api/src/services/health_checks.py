@@ -369,14 +369,14 @@ async def check_cinema_review(db: AsyncSession, now: datetime) -> list[Result]:
     waiting = await waiting_since(db, now, before=now - REVIEW_AGE)
     if not waiting:
         return [(REVIEW_KEY, None)]
-    oldest = f"{waiting[0].title}, since {day(waiting[0].since)}."
+    # Home shows about fifty letters of it, so the count and the oldest film come first.
+    oldest = f"{waiting[0].title} has waited since {day(waiting[0].since)}"
     return [
         (
             REVIEW_KEY,
-            f"1 cinema film has waited over a week for your check: {oldest}"
+            f"Check 1 cinema film: {oldest}."
             if len(waiting) == 1
-            else f"{len(waiting)} cinema films have waited over a week for your check, the oldest "
-            f"{oldest}",
+            else f"Check {len(waiting)} cinema films: {oldest}, and the rest for over a week.",
         )
     ]
 
