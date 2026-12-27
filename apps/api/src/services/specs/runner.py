@@ -42,6 +42,7 @@ from src.services.specs.bluray_com import (
     release_number,
     require_in_bounds,
 )
+from src.services.specs.box_labels import settle_box_label
 
 logger = structlog.get_logger(__name__)
 
@@ -255,6 +256,7 @@ async def apply_specs(
     item.specs_source_url = url
     item.specs_fetched_at_utc = now
     await db.flush()
+    await settle_box_label(db, item)
     return True
 
 
