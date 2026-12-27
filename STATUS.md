@@ -2,6 +2,21 @@
 
 ## Now
 
+**27 Dec, 14:30 GMT: AS4 live, a "was" price the app has seen (`5e68831`, PR 232, #460).** Group AS's
+seventh batch, sitting 5, on the new Mac at the owner's go (#452, decision 4). A shop's card on
+Deals has a struck price and a percentage only when the app itself saw a higher price at that
+address in the last 28 days, and says when. An RRP reads "RRP £x", any other earlier price "the
+shop says was £x", a price unchanged for 28 days "At this price since <date>", and a listing's
+multibuy is named from the page's own breadcrumb. The order and the discount filters use backed
+percentages only. The 03:00 sale check writes every believable card's price to a new table,
+`sale_prices` (migration 094, one row a night per address, kept 28 days, both roles granted); it
+starts empty, no backfill. eBay finds' labels are unchanged. **From today Deals reads:** 119 "RRP"
+(Arrow), 152 "the shop says was" (101 Films 151, Second Sight 1), no badge until a price falls
+after 28 Dec, no "At this price since" before 25 Jan. Each label pictured at 390 × 844. No live
+write, no paid call, no shop asked. **Not yet seen:** the first night's rows and Arrow's multibuy
+read from its live page (read back after 28 Dec 03:00). **Next:** AS11, live writes and backups by
+tool; then AS8 and AS9, which stop at their live writes.
+
 **25 Dec, 16:20 GMT: Group AS's unattended run paused for a move to a new machine; 6 of its 10
 batches live.** From 24 Dec 21:30 it landed AS1 (`eff7af2`), AS2 (`112870d`), AS3 (`d5f05d9`),
 AS10 (`80708c0`), AS5 (`47e55ec`) and AS6 (`71e33cd`), one sub-agent each, every one green on CI's
@@ -1308,6 +1323,10 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   shops still list them; the owner's phone shows Deals' pictures (§1e).
   AS10 shipped (#456): nothing to read back on a date; the first real assistant failure of a
   named kind shows its cause first on the admin's Home.
+  AS4 shipped (#460); after 28 Dec 03:00 read back `sale_prices`: about 350 rows for the night
+  (Arrow, 101 Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows
+  only, naming the multibuy its page shows. No offer on any Arrow row means its live breadcrumb
+  differs from the platform's captured one; Deals then says no multibuy, and nothing else breaks.
   AS6 shipped (#458): nothing to read back on a date; each real erase and the 18 members'
   working copies are the owner's (OWNER-ACTIONS).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
@@ -1794,6 +1813,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — AS4 live (#460, PR 232, `5e68831`): a shop's percentage, strike, order and filter only against a higher price the app saw at that address within 28 days; "RRP £x", "the shop says was £x", "At this price since", the multibuy named; `sale_prices` (migration 094) written nightly, kept 28 days, empty until 28 Dec 03:00.**
 - **25 Dec — Group AS run paused after AS6 for a move to a new machine: 6 of 10 live, AS7 skipped for its missing secret, AS4 → AS11 → AS8 → AS9 next. AS5's canary ran at 12:41, 7 of 7 for $0.0982 (#459). A push as the 08:00 job came due made Railway skip it: gotcha 38.**
 - **25 Dec — AS6 live (#458, PR 231, `71e33cd`): Remove and erase on the People screen, a dry run per table then one audited transaction at its counts (never run on live data); paused and removed people leave Home and Recent activity; a members' Privacy section linked from setup and You; the hand-fetch runbook keeps the applied plan and deletes the intermediates (18 working copies wait for the owner).**
 - **25 Dec — AS5 live (#457, PR 230, `47e55ec`): setup, Letterboxd, Watch history and Privacy say everyone sees a diary; the highlights read sends no ratings; a member's page and Recent activity worded by access; a role-aware prompt with the allowance as assistant calls; an empty diary kept on the person (migration 093); the phone notice names the morning reminder; the canary did not start (`railway run` passed no secrets, $0).**

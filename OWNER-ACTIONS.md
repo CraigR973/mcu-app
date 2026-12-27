@@ -48,6 +48,13 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       check now says "Stopped at the 5-page limit; the sale may be longer." Raising it asks
       the shop for more pages a night (politeness). Not urgent; no agent changes it.
 - [ ] **Deals' pictures on your phone (AS3, #455):** open Deals; each card should show the shop's picture of the disc, its title on two lines. Then tick §1e below. Whether to use Wanted again is also yours: while it is empty, Deals, Wanted and the sale push say eBay looks for upgrades only, and nothing was added to it.
+- [ ] **Deals' prices on your phone (AS4, #460), from 27 Dec:** open Deals and tap Arrow Video, then
+      101 Films. No shop card should have a green percentage or a struck price yet; Arrow's say
+      "RRP £x" and 101 Films' "the shop says was £x". From 28 Dec, Arrow's should also name its
+      multibuy. The choices made for you are in #460; say if any is wrong.
+- [ ] **Whether Deals should reach past its first 60 (found in AS4, #460):** it showed 60 of 287 on 27
+      Dec, and 60 of 101 Films' 151 inside that filter; the rest cannot be reached. It was so before
+      AS4. A "Show more" button is a small follow-up; not approved, not built.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
       by email. Before the next canary on the Mac, export `NEON_READONLY_URL` from

@@ -10846,3 +10846,66 @@ contemporaneous.
        twice; the second is the cheapest guard against a skip only the watcher's 26 hours catch.
      - **Still open:** the script naming only the missing variable, and the window written into
        `phase-closeout.md` (small follow-ups); re-running the 25 Dec 08:00 job is the owner's.
+
+460. **AS4: a shop percentage only against a price the app has seen (27 Dec).** MK61-02, by decision
+     4 of #452; extends AG6 (#399) from eBay finds to shops. `5e68831`, PR 232.
+     - **What was wrong:** every shop "was" was struck through, badged green and sorted on. All of
+       Arrow's are its recommended retail price, and two of the four live deals whose earlier prices
+       the app held were at the shop's everyday price.
+     - **Now, on a shop's card:** a struck price and a percentage only when the app itself saw a
+       higher price at that shop and address in the last 28 days ("The app saw it here at £20.00 on
+       24 Dec."). An RRP is said as "RRP £x"; any other earlier price as "the shop says was £x";
+       neither has a strike or a badge. A price unchanged for 28 days says "At this price since
+       <date>". A listing's multibuy is named with each disc's share ("Multibuy: 3 for £45, £15.00
+       each."). The order and the "10% or more" filters use backed percentages only, eBay's too.
+     - **One new table, `sale_prices` (migration 094, guarded grants to both roles):** one row a
+       night per shop and sale address, written by the 03:00 sale check. The migration writes no
+       rows and nothing is backfilled, so no badge can appear before a price falls after 28 Dec.
+     - **Why the app's own sightings:** the alternatives were trusting the shop's claim (the
+       finding) or no badge on any shop deal (the owner's other choice in #452), which would hide
+       the real drops as well.
+     - **Choices made on the owner's behalf, open to overrule:**
+       - **Every card whose price passes its checks is written down, not only the deals kept:** a
+         disc at full price tonight is what makes a drop next week provable. Cards that name no
+         disc format or fail a check are not.
+       - **Rows are kept 28 days** (about 350 a night, 10,000 rows, 3.2 MB by the dry run). Each row
+         carries the day its price began, so "At this price since" outlives the rows before it.
+       - **A disc unread for more than 7 days starts its run again.** Arrow's discs move on and off
+         the five pages read (#438), and a shop can refuse a night.
+       - **"Seen" is this table and the price check's own rows** (`price_checks`) for the same
+         address, with the collection path and search parameters dropped. Its rolled-up history has
+         no address and is at least 90 days old, so it is not used.
+       - **The percentage is against the most recent higher price**, not the month's highest and
+         never the shop's larger claim, and is held to the 3%–95% bounds a shop's own "was" is. A
+         higher price read after the deal was last seen does not count.
+       - **The first price of a day stands;** an address read at two prices in one run is left out.
+       - **An RRP is known by the stored selector the price is read with** (it names "rrp"), so no
+         shop's settings change and `apply-built-ins` is not needed.
+       - **The multibuy comes from the listing page's own heading or breadcrumb that night**, never
+         a banner or a menu (101 Films' menu says "2 for £10" on every page). None, or two that
+         disagree, gives no label.
+       - **Deals with no backed percentage follow the backed ones:** newest first seen, then
+         cheapest, then by title.
+       - **The count says "60 of 287 deals"** when the page holds fewer than there are.
+     - **Unchanged:** eBay finds' labels (#399); pushes, which are eBay finds only; the assistant,
+       which reads none of these fields, so no canary was due (#418).
+     - **Deploys a few minutes apart:** the new web shows an older API's shop deals with a price
+       alone, and an older web gets no "was" or percentage it could strike.
+     - **Tests whose expectations this decision changed, three:** `test_deal_pushes.py`
+       `test_the_deals_page_shows_a_percentage_only_when_backed` (a shop's stored percentage is no
+       longer backed); `test_deals_scrape_api.py`
+       `test_saving_skips_what_is_owned_keeps_an_upgrade_and_does_not_duplicate` (Spectre's 47% is
+       now "RRP £33.99", Dog Soldiers' £24.99 the shop's word; the stored figures are still
+       asserted); the shop fixture in `DealsPage.test.tsx` (its struck price now carries the day the
+       app saw it).
+     - **Guards:** `test_as4_prices_seen.py`; eleven rules were each broken in turn and each failed
+       a test (the badge rule fails four). `specs/as4.spec.ts` runs the sale check as two nights
+       and pictures each label at 390 × 844 in both themes.
+     - **Dry run on a copy of live's shop rows (27 Dec, read-only):** 271 shop deals: 119 "RRP" (all
+       Arrow), 152 "the shop says was" (101 Films 151, Second Sight 1), 0 badges, 0 "At this price
+       since" (the first can be 25 Jan). 16 eBay finds as before, 11 of them backed.
+     - **Not proven:** the first night's rows (read back after 28 Dec 03:00); Arrow's multibuy on its
+       live page, whose words were captured on 22 Dec but not the markup round them, so the test
+       uses the same platform's captured breadcrumb; the page on a real phone.
+     - **Found, not changed:** Deals sends its first 60 with no way to the rest but the filters, and
+       the same limit holds inside a filter: 101 Films alone has 151. It was so before AS4.
