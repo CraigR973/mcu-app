@@ -1882,6 +1882,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — Node commands follow `.nvmrc` (#465): it now says `20`, and the docs run `scripts/with-node.sh` in place of an installed version's folder; the Railway plan asks nvm for Node 24 and finds Homebrew's CLI. `AGENTS.md` names the live-write wrapper (#461, #464). Seen on the way: Vercel builds the web on Node 26, not the 20 that CI tests.**
 - **27 Dec — Group AS finished (#464): ten of eleven batches live, AS7 waiting for its secret. AS8's first two live writes ran at the owner's word through the new wrapper, its first real use: 31 box-set labels (21:08 GMT) and 3 copies' disc pages (9 rows, 21:09), read back. `live-write.md` now says a step runs by its module's name, and how to check Railway's server key from a new Mac.**
 - **27 Dec — AS9 live (#463, PR 235, `5d24d7b`): three title rules, a listing joins the one film another cinema shows under its name, Vue's showings after midnight kept under their real date, and cinema films waiting over a week are one row on the admin's Home. One live write prepared, not applied.**
 - **27 Dec — AS8 live (#462, PR 234, `87e0bc6`): TMDB's shorts list only nominates and a film's own length decides, every owned film left out of a set has its reason, the refresh and the daily check name one with none; a format change forgets the disc page and queues the copy again; discs that disagree in a box show no label; the specs queue on the shared title fold with a guard. Three live writes prepared, none applied.**
