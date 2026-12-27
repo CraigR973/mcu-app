@@ -36,7 +36,7 @@ test('AS6 the Privacy page tells a member what is kept and how to leave, linked 
   await phoneShots(signedIn, MEMBER, 'as6-privacy-where', '/privacy', {
     ready: async (page) => {
       await scrolledTo('Where it goes')(page)
-      await expect(page.getByText('Only the newest 8 copies are kept, and none for more than 90 days.', { exact: false })).toBeVisible()
+      await expect(page.getByText('The newest 8 of them are kept, with up to 3 more the admin made by hand before a change, and none for more than 90 days.', { exact: false })).toBeVisible()
     },
   }, testInfo)
   await phoneShots(signedIn, MEMBER, 'as6-privacy-leaving', '/privacy', {
