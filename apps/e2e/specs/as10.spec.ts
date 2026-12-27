@@ -54,12 +54,20 @@ test('AS10 a reply that drops midway tells the person, leaves a row, and the adm
     await expect(page.getByRole('log').getByText(FIRST_WORDS)).toBeVisible()
     await expect(page.getByText('ended before it was complete')).toHaveCount(0)
 
-    // The failure is on record, costs nothing and is not counted against the allowance.
-    const row = db.scalar(`SELECT error || '|' || stop_reason || '|' || cost_usd FROM ai_usage_log WHERE user_id = '${member}' ORDER BY created_at_utc DESC LIMIT 1`)
-    expect(row).toMatch(new RegExp(`^${DROPPED}: ReadError .*\\|error\\|0(\\.0+)?$`))
+    // The failure is on record, costs nothing and is not counted against the allowance. The chat
+    // stream saves its rows after its last words have gone out, so the page can say so first.
+    const row = () => db.scalar(`SELECT error || '|' || stop_reason || '|' || cost_usd FROM ai_usage_log WHERE user_id = '${member}' ORDER BY created_at_utc DESC LIMIT 1`)
+    await expect.poll(row).toMatch(new RegExp(`^${DROPPED}: ReadError .*\\|error\\|0(\\.0+)?$`))
 
-    // The chat screen as a phone shows it, light and dark (each picture asks once more).
-    await phoneShots(signedIn, MEMBER, 'as10-chat', '/assistant', { ready: askAndLoseTheSignal }, testInfo)
+    // The chat screen as a phone shows it, light and dark (each picture asks once more). Each
+    // one's row is waited for before its page closes: the daily check below counts all three.
+    let asked = 1
+    const askOnceMore = async (shown: Page) => {
+      await askAndLoseTheSignal(shown)
+      asked += 1
+      await expect.poll(() => db.scalar(`SELECT count(*) FROM ai_usage_log WHERE user_id = '${member}' AND error LIKE '${DROPPED}%'`)).toBe(String(asked))
+    }
+    await phoneShots(signedIn, MEMBER, 'as10-chat', '/assistant', { ready: askOnceMore }, testInfo)
 
     // The daily check sees it, and the admin's Home says what it was.
     runAssistantCheck()
@@ -87,7 +95,8 @@ test('AS10 an overload that arrives mid-reply says try again in a minute, not th
     await page.getByRole('button', { name: 'Send message' }).click()
     await expect(page.getByText('The assistant is busy right now. Try again in a minute.')).toBeVisible()
     await expect(page.getByText('has been told')).toHaveCount(0)
-    expect(db.scalar(`SELECT error FROM ai_usage_log WHERE user_id = '${member}' ORDER BY created_at_utc DESC LIMIT 1`)).toMatch(/^200 overloaded_error:/)
+    // Saved after the stream's last words, as above.
+    await expect.poll(() => db.scalar(`SELECT error FROM ai_usage_log WHERE user_id = '${member}' ORDER BY created_at_utc DESC LIMIT 1`)).toMatch(/^200 overloaded_error:/)
   } finally {
     db.sql("DELETE FROM ai_usage_log WHERE error LIKE '200 overloaded_error%';")
   }
