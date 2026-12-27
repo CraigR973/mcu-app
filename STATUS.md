@@ -1875,8 +1875,10 @@ it renders — and report what was observed rather than what passed.
 38. **Never push `main` as a Railway job comes due.** Every push to `main` (a merge or a docs
    commit) redeploys every Railway job, and a job whose redeploy is under way at its time is
    skipped with no log line: AS3's merge at 07:57 and docs push at 07:59 on 25 Dec meant the 08:00
-   job never ran. Keep pushes out of 01:50–02:02, 02:50–03:02 and 07:50–08:02 GMT, and :10–:22 past
-   each even hour (cron-ebay, which carries the 08:00 job's watcher) (#459).
+   job never ran. **Keep pushes ten minutes clear each side of a job's time:** 01:50–02:10, 02:50–03:10
+   and 07:50–08:10 GMT, :10–:30 past each even hour (cron-ebay, which carries the 08:00 job's watcher),
+   and 03:50–04:10 on the 1st, 2nd, 15th and 16th. Railway starts a job up to five minutes late, so
+   the two minutes first allowed after it (#459) ended before half the starts (#464).
 
 ## Log
 

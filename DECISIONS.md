@@ -10838,7 +10838,8 @@ contemporaneous.
        `NEON_READONLY_URL`, which is not a Railway variable: on the Mac it is exported from
        `~/.mcu-secrets/neon_readonly_url` first.
      - **No push to `main` from ten minutes before a scheduled job to two minutes after it** (GMT
-       01:50–02:02, 02:50–03:02, 07:50–08:02, and :10–:22 past each even hour). A push redeploys
+       01:50–02:02, 02:50–03:02, 07:50–08:02, and :10–:22 past each even hour; *too short after the
+       job's time, widened by #464*). A push redeploys
        every Railway job, and one whose redeploy is under way at its time is skipped: AS3's merge
        at 07:57 and docs push at 07:59 meant the 25 Dec 08:00 job never ran (two cron-reminders
        deployments with no log line). AS1's watcher found it and pushed the admin once at 10:21.
@@ -11163,5 +11164,12 @@ contemporaneous.
          `SHA256:+S1xg92FrnHz6pY3bpkmh1OGtWQGNANXilPzlxA7B1g`, is the one six unrelated public
          repositories pin, so it was accepted for this run, from a file of its own and with the check
          on. **Rejected:** turning the check off; adding the key to the Mac's own list unasked.
+     - **Pushes now keep ten minutes clear each side of a job's time (corrects #459,** which allowed two
+       after it). Railway starts a job late: 1,107 eBay runs began a median of 152 seconds after :20 and
+       at most 302; 26 disc specs runs a median of 199 seconds after 02:00 and at most 295 (read
+       27 Dec). So #459's window closed before half the starts. This run's own docs push, at 22:22:32,
+       kept to it; the 22:20 eBay run then began at 22:24:36 on the new deployment, by luck. The job at
+       04:00 on the 1st, 2nd, 15th and 16th was in no window. Gotcha 38 has the times; the check in
+       `phase-closeout.md` is still a follow-up.
      - **The run:** 24 to 27 Dec, one batch at a time, each green on CI's seven jobs and checked on
        production. Paid model calls: $0.0982 of the $0.25 allowed (AS5's canary).
