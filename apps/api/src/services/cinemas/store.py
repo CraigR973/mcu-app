@@ -21,6 +21,7 @@ from src.services.cinemas.domain import (
     Snapshot,
     SourceError,
     days_between,
+    early_hours,
     release_category,
 )
 from src.services.cinemas.metadata import Metadata, facts_of, fingerprint
@@ -170,6 +171,19 @@ async def promote(
     if observed is None or observed.tzinfo is not None or observed > now + timedelta(minutes=1):
         raise SourceError("Snapshot observation time is missing or not naive UTC")
     if not snapshot.failed and now - observed > timedelta(hours=30):
+def unread_early_hours(venue: Venue, row: CinemaScreening, snapshot: Snapshot) -> bool:
+    """Whether a Vue showing after midnight was not asked about, so its absence says nothing.
+
+    Vue lists it under the evening before (`parsers.parse_vue`), so the first day a run asks for
+    is answered without its own early hours. It matters only to a run made in those hours, by
+    hand: by 08:00 they are past."""
+    return (
+        venue.source == "vue"
+        and early_hours(row.starts_utc.replace(tzinfo=UTC))
+        and row.local_date - timedelta(days=1) not in snapshot.observed_dates
+    )
+
+
         raise SourceError("Snapshot is stale; do not reset its age by importing it")
     snapshot.validate()
     dates = days_between(start, end)
@@ -286,6 +300,7 @@ async def promote(
         if record is None:
             record = CinemaCoverage(venue_id=venue.id, local_date=day)
             db.add(record)
+                and not unread_early_hours(venue, row, snapshot)
         record.last_attempt_utc = now
         record.run_id = run_id
         record.error = "; ".join(snapshot.errors)[:1000] or None

@@ -172,6 +172,50 @@ async def test_vue_only_today_tomorrow_literal_format_and_later_selection_no_req
         assert "cookie" not in seen[-1].headers
 
 
+async def test_a_vue_run_with_a_showing_after_midnight_is_healthy():
+    """AS9 (CT60-04): 7 of the last 10 ``partial`` runs were partial for this alone. Each day's
+    answer carries its own night; the window's last night falls outside it and is left out."""
+    late = json.loads(body("vue-after-midnight.json"))
+    asked = []
+
+    def handler(request):
+        if str(request.url) == VENUE.programme_url:
+            return httpx.Response(200, text=VUE_PAGE)
+        day = request.url.params["showingDate"][:10]
+        asked.append(day)
+        if day == DAY.isoformat():
+            return httpx.Response(200, json=late)
+        tomorrow = json.dumps(late).replace("2026-11-03", "2026-11-04")
+        tomorrow = tomorrow.replace("2026-11-02", "2026-11-03").replace("11277", "11278")
+        return httpx.Response(200, text=tomorrow)
+
+    async def read(end):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await collect.collect_venue(VENUE, DAY, end, Budget(client))
+
+    fortnight = await read(DAY + timedelta(days=13))
+    assert asked == ["2026-11-02", "2026-11-03"] and fortnight.errors == []
+    assert [str(r.start.replace(tzinfo=None)) for r in fortnight.rows] == [
+        "2026-11-02 22:30:00",
+        "2026-11-03 00:30:00",
+        "2026-11-03 22:30:00",
+        "2026-11-04 00:30:00",
+    ]
+    assert fortnight.observed_dates == fortnight.complete_dates == {DAY, DAY + timedelta(days=1)}
+    prepared = refresh.PreparedRun(
+        prepared_utc=NOW,
+        date_from=DAY,
+        date_to=DAY + timedelta(days=13),
+        requests=3,
+        decoded_bytes=1,
+        snapshots={VENUE.slug: fortnight},
+    )
+    assert refresh.read_short(prepared) == [] and refresh.run_status(prepared) == "healthy"
+    # A window that ends tonight has no place for a showing dated tomorrow.
+    tonight = await read(DAY)
+    assert [r.start.hour for r in tonight.rows] == [22] and tonight.errors == []
+
+
 async def test_vue_refusal_does_not_publish_successful_prefix():
     seen = []
 

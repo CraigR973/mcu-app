@@ -49,7 +49,7 @@ from src.services.cinemas.metadata import (
     selected_rows,
     validate_picks,
 )
-from src.services.cinemas.store import fence, promote, retain
+from src.services.cinemas.store import fence, promote, retain, unread_early_hours
 from src.services.cinemas.venues import BY_SLUG, VENUES, Venue
 
 log = structlog.get_logger(__name__)
@@ -365,6 +365,7 @@ async def preview(db: AsyncSession, prepared: PreparedRun) -> dict[str, Any]:
             and r.starts_utc > utcnow()
             and r.local_date in snapshot.observed_dates
             and (
+            and not unread_early_hours(venue, r, snapshot)
                 r.confirmation == "confirmed"
                 or (r.confirmation == "unconfirmed" and r.local_date in snapshot.complete_dates)
             )

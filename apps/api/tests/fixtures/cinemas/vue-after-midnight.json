@@ -1,0 +1,35 @@
+{
+ "responseCode": 0,
+ "errorMessage": null,
+ "result": [
+  {
+   "filmId": "HO00020288",
+   "filmTitle": "Clayface",
+   "releaseDate": "2026-10-23T00:00:00",
+   "showingGroups": [
+    {
+     "sessions": [
+      {
+       "sessionId": "112771",
+       "bookingUrl": "/book-tickets/summary/10097/HO00020288/112771",
+       "showTimeWithTimeZone": "2026-11-02T22:30:00+00:00",
+       "endTime": "2026-11-03T00:43:00",
+       "isSoldOut": false,
+       "isBookingAvailable": true,
+       "screenName": "Screen 2"
+      },
+      {
+       "sessionId": "112772",
+       "bookingUrl": "/book-tickets/summary/10097/HO00020288/112772",
+       "showTimeWithTimeZone": "2026-11-03T00:30:00+00:00",
+       "endTime": "2026-11-03T02:43:00",
+       "isSoldOut": false,
+       "isBookingAvailable": true,
+       "screenName": "Screen 2"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

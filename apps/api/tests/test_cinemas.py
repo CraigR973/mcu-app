@@ -222,6 +222,79 @@ async def test_complete_absence_withdraws_and_explicit_cancellation_suppresses(
         assert (await read(api_session, admin)).films == []
 
 
+async def test_a_vue_showing_after_midnight_never_unsettles_the_next_day(api_session, run):
+    """AS9 (CT60-04): Vue lists 00:30 on Wednesday under Tuesday evening. Monday's run asks for
+    Monday and Tuesday; Wednesday was not asked about, whatever is kept on it."""
+    db, vue = api_session, BY_SLUG["vue-st-enoch"]
+    monday, tuesday, wednesday = (DAY + timedelta(days=i) for i in range(3))
+
+    def at(when, key):
+        return showing(
+            key,
+            start=local_start(when),
+            source_local=when,
+            booking=None,
+        )
+
+    evening = at("2026-11-04T19:00:00", "wed-evening")
+    late = at("2026-11-04T00:30:00", "tue-late")
+    monday_late = at("2026-11-03T00:30:00", "mon-late")
+    first = Snapshot(
+        rows=[evening], observed_dates={wednesday}, complete_dates={wednesday}, observed_utc=NOW
+    )
+    await store.promote(db, vue, first, monday, wednesday, run.id)
+    answer = Snapshot(
+        rows=[monday_late, late],
+        observed_dates={monday, tuesday},
+        complete_dates={monday, tuesday},
+        observed_utc=NOW,
+    )
+    said = await store.promote(db, vue, answer, monday, wednesday, run.id)
+    assert said["added"] == 2 and said["withdrawn"] == said["unconfirmed"] == 0
+
+    async def standing():
+        rows = await db.scalars(select(CinemaScreening).where(CinemaScreening.venue_id == vue.id))
+        return {row.source_key: (row.local_date, row.confirmation) for row in rows}
+
+    assert await standing() == {
+        "wed-evening": (wednesday, "confirmed"),
+        "tue-late": (wednesday, "confirmed"),
+        "mon-late": (tuesday, "confirmed"),
+    }
+
+    # The next run asks for Tuesday and Wednesday, and is not told of Monday night's 00:30: made
+    # by hand before it starts, that run leaves it alone.
+    second = Snapshot(
+        rows=[late, evening],
+        observed_dates={tuesday, wednesday},
+        complete_dates={tuesday, wednesday},
+        observed_utc=NOW,
+    )
+    reviewed = prepared()
+    reviewed.date_to = wednesday
+    reviewed.snapshots["vue-st-enoch"] = second
+    assert (await refresh.preview(db, reviewed))["changes"]["vue-st-enoch"]["withdrawn"] == 0
+    said = await store.promote(db, vue, second, tuesday, wednesday, run.id)
+    assert said["withdrawn"] == said["unconfirmed"] == 0
+    # Tuesday's own late showing, gone from a Tuesday that was asked for, is withdrawn.
+    second.rows = [evening]
+    assert (await refresh.preview(db, reviewed))["changes"]["vue-st-enoch"]["withdrawn"] == 1
+    said = await store.promote(db, vue, second, tuesday, wednesday, run.id)
+    assert said["withdrawn"] == 1
+    assert (await standing())["tue-late"] == (wednesday, "withdrawn")
+    # Another cinema's days are its own: its early hours are asked for with the day.
+    other = Snapshot(rows=[], observed_dates={tuesday}, complete_dates={tuesday}, observed_utc=NOW)
+    await store.promote(
+        db,
+        VENUE,
+        Snapshot(rows=[monday_late], observed_dates={tuesday}, observed_utc=NOW),
+        tuesday,
+        tuesday,
+        run.id,
+    )
+    assert (await store.promote(db, VENUE, other, tuesday, tuesday, run.id))["withdrawn"] == 1
+
+
 async def test_stale_upstream_and_observation_age_disable_booking_without_reset(
     api_session,
     run,

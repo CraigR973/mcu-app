@@ -2,13 +2,20 @@
 
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from bs4 import BeautifulSoup, Tag
 
-from src.services.cinemas.domain import Showing, Snapshot, SourceError, booking_url, local_start
+from src.services.cinemas.domain import (
+    Showing,
+    Snapshot,
+    SourceError,
+    booking_url,
+    early_hours,
+    local_start,
+)
 from src.services.cinemas.venues import Venue
 
 ODEON_CODES = {
@@ -321,7 +328,24 @@ def validate_vue_page(body: str, venue: Venue) -> None:
         raise SourceError("Vue public programme page identity unavailable; no date requests")
 
 
+def _vue_end(value: str | None) -> datetime | None:
+    """When a showing ends, or None where the clocks' change leaves its local time unknown: the
+    start carries its offset and the end does not, and a showing is not lost for that (AS9)."""
+    try:
+        return local_start(value) if value else None
+    except SourceError:
+        return None
+
+
 def parse_vue(data: dict[str, Any], day: date, venue: Venue) -> Snapshot:
+    """One day of Vue's listings.
+
+    **Vue lists a showing after midnight under the evening before** (AS9, CT60-04), and the next
+    day's answer does not carry it. It is kept, under its real date. That date is not one this
+    answer covers: ``observed_dates`` and ``complete_dates`` hold ``day`` alone, or the next day's
+    other showings would read as withdrawn. A showing past the early hours, or on any other day,
+    is still an error.
+    """
     if (
         data.get("responseCode") != 0
         or data.get("errorMessage")
@@ -340,7 +364,8 @@ def parse_vue(data: dict[str, Any], day: date, venue: Venue) -> Snapshot:
                     if datetime.fromisoformat(stamp).tzinfo is None:
                         raise SourceError("Vue showing offset is missing")
                     start = local_start(stamp)
-                    if start.date() != day:
+                    late = start.date() == day + timedelta(days=1) and early_hours(start)
+                    if start.date() != day and not late:
                         raise SourceError("Vue showing differs from the requested civil date")
                     url = _booking(urljoin("https://www.myvue.com", showing["bookingUrl"]), "vue")
                     expected = (
@@ -352,9 +377,6 @@ def parse_vue(data: dict[str, Any], day: date, venue: Venue) -> Snapshot:
                     available = showing.get("isBookingAvailable") is True and not showing.get(
                         "isSoldOut", False
                     )
-                    end = showing.get("endTime")
-                    # The end field is local; never silently pick its DST fold.
-                    parsed_end = local_start(end) if end else None
                     result.rows.append(
                         Showing(
                             str(showing["sessionId"]),
@@ -363,7 +385,8 @@ def parse_vue(data: dict[str, Any], day: date, venue: Venue) -> Snapshot:
                             start,
                             url if available else None,
                             stamp,
-                            end=parsed_end,
+                            # The end field is local; never silently pick its DST fold.
+                            end=_vue_end(showing.get("endTime")),
                             screen=showing.get("screenName"),
                             source_release=_release_date(film.get("releaseDate")),
                             identity_facts={
@@ -382,7 +405,6 @@ def parse_vue(data: dict[str, Any], day: date, venue: Venue) -> Snapshot:
                             evidence=_returning_label(film["filmTitle"], venue.programme_url),
                         )
                     )
-                    result.observed_dates.add(start.date())
                 except (ValueError, KeyError) as exc:
                     result.errors.append(str(exc))
     result.validate()
