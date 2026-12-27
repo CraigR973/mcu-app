@@ -248,6 +248,7 @@ def test_members_are_ordered_oldest_first() -> None:
         "Myself",
         "Jesse James (archival)",
         "Rick Blaine (archive footage)",
+        "Rick Blaine (archival footage)",
         "Self (archival footage)",
     ],
 )

@@ -85,7 +85,7 @@ function WhatWasLeftOut({ result }: { result: CompletionRefresh }) {
       ) : null}
       {said.length > 0 ? (
         <details className="w-full text-sm text-muted-foreground">
-          <summary className="touch-target flex min-h-11 cursor-pointer items-center">
+          <summary className="list-link flex min-h-11 cursor-pointer items-center text-primary">
             {said.length === 1 ? '1 film you own was left out, and why' : `${String(said.length)} films you own were left out, and why`}
           </summary>
           <ul className="space-y-1">

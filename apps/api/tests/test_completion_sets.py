@@ -788,7 +788,7 @@ async def test_tmdbs_list_of_shorts_only_nominates_and_the_films_own_record_deci
     film nobody owns is read once; one TMDB has no length for stays, where it can be seen."""
     films = await _three_by_a_director(api_session)
     films[0].runtime_minutes = 137
-    films[1].runtime_minutes = 12
+    films[1].runtime_minutes = 40
     await api_session.flush()
     unowned = {9_180_900: 109, 9_180_901: 9, 9_180_902: None}
     credits = _directing(*(_credit(i, f"Unowned {i}", job="Director") for i in unowned))
@@ -868,8 +868,8 @@ async def test_an_owned_film_missing_from_its_directors_set_is_named(
     [(key, said)] = await health_checks.check_completion_sets(api_session, datetime(2026, 12, 28))
     assert key == "sets:missing"
     assert said == (
-        "1 film you own is missing from the actor and director sets on Completion: Long Film 0 "
-        "(1958). Open Completion and tap Refresh from TMDB to put it back."
+        "1 owned film is missing from Completion's sets: Long Film 0 (1958). Open "
+        "Completion and tap Refresh from TMDB to put it back."
     )
 
 
@@ -990,7 +990,8 @@ async def test_the_route_says_what_was_left_out_and_clears_homes_row(
     try:
         rehearsed = await client.post("/api/v1/insights/completion/refresh?dryRun=true")
         assert rehearsed.status_code == 200, rehearsed.text
-        assert (await row()).ok is False, "a dry run mends nothing"
+        held = await row()
+        assert (held.ok, held.message) == (False, "1 film you own is missing"), "it mends nothing"
         response = await client.post("/api/v1/insights/completion/refresh")
     finally:
         app.dependency_overrides.pop(get_tmdb_client, None)

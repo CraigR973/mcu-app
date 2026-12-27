@@ -44,7 +44,7 @@ export function attentionDestination(key: string, currentPersonId?: string): Att
   if (key.startsWith('identify:')) return { to: '/identify', label: 'Open Identify films' }
   // AS8: one tap on Completion mends the sets; a wrong format's page is forgotten by any change
   // of the copy's format, and the nightly run then looks for the right one.
-  if (key === 'sets:missing') return { to: '/insights', label: 'Open Completion' }
+  if (key === 'sets:missing') return { to: '/insights', label: 'Refresh on Completion' }
   if (key === 'copies:page-format') {
     return { advice: 'Edit each copy, change its format and save, then change it back: it is then looked up again.' }
   }

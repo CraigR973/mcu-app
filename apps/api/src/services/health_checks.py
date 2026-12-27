@@ -445,17 +445,15 @@ def _named(titles: Sequence[str]) -> str:
 def _sets_problem(missing: Sequence[MissingFilm]) -> str | None:
     if not missing:
         return None
-    films = "1 film you own is" if len(missing) == 1 else f"{len(missing)} films you own are"
+    one = len(missing) == 1
     named = _named(
-        [
-            f"{film.title} ({film.year})" if film.year and len(missing) == 1 else film.title
-            for film in missing
-        ]
+        [f"{film.title} ({film.year})" if one and film.year else film.title for film in missing]
     )
+    # Home shows two lines of it, so what is wrong and the first film come first.
     return (
-        f"{films} missing from the actor and director sets on Completion: {named}. Open "
-        f"Completion and tap Refresh from TMDB to put {'it' if len(missing) == 1 else 'them'} "
-        "back."
+        f"{'1 owned film is' if one else f'{len(missing)} owned films are'} missing from "
+        f"Completion's sets: {named}. Open Completion and tap Refresh from TMDB to put "
+        f"{'it' if one else 'them'} back."
     )
 
 

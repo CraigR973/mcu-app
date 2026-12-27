@@ -20,7 +20,7 @@ from typing import Any
 import httpx
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.main import app
@@ -215,6 +215,30 @@ async def test_an_edition_typed_before_stays_too(db: AsyncSession, admin: AsyncC
     assert disc.edition == "Zavvi SteelBook"
 
 
+async def test_the_pages_own_name_typed_in_the_same_edit_is_the_copys_word(
+    db: AsyncSession, admin: AsyncClient
+) -> None:
+    disc = await _with_the_pages_edition(db)
+    disc.edition, disc.edition_source = "Zavvi SteelBook", None
+    await db.commit()
+    await _edit(admin, disc, "4k_uhd", edition="MetalPak")
+    await db.refresh(disc)
+    assert (disc.edition, disc.edition_source) == ("MetalPak", None)
+
+
+async def test_a_page_edition_goes_when_the_page_can_no_longer_be_asked(
+    db: AsyncSession, admin: AsyncClient
+) -> None:
+    """Its search result has gone, so only the disc says that a page named its edition."""
+    disc = await _with_the_pages_edition(db)
+    lookup = await _lookup(db, disc)
+    await db.execute(delete(SpecCandidate).where(SpecCandidate.lookup_id == lookup.id))
+    await db.commit()
+    await _edit(admin, disc, "4k_uhd")
+    await db.refresh(disc)
+    assert (disc.edition, disc.edition_source) == (None, None)
+
+
 # ---------------------------------------------------------------------------
 # A batch already at work when the format changes
 # ---------------------------------------------------------------------------
@@ -281,6 +305,7 @@ async def test_a_page_accepted_for_the_old_format_is_not_stored_on_the_new_one(
     run = await _run(db, FakeBrave(), site)
 
     assert run.status == "finished", run.last_error
+    assert (page in site.requested) is (edited is disc), "a forgotten lookup's page is not read"
     await db.refresh(edited)
     other = disc if edited is heat else heat
     await db.refresh(other)

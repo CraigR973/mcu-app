@@ -224,7 +224,8 @@ function CopyCard({
         </div>
       </div>
 
-      <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 border-t border-border pt-3">
+      {/* AS8: a copy whose disc details were forgotten can have no line here at all. */}
+      <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-x-4 gap-y-2 border-t border-border pt-3 empty:hidden">
         {item.regionCode ? (
           <>
             <dt className="metadata-label">Region</dt>

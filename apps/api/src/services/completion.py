@@ -490,7 +490,6 @@ def _owned_drops(
         (
             DroppedFilm(candidate.set_type, candidate.name, tmdb_id, *owned[tmdb_id], rule)
             for tmdb_id, rule in why.items()
-            if tmdb_id in owned
         ),
         key=lambda film: (film.year or 0, film.title, film.tmdb_id),
     )

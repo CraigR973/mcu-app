@@ -1291,8 +1291,8 @@ async def test_the_sets_missing_five_films_are_one_row_and_one_push(
         return [row.body for row in rows if "Completion" in row.body]
 
     said = (
-        "5 films you own are missing from the actor and director sets on Completion: The Treasure "
-        "of the Sierra Madre, The Bridge on the River Kwai, North by Northwest and 2 more. Open "
+        "5 owned films are missing from Completion's sets: The Treasure of the Sierra "
+        "Madre, The Bridge on the River Kwai, North by Northwest and 2 more. Open "
         "Completion and tap Refresh from TMDB to put them back."
     )
     summary = await run_daily_check(db, now=NOW)
