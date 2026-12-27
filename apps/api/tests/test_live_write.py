@@ -195,6 +195,22 @@ async def test_the_dry_run_says_every_row_and_writes_nothing(world: World) -> No
     assert await world.audits() == []
 
 
+async def test_the_whole_dry_run_is_read_only(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not only while the step reads: Postgres holds the rest of it read-only too."""
+    held: list[str] = []
+    looked = service.last_backup
+
+    async def spying(conn: Any) -> service.Backup:
+        held.append(str(await conn.scalar(text("SHOW transaction_read_only"))))
+        return await looked(conn)
+
+    monkeypatch.setattr(service, "last_backup", spying)
+    await plan(world.engine, clearing(world.boxes))
+    assert held == ["on"]
+
+
 async def test_postgres_itself_refuses_a_write_while_the_rows_are_read(world: World) -> None:
     async def writes(db: AsyncSession, run: Run) -> list[Change]:
         await db.execute(update(BoxSet).where(BoxSet.id == world.boxes[0]).values(label="x"))
@@ -221,6 +237,9 @@ async def test_the_hash_is_of_rows_and_values_whatever_their_order(world: World)
 
     async def to_another(db: AsyncSession, run: Run) -> list[Change]:
         return [replace(c, to={"label": "Arrow"}) for c in await step.read(db, run)]
+
+    saved = [row.saved() for row in first.rows]
+    assert service._digest(step.name, saved[::-1]) == service._digest(step.name, saved)
 
     hashes = {first.hash}
     hashes.add((await plan(world.engine, replace(step, read=to_another))).hash)  # after
@@ -384,6 +403,7 @@ async def test_a_plan_with_nothing_in_it_is_refused(world: World) -> None:
         (timedelta(hours=24), "ok", 0, "1 day 0 h old; the limit is 24 hours"),
         (timedelta(days=6, hours=2), "ok", 0, "6 days 2 h old"),
         (timedelta(minutes=5), "failed", 1, "(run 4242) failed"),
+        (timedelta(minutes=5), "failed", 0, "(run 4242) failed"),
         (timedelta(minutes=5), "ok", 1, "(run 4242) failed"),
         (timedelta(minutes=-5), "ok", 0, "dated in the future"),
     ],
@@ -434,8 +454,14 @@ async def test_two_live_writes_at_once_the_second_is_refused(world: World) -> No
 
 
 async def test_a_row_changed_while_the_write_starts_is_refused(world: World) -> None:
-    """After the plan is read again, and before its rows are locked, somebody edits one."""
-    step = clearing(world.boxes)
+    """After the plan is read again somebody edits one of its rows. The rows are locked before
+    the step writes, so its own code, which may be the app's, never starts."""
+    started: list[Run] = []
+
+    async def write(db: AsyncSession, run: Run) -> None:
+        started.append(run)
+
+    step = clearing(world.boxes, write=write)
     found = await plan(world.engine, step)
 
     async def read(db: AsyncSession, run: Run) -> Sequence[Change]:
@@ -452,6 +478,7 @@ async def test_a_row_changed_while_the_write_starts_is_refused(world: World) -> 
             words=WORDS,
             commit=COMMIT,
         )
+    assert started == []
     assert await world.labels() == ["Label 0", "Label 1", "Label 2"]
     assert await world.audits() == []
 
