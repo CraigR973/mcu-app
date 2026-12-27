@@ -19,8 +19,8 @@ leave the list.
 
 **What this cannot see:** a title under another name (``film.name``, ``row[0]``, a dict's
 ``"title"`` read into ``text``); one handed to a function in another file under a plain
-parameter name; a comparison made in raw SQL; ``in`` and sets; a pattern (``re``) that is a matching rule
-of its own; and the web app.
+parameter name; a comparison made in raw SQL; ``in`` and sets; a pattern (``re``) that is a
+matching rule of its own; and the web app.
 """
 
 from __future__ import annotations

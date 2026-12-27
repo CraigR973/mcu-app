@@ -94,6 +94,18 @@ def test_s1_refuses_a_pick_that_is_not_the_titles_first_release() -> None:
     assert decide(FURY, disc("Fury", 1936)) is None
 
 
+def test_s1_reads_accents_and_an_ampersand_as_every_other_site_does() -> None:
+    """AS8 (CR56-02): the queue's own key deleted "é" and "&", so "Amélie" was "amlie" and
+    matched no page spelt "Amelie"."""
+    pages = [
+        page(60, "Amelie Blu-ray (United Kingdom)", "October 10, 2011"),
+        page(61, "The Amelie Blu-ray (United Kingdom)", "October 10, 2018"),
+    ]
+    found = decide(pages, disc("Amélie", 2001))
+    assert found is not None and found.rule == "exact title"
+    assert found.url == pages[0].url
+
+
 def test_s2_one_release_listed_twice_takes_the_dated_page() -> None:
     hits = [
         page(
