@@ -62,7 +62,9 @@ the rows as they stand.
 DATABASE_URL="$(<"$HOME/.mcu-secrets/neon_readonly_url")" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.live_write plan <name> --out ~/.mcu-live-writes/<date>-<name>.json
 ```
 
-It prints the counts, up to 40 rows, the last backup's age, the hash and the file's SHA-256.
+`<name>` is the step's file name without `.py`, underscores and all (`as8_box_labels`); the step's
+own name, with hyphens, is refused. It prints the counts, up to 40 rows, the last backup's age, the
+hash and the file's SHA-256.
 
 ## 3. The owner's word
 
@@ -88,6 +90,14 @@ Inside the live API container (`railway ssh --service api`), where the code is t
 ```bash
 python -m src.scripts.live_write apply <name> --rows <N> --hash <hash> --words "<what the owner said>"
 ```
+
+Sent as one command (`railway ssh --service api "…"`), it passes through the container's shell:
+quote the owner's words for it (Python's `shlex.join`), and try the quoting on a harmless command.
+
+**A machine that has never connected refuses the server** ("Host key verification failed"). Railway
+publishes no fingerprint. On 27 Dec 2026 `ssh.railway.com` showed the ED25519 key
+`SHA256:+S1xg92FrnHz6pY3bpkmh1OGtWQGNANXilPzlxA7B1g`, the one six unrelated public repositories pin
+(#464): compare before accepting it, and never turn the check off.
 
 With the snapshot in place of a backup, save it there first and add `--snapshot`:
 

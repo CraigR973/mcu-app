@@ -2,6 +2,22 @@
 
 ## Now
 
+**27 Dec, 22:25 GMT: Group AS is finished: ten of its eleven batches live, and AS8's first two live
+writes done (#464).** In the order they landed: AS1 (`eff7af2`), AS2 (`112870d`), AS3 (`d5f05d9`),
+AS10 (`80708c0`), AS5 (`47e55ec`), AS6 (`71e33cd`), AS4 (`5e68831`), AS11 (`0e56347`), AS8 (`87e0bc6`)
+and AS9 (`5d24d7b`), each green on CI's seven jobs and checked on production. **AS7 was skipped:** its
+repository secret `MEMBER_NAMES` is still missing; nothing depends on it. *Live writes, at the owner's
+word:* the 31 labels of four box sets at 21:08 GMT and the disc pages of 3 copies (9 rows) at 21:09,
+through AS11's wrapper, its first real use, and read back. **Waiting for the owner** (OWNER-ACTIONS,
+Group AS): the sets' refresh, one tap on Completion; the cinema films to check (10 cards on 27 Dec, 9
+settled by rule and *Nine to Five* not), by tap or at a word on the day's count; AS7's secret; the
+database owner password; how far back the backups reach; whether Deals goes past its first 60; the
+sale check's 5-page limit; Deals looked at on the phone; the 25 Dec 08:00 item closed; a member's
+empty diary; the diary working copies. **To read back, read-only:** after 28 Dec 02:10 the 3 copies
+searched as 4K; after 03:00 AS4's first night of prices; after 08:00 AS9's three listings, Vue's run
+and Home's two new rows ("Next" says what each should show). **Next:** those read-backs, then AS7 once
+its secret is there. Nothing else is queued to build.
+
 **27 Dec, 21:24 GMT: AS9 live, cinema listings find their film (`5d24d7b`, PR 235, #463).** Group AS's
 tenth batch, sitting 5, at the owner's go (#452). *Titles:* "The IMAX Experience", "(IMAX)" and a
 studio's possessive are no longer read as part of a film's name, a film really called that is
@@ -19,8 +35,8 @@ the owner's own tap on "Refresh from TMDB" on Completion, all that is left of AS
 for its secret.
 
 **27 Dec, 19:17 GMT: AS8 live, sets and disc pages agree with what is owned (`87e0bc6`, PR 234, #462).**
-Group AS's ninth batch, sitting 5, at the owner's go (#452). **Three live writes wait for the
-owner's word, none applied** (OWNER-ACTIONS has the counts, hashes and commands): 31 release labels
+Group AS's ninth batch, sitting 5, at the owner's go (#452). **Three live writes waited for
+the owner's word when this was written; the first two ran at 21:08 GMT (#464):** 31 release labels
 in 4 boxes, the disc pages of 3 copies changed from Blu-ray to 4K, and the sets' refresh. *Sets:*
 TMDB's list of a person's shorts took 5 owned films out of 7 sets; it now only nominates, and a
 film's own length decides. Each rule that leaves an owned film out is recorded with the set and said
@@ -1358,31 +1374,28 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
 **Waiting on a date or an event:**
 - **The first daily Needs you push, 24 Dec 08:00 (AQ1, #444):** read back the `daily_reminder`
   rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
-- **Group AS is approved (#452) and building overnight, 24–25 Dec:** AS1 shipped (#453); read back
-  its first 08:00 beat after 25 Dec 08:00 (`job_heartbeats` `cron-reminders`: `detail` carries
-  `needsYouFailed` and `checksFailed`). AS2 shipped (#454); read back its first `sale-check`
-  beat after 26 Dec 03:00 (`detail.shops`: each sale shop's kept and `nightsWithout`; Arrow
-  `capped`). AS3 shipped (#455); after 26 Dec 03:00 read back that Arrow's "Candyman Blu-ray"
-  and "Dressed to Kill Limited Edition 4K UHD" have no film (`deals.movie_id` null), if the
-  shops still list them; the owner's phone shows Deals' pictures (§1e).
-  AS10 shipped (#456): nothing to read back on a date; the first real assistant failure of a
-  named kind shows its cause first on the admin's Home.
-  AS4 shipped (#460); after 28 Dec 03:00 read back `sale_prices`: about 350 rows for the night
-  (Arrow, 101 Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows
-  only, naming the multibuy its page shows. No offer on any Arrow row means its live breadcrumb
-  differs from the platform's captured one; Deals then says no multibuy, and nothing else breaks.
-  AS9 shipped (#463); after the 08:00 job on 28 Dec read the run's `report.joins` ("ZERO A.D."
-  joined, and nothing unexpected), the two other listings `verified`, `health_checks`
-  `review:cinema-films`, and Vue's run `healthy` the first morning it lists a 00:30 showing.
-  AS8 shipped (#462); after the next 08:00 job read `health_checks` `sets:missing` (5 films) and
-  `copies:page-format` (3 copies), each pushed once. After the sets' refresh, `sets:missing` is ok;
-  after the copies' write, the next 02:00 disc specs run should search the 3 as 4K.
-  AS11 shipped (#461); after the 1 Jan 04:30 UTC backup (GitHub starts it hours late) read its
-  "Keep the newest 8 scheduled copies and 3 by hand" step: it should delete exactly one copy,
-  `db-backup-2026-12-11-48850675624`, and leave 5 scheduled (6 Dec's among them) and 3 by hand. A
-  backup run by hand before then deletes 11 Dec's and 12 Dec's first instead.
-  AS6 shipped (#458): nothing to read back on a date; each real erase and the 18 members'
-  working copies are the owner's (OWNER-ACTIONS).
+- **Group AS is built (#452, #464); AS7 waits for its secret.** Read back on 27 Dec, all as expected:
+  AS1's beat (`failedSteps` and `checksFailed` empty, `needsYouFailed` 0); AS2's first `sale-check`
+  beat (26 Dec 03:03: 262 deals, 3 shops, 2 of them at the 5-page limit); AS3's "Dressed to Kill"
+  cleared on 26 Dec, while "Candyman Blu-ray" had left the sale, so its wrong link stays on a row Deals
+  no longer shows and clears if it returns; AS5's empty-diary line showing for 1 member. Still to read:
+  - **AS8 (#462, #464), after the 02:00 disc specs run on 28 Dec:** *Clear and Present Danger*,
+    *Contagion* and *Shutter Island* searched as 4K. **After 08:00:** `health_checks` `sets:missing` (5
+    films, pushed once) unless the owner has refreshed the sets, and `copies:page-format` ok, since
+    its write ran.
+  - **AS4 (#460), after 28 Dec 03:00:** `sale_prices` holds about 350 rows for the night (Arrow, 101
+    Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows only, naming
+    the multibuy its page shows. No offer on any Arrow row means its live breadcrumb differs from the
+    platform's captured one; Deals then says no multibuy, and nothing else breaks.
+  - **AS9 (#463), after the 08:00 job on 28 Dec:** the run's `report.joins` ("ZERO A.D." joined, and
+    nothing unexpected), the two other listings `verified`, `health_checks` `review:cinema-films`, and
+    Vue's run `healthy` the first morning it lists a 00:30 showing.
+  - **AS11 (#461), after the 1 Jan 04:30 UTC backup** (GitHub starts it hours late): its "Keep the
+    newest 8 scheduled copies and 3 by hand" step should delete exactly one copy,
+    `db-backup-2026-12-11-48850675624`, and leave 5 scheduled (6 Dec's among them) and 3 by hand. A
+    backup run by hand before then deletes 11 Dec's and 12 Dec's first instead.
+  - **On no date:** AS10's first real assistant failure, its cause first on the admin's Home (#456);
+    AS3's pictures and AS4's prices on the owner's phone (OWNER-ACTIONS).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
   went on 24 Nov (#396).
 - **The Pillow advisory flag in CI's audit (#431)** comes out when a fixed Pillow ships.
@@ -1390,7 +1403,7 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   more than 1,000 films.
 - **Parked by the owner:** email (33–34, Group K) and AP2 (HMV), not needed on AP's evidence.
 
-**The owner's (`OWNER-ACTIONS.md`):** wave 3's nine choices (Group AS); 160 Disc specs discs (165
+**The owner's (`OWNER-ACTIONS.md`):** Group AS's open items, listed in the top entry of Now; 160 Disc specs discs (165
 until wave 3's recount, 24 Dec); the Railway token in
 the cloud environment, then the old token deleted; `cron-specs` given the API's `TMDB_READ_TOKEN`
 (a hosting change). Not the owner's: AC6's digest tap on the next
@@ -1867,6 +1880,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — Group AS finished (#464): ten of eleven batches live, AS7 waiting for its secret. AS8's first two live writes ran at the owner's word through the new wrapper, its first real use: 31 box-set labels (21:08 GMT) and 3 copies' disc pages (9 rows, 21:09), read back. `live-write.md` now says a step runs by its module's name, and how to check Railway's server key from a new Mac.**
 - **27 Dec — AS9 live (#463, PR 235, `5d24d7b`): three title rules, a listing joins the one film another cinema shows under its name, Vue's showings after midnight kept under their real date, and cinema films waiting over a week are one row on the admin's Home. One live write prepared, not applied.**
 - **27 Dec — AS8 live (#462, PR 234, `87e0bc6`): TMDB's shorts list only nominates and a film's own length decides, every owned film left out of a set has its reason, the refresh and the daily check name one with none; a format change forgets the disc page and queues the copy again; discs that disagree in a box show no label; the specs queue on the shared title fold with a guard. Three live writes prepared, none applied.**
 - **27 Dec — AS11 live (#461, PR 233, `0e56347`): a hand-run live write goes through one wrapper (read-only dry run, hash, a backup under 24 h or a snapshot, one checked transaction, one `live_writes` audit row, `--put-back`), with a CI guard and `live-write.md`; backups kept by kind, 8 scheduled and 3 by hand, about six weeks back; Privacy says so.**

@@ -10974,7 +10974,7 @@ contemporaneous.
        by hand; the old rule would have deleted 6 Dec's scheduled one.
      - **Not proven:** the keep-by-kind step on a runner; the wrapper against the live database, its
        read-only dry run from the Mac and its apply inside the container included (both were run on a
-       throwaway Postgres, the dry run as a read-only role).
+       throwaway Postgres, the dry run as a read-only role). *Both proven later that day, #464.*
      - **Still open:** the line `AGENTS.md` should gain (that file was not to be edited in this run);
        `refresh_completion_sets` still writes by itself, so a refresh the owner approves at counts
        should be made a step (AS8).
@@ -11042,7 +11042,8 @@ contemporaneous.
        function, raw SQL, `in` or sets, a pattern that is a rule of its own, or the web app.
      - **The queue, before and after the new key, on a copy of live's rows:** 160 waiting, 0 settled by
        rule with either key, 0 discs moved.
-     - **Live writes, prepared and tested, none applied** (OWNER-ACTIONS): `as8-box-labels` 31 rows,
+     - **Live writes, prepared and tested, none applied** (OWNER-ACTIONS; *the first two ran later
+       that day at the owner's word, #464*): `as8-box-labels` 31 rows,
        `as8-format-pages` 9 rows, `as8-refresh-sets` counted in the live container. The first two were
        dry-run on a copy of live's seven tables, each equal to live's by checksum over every row.
      - **The refresh replayed on the saved answers** (7 sets; the other 33 unknown until its dry run):
@@ -11135,3 +11136,32 @@ contemporaneous.
        fixture is made up in the shape of the recorded answer.
      - **Not covered:** a listing whose name differs in any other way (a translated title, a missing
        word) stays apart, as does one no other cinema shows.
+
+464. **The Group AS run is finished: ten batches live, and the live-write wrapper's first two real
+     writes ran at the owner's word (27 Dec).** AS7 is the one batch left, waiting for its secret.
+     - **The word.** Asked "Shall I clear the 31 box-set labels and the Blu-ray details on those three
+       4K copies now?", the owner answered "Clear both / Clears 31 labels and three copies' details;
+       leaves sets to you". That covers those two writes only: the sets' refresh stays the owner's own
+       tap, and AS9's cinema films still wait (#463).
+     - **What ran,** inside the live API container on `c41497e`, each after a fresh dry run from the Mac
+       that gave #462's counts and hashes again, with backup run 52095815268 (10 h 31 min old) behind
+       it: `as8-box-labels`, 31 rows, 21:08:32 UTC (audit entry `ce98a4ee`); `as8-format-pages`, 9
+       rows, 21:09:00 UTC (`1e9d1e28`). The dry runs' files, the other way back, are kept on the Mac in
+       `~/.mcu-live-writes/`.
+     - **Read back:** copies 1,950 as before; labels 994 to 963, then 960; disc pages 995 to 992;
+       lookups 1,296 to 1,293; search results 3,359 to 3,356. No label is left in the four boxes. The
+       three copies hold no page and no lookup, so the next 02:00 disc specs run searches them as 4K.
+       A second dry run of each step finds nothing to do.
+     - **So #461's wrapper is proven against the live database:** the read-only dry run from the Mac,
+       and the apply inside the container with its audit row. `--put-back`, and a step that calls the
+       app's own code, have not been used live.
+     - **Its first use found two gaps in the procedure,** now closed in `live-write.md`:
+       - **A step is run by its module's name, underscores and all** (`as8_box_labels`). The commands
+         #462 left in OWNER-ACTIONS spelt it with hyphens, which the wrapper refuses.
+       - **A Mac that has never connected refuses Railway's server** ("Host key verification failed").
+         Railway publishes no fingerprint: its docs, its DNS and its CLI were read. The key it showed,
+         `SHA256:+S1xg92FrnHz6pY3bpkmh1OGtWQGNANXilPzlxA7B1g`, is the one six unrelated public
+         repositories pin, so it was accepted for this run, from a file of its own and with the check
+         on. **Rejected:** turning the check off; adding the key to the Mac's own list unasked.
+     - **The run:** 24 to 27 Dec, one batch at a time, each green on CI's seven jobs and checked on
+       production. Paid model calls: $0.0982 of the $0.25 allowed (AS5's canary).
