@@ -335,7 +335,9 @@ async def test_only_a_listing_whose_lookup_found_no_film_may_join(api_session, r
     assert before == {None: "unverified", "review": "review", "event": "event"}[found]
 
 
-async def test_a_joined_listing_stays_when_the_other_cinema_stops_showing_it(api_session, run):
+async def test_a_joined_listing_stays_when_the_other_cinema_stops_showing_it(
+    api_session, run, admin
+):
     db = api_session
     await promote(db, run, CINEWORLD, (ZERO_LISTED, ()))
     await promote(db, run, ODEON, (ZERO_FULL, (ZERO,)))
@@ -349,6 +351,12 @@ async def test_a_joined_listing_stays_when_the_other_cinema_stops_showing_it(api
     kept = await stored(db, "ZERO A.D.")
     assert kept.identity_status == "verified" and kept.evidence["tmdbId"] == ZERO.tmdb_id
     assert "in the same days" in kept.evidence["identity"]["corroboration"][0]
+    # Alone on its page, it is still the film: TMDB's title, not the cinema's.
+    venue = await db.get(CinemaVenue, CINEWORLD.id)
+    venue.collection_enabled = True
+    await db.flush()
+    page = await film_reads.film(db, admin.id, f"tmdb-{ZERO.tmdb_id}")
+    assert page.film.title == ZERO.title and len(page.showings) == 1
     assert (await join_listings(db, NOW))["kept"][0]["tmdbId"] == ZERO.tmdb_id
     assert (await stored(db, "ZERO A.D.")).identity_status == "verified"
 

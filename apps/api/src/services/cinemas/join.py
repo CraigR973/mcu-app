@@ -171,11 +171,10 @@ def the_film(listing: Listed, shown: list[Shown], at: set[uuid.UUID]) -> Answer:
 
 
 def _record(film: CinemaFilm) -> Candidate | None:
-    """The TMDB record an identified film's own lookup kept. A joined listing has none, so it
-    never vouches for another."""
+    """The TMDB record of the film its own lookup, or the admin, said this is. Anything not
+    identified names no film, and a joined listing's lookup found none, so neither vouches for
+    another."""
     evidence = film.evidence or {}
-    if film.identity_status != "verified" or evidence.get("joined"):
-        return None
     try:
         kept = Metadata.model_validate(evidence.get("metadata")).candidates
     except ValueError:
