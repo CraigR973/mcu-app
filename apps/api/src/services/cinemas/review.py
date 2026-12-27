@@ -13,6 +13,7 @@ import hashlib
 import json
 import uuid
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -21,6 +22,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.cinema import CinemaFilm, CinemaScreening, CinemaVenue
+from src.models.cinema_digest import CinemaDigestListing
 from src.models.movie import Movie
 from src.schemas.cinemas import ReviewCandidate, ReviewDecision, ReviewItem, ReviewList
 from src.services.audit import record_action
@@ -32,19 +34,19 @@ from src.services.cinemas.metadata import Metadata
 def review_key(film: CinemaFilm) -> str:
     """The same question asked by several rows: cleaned title, labels and source facts."""
     read = identity.read_title(film.title, (film.last_seen_utc or datetime.min).date())
-    facts = (film.evidence or {}).get("sourceIdentity") or {}
-    value = [
     # AS9: "Disney's The Kid" and "The Kid" are two questions, though both clean to one title.
     own = [identity.normal(read.whole)] if read.whole else []
+    facts = (film.evidence or {}).get("sourceIdentity") or {}
+    value = [
         identity.normal(read.query),
         read.anniversary_year,
         bool(read.rerun_label),
         film.source_release_date.isoformat() if film.source_release_date else None,
         facts.get("director"),
         facts.get("runtimeMinutes"),
+        *own,
     ]
     return hashlib.sha256(json.dumps(value).encode()).hexdigest()[:16]
-        *own,
 
 
 def _candidates(film: CinemaFilm) -> list[identity.Candidate]:
@@ -126,6 +128,44 @@ async def review_list(db: AsyncSession, now: datetime) -> ReviewList:
         )
     items.sort(key=lambda item: (-item.futureShowings, item.title.casefold()))
     return ReviewList(items=items)
+
+
+@dataclass(frozen=True)
+class Waiting:
+    """One film on the review list, and when the app first saw a showing of it."""
+
+    title: str
+    since: datetime
+
+
+async def waiting_since(db: AsyncSession, now: datetime, *, before: datetime) -> list[Waiting]:
+    """The review list's films first seen before ``before``, oldest first — AS9 (CT60-02).
+
+    The list itself decides what is on it, so a film with nothing to come is on neither. A film's
+    first sight is the earliest of its showings' and the digest's: a showing is deleted a month
+    after it ends, and the digest's record of the listing is not.
+    """
+    on_list = {item.key: item.title for item in (await review_list(db, now)).items}
+    if not on_list:
+        return []
+    groups = await _groups(db, now)
+    first: dict[uuid.UUID, datetime] = {}
+    ids = [film.id for key in on_list for film in groups[key]]
+    for seen, film_id in (
+        (CinemaScreening.first_seen_utc, CinemaScreening.film_id),
+        (CinemaDigestListing.first_observed_utc, CinemaDigestListing.cinema_film_id),
+    ):
+        for film, at in (
+            await db.execute(
+                select(film_id, func.min(seen)).where(film_id.in_(ids)).group_by(film_id)
+            )
+        ).all():
+            first[film] = min(first.get(film, at), at)
+    waiting = [
+        Waiting(title, min(first[film.id] for film in groups[key] if film.id in first))
+        for key, title in on_list.items()
+    ]
+    return sorted((w for w in waiting if w.since < before), key=lambda w: (w.since, w.title))
 
 
 def _votes(films: list[CinemaFilm]) -> dict[int, int]:

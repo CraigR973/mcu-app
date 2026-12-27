@@ -22,6 +22,10 @@ describe('attentionDestination — AA2', () => {
     expect(attentionDestination('database:size')).toHaveProperty('advice')
     expect(attentionDestination('person:1:lockout')).toHaveProperty('advice')
     expect(attentionDestination('identify:waiting')).toMatchObject({ to: '/identify' })
+    expect(attentionDestination('review:cinema-films')).toEqual({
+      to: '/identify#cinema-review-heading',
+      label: 'Open Cinema films to check',
+    })
     expect(attentionDestination('deals:freshness')).toMatchObject({ to: '/retailers' })
     expect(attentionDestination('assistant:failures')).toMatchObject({ to: '/settings?tab=assistant' })
     expect(attentionDestination('check:stale')).toHaveProperty('advice')

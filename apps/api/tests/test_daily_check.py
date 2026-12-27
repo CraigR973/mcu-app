@@ -34,7 +34,8 @@ from src.auth import get_current_user
 from src.database import get_db
 from src.main import app
 from src.models.admin_action import AdminAction
-from src.models.cinema import CinemaRefreshRun, CinemaVenue
+from src.models.cinema import CinemaFilm, CinemaRefreshRun, CinemaScreening, CinemaVenue
+from src.models.cinema_digest import CinemaDigestListing
 from src.models.collection_item import CollectionItem
 from src.models.deal import Deal
 from src.models.ebay_watch import EbayWatchRun
@@ -1062,6 +1063,22 @@ async def test_a_quiet_or_failed_cinema_job_is_named_only_while_a_cinema_is_on(
     )
 
 
+async def test_a_programme_whose_join_step_failed_is_named(db: AsyncSession) -> None:
+    """AS9: the listings landed, so nothing else would say that none of them found its film."""
+    await _cinemas(db, "gft")
+    await _run(db, NOW - timedelta(hours=1), {"gft": _read(20)}, status="healthy")
+    run = await db.scalar(select(CinemaRefreshRun))
+    assert run is not None
+    run.report = {**run.report, "joins": {"joined": []}}
+    await db.flush()
+    assert _by_key(await health_checks.check_cinemas(db, NOW))["cinema:job"] is None
+    run.report = {**run.report, "joins": {"error": "RuntimeError"}}
+    await db.flush()
+    assert _by_key(await health_checks.check_cinemas(db, NOW))["cinema:job"] == (
+        "The cinema programme's run on 13 Oct could not join listings to their films."
+    )
+
+
 def test_the_check_reads_the_programmes_own_heartbeat() -> None:
     from src.services.cinemas.refresh import HEARTBEAT
 
@@ -1314,3 +1331,133 @@ async def test_a_copy_with_another_formats_page_is_part_of_the_daily_check(
     assert not [body for body in summary.new if "another format" in body]
     row = await db.scalar(select(HealthCheck).where(HealthCheck.check_key == "copies:page-format"))
     assert row is not None and row.ok
+
+
+# ---------------------------------------------------------------------------
+# AS9 (CT60-02) — cinema films waiting over a week for the admin's check
+# ---------------------------------------------------------------------------
+
+
+async def _waiting(
+    db: AsyncSession, title: str, seen: datetime, starts: datetime | None = None, **fields: Any
+) -> CinemaScreening:
+    """A film on the review list whose one showing the app first saw at ``seen``."""
+    film = CinemaFilm(
+        source="gft",
+        source_key=f"as9:{uuid.uuid4()}",
+        title=title,
+        **{"identity_status": "review", "evidence": {}, **fields},
+    )
+    db.add(film)
+    await db.flush()
+    starts = starts or NOW + timedelta(days=2)
+    showing = CinemaScreening(
+        film_id=film.id,
+        venue_id=await db.scalar(select(CinemaVenue.id).where(CinemaVenue.slug == "gft")),
+        source_key=f"as9:{uuid.uuid4()}",
+        local_date=starts.date(),
+        source_local_start=starts.isoformat(),
+        identity_strength="source",
+        starts_utc=starts,
+        first_seen_utc=seen,
+        last_seen_utc=NOW,
+    )
+    db.add(showing)
+    await db.flush()
+    return showing
+
+
+async def _review_row(db: AsyncSession, now: datetime = NOW) -> str | None:
+    [(key, message)] = await health_checks.check_cinema_review(db, now)
+    assert key == "review:cinema-films"
+    return message
+
+
+async def test_a_cinema_film_is_named_once_it_has_waited_over_a_week(db: AsyncSession) -> None:
+    week = timedelta(days=7)
+    assert await _review_row(db) is None
+    showing = await _waiting(db, "The Cat in the Hat", NOW - week)
+    assert await _review_row(db) is None, "a week to the minute is not over a week"
+    showing.first_seen_utc = NOW - week - timedelta(minutes=1)
+    await db.flush()
+    assert await _review_row(db) == (
+        "1 cinema film has waited over a week for your check: The Cat in the Hat, since 6 Oct."
+    )
+    # The oldest is named, however many there are; one that arrived yesterday is not counted.
+    await _waiting(db, "King", NOW - timedelta(days=9))
+    await _waiting(db, "Gone to Earth", NOW - timedelta(days=1))
+    assert await _review_row(db) == (
+        "2 cinema films have waited over a week for your check, the oldest King, since 4 Oct."
+    )
+
+
+async def test_only_a_film_on_the_review_list_counts(db: AsyncSession) -> None:
+    old = NOW - timedelta(days=20)
+    await _waiting(db, "Ended", old, NOW - timedelta(hours=1))
+    await _waiting(db, "Identified", old, identity_status="verified")
+    await _waiting(db, "Not found", old, identity_status="unverified")
+    await _waiting(db, "An event", old, identity_status="event")
+    assert await _review_row(db) is None
+
+
+async def test_two_cinemas_asking_one_question_are_one_film_from_its_first_sight(
+    db: AsyncSession,
+) -> None:
+    """The digest remembers the listing after its first showings are deleted, a month on."""
+    await _waiting(db, "King (Hindi)", NOW - timedelta(days=1))
+    showing = await _waiting(db, "King", NOW - timedelta(days=2))
+    assert await _review_row(db) is None
+    db.add(
+        CinemaDigestListing(
+            source="gft",
+            source_key="as9",
+            source_fingerprint="f" * 64,
+            cinema_film_id=showing.film_id,
+            first_observed_utc=NOW - timedelta(days=40),
+            last_observed_utc=NOW,
+        )
+    )
+    await db.flush()
+    assert await _review_row(db) == (
+        "1 cinema film has waited over a week for your check: King, since 3 Sep."
+    )
+
+
+async def test_the_waiting_films_are_one_row_one_push_and_go_when_the_list_does(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("src.routers.attention.utcnow", lambda: NOW)
+    admin = await _person(db, UserRole.admin)
+    await _waiting(db, "King", NOW - timedelta(days=9))
+    await _waiting(db, "The Incomer", NOW - timedelta(days=8))
+
+    async def pushed() -> int:
+        rows = await db.scalars(select(Notification).where(Notification.user_id == admin.id))
+        return len([row for row in rows if "for your check" in row.body])
+
+    async def on_home() -> list[str]:
+        async with _as(db, admin.id) as client:
+            rows = (await client.get("/api/v1/attention")).json()["items"]
+        return [row["message"] for row in rows if row["key"] == "review:cinema-films"]
+
+    await run_daily_check(db, now=NOW)
+    assert await pushed() == 1
+    assert len(await on_home()) == 1 and "2 cinema films" in (await on_home())[0]
+    # Another film passes a week: the same row and no second push.
+    await _waiting(db, "Gone to Earth", NOW - timedelta(days=10))
+    await run_daily_check(db, now=NOW + timedelta(days=1))
+    assert await pushed() == 1
+    assert "3 cinema films" in (await on_home())[0]
+    # The refresh's own pass, after the daily check, leaves it alone.
+    await health_checks.run_cinema_check(db, now=NOW + timedelta(days=1))
+    stored = await db.scalar(
+        select(HealthCheck).where(HealthCheck.check_key == "review:cinema-films")
+    )
+    assert stored is not None and not stored.ok
+    # Settling them on the list clears Home at once, before the next morning's check.
+    for film in await db.scalars(select(CinemaFilm).where(CinemaFilm.identity_status == "review")):
+        film.identity_status = "verified"
+    await db.flush()
+    assert await on_home() == []
+    await run_daily_check(db, now=NOW + timedelta(days=2))
+    assert stored.ok and await pushed() == 1

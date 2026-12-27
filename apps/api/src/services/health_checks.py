@@ -49,6 +49,7 @@ from src.models.valuation import ValuationRun
 from src.models.wanted import Retailer, WantedItem
 from src.services import heartbeat
 from src.services.ai.client import FAILURE_LEADS, Access, ClaudeClient
+from src.services.cinemas.review import waiting_since
 from src.services.completion import MissingFilm, owned_but_missing
 from src.services.format_names import formats_phrase
 from src.services.identify.doubts import count_old as count_old_doubts
@@ -89,6 +90,11 @@ CINEMA_RUNS_LOOKED_AT = 60
 CINEMA_SCOPE = "cinema:"
 #: AS8: the completion sets' own check, recorded again as soon as an admin refreshes them.
 SETS_KEY = "sets:missing"
+#: AS9: the cinema review list's own check. Not under `CINEMA_SCOPE`: that pass records only the
+#: cinemas' rows, and would clear this one.
+REVIEW_KEY = "review:cinema-films"
+#: A cinema film may wait this long for the admin's check before the daily check says so.
+REVIEW_AGE = timedelta(days=7)
 #: How many films a row about several names; the rest are counted.
 FILMS_NAMED = 3
 
@@ -350,6 +356,28 @@ async def check_identification(db: AsyncSession, now: datetime) -> list[Result]:
             if doubted
             else None,
         ),
+    ]
+
+
+async def check_cinema_review(db: AsyncSession, now: datetime) -> list[Result]:
+    """Cinema films over a week on the review list — AS9 (CT60-02).
+
+    Nothing counted them: the oldest had waited since 21 Nov on a list the admin had no reason to
+    open, its showings running out meanwhile. One row however many films, naming the oldest: the
+    list settles them all, and the row goes when no film on it is that old.
+    """
+    waiting = await waiting_since(db, now, before=now - REVIEW_AGE)
+    if not waiting:
+        return [(REVIEW_KEY, None)]
+    oldest = f"{waiting[0].title}, since {day(waiting[0].since)}."
+    return [
+        (
+            REVIEW_KEY,
+            f"1 cinema film has waited over a week for your check: {oldest}"
+            if len(waiting) == 1
+            else f"{len(waiting)} cinema films have waited over a week for your check, the oldest "
+            f"{oldest}",
+        )
     ]
 
 
@@ -844,6 +872,9 @@ async def check_cinemas(db: AsyncSession, now: datetime) -> list[Result]:
         job = f"{label} hasn't run since {day(last)}."
     elif runs and runs[0][1] == "failed" and not (runs[0][2] or {}).get("venues"):
         job = f"{label}'s run on {day(runs[0][0])} failed before it read any cinema."
+    elif runs and ((runs[0][2] or {}).get("joins") or {}).get("error"):
+        # AS9: the programme landed, but its listings were not matched to other cinemas' films.
+        job = f"{label}'s run on {day(runs[0][0])} could not join listings to their films."
     else:
         job = None
     results: list[Result] = [(job_key, job)]
@@ -889,6 +920,7 @@ CHECKS: Sequence[Check] = (
     check_database_size,
     check_lockouts,
     check_identification,
+    check_cinema_review,
     check_copies_sharing_a_page,
     check_page_formats,
     check_completion_sets,
@@ -1120,21 +1152,22 @@ class CurrentProblem:
 async def current_problems(
     db: AsyncSession, *, now: datetime | None = None
 ) -> list[CurrentProblem]:
-    """Operational snapshots plus identification's current actionable state.
+    """Operational snapshots plus the current state of the two lists the admin works through:
+    identification's, and since AS9 the cinema films to check.
 
-    Reconcile historical saved identification warnings at read time without writing a GET,
-    refreshing the daily heartbeat or pushing. Only the real daily run records/notifies.
+    Reconcile their saved warnings at read time without writing a GET, refreshing the daily
+    heartbeat or pushing. Only the real daily run records/notifies.
     """
     now = now or utcnow()
     saved = list((await db.scalars(select(HealthCheck).where(HealthCheck.ok.is_(False)))).all())
-    identification = dict(await check_identification(db, now))
+    lists = dict([*await check_identification(db, now), *await check_cinema_review(db, now)])
     by_key = {row.check_key: row for row in saved}
     problems = [
         CurrentProblem(row.check_key, row.message or "", row.failing_since_utc)
         for row in saved
-        if row.check_key not in identification
+        if row.check_key not in lists
     ]
-    for key, message in identification.items():
+    for key, message in lists.items():
         if message is not None:
             previous = by_key.get(key)
             problems.append(
