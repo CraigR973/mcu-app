@@ -7544,7 +7544,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | ~~AS6~~ | ~~PV59-03, PV59-04~~ **Shipped 25 Dec** (`71e33cd`, PR 231, #458); no erase run on live data (each is the owner's word); the 18 working copies wait for the owner | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | AS7 | DS57-03, PV59-02 (decision 2). **Skipped 25 Dec: the `MEMBER_NAMES` repository secret is missing** (OWNER-ACTIONS); runs on its own once it is added | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
 | ~~AS8~~ | ~~CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8)~~ **Shipped 27 Dec** (`87e0bc6`, PR 234, #462); **three live writes wait for the owner's word** (OWNER-ACTIONS): 31 box labels, 3 copies' disc pages, the sets' refresh | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
-| AS9 | CT60-02, CT60-04 (decision 7) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS9~~ | ~~CT60-02, CT60-04 (decision 7)~~ **Shipped 27 Dec** (`5d24d7b`, PR 235, #463); **one live write waits for the owner's word** (OWNER-ACTIONS): the review films a rule settles, 9 of the 10 waiting on 27 Dec | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
 | ~~AS11~~ | ~~DS57-04, DS57-05~~ **Shipped 27 Dec** (`0e56347`, PR 233, #461); the first real run of the keep-by-kind step read back after 1 Jan 04:30 UTC (expected: one copy deleted, 11 Dec's by hand); the wrapper's first real use is AS8 or AS9 | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
 
@@ -7740,7 +7740,7 @@ a Blu-ray's specs after a format change; AR2's rule edges; the specs rule's own 
 - **Box-set labels (decision 6):** discs that disagree inside one box show no label; a later page
   for such a disc follows the rule. The write clears 31 labels in 4 boxes, at the owner's word.
 
-### AS9 — Cinema listings find their film 🟡 *(decision 7)*
+### ~~AS9 — Cinema listings find their film~~ 🟡 *(decision 7)* **shipped 27 Dec (`5d24d7b`, [PR 235](https://github.com/CraigR973/mcu-app/pull/235), #463); its live write, the review films, waits for the owner's word**
 
 CT60-02 (Medium), CT60-04 (Low). Three listings this week sit apart from their verified film ("The
 IMAX Experience", "(IMAX)", a studio's possessive); review films are counted nowhere, the oldest

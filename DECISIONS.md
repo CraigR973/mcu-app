@@ -11062,3 +11062,76 @@ contemporaneous.
        is next stored there; labels do not come back if the disagreeing disc leaves. A page being
        searched for (not read) in the second an edit lands can still be stored under the old format;
        the daily row would name it.
+463. **AS9: a cinema listing finds its film by its title, or joins the one film another cinema shows
+     under its name; Vue's showings after midnight are kept (27 Dec).** CT60-02 and CT60-04, with
+     decision 7 of #452. `5d24d7b`, PR 235. **Amends #327 and #342**, which said a listing never joins
+     a linked film on the title alone.
+     - **Titles now:** "The IMAX Experience" and "(IMAX)" at the end, and a studio's possessive at the
+       start, are not the film's name. **A film really called that is still found:** the title as
+       listed is searched and matched first ("Disney's The Kid"), and the cleaned one only when no
+       film has that name: one more TMDB request, for those few. "(IMAX)" is never a film's own
+       words, so it has no first try. The showing says IMAX as its format when only the title did.
+     - **The trap in it:** "no film with this title" is kept for a week, so the new rules would have
+       changed nothing until 31 Dec. A lookup now records what it asked, and is asked again when the
+       title asks something else.
+     - **What else reads the title:** the review list's key (a studio's name makes it another
+       question), the run label (unchanged) and the digest (a listing that finds a film already
+       showing announces nothing). Of live's 1,265 titles 10 read differently, 6 of them only in now
+       saying IMAX. "Climax" was read as "Cl": a decoration now starts a word.
+     - **The join, once, in the refresh:** after every cinema is stored and before the digest reads, in
+       a transaction of its own, so a fault leaves the programme as it was and is named on the daily
+       check's cinema row. The reason is kept on the listing in plain words, and the run's report says
+       what joined, stayed, parted or was held apart, and why.
+     - **It needs all of:** TMDB asked and no film of the title (never one in review, in conflict, an
+       event, or not looked up yet); an identified film at another cinema with that title, or that
+       title and then a colon; showings to come no more than 7 days apart; no other such film; no
+       year, director or running time from the cinema against it; no reissue label.
+     - **"Dune" never joins "Dune: Part Three".** The match before a colon needs three things more: the
+       film within 16 weeks of its first UK release, no number after the colon, and the listing's own
+       cinema not listing the full title too. A listing's own title is never cut at a colon.
+     - **How a join ends:** when the listing's own lookup finds a film or two, when its title or facts
+       change, or when a second film comes to match. **It stays** when the other cinema stops showing
+       the film, since what the film is has not changed.
+     - **Vue now:** a showing on the next day before 05:00 is kept under its real date. The answer still
+       speaks only for the day asked, so the next day's other showings are never marked withdrawn by
+       it. One at 05:00 or later, or on another day, is still an error and still makes the run
+       `partial`. Vue's end time has no offset: inside the hour the clocks repeat it is left out, where
+       before the showing was lost.
+     - **The review list is counted:** `review:cinema-films`, one row and at most one push however many
+       films, naming the oldest, worked out again whenever Home is read. It stands only on the
+       admin's Home, as an App row, so nothing was added to Needs you's own list.
+     - **Rejected:** joining on the cleaned title alone (a rerun of an older film would become the new
+       one); joining at read time (four readers, four chances to disagree); cutting every possessive
+       ("Bram Stoker's Dracula" is a film's name); adding the next day to Vue's days read.
+     - **Choices made on the owner's behalf, open to overrule:**
+       - **The studios:** Disney, Walt Disney, Disney/Pixar, Pixar, Marvel, Marvel Studios, DreamWorks and
+         DreamWorks Animation. A person's possessive stays: it is part of the name on TMDB, and tells
+         the film from its namesakes.
+       - **7 days apart** at most between the two cinemas' showings: one lists a week, another a
+         fortnight, so a film opening at both can show no day in common.
+       - **A joined listing never vouches for another,** and a join already made is kept if its own
+         cinema later lists the full title too.
+       - **05:00 for Vue's cut-off:** two hours past the 03:00 at which Everyman's and Cineworld's own
+         listings turn over, and before any cinema opens.
+       - **"Waited" counts from the app's first sight of a showing,** from the digest's record too,
+         since showings are deleted a month after they end. So the oldest is *The Snowman and the
+         Snowdog*, 10 Nov, not *The Cat in the Hat*, 21 Nov, as the review had it.
+       - **The settling rules are not in the 08:00 job.** They were approved for one list at one count.
+     - **The live write, prepared and tested, not applied** (OWNER-ACTIONS): `as9-review-films`, each
+       film settled as the admin's tap settles it. The approved count was 9 rows; the list had moved to
+       12 listings with a showing to come, on 10 cards. The rules settle 9 cards and leave *Nine to
+       Five*. A card settles every listing that asks its question, so one that has ended goes with it:
+       12 films and their 555 showings, past ones included. Dry-run on a copy of live's venues,
+       cinema films and showings and the catalogue's ids and titles, each equal to live's by checksum.
+     - **On that copy the join takes the three listings of the review and nothing else.**
+     - **Tests whose expectations changed: none.** `test_a_listing_keeps_to_its_own_chain…` stands: its
+       listing has not been looked up, so it still never joins.
+     - **Guards:** `test_cinema_identity.py`, `test_cinema_join.py`, `test_cinema_metadata.py`,
+       `test_cinema_sources.py`, `test_cinemas.py`, `test_daily_check.py`, `test_as9_review_films.py`,
+       `specs/as9.spec.ts`. Each new rule was broken in turn: 99 breaks, each failing a test; 4 failed
+       nothing at first and were given a case, and two conditions that decided nothing were removed.
+     - **Not proven:** the first real morning (TMDB asked by the new titles, the join on live rows), and
+       a real answer from Vue with a late showing: none was ever kept, only its error, so the 00:30
+       fixture is made up in the shape of the recorded answer.
+     - **Not covered:** a listing whose name differs in any other way (a translated title, a missing
+       word) stays apart, as does one no other cinema shows.

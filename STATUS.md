@@ -2,6 +2,22 @@
 
 ## Now
 
+**27 Dec, 21:24 GMT: AS9 live, cinema listings find their film (`5d24d7b`, PR 235, #463).** Group AS's
+tenth batch, sitting 5, at the owner's go (#452). *Titles:* "The IMAX Experience", "(IMAX)" and a
+studio's possessive are no longer read as part of a film's name, a film really called that is
+looked for first, and a kept "not found" is not reused when the title now asks something else.
+*Join:* a listing TMDB has no film for joins the one identified film another cinema shows in the
+same days under its title, or its title before a colon; decided once in the refresh, before the
+digest (amends #327 and #342). *Vue:* a showing before 05:00 listed under the evening before is kept
+under its real date. *Review:* cinema films over a week on the admin's list are one row on Home and
+one push. No migration, nothing asked of a cinema or TMDB. **One live write waits for the owner's
+word, not applied** (OWNER-ACTIONS): the review films decision 7's rules settle. **Expect at the
+08:00 job on 28 Dec:** the three listings of the review on their films' pages, Vue's early hours
+kept, and two new App rows on the admin's Home: this one, and AS8's owned films missing from sets
+(its other row is not due, since that write is done). **Next:** the owner's word on AS9's write, and
+the owner's own tap on "Refresh from TMDB" on Completion, all that is left of AS8's three; AS7 waits
+for its secret.
+
 **27 Dec, 19:17 GMT: AS8 live, sets and disc pages agree with what is owned (`87e0bc6`, PR 234, #462).**
 Group AS's ninth batch, sitting 5, at the owner's go (#452). **Three live writes wait for the
 owner's word, none applied** (OWNER-ACTIONS has the counts, hashes and commands): 31 release labels
@@ -1355,6 +1371,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
   (Arrow, 101 Films, Second Sight), `same_price_since` 28 Dec on all, and `offer` on Arrow's rows
   only, naming the multibuy its page shows. No offer on any Arrow row means its live breadcrumb
   differs from the platform's captured one; Deals then says no multibuy, and nothing else breaks.
+  AS9 shipped (#463); after the 08:00 job on 28 Dec read the run's `report.joins` ("ZERO A.D."
+  joined, and nothing unexpected), the two other listings `verified`, `health_checks`
+  `review:cinema-films`, and Vue's run `healthy` the first morning it lists a 00:30 showing.
   AS8 shipped (#462); after the next 08:00 job read `health_checks` `sets:missing` (5 films) and
   `copies:page-format` (3 copies), each pushed once. After the sets' refresh, `sets:missing` is ok;
   after the copies' write, the next 02:00 disc specs run should search the 3 as 4K.
@@ -1848,6 +1867,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **27 Dec — AS9 live (#463, PR 235, `5d24d7b`): three title rules, a listing joins the one film another cinema shows under its name, Vue's showings after midnight kept under their real date, and cinema films waiting over a week are one row on the admin's Home. One live write prepared, not applied.**
 - **27 Dec — AS8 live (#462, PR 234, `87e0bc6`): TMDB's shorts list only nominates and a film's own length decides, every owned film left out of a set has its reason, the refresh and the daily check name one with none; a format change forgets the disc page and queues the copy again; discs that disagree in a box show no label; the specs queue on the shared title fold with a guard. Three live writes prepared, none applied.**
 - **27 Dec — AS11 live (#461, PR 233, `0e56347`): a hand-run live write goes through one wrapper (read-only dry run, hash, a backup under 24 h or a snapshot, one checked transaction, one `live_writes` audit row, `--put-back`), with a CI guard and `live-write.md`; backups kept by kind, 8 scheduled and 3 by hand, about six weeks back; Privacy says so.**
 - **27 Dec — AS4 live (#460, PR 232, `5e68831`): a shop's percentage, strike, order and filter only against a higher price the app saw at that address within 28 days; "RRP £x", "the shop says was £x", "At this price since", the multibuy named; `sale_prices` (migration 094) written nightly, kept 28 days, empty until 28 Dec 03:00.**

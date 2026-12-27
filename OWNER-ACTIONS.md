@@ -95,6 +95,28 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
         ```bash
         python -m src.scripts.live_write apply as8-refresh-sets --rows <N> --hash <hash> --words "<what you said>"
         ```
+- [ ] **AS9's live write (#463): the cinema films waiting for a check, your word at the real count.**
+      You approved 9 rows; the list has moved. On 27 Dec at 20:32 GMT 10 cards waited and the rules
+      settle 9: *King* (two cards) and *The Cat in the Hat* (two cards) to the films opening now, *The
+      Snowman and the Snowdog*, *Gone to Earth*, *The Incomer* and *Days and Nights in the Forest* to
+      the only film of each title, and Everyman's toddler screening of *Frozen* to the 2013 film. **It
+      leaves *Nine to Five*** (GFT, 29 Dec): three films of that title and no rule for it. In rows: 12
+      cinema films and their 555 showings, 567 in all. Each becomes its film, with its own page, run
+      label and owned or seen mark; nothing in the collection changes.
+      **The count moves every morning**, and four of GFT's end on 28 and 29 Dec, so the dry run on
+      the day gives the count and hash to approve. The hash of 27 Dec, `ff6635cdb51974cb7f94bb9012da32b3de8fb283a5ea520fd68caf2c1f68158a`,
+      is from a copy with another admin's id in it, so live's will differ.
+      **Or by tap:** Home's "Check … cinema films" row opens the list, and one tap a card does the
+      same. Recommended: the taps, now that so few are left; they need no dry run.
+
+        ```bash
+        DATABASE_URL="$(<"$HOME/.mcu-secrets/neon_readonly_url")" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.live_write plan as9_review_films --out ~/.mcu-live-writes/as9-review-films.json
+        ```
+        Then inside the live API container (`railway ssh --service api`), with a backup under 24 hours
+        old, or the snapshot saved there first and `--snapshot` added (`live-write.md`):
+        ```bash
+        python -m src.scripts.live_write apply as9_review_films --rows <N> --hash <hash> --words "<what you said>"
+        ```
 - [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
       about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
       10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.
