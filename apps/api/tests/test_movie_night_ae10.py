@@ -41,6 +41,7 @@ from tests.test_movie_night_send import RecordingSender, _as, _invites, _person,
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
 from tests.test_movie_night_send import pushes as pushes
+from tests.unique_ids import unique_id
 
 
 def _genre() -> str:
@@ -450,7 +451,7 @@ async def test_log_it_for_both_writes_one_viewing_each_dated_the_evening_once(
 ) -> None:
     """Since AL5 (#422) it is for the film settled on, not for a match as it happens."""
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    film = await _film(db, "The Exorcist", tmdb_id=900000000 + uuid.uuid4().int % 99999999)
+    film = await _film(db, "The Exorcist", tmdb_id=unique_id())
     await _watch(db, craig, film, day=date(2020, 10, 31))
     night = await _night(db, craig, mark)
     pick = await _match(db, night, film, craig, mark)
@@ -491,7 +492,7 @@ async def test_a_film_nobody_owns_gets_its_row_without_a_copy_when_logged(
     db: AsyncSession,
 ) -> None:
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    tmdb_id = 800000000 + uuid.uuid4().int % 99999999
+    tmdb_id = unique_id()
     night = await _night(db, craig, mark)
     pick = await add_suggestion(
         db, session=night, user=craig, tmdb_id=tmdb_id, title="Rented Film", year=1999
@@ -515,7 +516,7 @@ async def test_a_film_nobody_owns_gets_its_row_without_a_copy_when_logged(
 
 async def test_a_film_in_the_trash_is_not_brought_back_by_logging(db: AsyncSession) -> None:
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    tmdb_id = 700000000 + uuid.uuid4().int % 99999999
+    tmdb_id = unique_id()
     trashed = await _film(db, "Binned", tmdb_id=tmdb_id, owned=False)
     trashed.deleted_at = utcnow()
     night = await _night(db, craig, mark)

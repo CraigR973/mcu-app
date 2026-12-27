@@ -57,11 +57,12 @@ from src.tmdb.models import (
     WatchProviders,
 )
 from src.tmdb.models import Movie as TmdbMovie
+from tests.unique_ids import unique_id
 
 
 def _ids() -> tuple[int, int]:
     """A film id and a series id no other test uses, so the unique indexes cannot collide."""
-    base = 8_000_000 + uuid.uuid4().int % 900_000
+    base = unique_id()
     return base, base + 1
 
 

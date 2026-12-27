@@ -6,7 +6,6 @@ and a label on a box is right only when every disc's page agrees on it.
 
 from __future__ import annotations
 
-import uuid
 from datetime import datetime
 
 import pytest
@@ -29,6 +28,7 @@ from tests.test_spec_backfill import (
     _trashed_with_specs,
 )
 from tests.test_spec_backfill import db as db
+from tests.unique_ids import unique_id
 
 NOW = datetime(2026, 12, 28)
 BOX = "The James Bond Collection Box Set"
@@ -39,8 +39,8 @@ PAGE_LABEL = "20th Century Fox"
 async def _in(
     db: AsyncSession, box: str | None, label: str | None, *, paged: bool = True
 ) -> CollectionItem:
-    number = uuid.uuid4().int % 10**8
-    film = await _film(db, f"Film {number}", year=1999, tmdb_id=900_000_000 + number)
+    number = unique_id()
+    film = await _film(db, f"Film {number}", year=1999, tmdb_id=number)
     return await _disc(
         db,
         film,

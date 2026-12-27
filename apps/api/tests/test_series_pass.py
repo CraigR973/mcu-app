@@ -41,6 +41,7 @@ from src.services.identify.series_pass import (
     render_report,
 )
 from src.tmdb.models import Genre, TvSearchResult, TvSearchResults, TvShow
+from tests.unique_ids import unique_id
 
 
 def _waiting(title: str, grouping: str | None = None) -> Waiting:
@@ -227,7 +228,7 @@ def _aside(movie: Movie, kind: str) -> IdentifyLookup:
 
 
 async def test_the_dry_run_reads_exactly_still_to_identify_on_the_shelf(db: AsyncSession) -> None:
-    base = 6_000_000 + uuid.uuid4().int % 900_000
+    base = unique_id()
     plain = await _title(db, "Y3P Line of Duty - Series 1-6", grouping="TV")
     series_aside = await _title(db, "Y3P Broadchurch")
     concert = await _title(db, "Y3P A Concert")
@@ -264,7 +265,7 @@ def _planned(movie: Movie, tv_id: int) -> Proposal:
 async def test_the_live_run_identifies_as_planned_and_leaves_anything_else(
     db: AsyncSession,
 ) -> None:
-    tv_id = 5_000_000 + uuid.uuid4().int % 900_000
+    tv_id = unique_id()
     planned = await _title(db, "Y3P Broadchurch Series 1 - 3")
     db.add(_aside(planned, "tv"))
     renamed = await _title(db, "Y3P Renamed Since")

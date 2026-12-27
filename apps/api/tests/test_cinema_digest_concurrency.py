@@ -31,6 +31,7 @@ from src.services.cinema_digest import evaluate as digest
 from src.services.cinemas.venues import VENUES
 from src.services.notifications import DeliveryOutcome, DeliveryResult, get_or_create_preferences
 from tests.test_cinema_digest import finished, showing
+from tests.unique_ids import unique_id
 
 NOW = datetime(2039, 6, 7, 8)
 
@@ -51,7 +52,7 @@ class Sender:
 @asynccontextmanager
 async def world(engine):
     factory = async_sessionmaker(engine, expire_on_commit=False)
-    identity = 1_000_000_000 + uuid.uuid4().int % 1_000_000_000
+    identity = unique_id()
     owner = uuid.uuid4()
     async with factory() as db, db.begin():
         enabled = dict(
