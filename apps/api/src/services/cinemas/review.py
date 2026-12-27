@@ -34,6 +34,8 @@ def review_key(film: CinemaFilm) -> str:
     read = identity.read_title(film.title, (film.last_seen_utc or datetime.min).date())
     facts = (film.evidence or {}).get("sourceIdentity") or {}
     value = [
+    # AS9: "Disney's The Kid" and "The Kid" are two questions, though both clean to one title.
+    own = [identity.normal(read.whole)] if read.whole else []
         identity.normal(read.query),
         read.anniversary_year,
         bool(read.rerun_label),
@@ -42,6 +44,7 @@ def review_key(film: CinemaFilm) -> str:
         facts.get("runtimeMinutes"),
     ]
     return hashlib.sha256(json.dumps(value).encode()).hexdigest()[:16]
+        *own,
 
 
 def _candidates(film: CinemaFilm) -> list[identity.Candidate]:
@@ -134,7 +137,7 @@ def _votes(films: list[CinemaFilm]) -> dict[int, int]:
     return votes
 
 
-def _relabel(film: CinemaFilm, showing: CinemaScreening, linked: identity.Candidate | None) -> None:
+def relabel(film: CinemaFilm, showing: CinemaScreening, linked: identity.Candidate | None) -> None:
     evidence: dict[str, Any] = {
         k: v
         for k, v in (showing.category_evidence or {}).items()
@@ -209,7 +212,7 @@ async def decide(
                 )
             )
         ).all():
-            _relabel(film, showing, chosen)
+            relabel(film, showing, chosen)
     record_action(
         db,
         user_id=actor,

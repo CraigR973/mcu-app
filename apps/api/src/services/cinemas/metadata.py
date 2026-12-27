@@ -95,6 +95,9 @@ class Metadata(EvidenceModel):
     #: Which rule's lookup made it. AB6's read at most one film, by a narrower title match, so
     #: it cannot answer #335's rule: an AB6 record still reads, but is looked up again.
     rule: Literal["ab6", "ac3"] = "ab6"
+    #: AS9: the cleaned title it looked up. When the title rules change, so does the question,
+    #: and an answer to the old one is not reused.
+    asked: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode="after")
     def consistent(self) -> "Metadata":
@@ -147,7 +150,7 @@ def lookup_key(row: Showing) -> tuple[Any, ...]:
     read = identity.read_title(row.title, row.start.date())
     facts = facts_of(row)
     return (
-        identity.normal(read.query),
+        *(identity.normal(name) for name in read.names),
         read.anniversary_year,
         bool(read.rerun_label),
         facts.release,
@@ -156,6 +159,15 @@ def lookup_key(row: Showing) -> tuple[Any, ...]:
         facts.tmdb_id,
         facts.imdb_id,
     )
+
+
+def answers(record: Metadata, title: identity.Title) -> bool:
+    """Whether a kept lookup asked what this title asks now (AS9). A "not found" is kept a week,
+    so without this a new title rule would change nothing until it expired. Records from before
+    AS9 do not say what they asked: those whose title AS9 reads differently are asked again."""
+    if record.asked is None:
+        return not (title.whole or title.imax)
+    return record.asked == title.query
 
 
 def _date(value: Any) -> date | None:
@@ -218,27 +230,40 @@ async def _details(fetch: Budget, token: str, movie_id: int, votes: int) -> Cand
     )
 
 
+async def _search(fetch: Budget, token: str, name: str) -> list[dict[str, Any]]:
+    url = "https://api.themoviedb.org/3/search/movie?" + urlencode(
+        {"query": name, "language": "en-GB", "include_adult": "false", "page": 1}
+    )
+    results = json.loads(await fetch.metadata(url, token))["results"]
+    if not isinstance(results, list) or len(results) > 20:
+        raise SourceError("Unexpected metadata search shape")
+    return results
+
+
 async def _look_up(
     fetch: Budget, token: str, row: Showing
 ) -> tuple[list[Candidate], list[int], int]:
     """One search, then each exact-title candidate's details: two requests for most films.
 
+    A title with words that may be the film's own is searched with them first, and without them
+    only when no film has that name (AS9): one more request, for those few.
+
     Returns the films read, the search's ids, and the most votes an exact-title film beyond the
     first DETAILED has (unread, but known to the famous-classic rule)."""
     if row.tmdb_id is not None:
         return [await _details(fetch, token, row.tmdb_id, 0)], [], 0
-    query = identity.read_title(row.title, row.start.date()).query
-    url = "https://api.themoviedb.org/3/search/movie?" + urlencode(
-        {"query": query, "language": "en-GB", "include_adult": "false", "page": 1}
-    )
-    results = json.loads(await fetch.metadata(url, token))["results"]
-    if not isinstance(results, list) or len(results) > 20:
-        raise SourceError("Unexpected metadata search shape")
-    matches = [
-        m
-        for m in results
-        if identity.same_title(query, m["title"]) or identity.same_title(query, m["original_title"])
-    ]
+    results: list[dict[str, Any]] = []
+    matches: list[dict[str, Any]] = []
+    for name in identity.read_title(row.title, row.start.date()).names:
+        results = await _search(fetch, token, name)
+        matches = [
+            m
+            for m in results
+            if identity.same_title(name, m["title"])
+            or identity.same_title(name, m["original_title"])
+        ]
+        if matches:
+            break
     exact = matches[:DETAILED]
     unread = max((int(m.get("vote_count") or 0) for m in matches[DETAILED:]), default=0)
     candidates = []
@@ -276,14 +301,19 @@ async def enrich(
     )
     for members in ordered:
         (source, film_key), row = members[0]
-        if identity.read_title(row.title, row.start.date()).event:
+        title = identity.read_title(row.title, row.start.date())
+        if title.event:
             continue
         fresh = [cache.get(k) for k, r in members]
         reusable = next(
             (
                 m
                 for m, (k, r) in zip(fresh, members, strict=True)
-                if m and m.rule == "ac3" and m.fingerprint == fingerprint(r) and m.fresh()
+                if m
+                and m.rule == "ac3"
+                and m.fingerprint == fingerprint(r)
+                and m.fresh()
+                and answers(m, title)
             ),
             None,
         )
@@ -320,6 +350,7 @@ async def enrich(
                 search_candidates=searched[:20],
                 unread_votes=max(0, unread),
                 rule="ac3",
+                asked=title.query,
             )
         else:
             report["cached"] += len(members)

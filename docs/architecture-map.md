@@ -99,7 +99,9 @@ flowchart TB
 
 A film is one TMDB film across cinemas and listing titles (AC3). A row that is not becomes its
 own chain's listing, gathered within that source by AC3's review key and never merged across
-chains or into a film on the title alone (#342). A listing's address (`listing-<row id>`) opens
+chains. It joins a film in one case only (AS9, #463, amending #342): TMDB has no film of its
+title, and exactly one film another cinema shows in the same days goes by it. The refresh decides
+that once, after every cinema is stored and before the digest, so every read agrees. A listing's address (`listing-<row id>`) opens
 the film once a morning links it; a film's is `tmdb-<id>`. Since AC5 a trip is proposed from a
 film page's times (below).
 
@@ -162,7 +164,7 @@ receipt/tap remain pending; no manual digest or refresh was triggered.
 Releases split into Disc releases and Cinema releases, each its own address and month (#343).
 Each month asks the month endpoint for its own release types and keeps only those on the device
 too. The cinema month joins AC4's fortnight read by TMDB id, so a release showing at one of the
-nine opens its film page; a title alone never links. One subscribe press gives a feed per
+nine opens its film page; a title alone never links a release. One subscribe press gives a feed per
 calendar and one for both, on the one token a person has (#344).
 
 ```mermaid

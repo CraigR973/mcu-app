@@ -40,6 +40,7 @@ from src.services.cinemas.domain import (
     release_category,
 )
 from src.services.cinemas.fetch import Budget
+from src.services.cinemas.join import join_listings
 from src.services.cinemas.metadata import (
     MappingPick,
     Metadata,
@@ -49,7 +50,7 @@ from src.services.cinemas.metadata import (
     selected_rows,
     validate_picks,
 )
-from src.services.cinemas.store import fence, promote, retain, unread_early_hours
+from src.services.cinemas.store import LostLease, fence, promote, retain, unread_early_hours
 from src.services.cinemas.venues import BY_SLUG, VENUES, Venue
 
 log = structlog.get_logger(__name__)
@@ -364,8 +365,8 @@ async def preview(db: AsyncSession, prepared: PreparedRun) -> dict[str, Any]:
             and r.deleted_at is None
             and r.starts_utc > utcnow()
             and r.local_date in snapshot.observed_dates
-            and (
             and not unread_early_hours(venue, r, snapshot)
+            and (
                 r.confirmation == "confirmed"
                 or (r.confirmation == "unconfirmed" and r.local_date in snapshot.complete_dates)
             )
@@ -465,6 +466,8 @@ async def _promote_all(
                         )
             run = await fence(db, run_id)
             run.report = report
+    # AS9: every cinema's films are in, and the digest has not read them yet.
+    report["joins"] = await _join(factory, run_id)
     short = read_short(prepared)
     status = run_status(prepared)
     async with factory() as db, db.begin():
@@ -511,6 +514,20 @@ async def _promote_all(
             },
         )
     return {"status": status, **summary(prepared), "changes": report["venues"]}
+
+
+async def _join(factory: async_sessionmaker[AsyncSession], run_id: uuid.UUID) -> dict[str, Any]:
+    """Join the listings to other cinemas' films (AS9), alone in its transaction: a fault here
+    leaves them as they were, and never loses the programme just read. The daily check says so."""
+    try:
+        async with factory() as db, db.begin():
+            await fence(db, run_id)
+            return await join_listings(db, utcnow())
+    except LostLease:
+        raise
+    except Exception as exc:  # noqa: BLE001 - see above
+        log.warning("cinema_join_failed", error_type=type(exc).__name__, exc_info=True)
+        return {"error": type(exc).__name__}
 
 
 def read_short(prepared: PreparedRun) -> list[str]:
