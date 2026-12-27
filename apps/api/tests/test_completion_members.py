@@ -9,7 +9,9 @@ service's docstring.
 
 from __future__ import annotations
 
-from src.services.completion import select_members
+import pytest
+
+from src.services.completion import RULES, WHY, as_self_or_archive, select_films, select_members
 from src.tmdb.models import PersonMovieCredit, PersonMovieCredits
 
 #: Hitchcock's real TMDB person id, as it appears in this collection's own credits.
@@ -215,3 +217,128 @@ def test_members_are_ordered_oldest_first() -> None:
         ],
     )
     assert [m.title for m in select_members(credits, "director")] == ["Earlier", "Later"]
+
+
+# ---------------------------------------------------------------------------
+# AS8 (CT60-05): "as themselves" is a whole part of the credit
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "character",
+    [
+        "Self",
+        "self",
+        "Himself",
+        "Herself (archive footage)",
+        "Self - Narrator",
+        "Self – Host",
+        "Self- Interviewee",
+        "Self (voice)",
+        "Self (uncredited)",
+        "Musician - Himself",
+        "Billy Bush (Self)",
+        "Himself / Charlie McCarthy",
+        "Himself/1WLarry (voice)",
+        "Self, Host",
+        "Self. Special Agent. FBI",
+        "Themselves",
+        "Interviewee",
+        "Presenter",
+        "Myself",
+        "Jesse James (archival)",
+        "Rick Blaine (archive footage)",
+        "Self (archival footage)",
+    ],
+)
+def test_a_credit_as_themselves_leaves_the_set(character: str) -> None:
+    assert as_self_or_archive(character)
+
+
+@pytest.mark.parametrize(
+    "character",
+    [
+        "Mr. Selfridge",
+        "Narrator",
+        "Host",
+        "Self-Made Man",
+        "Older Self",
+        "Future Self",
+        "Self-Destruct Voice",
+        "The Man Himself",
+        "TV Presenter",
+        "Celebration Montage Interviewee",
+        "The Archivist",
+        "Archival Clerk's Son",
+        "",
+        None,
+    ],
+)
+def test_a_part_that_only_holds_the_word_stays(character: str | None) -> None:
+    assert not as_self_or_archive(character)
+
+
+# ---------------------------------------------------------------------------
+# AS8 (CT60-01): each film left out has its reason
+# ---------------------------------------------------------------------------
+
+
+def test_every_rule_says_why_it_left_a_film_out() -> None:
+    directing = PersonMovieCredits(
+        id=HITCHCOCK,
+        crew=[
+            _credit(1, "Vertigo", job="Director"),
+            _credit(2, "Only Produced", job="Producer"),
+            _credit(3, "Undated", job="Director", year=None),
+            _credit(4, "Unrated", job="Director", votes=0),
+            _credit(5, "A Short", job="Director"),
+            PersonMovieCredit(
+                id=6,
+                title="A Compilation",
+                release_date="2003-05-05",
+                vote_count=7,
+                job="Director",
+                video=True,
+            ),
+        ],
+    )
+    found = select_films(directing, "director", short_ids=frozenset({5}))
+    assert [m.id for m in found.members] == [1]
+    assert {i: why for i, (_, why) in found.dropped.items()} == {
+        2: "job",
+        3: "undated",
+        4: "unvoted",
+        5: "short",
+        6: "video",
+    }
+
+    acting = PersonMovieCredits(
+        id=4110,
+        cast=[
+            _credit(1, "The Big Sleep", order=0, character="Philip Marlowe"),
+            _credit(2, "Way Down", order=30, character="Man in Bar"),
+            _credit(3, "A Documentary", order=0, character="Self"),
+        ],
+    )
+    found = select_films(acting, "actor")
+    assert [m.id for m in found.members] == [1]
+    assert {i: why for i, (_, why) in found.dropped.items()} == {2: "billing", 3: "self"}
+    assert set(WHY) == set(RULES)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_film_credited_twice_is_a_member_if_either_credit_is_and_else_has_one_reason(
+    order: int,
+) -> None:
+    """The reason is the rule that decided it: as its director nobody has rated it, which says
+    more than that he also produced it."""
+    crew = [
+        _credit(1, "Rope", job="Producer"),
+        _credit(1, "Rope", job="Director"),
+        _credit(2, "A Lost Film", job="Writer", votes=0),
+        _credit(2, "A Lost Film", job="Director", votes=0),
+        _credit(2, "A Lost Film", job="Producer", votes=0),
+    ][::order]
+    found = select_films(PersonMovieCredits(id=HITCHCOCK, crew=crew), "director")
+    assert [m.id for m in found.members] == [1]
+    assert {i: why for i, (_, why) in found.dropped.items()} == {2: "unvoted"}

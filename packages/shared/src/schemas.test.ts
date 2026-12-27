@@ -53,6 +53,7 @@ import {
   collectionItemSchema,
   collectionMoveResponseSchema,
   completionFilmSchema,
+  completionRefreshSchema,
   completionSetSchema,
   duplicateCheckSchema,
   healthResponseSchema,
@@ -908,6 +909,20 @@ describe('completionSetSchema', () => {
 
   it('accepts a set that has never been refreshed', () => {
     expect(completionSetSchema.safeParse({ ...base, lastRefreshed: null }).success).toBe(true)
+  })
+})
+
+describe('completionRefreshSchema — AS8 (CT60-01)', () => {
+  const done = { created: 0, updated: 7, unchanged: 33, skipped: 0, total: 40, errors: [], dryRun: false }
+
+  it('reads an answer from before the films left out were named', () => {
+    expect(completionRefreshSchema.parse(done)).toMatchObject({ dropped: [], missing: [] })
+  })
+
+  it('refuses a reason it does not know', () => {
+    const film = { tmdbId: 1, title: 'A Film', year: null, setType: 'actor', setName: 'An Actor', why: 'because' }
+    expect(completionRefreshSchema.safeParse({ ...done, dropped: [{ ...film, reason: 'short' }] }).success).toBe(true)
+    expect(completionRefreshSchema.safeParse({ ...done, dropped: [{ ...film, reason: 'whim' }] }).success).toBe(false)
   })
 })
 

@@ -24,7 +24,7 @@ import sys
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from src.config import settings
-from src.services.completion import refresh_sets
+from src.services.completion import WHY, RefreshResult, refresh_sets
 from src.tmdb import TMDBClient
 
 
@@ -35,7 +35,11 @@ async def _run(limit_per_type: int, dry_run: bool) -> int:
             result = await refresh_sets(db, tmdb, limit_per_type=limit_per_type, dry_run=dry_run)
     finally:
         await engine.dispose()
+    return report(result, dry_run=dry_run)
 
+
+def report(result: RefreshResult, *, dry_run: bool) -> int:
+    """Print what the refresh did, and the exit code it earns."""
     print(f"{'DRY RUN — ' if dry_run else ''}completion sets refreshed")
     print(f"  created:   {result.created}")
     print(f"  updated:   {result.updated}")
@@ -43,6 +47,17 @@ async def _run(limit_per_type: int, dry_run: bool) -> int:
     print(f"  removed:   {result.removed}  (no longer chosen)")
     print(f"  skipped:   {result.skipped}  (no releasable films on TMDB)")
     print(f"  total:     {result.total}")
+
+    # AS8 (CT60-01): why each owned film a set's person is credited on is not in the set. Those
+    # billed low or credited for another job are the ordinary case, so they are only counted.
+    said = [film for film in result.dropped if film.why not in ("job", "billing")]
+    print(f"  owned films left out by a rule: {len(result.dropped)}")
+    for film in said:
+        print(f"    - {film.title} ({film.year}), {film.set_name}: {WHY[film.why]}")
+    print(f"    - {len(result.dropped) - len(said)} more: {WHY['job']}, or {WHY['billing']}")
+    print(f"  owned films missing with no reason: {len(result.missing)}")
+    for lost in result.missing:
+        print(f"    - {lost.title} ({lost.year}): {', '.join(lost.sets)}")
 
     # Printed last and counted explicitly. Gotcha 16: read the error count rather than
     # trusting the success lines above it.

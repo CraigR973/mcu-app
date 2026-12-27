@@ -4943,6 +4943,75 @@
     "title": "CollectionValueSummaryResponse",
     "type": "object"
    },
+   "CompletionDroppedFilmResponse": {
+    "description": "AS8 (CT60-01): an owned film a refresh left out of a set, and the rule that did it.",
+    "properties": {
+     "reason": {
+      "enum": [
+       "job",
+       "billing",
+       "self",
+       "uncredited",
+       "video",
+       "undated",
+       "unvoted",
+       "short"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "setName": {
+      "title": "Setname",
+      "type": "string"
+     },
+     "setType": {
+      "enum": [
+       "director",
+       "actor",
+       "franchise",
+       "box_set",
+       "award",
+       "curated_list"
+      ],
+      "title": "Settype",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tmdbId": {
+      "title": "Tmdbid",
+      "type": "integer"
+     },
+     "why": {
+      "title": "Why",
+      "type": "string"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "tmdbId",
+     "title",
+     "year",
+     "setType",
+     "setName",
+     "reason",
+     "why"
+    ],
+    "title": "CompletionDroppedFilmResponse",
+    "type": "object"
+   },
    "CompletionExclusionRequest": {
     "description": "AE3: a missing film of this set that should not count toward it.",
     "properties": {
@@ -5064,12 +5133,58 @@
     "title": "CompletionInsightsResponse",
     "type": "object"
    },
+   "CompletionMissingFilmResponse": {
+    "description": "AS8: an owned film its own credits put in these sets, which do not hold it.",
+    "properties": {
+     "sets": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Sets",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tmdbId": {
+      "title": "Tmdbid",
+      "type": "integer"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "tmdbId",
+     "title",
+     "year",
+     "sets"
+    ],
+    "title": "CompletionMissingFilmResponse",
+    "type": "object"
+   },
    "CompletionRefreshResponse": {
     "properties": {
      "created": {
       "minimum": 0.0,
       "title": "Created",
       "type": "integer"
+     },
+     "dropped": {
+      "items": {
+       "$ref": "#/components/schemas/CompletionDroppedFilmResponse"
+      },
+      "title": "Dropped",
+      "type": "array"
      },
      "dryRun": {
       "title": "Dryrun",
@@ -5080,6 +5195,13 @@
        "type": "string"
       },
       "title": "Errors",
+      "type": "array"
+     },
+     "missing": {
+      "items": {
+       "$ref": "#/components/schemas/CompletionMissingFilmResponse"
+      },
+      "title": "Missing",
       "type": "array"
      },
      "skipped": {
@@ -5110,6 +5232,8 @@
      "skipped",
      "total",
      "errors",
+     "dropped",
+     "missing",
      "dryRun"
     ],
     "title": "CompletionRefreshResponse",
@@ -26802,7 +26926,7 @@
   },
   "/api/v1/insights/completion/refresh": {
    "post": {
-    "description": "Rebuild the sets from TMDB — §11.1's refresh, on demand.\n\n**\"Weekly\" is not implemented here and deliberately so.** Scheduling belongs to the\nplatform, and adding a Railway cron is a hosting change this project keeps explicit.\nThis endpoint and `src/scripts/refresh_completion_sets.py` are what a schedule would\ncall; wiring the schedule is an owner action.",
+    "description": "Rebuild the sets from TMDB — §11.1's refresh, on demand.\n\n**\"Weekly\" is not implemented here and deliberately so.** Scheduling belongs to the\nplatform, and adding a Railway cron is a hosting change this project keeps explicit.\nThis endpoint and `src/scripts/refresh_completion_sets.py` are what a schedule would\ncall; wiring the schedule is an owner action.\n\nAS8: the answer says which owned films a rule left out and why, and which are still missing\nwith no reason; Home's row about them is brought up to date with it.",
     "operationId": "refresh_completion_sets_api_v1_insights_completion_refresh_post",
     "parameters": [
      {

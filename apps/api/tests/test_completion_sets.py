@@ -22,6 +22,7 @@ import uuid
 from collections.abc import AsyncIterator
 from datetime import datetime
 
+import pytest
 import pytest_asyncio
 from fastapi import Request
 from httpx import ASGITransport, AsyncClient
@@ -33,13 +34,21 @@ from src.database import get_db
 from src.main import app
 from src.models.collection_item import CollectionItem
 from src.models.completion_set import CompletionSet
+from src.models.health import HealthCheck
 from src.models.movie import Movie, MovieCredit
 from src.models.profile import Profile, UserRole
 from src.routers.movies import get_tmdb_client
+from src.scripts import refresh_completion_sets as script
+from src.services import health_checks
 from src.services.completion import (
+    DroppedFilm,
+    MissingFilm,
+    RefreshResult,
     candidate_people,
+    owned_but_missing,
     refresh_sets,
 )
+from src.tmdb.models import Movie as TmdbMovie
 from src.tmdb.models import Person, PersonMovieCredit, PersonMovieCredits
 
 ACTOR_HEADER = "x-test-actor"
@@ -132,6 +141,23 @@ class FakePersonClient:
         #: the people whose shorts lookup should fail.
         self.shorts: dict[int, set[int]] = {}
         self.shorts_fail: set[int] = set()
+        #: AS8: what a film's own record says it runs, and which films were asked. A film not
+        #: here is a real short; one in ``films_fail`` cannot be read.
+        self.runtimes: dict[int, int | None] = {}
+        self.films_fail: set[int] = set()
+        self.film_calls: list[int] = []
+
+    async def get_movie(self, movie_id: int) -> TmdbMovie:
+        self.film_calls.append(movie_id)
+        if movie_id in self.films_fail:
+            raise RuntimeError("the film's record is down")
+        return TmdbMovie(
+            id=movie_id,
+            title=f"Film {movie_id}",
+            original_title=f"Film {movie_id}",
+            overview="",
+            runtime=self.runtimes.get(movie_id, 12),
+        )
 
     async def get_short_film_ids(self, person_id: int, *, role: str) -> set[int]:
         del role
@@ -721,3 +747,293 @@ async def test_a_set_whose_person_is_no_longer_chosen_is_removed_and_a_dry_run_o
     assert await api_session.scalar(
         select(CompletionSet).where(CompletionSet.set_key == str(director[0]))
     )
+
+
+# ---------------------------------------------------------------------------
+# AS8 (CT60-01): an owned film never leaves a set without a word
+# ---------------------------------------------------------------------------
+
+DIRECTOR = (9_000_801, "A Director Of Long Films")
+
+
+async def _three_by_a_director(session: AsyncSession) -> list[Movie]:
+    return [
+        await _owned_film(
+            session, tmdb_id=9_180_001 + index, title=f"Long Film {index}", director=DIRECTOR
+        )
+        for index in range(3)
+    ]
+
+
+def _directing(*extra: PersonMovieCredit, without: tuple[int, ...] = ()) -> PersonMovieCredits:
+    crew = [
+        _credit(9_180_001 + index, f"Long Film {index}", job="Director")
+        for index in range(3)
+        if index not in without
+    ]
+    return PersonMovieCredits(id=DIRECTOR[0], crew=[*crew, *extra])
+
+
+async def _set_of(session: AsyncSession, person: tuple[int, str]) -> CompletionSet:
+    row = await session.scalar(select(CompletionSet).where(CompletionSet.set_key == str(person[0])))
+    assert row is not None
+    await session.refresh(row)
+    return row
+
+
+async def test_tmdbs_list_of_shorts_only_nominates_and_the_films_own_record_decides(
+    api_session: AsyncSession,
+) -> None:
+    """North by Northwest, 137 minutes, was on it. An owned film's record is the one stored; a
+    film nobody owns is read once; one TMDB has no length for stays, where it can be seen."""
+    films = await _three_by_a_director(api_session)
+    films[0].runtime_minutes = 137
+    films[1].runtime_minutes = 12
+    await api_session.flush()
+    unowned = {9_180_900: 109, 9_180_901: 9, 9_180_902: None}
+    credits = _directing(*(_credit(i, f"Unowned {i}", job="Director") for i in unowned))
+    tmdb = FakePersonClient({DIRECTOR[0]: credits}, on_unknown="empty")
+    tmdb.runtimes = dict(unowned)
+    tmdb.shorts[DIRECTOR[0]] = {9_180_001, 9_180_002, *unowned, 9_180_999}
+
+    result = await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+
+    row = await _set_of(api_session, DIRECTOR)
+    assert set(row.member_tmdb_ids) == {9_180_001, 9_180_003, 9_180_900, 9_180_902}
+    assert sorted(tmdb.film_calls) == sorted(unowned), "one read for each film with no length here"
+    assert result.dropped == [
+        DroppedFilm("director", DIRECTOR[1], 9_180_002, "Long Film 1", 1958, "short")
+    ]
+    assert row.set_metadata is not None
+    assert row.set_metadata["dropped"] == [
+        {"tmdbId": 9_180_002, "title": "Long Film 1", "year": 1958, "why": "short"}
+    ]
+    assert result.missing == []
+
+
+async def test_a_film_whose_length_cannot_be_read_leaves_the_set_as_it_was(
+    api_session: AsyncSession,
+) -> None:
+    await _three_by_a_director(api_session)
+    tmdb = FakePersonClient({DIRECTOR[0]: _directing()}, on_unknown="empty")
+    await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+    before = (await _set_of(api_session, DIRECTOR)).member_tmdb_ids
+
+    tmdb.shorts[DIRECTOR[0]] = {9_180_001}
+    tmdb.films_fail = {9_180_001}
+    again = await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+
+    assert [e for e in again.errors if DIRECTOR[1] in e and "set left as it was" in e]
+    assert (await _set_of(api_session, DIRECTOR)).member_tmdb_ids == before
+
+
+async def test_a_film_tmdb_no_longer_lists_for_the_person_says_so(
+    api_session: AsyncSession,
+) -> None:
+    """Its stored credit names the director, and no refresh can put it back: a reason, not a
+    film to go looking for."""
+    await _three_by_a_director(api_session)
+    tmdb = FakePersonClient({DIRECTOR[0]: _directing(without=(2,))}, on_unknown="empty")
+
+    result = await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+
+    assert [(d.title, d.why) for d in result.dropped] == [("Long Film 2", "uncredited")]
+    assert await owned_but_missing(api_session) == []
+
+
+async def _with_a_stale_set(session: AsyncSession, *, dropped: list[dict[str, object]]) -> None:
+    """The set as a refresh before AS8 left it, or one that recorded ``dropped``."""
+    session.add(
+        CompletionSet(
+            id=uuid.uuid4(),
+            set_type="director",
+            set_key=str(DIRECTOR[0]),
+            set_name=DIRECTOR[1],
+            member_tmdb_ids=[9_180_002, 9_180_003],
+            set_metadata={"members": [], **({"dropped": dropped} if dropped else {})},
+            last_refreshed=datetime(2026, 12, 24),
+        )
+    )
+    await session.flush()
+
+
+async def test_an_owned_film_missing_from_its_directors_set_is_named(
+    api_session: AsyncSession,
+) -> None:
+    await _three_by_a_director(api_session)
+    await _with_a_stale_set(api_session, dropped=[])
+    assert await owned_but_missing(api_session) == [
+        MissingFilm(9_180_001, "Long Film 0", 1958, (DIRECTOR[1],))
+    ]
+    [(key, said)] = await health_checks.check_completion_sets(api_session, datetime(2026, 12, 28))
+    assert key == "sets:missing"
+    assert said == (
+        "1 film you own is missing from the actor and director sets on Completion: Long Film 0 "
+        "(1958). Open Completion and tap Refresh from TMDB to put it back."
+    )
+
+
+async def test_a_film_missing_for_a_recorded_reason_is_not_named(api_session: AsyncSession) -> None:
+    films = await _three_by_a_director(api_session)
+    films[0].runtime_minutes = 20
+    await api_session.flush()
+    await _with_a_stale_set(
+        api_session, dropped=[{"tmdbId": 9_180_001, "title": "Long Film 0", "why": "short"}]
+    )
+    assert await owned_but_missing(api_session) == []
+
+    # The reason that hid North by Northwest: "short", of a film whose own record is 137 minutes.
+    films[0].runtime_minutes = 137
+    await api_session.flush()
+    assert [film.title for film in await owned_but_missing(api_session)] == ["Long Film 0"]
+
+
+async def test_only_a_set_persons_own_films_are_looked_for(api_session: AsyncSession) -> None:
+    """An actor's: billed in the top ten, not as themselves, not a short, and owned."""
+    star = (9_000_802, "An Actor In Many Films")
+    parts: list[tuple[str, int, str | None, int | None, bool]] = [
+        ("Starring", 0, "The Lead", 110, True),
+        ("Tenth Billed", 9, "The Neighbour", None, True),
+        ("Eleventh Billed", 10, "A Waiter", 110, True),
+        ("A Documentary", 0, "Self - Narrator", 90, True),
+        ("A Short Film", 0, "The Lead", 40, True),
+        ("Sold Last Year", 0, "The Lead", 110, False),
+    ]
+    for index, (title, order, character, minutes, owned) in enumerate(parts):
+        film = await _owned_film(api_session, tmdb_id=9_190_001 + index, title=title)
+        film.runtime_minutes = minutes
+        if not owned:
+            copy = await api_session.scalar(
+                select(CollectionItem).where(CollectionItem.movie_id == film.id)
+            )
+            assert copy is not None
+            copy.deleted_at = datetime(2026, 1, 1)
+        api_session.add(
+            MovieCredit(
+                id=uuid.uuid4(),
+                movie_id=film.id,
+                person_name=star[1],
+                tmdb_person_id=star[0],
+                role="cast",
+                character_name=character,
+                display_order=order,
+            )
+        )
+    # A film they directed is not one of an actor's set.
+    await _owned_film(api_session, tmdb_id=9_190_009, title="Directed Only", director=star)
+    api_session.add(
+        CompletionSet(
+            id=uuid.uuid4(),
+            set_type="actor",
+            set_key=str(star[0]),
+            set_name=star[1],
+            member_tmdb_ids=[1],
+            set_metadata={"members": []},
+            last_refreshed=datetime(2026, 12, 24),
+        )
+    )
+    await api_session.flush()
+    assert [film.title for film in await owned_but_missing(api_session)] == [
+        "Starring",
+        "Tenth Billed",
+    ]
+
+
+async def test_a_set_left_as_it_was_still_says_what_it_is_missing(
+    api_session: AsyncSession,
+) -> None:
+    await _three_by_a_director(api_session)
+    await _with_a_stale_set(api_session, dropped=[])
+    tmdb = FakePersonClient({DIRECTOR[0]: _directing()}, on_unknown="empty")
+    tmdb.shorts_fail.add(DIRECTOR[0])
+    failed = await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+    assert [film.title for film in failed.missing] == ["Long Film 0"]
+
+    tmdb.shorts_fail.clear()
+    mended = await refresh_sets(api_session, tmdb)  # type: ignore[arg-type]
+    assert mended.missing == []
+    assert await owned_but_missing(api_session) == []
+
+
+async def test_the_route_says_what_was_left_out_and_clears_homes_row(
+    client: AsyncClient, api_session: AsyncSession
+) -> None:
+    films = await _three_by_a_director(api_session)
+    films[1].runtime_minutes = 12
+    morning = datetime(2026, 12, 28, 8, 0)
+    api_session.add(
+        HealthCheck(
+            check_key="sets:missing",
+            ok=False,
+            message="1 film you own is missing",
+            failing_since_utc=morning,
+            pushed_utc=morning,
+            checked_utc=morning,
+        )
+    )
+    await _with_a_stale_set(api_session, dropped=[])
+    fake = FakePersonClient({DIRECTOR[0]: _directing()}, on_unknown="empty")
+    fake.shorts[DIRECTOR[0]] = {9_180_002}
+
+    async def override_tmdb() -> AsyncIterator[FakePersonClient]:
+        yield fake
+
+    async def row() -> HealthCheck:
+        found = await api_session.scalar(
+            select(HealthCheck).where(HealthCheck.check_key == "sets:missing")
+        )
+        assert found is not None
+        await api_session.refresh(found)
+        return found
+
+    app.dependency_overrides[get_tmdb_client] = override_tmdb
+    try:
+        rehearsed = await client.post("/api/v1/insights/completion/refresh?dryRun=true")
+        assert rehearsed.status_code == 200, rehearsed.text
+        assert (await row()).ok is False, "a dry run mends nothing"
+        response = await client.post("/api/v1/insights/completion/refresh")
+    finally:
+        app.dependency_overrides.pop(get_tmdb_client, None)
+
+    body = response.json()
+    assert body["dropped"] == [
+        {
+            "tmdbId": 9_180_002,
+            "title": "Long Film 1",
+            "year": 1958,
+            "setType": "director",
+            "setName": DIRECTOR[1],
+            "reason": "short",
+            "why": "40 minutes or less",
+        }
+    ]
+    assert body["missing"] == []
+    after = await row()
+    assert (after.ok, after.message, after.failing_since_utc, after.pushed_utc) == (
+        True,
+        None,
+        None,
+        None,
+    )
+    assert after.checked_utc == morning, "the morning's own check is what Home counts from"
+
+
+def test_the_script_prints_each_reason_and_only_counts_the_ordinary_ones(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    name = DIRECTOR[1]
+    result = RefreshResult(
+        updated=1,
+        dropped=[
+            DroppedFilm("director", name, 1, "A Real Short", 1958, "short"),
+            DroppedFilm("director", name, 2, "Only Produced", 1960, "job"),
+        ],
+        missing=[MissingFilm(3, "Long Film", 1959, ("One", "Two"))],
+    )
+    assert script.report(result, dry_run=True) == 0
+    said = capsys.readouterr().out
+    assert "owned films left out by a rule: 2\n" in said
+    assert f"    - A Real Short (1958), {name}: 40 minutes or less\n" in said
+    assert "- 1 more: credited, but not as its director, or billed below the top ten" in said
+    assert "owned films missing with no reason: 1\n    - Long Film (1959): One, Two" in said
+    assert "Only Produced" not in said

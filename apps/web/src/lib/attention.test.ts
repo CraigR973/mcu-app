@@ -41,6 +41,9 @@ describe('attentionDestination — AA2', () => {
     expect(attentionDestination('job:tmdb-refresh')).toMatchObject({ advice: 'Check this scheduled job in Railway.' })
     expect(attentionDestination('shop:3f2504e0-4f89-41d3-9a0c-0305e82c3409')).toMatchObject({ to: '/retailers' })
     expect(attentionDestination('tmdb:age')).toMatchObject({ advice: 'Check the 08:00 job’s TMDB refresh in Railway.' })
+    // AS8: the sets short of an owned film, and a copy showing another format's disc page.
+    expect(attentionDestination('sets:missing')).toMatchObject({ to: '/insights', label: 'Open Completion' })
+    expect(attentionDestination('copies:page-format')).toHaveProperty('advice', expect.stringContaining('change it back'))
     // AS1 (CR56-01): a daily check that raised is a row of its own.
     expect(attentionDestination('check:failed:assistant_key')).toMatchObject({ advice: 'Check the 08:00 job’s log in Railway.' })
   })

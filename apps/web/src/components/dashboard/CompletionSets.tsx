@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, RefreshCw } from 'lucide-react'
-import type { CompletionSet } from '@mcu/shared'
+import type { CompletionRefresh, CompletionSet } from '@mcu/shared'
 
 import { useInPlaceScroll } from '@/hooks/useInPlaceScroll'
 import { Button } from '@/components/ui/button'
@@ -61,6 +61,47 @@ function SetRow({ set, onOpen }: { set: CompletionSet; onOpen: () => void }) {
 }
 
 /**
+ * AS8 (CT60-01): what the refresh did with films that are owned. Films still missing with no
+ * reason come first, since those are a fault; then, folded, each film a rule left out. Billed
+ * below the top ten, or credited for another job, is the ordinary case and is not listed.
+ */
+function WhatWasLeftOut({ result }: { result: CompletionRefresh }) {
+  const said = result.dropped.filter((film) => film.reason !== 'job' && film.reason !== 'billing')
+  const named = (film: { title: string; year: number | null }) =>
+    film.year === null ? film.title : `${film.title} (${String(film.year)})`
+  return (
+    <>
+      {result.missing.length > 0 ? (
+        <div className="w-full text-sm text-foreground">
+          <p>You own these, but their set still does not have them:</p>
+          <ul className="mt-1 space-y-1 text-muted-foreground">
+            {result.missing.map((film) => (
+              <li key={film.tmdbId}>
+                {named(film)}: {film.sets.join(', ')}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {said.length > 0 ? (
+        <details className="w-full text-sm text-muted-foreground">
+          <summary className="touch-target flex min-h-11 cursor-pointer items-center">
+            {said.length === 1 ? '1 film you own was left out, and why' : `${String(said.length)} films you own were left out, and why`}
+          </summary>
+          <ul className="space-y-1">
+            {said.map((film) => (
+              <li key={`${film.setType}:${film.setName}:${String(film.tmdbId)}`}>
+                <span className="text-foreground">{named(film)}</span>, {film.setName}: {film.why}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </>
+  )
+}
+
+/**
  * §11.2's Completion Insights — "≥ 20 sets with owned/missing counts".
  *
  * A section of the merged Home since Batch S3, where it was a page of its own. It is the
@@ -89,6 +130,8 @@ export function CompletionSets({ onOpenChange }: { onOpenChange?: (open: boolean
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['completion-insights'] })
       void queryClient.invalidateQueries({ queryKey: ['completion-set'] })
+      // AS8: the refresh brings Home's row about films missing from the sets up to date.
+      void queryClient.invalidateQueries({ queryKey: ['attention'] })
     },
   })
 
@@ -163,6 +206,7 @@ export function CompletionSets({ onOpenChange }: { onOpenChange?: (open: boolean
               .
             </p>
           ) : null}
+          {refresh.isSuccess ? <WhatWasLeftOut result={refresh.data} /> : null}
         </div>
       ) : null}
 

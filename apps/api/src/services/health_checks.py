@@ -49,6 +49,7 @@ from src.models.valuation import ValuationRun
 from src.models.wanted import Retailer, WantedItem
 from src.services import heartbeat
 from src.services.ai.client import FAILURE_LEADS, Access, ClaudeClient
+from src.services.completion import MissingFilm, owned_but_missing
 from src.services.format_names import formats_phrase
 from src.services.identify.doubts import count_old as count_old_doubts
 from src.services.identify.doubts import count_page_disagreements
@@ -57,6 +58,7 @@ from src.services.notifications import queue_notification
 from src.services.own_phone import NOTIFICATION_WINDOW, notification_trouble
 from src.services.scraping.another_film import WANT_QUESTION, other_films
 from src.services.scraping.runner import WEEKLY_AFTER_NIGHTS
+from src.services.specs.backfill import pages_of_another_format
 
 logger = structlog.get_logger(__name__)
 
@@ -85,6 +87,10 @@ CINEMA_HEARTBEAT = heartbeat.CINEMAS
 CINEMA_RUNS_LOOKED_AT = 60
 #: Every cinema check's key starts with this, so the after-refresh pass records only its own.
 CINEMA_SCOPE = "cinema:"
+#: AS8: the completion sets' own check, recorded again as soon as an admin refreshes them.
+SETS_KEY = "sets:missing"
+#: How many films a row about several names; the rest are counted.
+FILMS_NAMED = 3
 
 
 #: A job's run table's start time also counts as its having run: a run started from the app is
@@ -427,6 +433,56 @@ async def check_wants_naming_another_film(db: AsyncSession, now: datetime) -> li
             )
         )
     return results
+
+
+def _named(titles: Sequence[str]) -> str:
+    """ "A, B and C", or "A, B, C and 2 more"."""
+    if len(titles) > FILMS_NAMED:
+        return f"{', '.join(titles[:FILMS_NAMED])} and {len(titles) - FILMS_NAMED} more"
+    return " and ".join(filter(None, [", ".join(titles[:-1]), titles[-1]]))
+
+
+def _sets_problem(missing: Sequence[MissingFilm]) -> str | None:
+    if not missing:
+        return None
+    films = "1 film you own is" if len(missing) == 1 else f"{len(missing)} films you own are"
+    named = _named(
+        [
+            f"{film.title} ({film.year})" if film.year and len(missing) == 1 else film.title
+            for film in missing
+        ]
+    )
+    return (
+        f"{films} missing from the actor and director sets on Completion: {named}. Open "
+        f"Completion and tap Refresh from TMDB to put {'it' if len(missing) == 1 else 'them'} "
+        "back."
+    )
+
+
+async def check_completion_sets(db: AsyncSession, now: datetime) -> list[Result]:
+    """Every owned film is in the sets its own credits put it in — AS8 (CT60-01).
+
+    Seven sets were each short of a film on the shelf, and "Completed" was said of one of them,
+    because a refresh left films out without a word and nothing compared the sets with anything
+    but themselves. One row however many films, since one refresh mends them all. A film left out
+    for a reason the refresh recorded (an appearance as themselves, a real short, a compilation)
+    is not named: refreshing again would change nothing.
+    """
+    return [(SETS_KEY, _sets_problem(await owned_but_missing(db)))]
+
+
+async def check_page_formats(db: AsyncSession, now: datetime) -> list[Result]:
+    """No copy shows another format's disc page — AS8 (CT60-03).
+
+    Since AS8 a change of format forgets the page itself; this names a copy that reached the
+    same place by another way. A page a person chose is their call about the disc in hand.
+    """
+    wrong = await pages_of_another_format(db)
+    if not wrong:
+        return [("copies:page-format", None)]
+    says = "1 copy shows" if len(wrong) == 1 else f"{len(wrong)} copies show"
+    named = _named([page.movie.title for page in wrong])
+    return [("copies:page-format", f"{says} the disc details of another format: {named}.")]
 
 
 def _parsed(value: object) -> datetime | None:
@@ -836,6 +892,8 @@ CHECKS: Sequence[Check] = (
     check_lockouts,
     check_identification,
     check_copies_sharing_a_page,
+    check_page_formats,
+    check_completion_sets,
     check_wants_naming_another_film,
     check_deal_freshness,
     check_sale_shops,
@@ -1034,6 +1092,24 @@ async def run_cinema_check(db: AsyncSession, *, now: datetime | None = None) -> 
         problems=len(problems),
         new=[row.message or "" for row in appeared],
     )
+
+
+async def run_sets_check(db: AsyncSession, *, now: datetime | None = None) -> None:
+    """The completion sets' row, brought up to date straight after an admin refreshed them
+    (AS8), so Home stops asking for what was just done. It pushes nothing: the refresh's own
+    answer names what is still missing to the person who tapped it. ``checked_utc`` stays the
+    morning's, since Home judges by it whether the daily check still runs. The caller commits.
+    """
+    row = await db.scalar(select(HealthCheck).where(HealthCheck.check_key == SETS_KEY))
+    if row is None:
+        return
+    row.message = _sets_problem(await owned_but_missing(db))
+    row.ok = row.message is None
+    if row.ok:
+        row.failing_since_utc = row.pushed_utc = None
+    elif row.failing_since_utc is None:
+        row.failing_since_utc = now or utcnow()
+    await db.flush()
 
 
 @dataclass(frozen=True)

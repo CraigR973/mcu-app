@@ -42,6 +42,12 @@ export function attentionDestination(key: string, currentPersonId?: string): Att
   if (key.endsWith(':lockout')) return { advice: 'Review the PIN lock; Settings cannot clear it.' }
   if (key === 'identify:year-doubt') return { to: '/identify#identify-doubts-heading', label: 'Open films in doubt' }
   if (key.startsWith('identify:')) return { to: '/identify', label: 'Open Identify films' }
+  // AS8: one tap on Completion mends the sets; a wrong format's page is forgotten by any change
+  // of the copy's format, and the nightly run then looks for the right one.
+  if (key === 'sets:missing') return { to: '/insights', label: 'Open Completion' }
+  if (key === 'copies:page-format') {
+    return { advice: 'Edit each copy, change its format and save, then change it back: it is then looked up again.' }
+  }
   if (key === 'deals:freshness') return { to: '/retailers', label: 'Open Retailers' }
   if (key === 'assistant:failures') return { to: '/settings?tab=assistant', label: 'Open Assistant settings' }
   if (key === 'api:readiness') return { advice: 'Complete the server set-up.' }
