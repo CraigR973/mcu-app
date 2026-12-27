@@ -78,6 +78,8 @@ does not cover these: ask again. Keep the words as they were said, for the audit
   container's disk goes at the next deploy, so **the copy to keep is the Mac's**, for 90 days, like
   a backup. The same plan saves the same bytes anywhere, so step 5 makes its own copy inside the
   container, and the SHA-256 on the audit row is the Mac's file's too: compare them.
+  **A snapshot of a person's own rows** (their diary, their profile) is a copy of their data the
+  Privacy page does not list: say so there before such a step ships, and delete it if they leave.
 
 ## 5. Apply
 
