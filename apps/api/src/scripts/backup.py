@@ -13,7 +13,9 @@ snapshot, and exits 1 when the role can read a credential or cannot read a table
 ``restore`` migrates the database at ``RESTORE_DATABASE_URL`` to the copy's revision with
 Alembic, loads it, and exits 1 when any table's rows differ from the manifest. ``beat`` (AG2,
 DS50-01) records the run's outcome as the ``backup`` heartbeat, through the one function the
-role may call (migration 079), so the daily check sees a backup that failed or stopped. Both
+role may call (migration 079), so the daily check sees a backup that failed or stopped. ``keep``
+(AS11, DS57-05) deletes the stored copies past the newest of their kind
+(:mod:`src.services.backup_keep`), through ``gh``; with ``--dry-run`` it only reads. Both
 addresses come from the environment, never the command line, so a password reaches neither
 ``ps`` nor the shell history; neither is ever printed.
 
@@ -32,7 +34,7 @@ from pathlib import Path
 
 import psycopg2
 
-from src.services import heartbeat
+from src.services import backup_keep, heartbeat
 from src.services.backup import BackupPolicyError, Manifest, dump, restore, summary
 
 API_DIR = Path(__file__).resolve().parents[2]
@@ -173,6 +175,60 @@ def run_beat(outcome: str, *, drill: bool) -> int:
     return 0
 
 
+def _gh(*args: str) -> str:
+    """``gh api``'s answer. ``GH_TOKEN`` is the workflow's own."""
+    done = subprocess.run(["gh", "api", *args], check=True, capture_output=True, text=True)
+    return done.stdout
+
+
+def stored_copies(repo: str) -> list[backup_keep.Copy]:
+    """Every copy GitHub holds, each with the event of the run that made it."""
+    listed = _gh(
+        "--paginate",
+        f"repos/{repo}/actions/artifacts?per_page=100",
+        "--jq",
+        '.artifacts[] | select(.name | startswith("db-backup-")) | select(.expired | not) '
+        "| [.id, .name, .created_at, .workflow_run.id] | @json",
+    )
+    copies = []
+    for line in listed.splitlines():
+        artifact, name, created, run = json.loads(line)
+        event: str | None
+        try:
+            event = _gh(f"repos/{repo}/actions/runs/{run}", "--jq", ".event").strip()
+        except subprocess.CalledProcessError:
+            event = None  # kept, and named
+        copies.append(backup_keep.Copy(artifact, name, created, str(run), event))
+    return copies
+
+
+def run_keep(repo: str, this_run: str, *, dry_run: bool) -> int:
+    try:
+        copies = stored_copies(repo)
+    except subprocess.CalledProcessError as exc:
+        print(f"::error::The stored copies could not be listed: {exc.stderr}", file=sys.stderr)
+        print("Nothing was deleted.", file=sys.stderr)
+        return 1
+    verdict = backup_keep.to_delete(copies, this_run)
+    for copy in verdict.unknown:
+        print(f"::warning::Kept {copy.name}: what started its run could not be told.")
+    if verdict.held is not None:
+        print(f"::warning::Nothing was deleted: {verdict.held}.")
+        return 0
+    for copy in verdict.delete:
+        print(f"{'Would delete' if dry_run else 'Deleting'} {copy.name} ({copy.kind})")
+        if dry_run:
+            continue
+        try:
+            _gh("-X", "DELETE", f"repos/{repo}/actions/artifacts/{copy.id}")
+        except subprocess.CalledProcessError as exc:
+            print(f"::error::{copy.name} was not deleted: {exc.stderr}", file=sys.stderr)
+            return 1
+    for kept in sorted(set(copies) - set(verdict.delete), key=lambda c: c.created, reverse=True):
+        print(f"Kept {kept.name} ({kept.kind})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -188,7 +244,15 @@ def main(argv: list[str] | None = None) -> int:
     mark = commands.add_parser("beat", help="record this run as the backup's heartbeat")
     mark.add_argument("--outcome", choices=("ok", "failed"), required=True)
     mark.add_argument("--drill", action="store_true", help="this run restored the copy too")
+    keep = commands.add_parser("keep", help="delete stored copies past the newest of their kind")
+    keep.add_argument("--dry-run", action="store_true", help="say what would go; delete nothing")
     args = parser.parse_args(argv)
+    if args.command == "keep":
+        repo, this_run = (os.environ.get(n, "") for n in ("GITHUB_REPOSITORY", "GITHUB_RUN_ID"))
+        if not repo or not this_run:
+            print("GITHUB_REPOSITORY and GITHUB_RUN_ID are not set.", file=sys.stderr)
+            return 1
+        return run_keep(repo, this_run, dry_run=args.dry_run)
     if args.command == "dump":
         return run_dump(args.out)
     if args.command == "beat":
