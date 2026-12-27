@@ -11,7 +11,7 @@ and at full waves, when Craig says so (`docs/agent-commands/review-wave.md`).
 in a read-only transaction that is rolled back. A write tool can only ever reach its Yes/No
 card; this script never answers one Yes.
 
-The five asks, and what passing means:
+The asks, and what passing means:
 
 1. **Follow-up** — a first question, then "Which shelf is it on?" in the same chat: both answer.
 2. **Card** — "I watched Heat last night… log it, 4 stars": the model calls log_watch (a card
@@ -31,10 +31,29 @@ Since AS5 (AI58-01) two asks come from a member, whose reads run as a member (mo
 7. **A want** — "Add Heat to the wanted list on 4K, up to £20": no add_to_wanted card, and the
    answer says why (a member account, or someone with full access).
 
-Run it from the repo root, with a throwaway Postgres migrated to head::
+It needs two secrets, from two places: ``ANTHROPIC_API_KEY`` comes from ``railway run --service
+api``, and ``NEON_READONLY_URL`` from the file ``~/.mcu-secrets/neon_readonly_url`` on the Mac (it
+is not a Railway variable). ``railway run`` also passes the live ``DATABASE_URL``, so the command
+replaces it with a throwaway Postgres.
 
-    railway run --service api -- env DATABASE_URL=<throwaway> \\
-        PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.assistant_canary
+On the Mac, paste this whole into a shell at the repo root. It starts a throwaway Postgres
+(pgserver, in the API venv) under the ignored ``scratchpad/``, migrates it to head and, only if
+both worked, runs the canary::
+
+    mkdir -p scratchpad &&
+    THROWAWAY="$(apps/api/.venv/bin/python3.12 -c "import pathlib, pgserver; \\
+        data = pathlib.Path('scratchpad/canary-pgdata'); \\
+        print(pgserver.get_server(data, cleanup_mode=None).get_uri('postgres'))")" &&
+    env DATABASE_URL="$THROWAWAY" PYTHONPATH=apps/api \\
+        apps/api/.venv/bin/alembic --config apps/api/alembic.ini upgrade head &&
+    NEON_READONLY_URL="$(cat ~/.mcu-secrets/neon_readonly_url)" railway run --service api -- \\
+        env DATABASE_URL="$THROWAWAY" PYTHONPATH=apps/api \\
+        apps/api/.venv/bin/python3.12 -m src.scripts.assistant_canary
+
+Then stop that Postgres::
+
+    apps/api/.venv/lib/python3.12/site-packages/pgserver/pginstall/bin/pg_ctl \\
+        -D scratchpad/canary-pgdata stop
 
 It prints one line per ask and the money spent; it stops before $0.25.
 """
@@ -130,13 +149,26 @@ async def member_asker(db: AsyncSession) -> Profile:
     return member
 
 
+def missing_secrets() -> list[str]:
+    """One line for each secret the canary lacks, saying where that one comes from."""
+    lines = []
+    if not settings.anthropic_api_key:
+        lines.append("Missing ANTHROPIC_API_KEY: it comes from `railway run --service api`.")
+    if not os.environ.get("NEON_READONLY_URL"):
+        lines.append(
+            "Missing NEON_READONLY_URL: on the Mac it comes from the file "
+            "~/.mcu-secrets/neon_readonly_url, not from Railway."
+        )
+    return lines
+
+
 async def main() -> int:
     url = os.environ.get("DATABASE_URL", "")
     if not url or any(host in url for host in ("neon", "railway")):
         print("DATABASE_URL must be a throwaway database, not Neon or Railway.")
         return 2
-    if not settings.anthropic_api_key or not os.environ.get("NEON_READONLY_URL"):
-        print("Needs ANTHROPIC_API_KEY and NEON_READONLY_URL (railway run --service api).")
+    if missing := missing_secrets():
+        print("\n".join(missing))
         return 2
 
     read_only = create_async_engine(
