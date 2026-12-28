@@ -4,7 +4,7 @@
   "version": "0.0.1",
   "description": "Mark's Cinematic Universe — monorepo root",
   "engines": {
-    "node": ">=20.18.0",
+    "node": "24.x",
     "pnpm": ">=9.0.0"
   },
   "packageManager": "pnpm@9.15.4",

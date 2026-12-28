@@ -11190,3 +11190,23 @@ contemporaneous.
      - **Not done: an upgrade.** Node 20 ended on 30 Apr 2026 and 22 ends on 30 Apr 2027, so the
        target is 24. Vercel already builds the web on 26: `engines`' open `>=20.18.0` overrides its
        project setting of 24.x, and will take each new major (its build log, read 27 Dec).
+
+466. **Node 24 wherever the repo sets it: `.nvmrc`, CI and `package.json` (28 Dec, supersedes #465's
+     `20`).** #465's script and its rule, no installed version's folder, stand.
+     - **Why.** Node 20 ended on 30 Apr 2026 and CI still tested on it, while Vercel built the live
+       web on 26. 24 is supported until 30 Apr 2028.
+     - **`engines.node` is `24.x`, not `>=24`:** the open range overrode Vercel's project setting of
+       24.x and would take each new major. **A deploy effect:** Vercel's build moves from 26 to 24.
+     - **`@types/node` is 24.19.5 everywhere in the lockfile,** not only for the browser suite: Vite
+       and Vitest had kept 25.6.0 as their optional peer. Nothing else in the lockfile moved but its
+       `undici-types`.
+     - **Cloud sessions stay on Node 22.** pnpm warns "Unsupported engine" there and carries on. It
+       refuses only with `engine-strict`, which is not set, so never set it while any machine is on
+       another line. The image already has 24 at `/opt/node24/bin`, not first on `PATH`, and no
+       setting picks the version (Claude Code's cloud environments page, read 28 Dec; not tried in a
+       session). Bringing it to 24 is one line in the startup hook (`OWNER-ACTIONS.md`), not made
+       here: the upgrade was approved with that environment left as it is.
+     - **Railway's separate route is gone:** the app's own Node now runs the CLI's IaC engine, so
+       `scripts/with-node.sh railway config plan` (run 28 Dec: already up to date).
+     - **The bundle did not change:** built on 20 and on 24, the same 256 files of 12,253,052 bytes,
+       scripts and styles 2,098,664 bytes, none differing in size plain or compressed.
