@@ -1879,9 +1879,13 @@ it renders — and report what was observed rather than what passed.
    and 07:50–08:10 GMT, :10–:30 past each even hour (cron-ebay, which carries the 08:00 job's watcher),
    and 03:50–04:10 on the 1st, 2nd, 15th and 16th. Railway starts a job up to five minutes late, so
    the two minutes first allowed after it (#459) ended before half the starts (#464).
+   **`scripts/push-window.sh` checks this:** join it to the push
+   (`scripts/push-window.sh && git push origin main`); it refuses inside a window and names the next
+   clear minute (`phase-closeout.md`).
 
 ## Log
 
+- **27 Dec — The job windows are now a check: `scripts/push-window.sh` runs joined to every push to `main` (`phase-closeout.md`), refuses one within ten minutes of a job's time, names the next clear minute, and a test fails if a `cronSchedule` is missing from it (gotcha 38).**
 - **27 Dec — Group AS finished (#464): ten of eleven batches live, AS7 waiting for its secret. AS8's first two live writes ran at the owner's word through the new wrapper, its first real use: 31 box-set labels (21:08 GMT) and 3 copies' disc pages (9 rows, 21:09), read back. `live-write.md` now says a step runs by its module's name, and how to check Railway's server key from a new Mac.**
 - **27 Dec — AS9 live (#463, PR 235, `5d24d7b`): three title rules, a listing joins the one film another cinema shows under its name, Vue's showings after midnight kept under their real date, and cinema films waiting over a week are one row on the admin's Home. One live write prepared, not applied.**
 - **27 Dec — AS8 live (#462, PR 234, `87e0bc6`): TMDB's shorts list only nominates and a film's own length decides, every owned film left out of a set has its reason, the refresh and the daily check name one with none; a format change forgets the disc page and queues the copy again; discs that disagree in a box show no label; the specs queue on the shared title fold with a guard. Three live writes prepared, none applied.**

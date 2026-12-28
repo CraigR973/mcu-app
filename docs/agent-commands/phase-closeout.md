@@ -8,6 +8,26 @@ demand. **Pushing `main` deploys to production**, so this ships without a second
 credentials** (Railway variables/domains, Vercel env/domains, Neon, `.railway/railway.ts`)
 or performed a **destructive data or history operation**. Those stay explicit.
 
+## Before every push to `main`: the job windows
+
+Every push to `main` redeploys all five Railway jobs, and a job whose redeploy is under way at
+its time is skipped with no log line (`STATUS.md` gotcha 38). So **each push to `main` is run
+joined to the check, in one command**: the merge, the docs push, and any other. `gh pr merge`
+is a push.
+
+```
+scripts/push-window.sh && git push origin main
+scripts/push-window.sh && gh pr merge <number> --merge
+```
+
+- **Exit 1:** a job is due, and nothing was pushed. It names the next clear minute (UTC): wait
+  for it, then run the same command again. Windows run into one another, so wait for the minute
+  it names, not for the job's time plus ten.
+- **Exit 2:** it could not tell. Fix the script; never push around it.
+- **Run it at the moment of the push.** A check made before a wait for CI says nothing about now.
+- **A new or changed `cronSchedule`** in `.railway/railway.ts` needs its line in the script, or
+  `apps/api/tests/test_push_window.py` fails.
+
 1. Confirm the gate is green (`batch-verify.md`) from a clean tree, every acceptance
    criterion is met criterion-by-criterion, and the working tree holds nothing beyond this
    batch. A red or unrun gate stops the close-out.
@@ -18,7 +38,9 @@ or performed a **destructive data or history operation**. Those stay explicit.
 5. Push the branch. Poll CI with `gh run list --limit 1` / `gh run view <id> --log-failed`
    until it completes. Do not foreground-poll in a tight loop.
 6. Fix any CI failure, then re-push and re-poll. Never reach green by weakening the gate.
-7. Merge to `main` (`git checkout main && git merge --ff-only <branch>`) and **push `main`**.
+7. Merge to `main` (`git checkout main && git merge --ff-only <branch>`) and **push `main`**,
+   or merge the pull request with `gh pr merge`: either way behind
+   `scripts/push-window.sh &&` ("Before every push to `main`", above).
    Merging locally without pushing deploys nothing — that mistake cost Batch 2 a failed
    deploy against the previous commit.
 8. **Verify the deploy.** Wait for Railway, then confirm production `/api/v1/health` reports
@@ -56,7 +78,7 @@ or performed a **destructive data or history operation**. Those stay explicit.
     sections — 451 lines — leaving those references pointing at nothing; restored in
     `cdb7def`. Check `grep -n '^## ' STATUS.md` after editing: it must still list
     **Now, Next, Gotchas, Log**.
-11. Commit the docs, push `main`, and **wait for `main`'s runs on the merge and on that
+11. Commit the docs, push `main` (`scripts/push-window.sh && git push origin main`), and **wait for `main`'s runs on the merge and on that
     commit**: they are the next batch's condition 4. A red one is fixed first, on its own
     `fix/` branch (#377: on 13 Nov a red close-out run went unread and AF3 began on it).
 12. Report what shipped, and **every failure encountered on the way** — including ones fixed
