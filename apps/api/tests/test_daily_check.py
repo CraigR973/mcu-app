@@ -541,7 +541,7 @@ async def test_a_phone_problem_says_whose_phone_it_is(db: AsyncSession) -> None:
     """AQ3 (#446): only its owner can fix a phone that gets no notifications, so the row names
     them, and Needs you shows it as theirs, not as an App row on Craig's Home."""
     craig = await _person(db, UserRole.admin)
-    scott = await _person(db, UserRole.member)
+    member = await _person(db, UserRole.member)
     await _device(db, craig)
 
     await run_daily_check(db, now=datetime.now().replace(microsecond=0))
@@ -550,9 +550,9 @@ async def test_a_phone_problem_says_whose_phone_it_is(db: AsyncSession) -> None:
             item["key"]: item for item in (await client.get("/api/v1/attention")).json()["items"]
         }
 
-    phone = items[f"person:{scott.id}:notifications"]
-    assert phone["message"] == f"{scott.display_name} has no phone getting notifications."
-    assert (phone["aboutProfileId"], phone["aboutName"]) == (str(scott.id), scott.display_name)
+    phone = items[f"person:{member.id}:notifications"]
+    assert phone["message"] == f"{member.display_name} has no phone getting notifications."
+    assert (phone["aboutProfileId"], phone["aboutName"]) == (str(member.id), member.display_name)
     # Every other problem is the app's, with nobody named.
     others = [item for key, item in items.items() if not key.endswith(":notifications")]
     assert others and all(item["aboutProfileId"] is None for item in others)

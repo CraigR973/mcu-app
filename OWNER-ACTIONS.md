@@ -17,7 +17,8 @@ conversation still maps onto this file.*
 
 The wave 3 review (`docs/reviews/BATCH_56-62_ROADMAP.md`, section f) found 36 problems, none High.
 Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine as recommended
-(#452).** Still yours: the repository secret when AS7 starts, and the timing of each sitting.
+(#452).** All eleven batches are live. Still yours: the repository secret for AS7's guard, and the
+open items below.
 - [x] **1. Members' diaries: disclose, or narrow.** Recommended: disclose (one line in setup, the
       Letterboxd step and the Privacy page). Narrowing adds about half a day to AS5.
 - [x] **2. Members' first names in public files: edit forward with a guard, no history rewrite.**
@@ -35,12 +36,16 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       at your word in AS9).
 - [x] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
       only, AS8).
-- [ ] **The members' first names as a repository secret** for AS7's guard (decision 2): one
-      command from you. **AS7 was skipped on 25 Dec because it is missing** (`gh secret list`
-      showed only `BACKUP_DATABASE_URL` at 06:26 GMT, and still on 27 Dec at 22:06); nothing later
-      depends on it, and it is the only batch of Group AS left. Run
-      `gh secret set MEMBER_NAMES` and paste the names on one line, comma-separated; AS7 then runs
-      on its own (Sonnet 5.5 `high`).
+- [ ] **The members' first names as a repository secret** (AS7, #468): one command from you. The
+      guard is in CI since 29 Dec, and until this is set it says on every run that it checked
+      nothing. Run this, then paste the six members' first names on one line with commas between
+      them (members only, not yours or Mark's: those are in most files):
+
+      ```bash
+      gh secret set MEMBER_NAMES --repo CraigR973/mcu-app
+      ```
+
+      The next run's first job then says "6 names looked for". Add a name when a member joins.
 - [x] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
       green gate, which deploys.
 - [ ] **Whether to raise the sale check's 5-page limit (#438; said since AS2, #454):** Arrow's two

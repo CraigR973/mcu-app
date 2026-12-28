@@ -130,22 +130,22 @@ it('splits it into Yours and Waiting on others, which Home no longer shows (AQ2,
 
 it('lists somebody else’s phone under Waiting on others, labelled with them (AQ3, #446)', async () => {
   auth.role = 'admin'
-  const scott = '3f2504e0-4f89-41d3-9a0c-0305e82c3611'
+  const wren = '3f2504e0-4f89-41d3-9a0c-0305e82c3611'
   api.fetchAttention.mockResolvedValue({
     checkedAt: null,
     items: [
-      { key: `person:${scott}:notifications`, message: 'Scott has no phone getting notifications.', since: '2026-12-20T08:00:00Z', noteId: null, fromProfileId: null, fromName: null, body: null, aboutProfileId: scott, aboutName: 'Scott' },
+      { key: `person:${wren}:notifications`, message: 'Wren has no phone getting notifications.', since: '2026-12-20T08:00:00Z', noteId: null, fromProfileId: null, fromName: null, body: null, aboutProfileId: wren, aboutName: 'Wren' },
       { key: 'identify:year-doubt', message: '2 identified films have a disc page or review for another year.', since: null, noteId: null, fromProfileId: null, fromName: null, body: null },
     ],
   })
   show()
   const all = await screen.findByRole('region', { name: 'Everything waiting' })
   const others = await within(all).findByRole('heading', { name: 'Waiting on others' })
-  const phone = await within(all).findByText('Scott has no phone getting notifications.')
+  const phone = await within(all).findByText('Wren has no phone getting notifications.')
   const doubt = within(all).getByText(/2 identified films/)
   const after = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
   expect(after(doubt, others) && after(others, phone)).toBe(true)
-  expect(within(all).getByRole('link', { name: 'Scott’s: open their page' }).getAttribute('href')).toBe(`/people/${scott}`)
+  expect(within(all).getByRole('link', { name: 'Wren’s: open their page' }).getAttribute('href')).toBe(`/people/${wren}`)
 })
 
 it('says nothing is waiting on you, and still lists what waits on others', async () => {

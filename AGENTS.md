@@ -5,9 +5,10 @@
 > `AGENTS.md` natively. Keep everything cross-tool here — never put a decision or a
 > convention somewhere only one tool can see.
 
-**Mark's Cinematic Universe (The Real MCU)** — a private, two-person film-collection
-app for Craig and Mark. Catalogues about 1,900 copies (4K / Blu-ray / DVD discs and
-downloads), enriched from TMDB, imported from a spreadsheet.
+**Mark's Cinematic Universe (The Real MCU)** — Craig and Mark's film-collection app, used by the
+members they invite as well. Nobody can sign up for themselves, but **this repository is
+public**: write a member by role, never by name ("Conventions", below). It catalogues about 1,900
+copies (4K / Blu-ray / DVD discs and downloads), enriched from TMDB, imported from a spreadsheet.
 
 ## Source of truth — read these first
 
@@ -29,7 +30,7 @@ in these in-repo docs so Codex and future sessions can see it.
 
 ## Current state — read STATUS.md, but in one line
 
-The app is **live** on the `app-starter` spine (#5, #10) and both people use it from their
+The app is **live** on the `app-starter` spine (#5, #10) and its people use it from their
 phones. The wave 1 review (12 Oct, `docs/reviews/`) found 44 issues; their remediation is
 Group X in `docs/phase-batches.md`, and STATUS.md says which batch is next.
 
@@ -107,6 +108,13 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **UUID primary keys**, `deleted_at` soft deletes, `admin_actions` for audit.
 - Branches `feat/`/`fix/`/`chore/`; Conventional Commits; small commits (`git log` is a handoff).
 - **Tests ship with every change.**
+- **A member is written by role, never by name,** in every tracked file, commit message and pull
+  request: this repository is public, and they did not choose that. "One member", "two members";
+  in a test, an invented name. CI's names guard (`scripts/names-guard.py`, the first job's first
+  step) fails a change whose added lines hold one, and gives the file and line, never the name. It
+  sees a name only once it is pushed, and until the owner adds `MEMBER_NAMES` (`OWNER-ACTIONS.md`)
+  it says that it checked nothing. A film or film person who shares a name goes in
+  `scripts/names-guard-allow.txt` as a whole phrase (`DECISIONS.md` #468).
 - **A live write run by hand goes through `docs/agent-commands/live-write.md`** (one wrapper:
   dry run, the owner's word at its counts and hash, a backup under 24 h or a snapshot, one
   audited apply); never a new script that opens the database (`DECISIONS.md` #461, #464).

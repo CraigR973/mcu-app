@@ -2,6 +2,16 @@
 
 ## Now
 
+**29 Dec: members are written by role in the public files, and CI looks for their names (AS7, PR 243,
+#468).** The last batch of Group AS. The 11 record lines that named a member now say "one member" or
+"two members", and the test fixtures use invented names; every other match was read and is a film, a
+film person or a chance string. CI's first job now begins with a names guard: it fails a change whose
+added lines hold a member's first name, and gives the file and line, never the name. **It checks
+nothing yet:** the names are a repository secret the owner has still to add (OWNER-ACTIONS), and until
+then each run says so in a warning. It reports a name after it is pushed, so roles come first
+(`AGENTS.md`, Conventions). Proved with invented names, 44 tests. No screen, migration, live write or
+paid call. **Next:** Deals past its first 60, two cinema titles, then housekeeping, each its own PR.
+
 **28 Dec: every poster in the app keeps its size when its picture fails (#467, PR 242).** The fault
 fixed on Home that afternoon was in ten more places, the movie-night match card the worst ("Watch
 this tonight" jumped 56 px). The shared `Poster` now draws a 2:3 box and the picture fills it, so one
@@ -284,17 +294,17 @@ settled Titanic question (resolved) no longer heads the questions on the Needs y
 question resolved or closed when the page opens, of any kind, sits in "Questions done (N)" at its
 foot, full cards, Close and Reopen still there. Web only, no data changed. **The first daily push
 read back (AQ1):** 08:03, two sent, one device each: Mark "4 discs to put back" (Christmas Vacation
-was handed over at 18:23 on 23 Dec; Titanic resolved), Aaron "3 questions to answer". Not seen on
-a phone. Next: wave 3, the full review, due early January (#418).
+was handed over at 18:23 on 23 Dec; Titanic resolved), one member "3 questions to answer". Not seen
+on a phone. Next: wave 3, the full review, due early January (#418).
 
 **23 Dec, 22:13 GMT: AQ3 live, somebody else's phone is theirs (`335dd05`, PR 220, #446).** After
-AQ2 two App rows stayed on Craig's Home, Scott's and Andrea's phones not getting notifications;
+AQ2 two App rows stayed on Craig's Home, two members' phones not getting notifications;
 the owner: "Yes, move them". The attention read names whose phone it is, and Needs you shows it
 as that person's, under "Waiting on others" on the Needs you page. Each person already sees their
 own phone notice on their Home. Before it merged, a flaky API test from AQ1 was fixed on its own
 branch (PR 221, `b398106`): the overdue-loan push test read either of Sam's two pushes. Production
 and web report the commit, `db: ok`. Not seen on a phone. Next: read back the first daily push,
-24 Dec 08:00 (AQ1; expected Mark and Aaron).
+24 Dec 08:00 (AQ1; expected Mark and one member).
 
 **23 Dec, 19:36 GMT: AQ2 live, Home shows only what is on you (`3598344`, PR 219, #445).** The
 owner: other people's actions belong somewhere else, not on Home. Home's Needs you card now holds
@@ -313,9 +323,10 @@ what is next, a night in progress, another person's item, or a question already 
 `services/needs_you.py`, read by the endpoint and the push. Production reports the commit, `db: ok`;
 read back: head 092, 6 of 6 switches on, column granted to both roles, credentials still withheld,
 0 daily pushes yet. **Would go out at 08:00 on 24 Dec (read-only, 23 Dec):** Mark, "6 things need
-you" (4 to put back, Christmas Vacation to hand over to Craig, the Titanic question); Aaron, "3
-questions to answer" (his diary cards). Craig, Andrea, Scott, Zoe: nothing. **Not verified:** a real
-phone receiving it, and the first send itself. Next: read back the 24 Dec 08:00 run.
+you" (4 to put back, Christmas Vacation to hand over to Craig, the Titanic question); one member,
+"3 questions to answer" (their diary cards). Craig and three more members: nothing. **Not
+verified:** a real phone receiving it, and the first send itself. Next: read back the 24 Dec 08:00
+run.
 
 **23 Dec, 13:10 GMT: 101 Films' sale pictures fixed and §5.9 met (`a885168`, PR 217, #443).** A deal's
 picture is now looked for beside its card when not inside it (only while that ancestor holds this one
@@ -1421,8 +1432,8 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
 
 **Waiting on a date or an event:**
 - **The first daily Needs you push, 24 Dec 08:00 (AQ1, #444):** read back the `daily_reminder`
-  rows (expected Mark and Aaron, `sent`), and whether Mark's phone showed it.
-- **Group AS is built (#452, #464); AS7 waits for its secret.** Read back on 27 Dec, all as expected:
+  rows (expected Mark and one member, `sent`), and whether Mark's phone showed it.
+- **Group AS is built (#452, #464, #468); AS7's guard waits for its secret.** Read back on 27 Dec, all as expected:
   AS1's beat (`failedSteps` and `checksFailed` empty, `needsYouFailed` 0); AS2's first `sale-check`
   beat (26 Dec 03:03: 262 deals, 3 shops, 2 of them at the 5-page limit); AS3's "Dressed to Kill"
   cleared on 26 Dec, while "Candyman Blu-ray" had left the sale, so its wrong link stays on a row Deals
@@ -1944,6 +1955,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **29 Dec — AS7 (#468, PR 243), the last of Group AS: 11 record lines name members by role, the fixtures use invented names, `AGENTS.md` no longer opens "two-person", and CI's first job looks for members' names in what a change adds. It checks nothing until the owner adds the `MEMBER_NAMES` secret, and says so.**
 - **28 Dec — Every poster keeps its size when its picture fails (#467, PR 242): the shared `Poster` holds its own 2:3 box, so nothing under one moves in WebKit (up to 56 px before for one failure, on the match card). Compared before and after in WebKit at each of its 38 uses, three of them plain pictures until now (Releases, recommendations, a set's films). Home's own wrapper from PR 241 is gone; its browser case stays, with a new one on the match card.**
 - **28 Dec — "Deal another" on Home stays put when the featured film's picture fails (PR 241, `42597d5`): the link round the poster holds its box, with a WebKit case that is red without it (gotcha 39).**
 - **28 Dec — Group AS read back, read-only: the 3 copies found as 4K (02:02), 333 prices from 3 shops (03:01), the 3 cinema listings on their film and Home's two rows raised (08:02). The admin settled the waiting cinema films by tap, so AS9's live write is not needed. Two single showings still find no film ("- Open Caption", "Preview:").**
@@ -1970,7 +1982,7 @@ it renders — and report what was observed rather than what passed.
 - **24 Dec — AR2 live (#450, PR 224, `871ea93`): actor sets leave out appearances as themselves or in archive footage; the refresh that applies it (233 members, 18 sets, 0 owned) waits for the owner.**
 - **24 Dec — AR1 live (#449, PR 223, `5d5e936`): the next cinema trip leaves Home's top slot except the day before and the day; trips move to Movie night's At the cinema; Closest to complete leads with the film that finishes a set.**
 - **24 Dec — Group AR drafted (#448), not started: Home puts the collection first (AR1, web only) and actor sets leave out appearances as themselves (AR2; read-only dry run: 233 missing films, 18 sets, 0 owned).**
-- **24 Dec — AQ4 live (#447, PR 222, `66f67c4`): every finished question folds into "Questions done". The first daily push read back: Mark and Aaron, sent 08:03, one device each.**
+- **24 Dec — AQ4 live (#447, PR 222, `66f67c4`): every finished question folds into "Questions done". The first daily push read back: Mark and one member, sent 08:03, one device each.**
 - **23 Dec — AQ3 live (#446, PR 220, `335dd05`): another person's phone not getting notifications is their Needs you row, off Craig's Home. PR 221 fixed AQ1's flaky overdue-push test first (it read either of Sam's two pushes; failed twice on PR 220's push run).**
 - **23 Dec — AQ2 live (#445, PR 219, `3598344`): Home's Needs you shows only the reader's own items; everyone's are on the Needs you page as "Yours" and "Waiting on others". Supersedes AE8 for Home; 7 Home tests and 3 browser specs changed with it. The owner confirmed AQ1's open-only question rule ("keep it as it is").**
 - **23 Dec — AQ1 live (#444, PR 218, `1c122a3`): one morning push per person summing up their own Needs you, a "Daily reminder" switch on by default, migration 092. Main's previous run had hung in e2e until the 90-minute timeout on a docs-only commit; re-run green before the merge. First send 24 Dec 08:00, unverified on a phone.**

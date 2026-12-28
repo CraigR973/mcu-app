@@ -16,6 +16,18 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the names guard compares the change with where it began
+
+      # AS7 (DECISIONS.md #468). This repository is public, so nothing added to it may name a
+      # member. The secret is the owner's to set (`gh secret set MEMBER_NAMES`). Without it, and
+      # on a pull request from a fork, the step says that it checked nothing, and passes.
+      - name: Names guard (no member's name in the change)
+        working-directory: ${{ github.workspace }}
+        env:
+          MEMBER_NAMES: ${{ secrets.MEMBER_NAMES }}
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || github.event.before }}
+        run: python3 scripts/names-guard.py "$BASE"
 
       - uses: actions/setup-python@v5
         with:
