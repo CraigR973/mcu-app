@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test'
+import { posters } from '../support/cinema-view.ts'
 import { runJob } from '../support/cli.ts'
 import { pushesTo, registerDevice } from '../support/push.ts'
 import { filmId } from '../support/films.ts'
@@ -263,6 +264,73 @@ test('Home deals unwatched films without repeats and choosing does not log a wat
   const caller = await api('Craig')
   const allSeen = await caller.post<{ film: unknown }>('/feeling-lucky', { excludedIds: dealt, unwatchedOnly: true })
   expect(allSeen.film).toBeTruthy() // The remaining Archive is still available.
+})
+
+test('a poster failure on Home cannot move the deal during a click', async ({ signedIn }) => {
+  const { page } = await signedIn('Craig')
+  await page.setViewportSize({ width: 375, height: 812 })
+  // Every other poster is drawn, so nothing has fetched the placeholder before the dealt film needs it.
+  await posters(page)
+  let dealing = false
+  let failPoster!: () => void
+  let loadFallback!: () => void
+  let requestedPoster!: () => void
+  let requestedFallback!: () => void
+  const posterRequested = new Promise<void>((resolve) => { requestedPoster = resolve })
+  const posterFailure = new Promise<void>((resolve) => { failPoster = resolve })
+  const fallbackRequested = new Promise<void>((resolve) => { requestedFallback = resolve })
+  const fallbackReady = new Promise<void>((resolve) => { loadFallback = resolve })
+  // Only the featured film asks for this size on Home; its first poster, before the deal, is drawn.
+  await page.route('https://image.tmdb.org/t/p/w342/**', async (route) => {
+    if (!dealing) return route.fallback()
+    requestedPoster()
+    await posterFailure
+    await route.fulfill({ status: 404, contentType: 'text/html', body: 'Poster unavailable' })
+  })
+  await page.route('**/placeholder-poster.svg', async (route) => {
+    if (!dealing) return route.fallback()
+    requestedFallback()
+    await fallbackReady
+    await route.fallback()
+  })
+  try {
+    await page.goto('/dashboard')
+    const lucky = page.getByRole('group', { name: 'Feeling lucky' })
+    const poster = page.locator('section').filter({ has: lucky }).locator('img')
+    dealing = true
+    await lucky.getByRole('button', { name: /^Deal (a film|another)$/ }).click()
+    await expect(lucky.getByRole('button', { name: 'Start again' })).toBeVisible()
+    await posterRequested
+    const another = lucky.getByRole('button', { name: 'Deal another' })
+    await expect(another).toBeEnabled()
+    await another.scrollIntoViewIfNeeded()
+    // Layout position excludes the button's intentional animated 1px press transform.
+    const layoutTop = () => another.evaluate((element) => {
+      if (!(element instanceof HTMLButtonElement)) throw new Error('Deal another is not a button')
+      return element.offsetTop
+    })
+    const before = await poster.boundingBox()
+    const target = await another.boundingBox()
+    expect(before).not.toBeNull()
+    expect(target).not.toBeNull()
+    const topBefore = await layoutTop()
+    await page.mouse.move(target!.x + target!.width / 2, target!.y + target!.height / 2)
+    await page.mouse.down()
+    failPoster()
+    // The poster has failed and its placeholder has not come: the moment the box once gave way.
+    await expect(poster).toHaveAttribute('src', '/placeholder-poster.svg')
+    await fallbackRequested
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const failed = await poster.boundingBox()
+    expect(failed?.height).toBeCloseTo(before!.height, 0)
+    expect(await layoutTop()).toBe(topBefore)
+    const dealtAgain = page.waitForResponse((r) => r.url().endsWith('/api/v1/feeling-lucky') && r.request().method() === 'POST')
+    await page.mouse.up()
+    expect((await dealtAgain).status()).toBe(200)
+  } finally {
+    failPoster()
+    loadFallback()
+  }
 })
 
 test('a night deals within its filters and choosing promotes its seed without losing a vote', async ({ signedIn, api, db }, testInfo) => {

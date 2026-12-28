@@ -49,9 +49,11 @@ export function FeaturedFilm({ pick, homeLayoutPending = false }: { pick: Featur
     <section aria-labelledby="home-featured-title" className="archive-panel space-y-3 p-4">
       <div className="flex items-start gap-4">
         {shown ? (
-          // The title is the poster's link for a screen reader; this one is for a thumb.
-          <Link to={`/movies/${shown.movieId}`} tabIndex={-1} aria-hidden="true" className="w-20 shrink-0">
-            <Poster key={shown.movieId} path={shown.posterPath} title={shown.title} decorative className="w-20 rounded-md border border-border" />
+          // The title is the poster's link for a screen reader; this one is for a thumb. The link
+          // holds the poster's 80 by 120 box: WebKit draws a failed picture square until its
+          // placeholder loads, which moved "Deal another" from under a tap.
+          <Link to={`/movies/${shown.movieId}`} tabIndex={-1} aria-hidden="true" className="block aspect-[2/3] w-20 shrink-0">
+            <Poster key={shown.movieId} path={shown.posterPath} title={shown.title} decorative className="h-full w-full rounded-md border border-border" />
           </Link>
         ) : (
           <div aria-hidden className="flex aspect-[2/3] w-20 shrink-0 items-center justify-center rounded-md border border-dashed border-border text-muted-foreground">
