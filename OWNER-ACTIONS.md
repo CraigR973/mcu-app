@@ -62,10 +62,10 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
   - [x] **2. Three copies' disc pages: 9 rows.** *Done 27 Dec, 21:09 GMT (#464).* *Clear and Present
         Danger*, *Contagion* and *Shutter Island* are 4K and showed a Blu-ray's details. They show
         none until a 02:00 disc specs run finds their 4K releases; one it is not sure of comes to you
-        under Disc specs. Audit log entry `1e9d1e28`.
+        under Disc specs. Audit log entry `1e9d1e28`. *28 Dec, 02:02: all three found and read as 4K.*
   - [ ] **3. The sets' refresh: tap "Refresh from TMDB" on Completion** (about a minute). It puts the
-        5 owned films back in their 7 sets and clears Home's row; until then the 08:00 check pushes
-        you once about them. It also brings in whatever TMDB has changed in the other 33 sets, which
+        5 owned films back in their 7 sets and clears Home's row; the 08:00 check pushed you once about
+        them on 28 Dec. It also brings in whatever TMDB has changed in the other 33 sets, which
         nobody can say in advance; the last refresh changed 18. **To see that first,** the counted
         way gives a dry run (about 40 rows), all 40 sets or none, and an Audit log entry. It reads
         TMDB, so both commands run inside the live API container (`railway ssh --service api`), the
@@ -77,35 +77,25 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
         ```bash
         python -m src.scripts.live_write apply as8_refresh_sets --rows <N> --hash <hash> --words "<what you said>"
         ```
-- [ ] **AS9's live write (#463): the cinema films waiting for a check, your word at the real count.**
-      You approved 9 rows; the list has moved. On 27 Dec at 20:32 GMT 10 cards waited and the rules
-      settle 9: *King* (two cards) and *The Cat in the Hat* (two cards) to the films opening now, *The
-      Snowman and the Snowdog*, *Gone to Earth*, *The Incomer* and *Days and Nights in the Forest* to
-      the only film of each title, and Everyman's toddler screening of *Frozen* to the 2013 film. **It
-      leaves *Nine to Five*** (GFT, 29 Dec): three films of that title and no rule for it. In rows: 12
-      cinema films and their 555 showings, 567 in all. Each becomes its film, with its own page, run
-      label and owned or seen mark; nothing in the collection changes.
-      **The count moves every morning**, and four of GFT's end on 28 and 29 Dec, so the dry run on
-      the day gives the count and hash to approve. The hash of 27 Dec, `ff6635cdb51974cb7f94bb9012da32b3de8fb283a5ea520fd68caf2c1f68158a`,
-      is from a copy with another admin's id in it, so live's will differ.
-      **Or by tap:** Home's "Check … cinema films" row opens the list, and one tap a card does the
-      same. Recommended: the taps, now that so few are left; they need no dry run.
-
-        ```bash
-        DATABASE_URL="$(<"$HOME/.mcu-secrets/neon_readonly_url")" PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m src.scripts.live_write plan as9_review_films --out ~/.mcu-live-writes/as9-review-films.json
-        ```
-        Then inside the live API container (`railway ssh --service api`), with a backup under 24 hours
-        old, or the snapshot saved there first and `--snapshot` added (`live-write.md`):
-        ```bash
-        python -m src.scripts.live_write apply as9_review_films --rows <N> --hash <hash> --words "<what you said>"
-        ```
+- [x] **AS9's live write (#463): not needed.** *28 Dec:* you picked every waiting cinema film by tap,
+      all 10 cards, *Nine to Five* included, so there is nothing left for it to settle.
 - [ ] **Rotate the database owner password (25 Dec).**
-- [ ] **Fix the jumping "Deal another" button on Home? (28 Dec)** When the featured film's picture
-      fails to load, WebKit (Safari's engine) shrinks it for an instant, the button jumps 31 px and
-      back, and a tap released in that instant is lost; a second tap works. Forced, it happened 3
-      times of 3 in WebKit and never in Chromium; not tried on a real iPhone. It fails
-      `movie-night.spec.ts:235` in CI now and then. The fix keeps the poster's box one size, with a
-      case like the film page's. A small change to the web app, on its own `fix/` branch.
+- [x] **Fix the jumping "Deal another" button on Home? (28 Dec)** *Done 28 Dec at your word (PR 241,
+      `42597d5`).* Its poster keeps one size when the picture fails, with a WebKit case. Not tried on a
+      real iPhone.
+- [ ] **Hold the poster's box everywhere else too? (28 Dec)** The fault fixed on Home is in ten more
+      places, measured in WebKit at 375 to 390 px by failing one poster at a time. Movement was
+      measured; a lost tap was shown only on Home. The most that something you tap moves:
+      - **Match card:** "Watch this tonight" and "Keep picking" 56 px, more than their own height; what
+        is under its small "agreed too" posters, 28.
+      - **At the cinema:** the All days grid 53, only when every poster in a row fails; one day's list 4.
+      - **Movie night:** a settled night's "Ask someone" and all below it 38, a finished night's short
+        lists 22 and its "Undo" 19, "Add a film" 18, the night's list 11 for each poster that fails.
+      - **Home:** below "One film from finishing" 24, "Did you watch it?" 8.
+      By reading only, not measured: "Which film was it?" up to 28, and "films from finishing" 32 when
+      all of its posters fail. Deals and every poster with a fixed height hold still. Recommended:
+      hold the box once, in the shared `Poster`, with a WebKit case on the match card and a picture of
+      each screen. Web only, no data.
 - [x] **Move to Node 24? (28 Dec, #465)** Yes: CI, `.nvmrc` and `package.json` moved on 28 Dec
       (#466). Cloud sessions are the item below.
 - [ ] **Cloud sessions on Node 24? (28 Dec, #466)** They still run Node 22, so pnpm warns

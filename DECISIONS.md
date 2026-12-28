@@ -11134,7 +11134,9 @@ contemporaneous.
        nothing at first and were given a case, and two conditions that decided nothing were removed.
      - **Not proven:** the first real morning (TMDB asked by the new titles, the join on live rows), and
        a real answer from Vue with a late showing: none was ever kept, only its error, so the 00:30
-       fixture is made up in the shape of the recorded answer.
+       fixture is made up in the shape of the recorded answer. *28 Dec, 08:02: the first morning did
+       both, and the review's three listings have their film. The owner settled the waiting films by
+       tap, so the live write is not needed. A late Vue showing is still unseen.*
      - **Not covered:** a listing whose name differs in any other way (a translated title, a missing
        word) stays apart, as does one no other cinema shows.
 

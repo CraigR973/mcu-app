@@ -2,6 +2,23 @@
 
 ## Now
 
+**28 Dec, 15:14 GMT: "Deal another" on Home stays put (`42597d5`, PR 241), and last night's
+read-backs are done.** WebKit (Safari's engine) draws a failed picture square until its placeholder
+loads, whatever ratio its style asks for. So Home's featured poster went from 120 to 80 px, the
+button under it jumped 31 px, and a tap released in that instant was lost. The link round the poster
+now holds its box; Home only (gotcha 39). A new browser case holds that instant open: red in WebKit
+without the fix, green with it. **The same fault moves buttons in ten more places,** measured in
+WebKit and not fixed, because the owner's word covered Home's button only: the movie-night match
+card is the worst ("Watch this tonight" moves 56 px, more than its own height). The list is in
+OWNER-ACTIONS. *Read back, read-only:* AS8's three copies were found as 4K and their pages read at
+02:02. AS4's first night wrote 333 prices from 3 shops at 03:01, with Arrow's multibuys ("2 for
+£40", "3 for £45"). AS9's three listings found their film at 08:02 (*ZERO A.D.* by the join), and
+Home's two rows went up with a push each. The admin then picked every waiting cinema film by tap, so
+**AS9's live write is not needed**. **Not seen yet:** a Vue showing after midnight; it has listed
+none. **Found on the way:** two listings of one showing each find no film, because "- Open Caption"
+(the Science Centre, 10 Jan) and "Preview:" (GFT, 29 Dec) are not labels the title rules know. No
+migration, no live write, no paid call. **Next:** AS7 once its secret is there.
+
 **28 Dec: the app builds and tests on Node 24 (#466).** `.nvmrc`, CI and `package.json` (`24.x`)
 moved from 20 (PR 240, `258509c`), and Vercel's build from 26: its log says so, read with
 `vercel inspect <deployment> --logs`, and production's API and web report the merge. Cloud sessions stay on Node 22 with a pnpm warning until
@@ -1907,8 +1924,17 @@ it renders — and report what was observed rather than what passed.
    (`scripts/push-window.sh && git push origin main`); it refuses inside a window and names the next
    clear minute (`phase-closeout.md`).
 
+39. **A poster whose height comes from its ratio alone can move what sits below it.** WebKit draws a
+   failed picture square until its placeholder loads, whatever `aspect-[2/3]` asks for, so the page
+   jumps for that instant and a tap released then is lost (PR 241; it also failed
+   `movie-night.spec.ts:235` in CI now and then). Give the `Poster` a wrapper that holds the box, as
+   the film page and Home's featured film do. Chromium never shows it: prove it in WebKit. Ten more
+   places still move (OWNER-ACTIONS), the movie-night match card the most.
+
 ## Log
 
+- **28 Dec — "Deal another" on Home stays put when the featured film's picture fails (PR 241, `42597d5`): the link round the poster holds its box, with a WebKit case that is red without it (gotcha 39).**
+- **28 Dec — Group AS read back, read-only: the 3 copies found as 4K (02:02), 333 prices from 3 shops (03:01), the 3 cinema listings on their film and Home's two rows raised (08:02). The admin settled the waiting cinema films by tap, so AS9's live write is not needed. Two single showings still find no film ("- Open Caption", "Preview:").**
 - **28 Dec — Node 24 (#466): `.nvmrc`, CI's three Node jobs and `package.json` (`24.x`) moved from 20, so CI tests the line that builds the web and Vercel's build comes down from 26. The bundle is byte-for-byte the same size. Cloud sessions stay on 22 with a pnpm warning (`OWNER-ACTIONS.md`). PR 240, `258509c`; production on it and Vercel's build log showing 24, both read 28 Dec.**
 - **28 Dec — Node commands follow `.nvmrc` (#465, PR 238, `52279ba`): it says `20`, and the docs run `scripts/with-node.sh` in place of an installed version's folder; the Railway plan asks nvm for Node 24 and finds Homebrew's CLI. `AGENTS.md` names the live-write wrapper (#461, #464). Seen on the way: Vercel builds the web on Node 26, not the 20 that CI tests.**
 - **28 Dec — Two flaky tests fixed, tests only (PR 239, `34b9459`): a test id under a unique index comes from a counter, not a random draw (14 files), and AS10's browser cases wait for the chat's usage row, which is saved after the reply ends.**
