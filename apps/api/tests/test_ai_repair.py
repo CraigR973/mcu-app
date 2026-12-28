@@ -858,6 +858,13 @@ class TestPricing:
         assert MODEL_PRICING["claude-fable-5-1"].cache_read_per_mtok == Decimal("0.25")
 
 
+NO_KEY = "Missing ANTHROPIC_API_KEY: it comes from `railway run --service api`."
+NO_READ_URL = (
+    "Missing NEON_READONLY_URL: on the Mac it comes from the file "
+    "~/.mcu-secrets/neon_readonly_url, not from Railway."
+)
+
+
 class TestCanary:
     """The monthly canary spends money and must never touch a real database."""
 
@@ -872,6 +879,32 @@ class TestCanary:
         monkeypatch.setenv("DATABASE_URL", url)
 
         assert await assistant_canary.main() == 2
+
+    @pytest.mark.parametrize(
+        ("key", "read_url", "said"),
+        [
+            pytest.param("", "postgresql://u@localhost/readonly", [NO_KEY], id="the key"),
+            pytest.param("a-key", "", [NO_READ_URL], id="the read-only address"),
+            pytest.param("", "", [NO_KEY, NO_READ_URL], id="both"),
+        ],
+    )
+    async def test_it_names_only_what_is_missing_and_where_it_comes_from(
+        self,
+        key: str,
+        read_url: str,
+        said: list[str],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """#459: naming both when one was missing read as Railway passing no secrets."""
+        from src.scripts import assistant_canary
+
+        monkeypatch.setenv("DATABASE_URL", "postgresql://u@localhost/throwaway")
+        monkeypatch.setattr(assistant_canary.settings, "anthropic_api_key", key)
+        monkeypatch.setenv("NEON_READONLY_URL", read_url)
+
+        assert await assistant_canary.main() == 2
+        assert capsys.readouterr().out.splitlines() == said
 
     @pytest.mark.parametrize(
         "answer",
