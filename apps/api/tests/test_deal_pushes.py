@@ -40,6 +40,7 @@ from src.services.ebay_watch.runs import (
     summary_due,
 )
 from src.services.ebay_watch.scan import Find, deal_backed
+from tests.unique_ids import unique_id
 
 #: Midday GMT on 25 Nov: no one's quiet hours.
 NOW = datetime(2026, 11, 25, 12, 0)
@@ -78,7 +79,7 @@ async def _person(db: AsyncSession, *, wanted_only: bool = False) -> Profile:
 async def _movie(db: AsyncSession, title: str, year: int = 1995) -> Movie:
     film = Movie(
         id=uuid.uuid4(),
-        tmdb_id=900000 + int(uuid.uuid4().int % 99999),
+        tmdb_id=unique_id(),
         title=title,
         original_title=title,
         year=year,

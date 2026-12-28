@@ -46,6 +46,7 @@ from src.services.stand_in_check import (
     quantile,
     relative_error,
 )
+from tests.unique_ids import unique_id
 
 NOW = datetime(2026, 11, 22, 12)
 D = Decimal
@@ -266,7 +267,7 @@ def _deal(film: Movie, price: str, *, expires: datetime, source: str) -> Deal:
         retailer_name_snapshot="eBay",
         movie_id=film.id,
         title_snapshot=f"{film.title} Blu-ray",
-        url=f"https://www.ebay.co.uk/itm/{uuid.uuid4().int % 10**12}",
+        url=f"https://www.ebay.co.uk/itm/{unique_id()}",
         format_code="blu_ray",
         price=D(price),
         was_price=D("20.00"),

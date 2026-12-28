@@ -72,6 +72,7 @@ from src.services.specs import backfill
 from src.services.valuation import count_due
 from src.tmdb.models import CastMember, Credits, CrewMember, SearchResults, TvSearchResults
 from src.tmdb.models import Movie as TmdbMovie
+from tests.unique_ids import unique_id
 
 NOW = datetime(2026, 9, 25, 12, 0)
 
@@ -184,7 +185,7 @@ async def _disc(db: AsyncSession, film: Movie, *formats: str, **fields: Any) -> 
 
 def _tmdb_ids() -> tuple[int, int, int]:
     """TMDB ids no other test uses, so the unique index cannot collide."""
-    base = 9_000_000 + uuid.uuid4().int % 900_000
+    base = unique_id()
     return base, base + 1, base + 2
 
 
@@ -319,7 +320,7 @@ async def test_a_merge_moves_everything_that_points_at_the_film_and_undoes_row_f
     )
     code = BarcodeLookup(
         id=uuid.uuid4(),
-        barcode=f"50{uuid.uuid4().int % 10**11:011d}",
+        barcode=f"50{unique_id():011d}",
         movie_id=loose.id,
         title="Misery",
         source="manual",

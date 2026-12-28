@@ -70,6 +70,7 @@ from src.services.valuation import (
     start_run,
     valuation_from,
 )
+from tests.unique_ids import unique_id
 
 NOW = datetime(2026, 10, 1, 1, 0)
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -431,7 +432,7 @@ async def _clear_overrides() -> AsyncIterator[None]:
 async def _film(db: AsyncSession, title: str) -> Movie:
     film = Movie(
         id=uuid.uuid4(),
-        tmdb_id=990_000_000 + uuid.uuid4().int % 1_000_000,
+        tmdb_id=unique_id(),
         title=title,
         original_title=title,
         media_type="film",

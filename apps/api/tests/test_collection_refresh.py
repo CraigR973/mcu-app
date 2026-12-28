@@ -31,6 +31,7 @@ from src.scripts.import_collection import (
 )
 from src.spreadsheet.models import ImportCandidate
 from src.tmdb.models import Genre, Movie
+from tests.unique_ids import unique_id
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 DATABASE_HOST = urlsplit(DATABASE_URL).hostname if DATABASE_URL else None
@@ -147,7 +148,7 @@ def _replacement_movie(tmdb_id: int) -> Movie:
 
 def test_guarded_replace_keeps_movies_and_watches_and_recalculates_ownership(db) -> None:
     unique = uuid.uuid4().int
-    tmdb_id = 800_000_000 + unique % 100_000_000
+    tmdb_id = unique_id()
     source_row = 2_000_000 + unique % 100_000_000
     user_id = uuid.uuid4()
 

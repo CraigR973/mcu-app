@@ -40,6 +40,7 @@ from src.services.identify.series_check import (
     replaced_titles_query,
 )
 from src.tmdb.models import TvSearchResult, TvSearchResults
+from tests.unique_ids import unique_id
 
 
 def _film(
@@ -214,7 +215,7 @@ async def _movie(
 async def test_the_reads_take_identified_films_on_the_shelf_and_https_sends_the_same(
     db: AsyncSession,
 ) -> None:
-    base = 7_000_000 + uuid.uuid4().int % 900_000
+    base = unique_id()
     film = await _movie(db, "Y3 Band of Brothers", tmdb_id=base, grouping="TV")
     db.add(MovieTitleAlias(id=uuid.uuid4(), movie_id=film.id, title="Y3 BoB (Complete Series)"))
     series = await _movie(db, "Y3 A Series Already", tmdb_id=None)

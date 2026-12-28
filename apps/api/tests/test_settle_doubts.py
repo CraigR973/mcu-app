@@ -30,10 +30,11 @@ from src.services.identify.settle import PlanEntry, check, run_entry
 from src.tmdb.client import TMDBClient
 from src.tmdb.models import Movie as TmdbMovie
 from src.tmdb.models import TvShow
+from tests.unique_ids import unique_id
 
 
 def _ids() -> int:
-    return 6_000_000 + uuid.uuid4().int % 900_000
+    return unique_id()
 
 
 class FakeTmdb:

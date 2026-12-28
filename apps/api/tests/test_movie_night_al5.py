@@ -57,6 +57,7 @@ from tests.test_movie_night_send import RecordingSender, _as, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
 from tests.test_movie_night_send import pushes as pushes
+from tests.unique_ids import unique_id
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -881,7 +882,7 @@ async def test_a_night_can_start_with_a_film_nobody_owns(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
     craig = await _person(db, "Craig")
-    tmdb_id = 800000000 + uuid.uuid4().int % 99999999
+    tmdb_id = unique_id()
 
     night = await _start(db, craig, film={"tmdbId": tmdb_id, "title": "Rented Film", "year": 1999})
 
