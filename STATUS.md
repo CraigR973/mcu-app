@@ -2,15 +2,26 @@
 
 ## Now
 
+**28 Dec: every poster in the app keeps its size when its picture fails (#467, PR 242).** The fault
+fixed on Home that afternoon was in ten more places, the movie-night match card the worst ("Watch
+this tonight" jumped 56 px). The shared `Poster` now draws a 2:3 box and the picture fills it, so one
+change covers every screen that uses it, and Home's own wrapper is gone. Three film posters did not use
+it and do now: Releases, the film page's recommendations and a set's films in Insights. They had no
+placeholder at all, so a failed one stayed a small square with a broken-picture mark. Measured in WebKit
+at all 38 uses, with posters failing one at a time and all at once: everything tappable moves 0 px. The
+loaded pictures are the same to the pixel, but for the posters of "Which film was it?" and "Did you
+watch it?", which stand 1 px taller: WebKit had been drawing them short. New browser case on the match
+card, red in WebKit without the change. **Not tried on a real iPhone.** **Left as it was:** a shop's own
+picture on Deals (gotcha 39). Web only: no migration, no live write, no paid call. **Next:** AS7 once its
+secret is there.
+
 **28 Dec, 15:14 GMT: "Deal another" on Home stays put (`42597d5`, PR 241), and last night's
 read-backs are done.** WebKit (Safari's engine) draws a failed picture square until its placeholder
 loads, whatever ratio its style asks for. So Home's featured poster went from 120 to 80 px, the
 button under it jumped 31 px, and a tap released in that instant was lost. The link round the poster
-now holds its box; Home only (gotcha 39). A new browser case holds that instant open: red in WebKit
-without the fix, green with it. **The same fault moves buttons in ten more places,** measured in
-WebKit and not fixed, because the owner's word covered Home's button only: the movie-night match
-card is the worst ("Watch this tonight" moves 56 px, more than its own height). The list is in
-OWNER-ACTIONS. *Read back, read-only:* AS8's three copies were found as 4K and their pages read at
+held its box, until the shared `Poster` did (above). A new browser case holds that instant open: red in WebKit
+without the fix, green with it. **The same fault moved buttons in ten more places,**
+fixed since, above. *Read back, read-only:* AS8's three copies were found as 4K and their pages read at
 02:02. AS4's first night wrote 333 prices from 3 shops at 03:01, with Arrow's multibuys ("2 for
 £40", "3 for £45"). AS9's three listings found their film at 08:02 (*ZERO A.D.* by the join), and
 Home's two rows went up with a push each. The admin then picked every waiting cinema film by tap, so
@@ -1924,15 +1935,16 @@ it renders — and report what was observed rather than what passed.
    (`scripts/push-window.sh && git push origin main`); it refuses inside a window and names the next
    clear minute (`phase-closeout.md`).
 
-39. **A poster whose height comes from its ratio alone can move what sits below it.** WebKit draws a
-   failed picture square until its placeholder loads, whatever `aspect-[2/3]` asks for, so the page
-   jumps for that instant and a tap released then is lost (PR 241; it also failed
-   `movie-night.spec.ts:235` in CI now and then). Give the `Poster` a wrapper that holds the box, as
-   the film page and Home's featured film do. Chromium never shows it: prove it in WebKit. Ten more
-   places still move (OWNER-ACTIONS), the movie-night match card the most.
+39. **WebKit draws a failed picture square until its placeholder loads,** whatever `aspect-[2/3]` asks
+   for, so what sits below jumps for that instant and a tap released then is lost (it also failed
+   `movie-night.spec.ts:235` in CI now and then). The shared `Poster` holds its own box since #467,
+   so its callers need no wrapper: style it through `className`. A plain `<img>` sized by its ratio
+   still does it, and one is left: a shop's own picture on Deals, where nothing below it moved when
+   measured. Chromium never shows it: prove it in WebKit.
 
 ## Log
 
+- **28 Dec — Every poster keeps its size when its picture fails (#467, PR 242): the shared `Poster` holds its own 2:3 box, so nothing under one moves in WebKit (up to 56 px before for one failure, on the match card). Compared before and after in WebKit at each of its 38 uses, three of them plain pictures until now (Releases, recommendations, a set's films). Home's own wrapper from PR 241 is gone; its browser case stays, with a new one on the match card.**
 - **28 Dec — "Deal another" on Home stays put when the featured film's picture fails (PR 241, `42597d5`): the link round the poster holds its box, with a WebKit case that is red without it (gotcha 39).**
 - **28 Dec — Group AS read back, read-only: the 3 copies found as 4K (02:02), 333 prices from 3 shops (03:01), the 3 cinema listings on their film and Home's two rows raised (08:02). The admin settled the waiting cinema films by tap, so AS9's live write is not needed. Two single showings still find no film ("- Open Caption", "Preview:").**
 - **28 Dec — Node 24 (#466): `.nvmrc`, CI's three Node jobs and `package.json` (`24.x`) moved from 20, so CI tests the line that builds the web and Vercel's build comes down from 26. The bundle is byte-for-byte the same size. Cloud sessions stay on 22 with a pnpm warning (`OWNER-ACTIONS.md`). PR 240, `258509c`; production on it and Vercel's build log showing 24, both read 28 Dec.**

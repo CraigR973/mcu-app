@@ -17,7 +17,7 @@ export const filmLink = (card: Locator, title: string): Locator => card.getByRol
 
 /** Posters from the fake world are not images; draw each as a tinted card, so a screenshot
  *  reads as the phone would, and no poster falls back to the placeholder as a case scrolls or
- *  taps: in WebKit the fallback draws it square for a moment and moves what is around it (#379). */
+ *  taps (#379). The shared `Poster` holds its box as it does so since #467; a plain picture does not. */
 export async function posters(page: Page): Promise<void> {
   await page.route('https://image.tmdb.org/t/p/**', async route => {
     const name = new URL(route.request().url()).pathname.split('/').pop() ?? ''

@@ -76,6 +76,16 @@ describe('CompletionSetPanel — AA2', () => {
     expect(screen.queryByRole('button', { name: 'Add to Wanted' })).toBeNull()
   })
 
+  it('falls back to the placeholder in the same box when a film on the shelf loses its poster (#467)', async () => {
+    renderPanel()
+    const shelf = await screen.findByRole('region', { name: 'On the shelf' })
+    const picture = shelf.querySelector('img')!
+    expect(picture.getAttribute('src')).toBe('https://image.tmdb.org/t/p/w185/vertigo.jpg')
+    expect(picture.parentElement!.classList).toContain('aspect-[2/3]')
+    fireEvent.error(picture)
+    expect(picture.getAttribute('src')).toBe('/placeholder-poster.svg')
+  })
+
   it('offers Craig an individual add action for a missing film that is not wanted', async () => {
     auth.role = 'admin'
     renderPanel({

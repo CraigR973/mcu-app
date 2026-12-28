@@ -11212,3 +11212,25 @@ contemporaneous.
        `scripts/with-node.sh railway config plan` (run 28 Dec: already up to date).
      - **The bundle did not change:** built on 20 and on 24, the same 256 files of 12,253,052 bytes,
        scripts and styles 2,098,664 bytes, none differing in size plain or compressed.
+
+467. **The shared `Poster` holds its own box: a 2:3 span that takes the caller's classes, and a picture
+     that fills it (28 Dec).** Supersedes the wrapper each caller was to add (PR 241).
+     - **Why.** WebKit gives a failed picture a square shape until its next source loads, whatever
+       `aspect-ratio` says, so anything below a poster sized by its ratio jumped, and a tap could be
+       lost. A box that is not a picture keeps its ratio.
+     - **`flex`, with the picture stretched to it.** Three others were tried in WebKit and compared
+       pixel by pixel. `h-full` makes the picture 2 px too tall inside a border, cutting its bottom
+       edge. `absolute` makes the box positioned, so its shadow is drawn over the text below it.
+       `contain: size` on the picture alone holds today, but only by the order of WebKit's own
+       checks, and the phones' versions are not ours to pick.
+     - **One effect on a loaded poster, 1 px.** WebKit drew a bordered poster standing directly in a
+       row 1 px short once it loaded ("Which film was it?" 83, "Did you watch it?" 65); they keep 84
+       and 66 now, before and after loading.
+     - **The film page keeps its wrapper,** which carries its border and shadow, and the Archive's
+       cards keep theirs, which hold their badges.
+     - **Every film poster sized by its ratio uses it now.** Releases, the film page's recommendations
+       and a set's films in Insights drew plain pictures with no placeholder, so a failed one stayed
+       square. They pass `bg-transparent`: they never had the grey backing `Poster` adds, and it showed
+       faintly (at most 7 levels of 255) at their rounded corners.
+     - **Not covered:** a shop's own picture on Deals, which is not a film poster and moved nothing
+       (STATUS gotcha 39).
