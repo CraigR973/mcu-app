@@ -104,7 +104,8 @@ unfaked host, or to a path on a faked host nobody wrote, fails the case that cau
   `DECISIONS.md` #379), not before the click: Playwright scrolls a target that moved while it
   waited into view again before tapping, so a place read first can be one the page has already
   left. Such a case draws its posters (`posters()` in `support/cinema-view.ts`): the fake world
-  has none, and in WebKit a poster falling back to the placeholder moves what is around it.
+  has none, and in WebKit a picture that is not the shared `Poster` (which holds its box, #467)
+  moves what is around it as it fails.
 - **The harness's own requests reuse idle connections** (Node's `fetch` in a case or fixture,
   `route.fetch`, `page.request`), and unlike a browser they never send a request again when it
   meets a connection the server has just closed: it fails with `ECONNRESET`. So the harness's API

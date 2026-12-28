@@ -333,6 +333,76 @@ test('a poster failure on Home cannot move the deal during a click', async ({ si
   }
 })
 
+test('a poster failure on the match card cannot move "Watch this tonight" during a click', async ({ signedIn, api }) => {
+  // Two people agree on a film before the card is opened, so its poster is the one that loads with it.
+  const craigApi = await api('Craig')
+  const markApi = await api('Mark')
+  const markId = (await markApi.get<{ id: string }>('/auth/me')).id
+  const night = (await craigApi.post<{ id: string }>('/movie-night', { filters: {}, userIds: [markId] })).id
+  const { items } = await craigApi.get<{ items: { suggestionId: string; posterPath: string | null }[] }>(`/movie-night/${night}/candidates`)
+  const film = items.find((item) => item.posterPath)
+  expect(film).toBeTruthy()
+  for (const caller of [craigApi, markApi]) await caller.post(`/movie-night/${night}/votes`, { suggestionId: film!.suggestionId, liked: true })
+
+  const { page } = await signedIn('Craig')
+  await page.setViewportSize({ width: 375, height: 812 })
+  // Every other poster is drawn, so nothing has fetched the placeholder before the card's needs it.
+  await posters(page)
+  let failPoster!: () => void
+  let loadFallback!: () => void
+  let requestedPoster!: () => void
+  let requestedFallback!: () => void
+  const posterRequested = new Promise<void>((resolve) => { requestedPoster = resolve })
+  const posterFailure = new Promise<void>((resolve) => { failPoster = resolve })
+  const fallbackRequested = new Promise<void>((resolve) => { requestedFallback = resolve })
+  const fallbackReady = new Promise<void>((resolve) => { loadFallback = resolve })
+  // Only the card's own poster asks for this size on the night's page.
+  await page.route('https://image.tmdb.org/t/p/w342/**', async (route) => {
+    requestedPoster()
+    await posterFailure
+    await route.fulfill({ status: 404, contentType: 'text/html', body: 'Poster unavailable' })
+  })
+  await page.route('**/placeholder-poster.svg', async (route) => {
+    requestedFallback()
+    await fallbackReady
+    await route.fallback()
+  })
+  try {
+    await page.goto(`/movie-night/${night}`)
+    const card = page.getByRole('status').filter({ hasText: "It's a match" })
+    const watch = card.getByRole('button', { name: 'Watch this tonight' })
+    await expect(watch).toBeEnabled()
+    await posterRequested
+    await watch.scrollIntoViewIfNeeded()
+    // Layout position excludes the button's intentional animated 1px press transform.
+    const layoutTop = () => watch.evaluate((element) => {
+      if (!(element instanceof HTMLButtonElement)) throw new Error('Watch this tonight is not a button')
+      return element.offsetTop
+    })
+    const poster = card.locator('img')
+    const before = await poster.boundingBox()
+    const target = await watch.boundingBox()
+    expect(before).not.toBeNull()
+    expect(target).not.toBeNull()
+    const topBefore = await layoutTop()
+    await page.mouse.move(target!.x + target!.width / 2, target!.y + target!.height / 2)
+    await page.mouse.down()
+    failPoster()
+    // The poster has failed and its placeholder has not come: the moment the box once gave way.
+    await expect(poster).toHaveAttribute('src', '/placeholder-poster.svg')
+    await fallbackRequested
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+    const failed = await poster.boundingBox()
+    expect(failed?.height).toBeCloseTo(before!.height, 0)
+    expect(await layoutTop()).toBe(topBefore)
+    await page.mouse.up()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tonight’s film')
+  } finally {
+    failPoster()
+    loadFallback()
+  }
+})
+
 test('a night deals within its filters and choosing promotes its seed without losing a vote', async ({ signedIn, api, db }, testInfo) => {
   const caller = await api('Craig')
   await caller.post('/collection', { tmdbId: 1601, formats: ['blu_ray'], section: 'Front', shelf: '2nd', hasPlaybackIssues: false })

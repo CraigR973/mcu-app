@@ -83,19 +83,12 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [x] **Fix the jumping "Deal another" button on Home? (28 Dec)** *Done 28 Dec at your word (PR 241,
       `42597d5`).* Its poster keeps one size when the picture fails, with a WebKit case. Not tried on a
       real iPhone.
-- [ ] **Hold the poster's box everywhere else too? (28 Dec)** The fault fixed on Home is in ten more
-      places, measured in WebKit at 375 to 390 px by failing one poster at a time. Movement was
-      measured; a lost tap was shown only on Home. The most that something you tap moves:
-      - **Match card:** "Watch this tonight" and "Keep picking" 56 px, more than their own height; what
-        is under its small "agreed too" posters, 28.
-      - **At the cinema:** the All days grid 53, only when every poster in a row fails; one day's list 4.
-      - **Movie night:** a settled night's "Ask someone" and all below it 38, a finished night's short
-        lists 22 and its "Undo" 19, "Add a film" 18, the night's list 11 for each poster that fails.
-      - **Home:** below "One film from finishing" 24, "Did you watch it?" 8.
-      By reading only, not measured: "Which film was it?" up to 28, and "films from finishing" 32 when
-      all of its posters fail. Deals and every poster with a fixed height hold still. Recommended:
-      hold the box once, in the shared `Poster`, with a WebKit case on the match card and a picture of
-      each screen. Web only, no data.
+- [x] **Hold the poster's box everywhere else too? (28 Dec)** *Done 28 Dec at your word: "Fix all
+      screens. One change to the shared poster, every screen pictured, then deployed" (PR 242, #467).*
+      Nothing you tap moves when a poster fails, on any screen that draws the shared poster. Not tried
+      on a real iPhone. Four pictures that are not that poster can still shrink for an instant:
+      Releases, the film page's recommendations, a set's films in Insights, and a shop's own picture on
+      Deals (where nothing moved when measured).
 - [x] **Move to Node 24? (28 Dec, #465)** Yes: CI, `.nvmrc` and `package.json` moved on 28 Dec
       (#466). Cloud sessions are the item below.
 - [ ] **Cloud sessions on Node 24? (28 Dec, #466)** They still run Node 22, so pnpm warns
