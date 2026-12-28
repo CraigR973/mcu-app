@@ -11228,4 +11228,9 @@ contemporaneous.
        and 66 now, before and after loading.
      - **The film page keeps its wrapper,** which carries its border and shadow, and the Archive's
        cards keep theirs, which hold their badges.
-     - **Not covered:** plain pictures that do not use `Poster` (STATUS gotcha 39).
+     - **Every film poster sized by its ratio uses it now.** Releases, the film page's recommendations
+       and a set's films in Insights drew plain pictures with no placeholder, so a failed one stayed
+       square. They pass `bg-transparent`: they never had the grey backing `Poster` adds, and it showed
+       faintly (at most 7 levels of 255) at their rounded corners.
+     - **Not covered:** a shop's own picture on Deals, which is not a film poster and moved nothing
+       (STATUS gotcha 39).

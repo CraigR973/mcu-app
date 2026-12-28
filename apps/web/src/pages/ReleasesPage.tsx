@@ -15,6 +15,7 @@ import {
 import { Link, NavLink, useSearchParams } from 'react-router'
 import type { CalendarEntry, CalendarSubscription } from '@mcu/shared'
 
+import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/page-header'
 import { StatePanel } from '@/components/ui/state-panel'
@@ -327,14 +328,11 @@ function ComingSoon() {
             const card = (
               <article className="group space-y-3">
                 <div className="relative overflow-hidden rounded-md border border-border bg-muted shadow-soft">
-                  <img
-                    src={posterUrl(item.posterPath, 'w342')}
-                    alt=""
-                    loading="lazy"
-                    className={cn(
-                      'aspect-[2/3] w-full object-cover transition-opacity',
-                      item.ownership === 'owned' ? '' : 'opacity-90',
-                    )}
+                  <Poster
+                    path={item.posterPath}
+                    title={item.title}
+                    decorative
+                    className={cn('w-full bg-transparent transition-opacity', item.ownership === 'owned' ? '' : 'opacity-90')}
                   />
                   {item.ownership === 'owned' ? (
                     <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full border border-success/40 bg-background/95 px-2 py-1 text-xs font-semibold text-success shadow-soft">

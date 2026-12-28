@@ -9,7 +9,6 @@ import {
   addManyWanted,
   completionCountLabel,
   fetchCompletionSet,
-  posterUrl,
   setTypeLabel,
 } from '@/lib/api'
 import { queryErrorMessage } from '@/lib/query-state'
@@ -205,7 +204,7 @@ export function CompletionSetPanel({ setId, onBack, backLabel = 'All sets' }: Pr
               const card = (
                 <div className="space-y-1">
                   <div className="relative">
-                    <img src={posterUrl(film.posterPath, 'w185')} alt="" loading="lazy" className="aspect-[2/3] w-full rounded object-cover" />
+                    <Poster path={film.posterPath} title={film.title} size="w185" decorative className="w-full rounded bg-transparent" />
                     <span className="absolute right-1 top-1 rounded-full bg-primary p-1 text-primary-foreground" aria-label="Owned">
                       <Check className="h-3 w-3" aria-hidden />
                     </span>

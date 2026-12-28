@@ -86,9 +86,9 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
 - [x] **Hold the poster's box everywhere else too? (28 Dec)** *Done 28 Dec at your word: "Fix all
       screens. One change to the shared poster, every screen pictured, then deployed" (PR 242, #467).*
       Nothing you tap moves when a poster fails, on any screen that draws the shared poster. Not tried
-      on a real iPhone. Four pictures that are not that poster can still shrink for an instant:
-      Releases, the film page's recommendations, a set's films in Insights, and a shop's own picture on
-      Deals (where nothing moved when measured).
+      on a real iPhone. Releases, the film page's recommendations and a set's films in Insights draw it
+      now too, so a missing poster there shows the placeholder instead of a broken-picture mark. Only a
+      shop's own picture on Deals is left as it was; nothing moved there when measured.
 - [x] **Move to Node 24? (28 Dec, #465)** Yes: CI, `.nvmrc` and `package.json` moved on 28 Dec
       (#466). Cloud sessions are the item below.
 - [ ] **Cloud sessions on Node 24? (28 Dec, #466)** They still run Node 22, so pnpm warns

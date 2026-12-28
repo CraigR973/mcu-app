@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { Bookmark, Check } from 'lucide-react'
 import { Link } from 'react-router'
 
-import { fetchRecommendations, posterUrl } from '@/lib/api'
+import { Poster } from '@/components/movies/Poster'
+import { fetchRecommendations } from '@/lib/api'
 import { listState, queryErrorMessage } from '@/lib/query-state'
 import { cn } from '@/lib/utils'
 
@@ -65,14 +66,12 @@ export function RecommendationsPanel({ movieId }: { movieId: string }) {
           const card = (
             <div className="space-y-1">
               <div className="relative">
-                <img
-                  src={posterUrl(item.posterPath, 'w185')}
-                  alt=""
-                  loading="lazy"
-                  className={cn(
-                    'aspect-[2/3] w-full rounded object-cover',
-                    item.ownership === 'owned' ? '' : 'opacity-70',
-                  )}
+                <Poster
+                  path={item.posterPath}
+                  title={item.title}
+                  size="w185"
+                  decorative
+                  className={cn('w-full rounded bg-transparent', item.ownership === 'owned' ? '' : 'opacity-70')}
                 />
                 {item.ownership === 'owned' ? (
                   <span

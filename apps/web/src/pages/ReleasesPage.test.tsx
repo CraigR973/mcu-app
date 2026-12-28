@@ -98,6 +98,21 @@ beforeEach(() => {
 })
 afterEach(() => { cleanup(); onlineManager.setOnline(true); vi.restoreAllMocks() })
 
+describe('Coming soon', () => {
+  it('falls back to the placeholder in the same box when a poster fails (#467)', async () => {
+    state.newReleases.mockResolvedValue({
+      basedOnGenres: ['Drama'],
+      items: [{ tmdbId: 5001, title: 'Quarry Lane', releaseDate: '2026-12-04', posterPath: '/quarry.jpg', overview: '', matchedGenres: ['Drama'], ownership: 'unowned', movieId: null }],
+    })
+    setup('/calendar/cinema?month=2026-11')
+    const picture = (await screen.findByText('Quarry Lane')).closest('article')!.querySelector('img')!
+    expect(picture.getAttribute('src')).toBe('https://image.tmdb.org/t/p/w342/quarry.jpg')
+    for (const name of ['aspect-[2/3]', 'w-full', 'opacity-90', 'transition-opacity']) expect(picture.parentElement!.classList).toContain(name)
+    fireEvent.error(picture)
+    expect(picture.getAttribute('src')).toBe('/placeholder-poster.svg')
+  })
+})
+
 describe('Releases as two calendars (AC7)', () => {
   it('opens on Disc releases: the month’s 4K, Blu-ray and sale dates, and never a cinema date', async () => {
     setup('/calendar?month=2026-11')
