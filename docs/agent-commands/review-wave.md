@@ -136,11 +136,37 @@ changed since? Escalate
 to a full panel if it finds a High in a lens it did not run, or the change touched the rules of a
 decision the app makes for its users.
 
-**The assistant's canary** is one of those guards, and the only one that spends money: five asks
-of the real model (a follow-up, a card, a card answered in words, a total, a planted note), about
-$0.08, stopping before $0.25. **Ask Craig before running it.** It stores the chat in a throwaway
-database and reads as Craig through the read-only role; how to run it is in the docstring of
-`apps/api/src/scripts/assistant_canary.py` (Batch X7).
+**The assistant's canary** is one of those guards, and the only one that spends money: seven asks
+of the real model (a follow-up, a card, a card answered in words, a total, a planted note and, from
+a member, what it can do and a want), about $0.10, stopping before $0.25. **Ask Craig before
+running it.** It stores the chat in a throwaway database and reads as Craig through the read-only
+role (`apps/api/src/scripts/assistant_canary.py`, Batch X7, AS5).
+
+Its two secrets come from two places: `ANTHROPIC_API_KEY` from `railway run --service api`, and
+`NEON_READONLY_URL` from the file `~/.mcu-secrets/neon_readonly_url` on the Mac (it is not a
+Railway variable). `railway run` also passes the **live** `DATABASE_URL`, so the command replaces
+it with a throwaway Postgres. On the Mac, paste this whole into a shell at the repo root; it starts
+a throwaway Postgres under the ignored `scratchpad/`, migrates it to head and, only if both
+worked, runs the canary:
+
+```bash
+mkdir -p scratchpad &&
+THROWAWAY="$(apps/api/.venv/bin/python3.12 -c "import pathlib, pgserver; \
+    data = pathlib.Path('scratchpad/canary-pgdata'); \
+    print(pgserver.get_server(data, cleanup_mode=None).get_uri('postgres'))")" &&
+env DATABASE_URL="$THROWAWAY" PYTHONPATH=apps/api \
+    apps/api/.venv/bin/alembic --config apps/api/alembic.ini upgrade head &&
+NEON_READONLY_URL="$(cat ~/.mcu-secrets/neon_readonly_url)" railway run --service api -- \
+    env DATABASE_URL="$THROWAWAY" PYTHONPATH=apps/api \
+    apps/api/.venv/bin/python3.12 -m src.scripts.assistant_canary
+```
+
+Then stop that Postgres:
+
+```bash
+apps/api/.venv/lib/python3.12/site-packages/pgserver/pginstall/bin/pg_ctl \
+    -D scratchpad/canary-pgdata stop
+```
 
 ## Hard rules
 
