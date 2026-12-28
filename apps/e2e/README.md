@@ -34,17 +34,17 @@ yet a clean gate; CI stays the authority.
 apps/api/.venv/bin/python3.12 -c "import pgserver,pathlib; s=pgserver.get_server(pathlib.Path('scratchpad/e2e-pgdata'), cleanup_mode=None); print(s.get_uri('postgres'))"
 
 export E2E_DATABASE_URL='<that URL>'          # CI: postgresql://postgres:postgres@localhost:5432/postgres
-export PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH"
-pnpm --filter @mcu/e2e e2e                    # all four projects, one after the other
-pnpm --filter @mcu/e2e e2e chromium           # one browser
-pnpm --filter @mcu/e2e e2e jobs               # the cron jobs, and the harness's own check
-pnpm --filter @mcu/e2e exec playwright test --project=chromium specs/scan.spec.ts   # one file
+scripts/with-node.sh pnpm --filter @mcu/e2e e2e                    # all four projects, one after the other
+scripts/with-node.sh pnpm --filter @mcu/e2e e2e chromium           # one browser
+scripts/with-node.sh pnpm --filter @mcu/e2e e2e jobs               # the cron jobs, and the harness's own check
+scripts/with-node.sh pnpm --filter @mcu/e2e exec playwright test --project=chromium specs/scan.spec.ts   # one file
 ```
 
-Browsers come from Playwright 1.60.0 (`pnpm --filter @mcu/e2e exec playwright install chromium
-firefox webkit`, once). `E2E_SKIP_BUILD=1` reuses the last bundle; `E2E_RESEED=1` rebuilds the
-seeded database; `E2E_VERBOSE=1` prints every Python job's output; `E2E_PROBE_DIR=<dir>` makes a
-`probe(page, name)` call in a case save what the page says (a no-op otherwise).
+Browsers come from Playwright 1.60.0 (`scripts/with-node.sh pnpm --filter @mcu/e2e exec playwright
+install chromium firefox webkit`, once). `E2E_SKIP_BUILD=1` reuses the last bundle;
+`E2E_RESEED=1` rebuilds the seeded database; `E2E_VERBOSE=1` prints every Python job's output;
+`E2E_PROBE_DIR=<dir>` makes a `probe(page, name)` call in a case save what the page says (a no-op
+otherwise).
 
 Each project starts from a fresh copy of one seeded database, so the order of cases is free.
 The seed is rebuilt whenever the migrations, the seed scripts or the fake world change.

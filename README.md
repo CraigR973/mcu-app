@@ -26,7 +26,7 @@ mcu_app/
 
 ## Prerequisites
 
-- Node.js 20.18.0+ (see `.nvmrc`)
+- Node.js 20, at least 20.18.0 (`.nvmrc`; `scripts/with-node.sh` picks it up through nvm)
 - Python 3.12.3+ (see `.python-version`)
 - pnpm 9+
 
@@ -35,8 +35,8 @@ mcu_app/
 ### Frontend
 
 ```bash
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm install
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/web dev
+scripts/with-node.sh pnpm install
+scripts/with-node.sh pnpm --filter @mcu/web dev
 ```
 
 ### Backend

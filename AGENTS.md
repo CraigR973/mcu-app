@@ -45,8 +45,9 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
   `apps/api/.env` and triggers an interactive allow/deny prompt that will hang or
   mislead an agent. Use absolute paths and `git -C` everywhere.
 - **Python is 3.12.** The system python is 3.7 — always use `apps/api/.venv/bin/python3.12`.
-- **Node 20 via nvm.** The system node is v14. Prefix with
-  `PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH"`.
+- **Node is the line `.nvmrc` names (20), through `scripts/with-node.sh`** (#465), from the
+  repo root: `scripts/with-node.sh pnpm -r test`. A fresh shell has not loaded nvm, so it has
+  no `node` or a newer one. Never write an installed version's folder into a command.
 - `DATABASE_URL` lives in `apps/api/.env.local` (gitignored) — the live Neon connection —
   **on the Mac.** In a cloud session it is the throwaway test database (next section).
 
@@ -55,7 +56,7 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **The startup hook readies the gate** (`.claude/hooks/session-start.sh`, cloud only): the
   API venv, the pnpm workspace, Postgres 16 on `localhost:5433` with `mcu_test` at head, and
   `DATABASE_URL` pointing at it for the session. The Mac's paths above do not apply there:
-  Python 3.12 and Node 22 are on `PATH`.
+  Python 3.12 and Node 22 are on `PATH`, and `scripts/with-node.sh` runs on that Node.
 - **No Postgres connection leaves a cloud container**; its proxy carries HTTPS only. Read the
   live database with `PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m
   src.scripts.live_sql "<one SELECT>"` (`--explain` for a plan, `--json` for rows), which
@@ -104,6 +105,9 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **UUID primary keys**, `deleted_at` soft deletes, `admin_actions` for audit.
 - Branches `feat/`/`fix/`/`chore/`; Conventional Commits; small commits (`git log` is a handoff).
 - **Tests ship with every change.**
+- **A live write run by hand goes through `docs/agent-commands/live-write.md`** (one wrapper:
+  dry run, the owner's word at its counts and hash, a backup under 24 h or a snapshot, one
+  audited apply); never a new script that opens the database (`DECISIONS.md` #461, #464).
 
 ## Commands
 
@@ -115,16 +119,16 @@ PYTHONPATH=apps/api apps/api/.venv/bin/mypy --config-file apps/api/pyproject.tom
 ```
 Frontend / shared (Node 20):
 ```
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm -r test
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/shared typecheck
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/shared build
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/web lint
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/web typecheck
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/web build
+scripts/with-node.sh pnpm -r test
+scripts/with-node.sh pnpm --filter @mcu/shared typecheck
+scripts/with-node.sh pnpm --filter @mcu/shared build
+scripts/with-node.sh pnpm --filter @mcu/web lint
+scripts/with-node.sh pnpm --filter @mcu/web typecheck
+scripts/with-node.sh pnpm --filter @mcu/web build
 ```
 End-to-end suite (a throwaway Postgres in `E2E_DATABASE_URL`; `apps/e2e/README.md` has the setup):
 ```
-PATH="$HOME/.nvm/versions/node/v20.20.2/bin:$PATH" pnpm --filter @mcu/e2e e2e [chromium|firefox|webkit|jobs]
+scripts/with-node.sh pnpm --filter @mcu/e2e e2e [chromium|firefox|webkit|jobs]
 ```
 Alembic:
 ```

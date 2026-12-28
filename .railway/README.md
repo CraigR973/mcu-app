@@ -35,36 +35,25 @@ prices about half the collection, and the whole of it falls due together.
 
 ## Two things that will bite
 
-1. **Run the Railway CLI on Node 22+, call it by its full path, and launch it directly.**
-   Three separate traps that look like one.
+1. **Give the CLI Node 22 or newer, and launch it directly.** Two separate traps.
 
-   Its IaC engine invokes Node's type-stripping flag, which Node 20 does not support, so
-   `plan` fails before touching any infrastructure. But **the CLI itself is installed under
-   Node 20's nvm bin** (`nvm alias default` is 20) and is an `#!/usr/bin/env node` script —
-   so putting a newer Node first on `PATH` makes `node` correct and makes `railway`
-   *disappear*, because it was never in that Node's bin. The result is `bash: railway:
-   command not found`, which reads like a missing install rather than a `PATH` order problem.
+   Its IaC engine invokes Node's type-stripping flag, which Node 20 does not support, so on the
+   app's own Node (`.nvmrc`) `plan` fails with `node: bad option: --experimental-strip-types`,
+   before touching any infrastructure. A fresh shell may have no `node` at all. So ask nvm for
+   the 24 line by name, never an installed version's folder: a folder for a removed version is
+   skipped silently. On the Mac the CLI is Homebrew's own binary, outside nvm (checked on
+   27 Dec with CLI 5.91.2):
 
-   **The newer Node's folder must exist.** On 22 Nov the Mac had Node 24.21.0 and no longer
-   the 22.23.2 these docs used to name. A `PATH` entry for a removed version is skipped
-   silently, Node 20 runs the engine, and `plan` fails with `node: bad option:
-   --experimental-strip-types`. `ls ~/.nvm/versions/node/` lists what is there.
+   ```
+   NODE_VERSION=24 "$HOME/.nvm/nvm-exec" railway config plan
+   ```
 
-   **Never launch it through `env`** (`env -u NAME …/railway config plan`). The IaC library
+   **Never launch it through `env`** (`env -u NAME … railway config plan`). The IaC library
    checks the CLI's version by running whatever the shell's `$_` names, which is then
-   `/usr/bin/env`, so `plan` fails with "requires Railway CLI 5.42.1 or newer" even on 5.74.0.
-   To drop a variable, `unset` it first.
-
-   All three at once — Node 24 for the engine, absolute path for the binary, no wrapper:
-
-   ```
-   PATH="$HOME/.nvm/versions/node/v24.21.0/bin:$PATH" \
-     "$HOME/.nvm/versions/node/v20.20.2/bin/railway" config plan
-   ```
-
-   This works from a shell with no nvm loaded at all, which the bare-`railway` form does
-   not. The app's own build stays on Node 20. Checked on 22 Nov with CLI 5.74.0 and a
-   project token in `RAILWAY_TOKEN`.
+   `/usr/bin/env`, so `plan` fails with "requires Railway CLI 5.42.1 or newer" even on a newer
+   one. To drop a variable, `unset` it first. Through `nvm-exec` there is no `$_`, and the
+   library runs `railway` from `PATH`, so Homebrew's `bin` must be on it (the same message
+   otherwise).
 
 2. **The domain must target Railway's injected `PORT` (8080), not the Dockerfile's
    `EXPOSE 8000`** — see `DECISIONS.md` #20. Getting this wrong returns a public 502 while

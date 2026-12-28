@@ -11173,3 +11173,20 @@ contemporaneous.
        `phase-closeout.md` is still a follow-up.
      - **The run:** 24 to 27 Dec, one batch at a time, each green on CI's seven jobs and checked on
        production. Paid model calls: $0.0982 of the $0.25 allowed (AS5's canary).
+
+465. **`.nvmrc` says `20`, and Node commands run through `scripts/with-node.sh`, not an installed
+     version's folder (27 Dec).**
+     - **Why it changed.** The docs named `v20.20.2`'s folder, and `.nvmrc` pinned `20.18.0`, which
+       the new Mac does not have, so `nvm use` failed there. A fresh shell has not loaded nvm.
+     - **`20`, not an exact version:** any installed 20 satisfies it, as CI's `node-version: '20'`
+       does. `package.json` still asks for at least 20.18.0.
+     - **The script** hands the command to nvm's own `nvm-exec` with `.nvmrc`'s line, from any
+       folder. With no nvm (a cloud session, on Node 22) it runs the command as it is. A named line
+       that nvm has not installed fails; it never falls back to another Node.
+     - **Rejected:** bare `nvm-exec` in each command, which fails where there is no nvm; `source
+       nvm.sh && nvm use` in each command, longer and the same failure.
+     - **Railway is the exception:** its IaC engine needs Node 22 or newer and the CLI is Homebrew's
+       now, so `.railway/README.md` asks `nvm-exec` for the 24 line.
+     - **Not done: an upgrade.** Node 20 ended on 30 Apr 2026 and 22 ends on 30 Apr 2027, so the
+       target is 24. Vercel already builds the web on 26: `engines`' open `>=20.18.0` overrides its
+       project setting of 24.x, and will take each new major (its build log, read 27 Dec).
