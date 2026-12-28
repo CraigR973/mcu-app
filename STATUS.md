@@ -2,6 +2,21 @@
 
 ## Now
 
+**28 Dec, 01:25 GMT: Group AS's four small follow-ups are live.** The owner started each as a session of
+its own. *Job times* (PR 236, `5090379`): `scripts/push-window.sh`, joined to every push to `main`,
+refuses one within ten minutes of a Railway job and names the next clear minute. *Canary* (PR 237,
+`72c7117`): it names only the secret that is missing and where that comes from; the Mac's whole
+command is in `review-wave.md`, unproven past the first model call, because no canary was run.
+*Flaky tests* (PR 239, `34b9459`, tests only): an id under a unique index comes from a counter, and
+AS10's browser cases wait for the chat's usage row. *Node* (PR 238, `52279ba`, #465): `.nvmrc` says
+`20`, the docs run `scripts/with-node.sh`, and `AGENTS.md` names the live-write wrapper. No
+migration, no live write, no paid call. **Two things found on the way, both waiting for the owner**
+(OWNER-ACTIONS): in WebKit, Home's featured poster shrinks for an instant when its picture fails to
+load, so "Deal another" jumps and a tap can miss (PR 239's first CI run failed on it,
+`movie-night.spec.ts:235`); and CI tests on Node 20, which ended on 30 Apr 2026, while Vercel builds
+the web on Node 26, because `package.json` accepts any newer Node (#465). **Next:** the read-backs on
+28 Dec, below, then AS7 once its secret is there.
+
 **27 Dec, 22:25 GMT: Group AS is finished: ten of its eleven batches live, and AS8's first two live
 writes done (#464).** In the order they landed: AS1 (`eff7af2`), AS2 (`112870d`), AS3 (`d5f05d9`),
 AS10 (`80708c0`), AS5 (`47e55ec`), AS6 (`71e33cd`), AS4 (`5e68831`), AS11 (`0e56347`), AS8 (`87e0bc6`)
@@ -1816,6 +1831,9 @@ it renders — and report what was observed rather than what passed.
     `env`: the IaC library asks whatever the shell's `$_` names for its version
     (`.railway/README.md`).
 
+    **27 Dec, on the new Mac (#465):** the CLI is Homebrew's own binary, outside nvm, so the
+    command above no longer applies. Use `NODE_VERSION=24 "$HOME/.nvm/nvm-exec" railway config plan`.
+
     The general rule this is an instance of: **a command that only works because of the
     ambient shell is not a command worth writing into a doc.** Test it under
     `env -i HOME="$HOME" PATH=/usr/bin:/bin bash -lc '…'` before handing it to anyone.
@@ -1885,6 +1903,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **28 Dec — Node commands follow `.nvmrc` (#465, PR 238, `52279ba`): it says `20`, and the docs run `scripts/with-node.sh` in place of an installed version's folder; the Railway plan asks nvm for Node 24 and finds Homebrew's CLI. `AGENTS.md` names the live-write wrapper (#461, #464). Seen on the way: Vercel builds the web on Node 26, not the 20 that CI tests.**
+- **28 Dec — Two flaky tests fixed, tests only (PR 239, `34b9459`): a test id under a unique index comes from a counter, not a random draw (14 files), and AS10's browser cases wait for the chat's usage row, which is saved after the reply ends.**
+- **28 Dec — The canary names only the secret that is missing, and where it comes from (PR 237, `72c7117`): `ANTHROPIC_API_KEY` from `railway run --service api`, `NEON_READONLY_URL` from the Mac's secrets folder. `review-wave.md` has the whole Mac command, unproven past the first model call, and says seven asks.**
 - **27 Dec — The job windows are now a check: `scripts/push-window.sh` runs joined to every push to `main` (`phase-closeout.md`), refuses one within ten minutes of a job's time, names the next clear minute, and a test fails if a `cronSchedule` is missing from it (gotcha 38). PR 236, `5090379`: CI's seven jobs green on the pull request and on `main`, production on that commit and ready.**
 - **27 Dec — Group AS finished (#464): ten of eleven batches live, AS7 waiting for its secret. AS8's first two live writes ran at the owner's word through the new wrapper, its first real use: 31 box-set labels (21:08 GMT) and 3 copies' disc pages (9 rows, 21:09), read back. `live-write.md` now says a step runs by its module's name, and how to check Railway's server key from a new Mac.**
 - **27 Dec — AS9 live (#463, PR 235, `5d24d7b`): three title rules, a listing joins the one film another cinema shows under its name, Vue's showings after midnight kept under their real date, and cinema films waiting over a week are one row on the admin's Home. One live write prepared, not applied.**

@@ -31,6 +31,7 @@ yet a clean gate; CI stays the authority.
 
 ```bash
 # once per sitting: a local server (pgserver is in the API venv); keep the path short
+mkdir -p scratchpad   # a fresh checkout or worktree has none
 apps/api/.venv/bin/python3.12 -c "import pgserver,pathlib; s=pgserver.get_server(pathlib.Path('scratchpad/e2e-pgdata'), cleanup_mode=None); print(s.get_uri('postgres'))"
 
 export E2E_DATABASE_URL='<that URL>'          # CI: postgresql://postgres:postgres@localhost:5432/postgres

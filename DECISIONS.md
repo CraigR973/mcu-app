@@ -11169,8 +11169,8 @@ contemporaneous.
        at most 302; 26 disc specs runs a median of 199 seconds after 02:00 and at most 295 (read
        27 Dec). So #459's window closed before half the starts. This run's own docs push, at 22:22:32,
        kept to it; the 22:20 eBay run then began at 22:24:36 on the new deployment, by luck. The job at
-       04:00 on the 1st, 2nd, 15th and 16th was in no window. Gotcha 38 has the times; the check in
-       `phase-closeout.md` is still a follow-up.
+       04:00 on the 1st, 2nd, 15th and 16th was in no window. Gotcha 38 has the times, and since
+       28 Dec `scripts/push-window.sh` checks them before each push (`phase-closeout.md`, PR 236).
      - **The run:** 24 to 27 Dec, one batch at a time, each green on CI's seven jobs and checked on
        production. Paid model calls: $0.0982 of the $0.25 allowed (AS5's canary).
 

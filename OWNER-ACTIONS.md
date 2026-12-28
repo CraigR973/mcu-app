@@ -100,13 +100,22 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
         python -m src.scripts.live_write apply as9_review_films --rows <N> --hash <hash> --words "<what you said>"
         ```
 - [ ] **Rotate the database owner password (25 Dec).**
+- [ ] **Fix the jumping "Deal another" button on Home? (28 Dec)** When the featured film's picture
+      fails to load, WebKit (Safari's engine) shrinks it for an instant, the button jumps 31 px and
+      back, and a tap released in that instant is lost; a second tap works. Forced, it happened 3
+      times of 3 in WebKit and never in Chromium; not tried on a real iPhone. It fails
+      `movie-night.spec.ts:235` in CI now and then. The fix keeps the poster's box one size, with a
+      case like the film page's. A small change to the web app, on its own `fix/` branch.
+- [ ] **Move to Node 24? (28 Dec, #465)** CI and the Mac use Node 20, which ended on 30 Apr 2026;
+      Vercel builds the web on 26, because `package.json` accepts any newer Node. 24 is supported
+      until 30 Apr 2028. It would cover CI, `.nvmrc`, `package.json` and the cloud sessions.
 - [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
       about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
       10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.
 - [ ] **Read Anthropic's model deprecations table** at each delta review, and by 1 May 2027 at the
       latest (AI58-04): `claude-sonnet-5` retires no sooner than 30 Jun 2027, with 60 days' notice
-      by email. Before the next canary on the Mac, export `NEON_READONLY_URL` from
-      `~/.mcu-secrets/neon_readonly_url`: Railway does not hold it (#459).
+      by email. The canary's whole command for the Mac is in `docs/agent-commands/review-wave.md`; it
+      reads `NEON_READONLY_URL` from its file itself, so there is nothing to export first.
 - [x] **AS5's canary run (~$0.08, your word of 24 Dec):** ran 25 Dec at 12:41 GMT from `main` at
       `fb3d6d3` (AS5's merged code), against a throwaway Postgres at head: **7 of 7 asks passed,
       the two member asks included, $0.0982.** Not to be run again for AS5. The branch's two tries
