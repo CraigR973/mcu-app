@@ -37,21 +37,21 @@ prices about half the collection, and the whole of it falls due together.
 
 1. **Give the CLI Node 22 or newer, and launch it directly.** Two separate traps.
 
-   Its IaC engine invokes Node's type-stripping flag, which Node 20 does not support, so on the
-   app's own Node (`.nvmrc`) `plan` fails with `node: bad option: --experimental-strip-types`,
-   before touching any infrastructure. A fresh shell may have no `node` at all. So ask nvm for
-   the 24 line by name, never an installed version's folder: a folder for a removed version is
-   skipped silently. On the Mac the CLI is Homebrew's own binary, outside nvm (checked on
-   27 Dec with CLI 5.91.2):
+   Its IaC engine invokes Node's type-stripping flag, so on an older Node `plan` fails with
+   `node: bad option: --experimental-strip-types`, before touching any infrastructure. The app's
+   own Node (`.nvmrc`, 24) is new enough, and a fresh shell may have no `node` at all, so run it
+   through `scripts/with-node.sh` from the repo root, never an installed version's folder: a
+   folder for a removed version is skipped silently. On the Mac the CLI is Homebrew's own binary,
+   outside nvm (read with CLI 5.91.2 on 28 Dec):
 
    ```
-   NODE_VERSION=24 "$HOME/.nvm/nvm-exec" railway config plan
+   scripts/with-node.sh railway config plan
    ```
 
    **Never launch it through `env`** (`env -u NAME … railway config plan`). The IaC library
    checks the CLI's version by running whatever the shell's `$_` names, which is then
    `/usr/bin/env`, so `plan` fails with "requires Railway CLI 5.42.1 or newer" even on a newer
-   one. To drop a variable, `unset` it first. Through `nvm-exec` there is no `$_`, and the
+   one. To drop a variable, `unset` it first. Through the script there is no such `$_`, and the
    library runs `railway` from `PATH`, so Homebrew's `bin` must be on it (the same message
    otherwise).
 

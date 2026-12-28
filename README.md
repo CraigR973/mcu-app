@@ -26,7 +26,7 @@ mcu_app/
 
 ## Prerequisites
 
-- Node.js 20, at least 20.18.0 (`.nvmrc`; `scripts/with-node.sh` picks it up through nvm)
+- Node.js 24 (`.nvmrc`; `scripts/with-node.sh` picks it up through nvm)
 - Python 3.12.3+ (see `.python-version`)
 - pnpm 9+
 

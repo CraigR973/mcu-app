@@ -1,3 +1,2 @@
 #!/bin/bash
-export PATH="/Users/craigrobinson/.nvm/versions/node/v20.20.2/bin:$PATH"
-exec pnpm --filter @mcu/web dev
+exec "${BASH_SOURCE[0]%/*}/../scripts/with-node.sh" pnpm --filter @mcu/web dev
