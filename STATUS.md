@@ -3,7 +3,8 @@
 ## Now
 
 **28 Dec: the app builds and tests on Node 24 (#466).** `.nvmrc`, CI and `package.json` (`24.x`)
-moved from 20; Vercel's build moves from 26. Cloud sessions stay on Node 22 with a pnpm warning until
+moved from 20 (PR 240, `258509c`), and Vercel's build from 26: its log says so, read with
+`vercel inspect <deployment> --logs`, and production's API and web report the merge. Cloud sessions stay on Node 22 with a pnpm warning until
 a line in the startup hook (OWNER-ACTIONS). This settles the Node item in the paragraph below.
 
 **28 Dec, 01:25 GMT: Group AS's four small follow-ups are live.** The owner started each as a session of
@@ -1908,7 +1909,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
-- **28 Dec — Node 24 (#466): `.nvmrc`, CI's three Node jobs and `package.json` (`24.x`) moved from 20, so CI tests the line that builds the web and Vercel's build comes down from 26. The bundle is byte-for-byte the same size. Cloud sessions stay on 22 with a pnpm warning (`OWNER-ACTIONS.md`).**
+- **28 Dec — Node 24 (#466): `.nvmrc`, CI's three Node jobs and `package.json` (`24.x`) moved from 20, so CI tests the line that builds the web and Vercel's build comes down from 26. The bundle is byte-for-byte the same size. Cloud sessions stay on 22 with a pnpm warning (`OWNER-ACTIONS.md`). PR 240, `258509c`; production on it and Vercel's build log showing 24, both read 28 Dec.**
 - **28 Dec — Node commands follow `.nvmrc` (#465, PR 238, `52279ba`): it says `20`, and the docs run `scripts/with-node.sh` in place of an installed version's folder; the Railway plan asks nvm for Node 24 and finds Homebrew's CLI. `AGENTS.md` names the live-write wrapper (#461, #464). Seen on the way: Vercel builds the web on Node 26, not the 20 that CI tests.**
 - **28 Dec — Two flaky tests fixed, tests only (PR 239, `34b9459`): a test id under a unique index comes from a counter, not a random draw (14 files), and AS10's browser cases wait for the chat's usage row, which is saved after the reply ends.**
 - **28 Dec — The canary names only the secret that is missing, and where it comes from (PR 237, `72c7117`): `ANTHROPIC_API_KEY` from `railway run --service api`, `NEON_READONLY_URL` from the Mac's secrets folder. `review-wave.md` has the whole Mac command, unproven past the first model call, and says seven asks.**
