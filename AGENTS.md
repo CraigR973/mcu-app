@@ -44,8 +44,9 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **Never `cd`.** This repo has **autoenv** installed: `cd apps/api` sources
   `apps/api/.env` and triggers an interactive allow/deny prompt that will hang or
   mislead an agent. Use absolute paths and `git -C` everywhere.
-- **Python is 3.12.** The system python is 3.7 — always use `apps/api/.venv/bin/python3.12`.
-- **Node is the line `.nvmrc` names (20), through `scripts/with-node.sh`** (#465), from the
+- **Python is 3.12.** The system python is older (3.9 on the Mac, 28 Dec) — always use
+  `apps/api/.venv/bin/python3.12`.
+- **Node is the line `.nvmrc` names (24), through `scripts/with-node.sh`** (#465, #466), from the
   repo root: `scripts/with-node.sh pnpm -r test`. A fresh shell has not loaded nvm, so it has
   no `node` or a newer one. Never write an installed version's folder into a command.
 - `DATABASE_URL` lives in `apps/api/.env.local` (gitignored) — the live Neon connection —
@@ -56,7 +57,8 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **The startup hook readies the gate** (`.claude/hooks/session-start.sh`, cloud only): the
   API venv, the pnpm workspace, Postgres 16 on `localhost:5433` with `mcu_test` at head, and
   `DATABASE_URL` pointing at it for the session. The Mac's paths above do not apply there:
-  Python 3.12 and Node 22 are on `PATH`, and `scripts/with-node.sh` runs on that Node.
+  Python 3.12 and Node 22 are on `PATH`, and `scripts/with-node.sh` runs on that Node, so pnpm
+  warns "Unsupported engine" there until the environment has 24 (`OWNER-ACTIONS.md`).
 - **No Postgres connection leaves a cloud container**; its proxy carries HTTPS only. Read the
   live database with `PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m
   src.scripts.live_sql "<one SELECT>"` (`--explain` for a plan, `--json` for rows), which
@@ -117,7 +119,7 @@ apps/api/.venv/bin/python3.12 -m pytest apps/api/tests
 apps/api/.venv/bin/ruff check apps/api && apps/api/.venv/bin/ruff format --check apps/api
 PYTHONPATH=apps/api apps/api/.venv/bin/mypy --config-file apps/api/pyproject.toml apps/api/src
 ```
-Frontend / shared (Node 20):
+Frontend / shared (Node 24):
 ```
 scripts/with-node.sh pnpm -r test
 scripts/with-node.sh pnpm --filter @mcu/shared typecheck

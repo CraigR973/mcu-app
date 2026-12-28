@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "/Users/craigrobinson/.nvm/versions/node/v20.20.2/bin/pnpm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeExecutable": "/bin/bash",
+      "runtimeArgs": ["../../scripts/with-node.sh", "pnpm", "run", "dev"],
       "port": 5173
     }
   ]

@@ -106,9 +106,13 @@ Group AS is in `docs/phase-batches.md`. **Answered 24 Dec, 21:13 GMT: all nine a
       times of 3 in WebKit and never in Chromium; not tried on a real iPhone. It fails
       `movie-night.spec.ts:235` in CI now and then. The fix keeps the poster's box one size, with a
       case like the film page's. A small change to the web app, on its own `fix/` branch.
-- [ ] **Move to Node 24? (28 Dec, #465)** CI and the Mac use Node 20, which ended on 30 Apr 2026;
-      Vercel builds the web on 26, because `package.json` accepts any newer Node. 24 is supported
-      until 30 Apr 2028. It would cover CI, `.nvmrc`, `package.json` and the cloud sessions.
+- [x] **Move to Node 24? (28 Dec, #465)** Yes: CI, `.nvmrc` and `package.json` moved on 28 Dec
+      (#466). Cloud sessions are the item below.
+- [ ] **Cloud sessions on Node 24? (28 Dec, #466)** They still run Node 22, so pnpm warns
+      "Unsupported engine" and carries on. Their image already has 24, and no environment setting
+      picks the version: it takes one line in `.claude/hooks/session-start.sh`, before the pnpm
+      install, that puts `/opt/node24/bin` first on `PATH` (and writes the same to
+      `CLAUDE_ENV_FILE`) when that folder exists. Say the word and an agent adds it.
 - [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
       about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
       10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.
@@ -886,15 +890,13 @@ access token lives 24 hours, so a cron container had no way to call either one. 
 `.railway/railway.ts`** — so this is no longer a click-through. It is two commands:
 
 ```
-PATH="$HOME/.nvm/versions/node/v22.23.2/bin:$PATH" "$HOME/.nvm/versions/node/v20.20.2/bin/railway" config plan
+scripts/with-node.sh railway config plan
 ```
 ```
-PATH="$HOME/.nvm/versions/node/v22.23.2/bin:$PATH" "$HOME/.nvm/versions/node/v20.20.2/bin/railway" config apply
+scripts/with-node.sh railway config apply
 ```
 
-**Both halves of that line are load-bearing** and neither is obvious: Node 22 because the
-IaC engine needs it, and the CLI's **full path** because the CLI lives in Node *20*'s bin,
-so putting 22 first on `PATH` makes `railway` itself vanish. See `.railway/README.md`.
+Run both from the repo root (`.railway/README.md`; rewritten 28 Dec, #466).
 
 `plan` is read-only; run it first and **check the last number on the `Plan:` line**. If
 anything is to be destroyed, stop — that is `DECISIONS.md` #124, which is how applying this
