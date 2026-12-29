@@ -2,6 +2,10 @@
 
 ## Now
 
+**29 Dec: Deals' shop pictures were blocked on the live site, fixed (#473).** The security header allowed
+images from the app and TMDB only; it now names Arrow's and 101 Films' picture hosts. Not yet seen on a
+real phone. A screen check on the harness does not prove the header: it sends none.
+
 **29 Dec: cloud sessions use Node 24, and the records describe this Mac (#472, PR 247).** The startup hook
 puts the image's Node 24 first on `PATH`, for its own install and for the session's commands, wherever
 `/opt/node24/bin` exists. **Not seen in a cloud session yet:** its test runs the hook with stand-ins, so

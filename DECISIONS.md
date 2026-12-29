@@ -11366,3 +11366,11 @@ contemporaneous.
      - **The owner's Mac changed on 27 Dec** (Apple M6). WebKit runs on it, but a full-length run can
        stall on a new window's blank first page, so CI's run is still the record;
        `cryptography` is the locked version, so STATUS gotcha 28 is over.
+
+473. **The shops' pictures are allowed by name (29 Dec).** AS3 (#455) drew a shop's own picture, but the
+     web app's security header allowed images from the app and TMDB only, so every one was refused on the
+     live site: 306 of 348 deals showed the placeholder. The harness sends no such header, so its case
+     passed. At the owner's go, `img-src` names `www.arrowfilms.com` and `101-films-store.com`, not every
+     secure site. A member's phone now loads those pictures from the two shops, without a referrer.
+     Second Sight, Powerhouse and Zavvi are not allowed; `test_shop_picture_hosts.py` lists them, so a new
+     sale shop needs a choice, and `shop-pictures.spec.ts` draws Deals under the header's image rule.
