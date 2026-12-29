@@ -85,7 +85,12 @@ unfaked host, or to a path on a faked host nobody wrote, fails the case that cau
   and the live match on an open page). Any other skip is a defect.
 - Wait for the state you need (`expect.poll`, a visible element), never for a time. Let a screen
   finish loading before leaving it.
-- **A page is never left mid-load** (`support/settle.ts`, `DECISIONS.md` #367). WebKit cancels
+- **Scroll with the wheel after Back** (`wheelTo`, `support/scroll-place.ts`, #471). A click scrolls to
+  its target by itself, and for 400 ms after Back the app undoes that: only a wheel, a touch or a key
+  ends its hold on the place it put back.
+- **A machine's WebKit can lack a speech engine** (#471): 1 browser job in 32, on every page. The
+  dictation case then prints a line and supplies a stand-in; that is not a skip.
+- **A page is never left mid-load** (`support/settle.ts`, `DECISIONS.md` #367, #471). WebKit cancels
   everything a page has in flight the moment a navigation starts, and the page meets each
   cancelled load as a failure: a save that never lands, a lazy chunk the app answers by reloading
   over the case's own navigation, or WebKit failing the navigation itself ("WebKit encountered an

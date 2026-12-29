@@ -22,6 +22,10 @@ import { test, type BrowserContext, type Page, type Request, type Response } fro
  * stays open for as long as its screen does (movie night's, the assistant's). The server has
  * answered by then, so a save has landed. An answer from the service worker's cache counts once it
  * arrives too: there is nothing left to fetch.
+ *
+ * A document counts as done once the next one is answered. eBay's stand-in page sends the person on
+ * before it has finished loading, and on 29 Dec CI's Chromium never said how its request ended, so a
+ * page that had been left long before held the next goto for the full ceiling (#471).
  */
 const QUIET_MS = 500
 /** Long enough for the slowest screen; a page still busy after this is reported, not left. */
@@ -51,7 +55,17 @@ class Traffic {
     page.on('response', (response) => {
       const request = response.request()
       if (ANSWERED_AT_HEADERS.has(request.resourceType()) || response.fromServiceWorker()) this.done(request)
+      if (request.isNavigationRequest()) this.replacedBy(request)
     })
+  }
+
+  /** The documents this frame asked for before this one are gone, said or not. */
+  private replacedBy(document: Request): void {
+    for (const earlier of [...this.open]) {
+      // Kept in the order they were asked for, so everything from here on is this document's.
+      if (earlier === document) return
+      if (earlier.isNavigationRequest() && earlier.frame() === document.frame()) this.done(earlier)
+    }
   }
 
   private done(request: Request): void {
