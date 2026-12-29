@@ -1,7 +1,7 @@
-import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+import { CancelledError, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Loader2, Tag, X } from 'lucide-react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { FormatBadge } from '@/components/movies/FormatBadge'
 import { Poster } from '@/components/movies/Poster'
 import { useAuth } from '@/context/auth'
 import {
+  DEALS_STEP,
   dismissDeal,
   fetchDeals,
   FORMATS,
@@ -27,6 +28,45 @@ import { cn, formatDate, formatDayMonth } from '@/lib/utils'
 const DISCOUNT_STEPS = [10, 25, 50] as const
 /** Batch T8a's finds, named so by the API (`services/ebay_watch/scan.py`). */
 const EBAY = 'eBay'
+
+/**
+ * The filters and how far the list was opened live in the address, so Back from a film's page
+ * finds the same deals (#469); until then both were forgotten with the page. Whatever the address
+ * holds that is not one of the page's own choices is left out.
+ */
+function readAddress(params: URLSearchParams): { filters: DealFilters; shown: number } {
+  const retailer = params.get('shop')
+  const genre = params.get('genre')
+  const formatCode = FORMATS.find((format) => format.value === params.get('format'))?.value
+  const minDiscount = DISCOUNT_STEPS.find((step) => String(step) === params.get('off'))
+  const shown = Number(params.get('shown'))
+  return {
+    filters: {
+      ...(retailer ? { retailer } : {}),
+      ...(genre ? { genre } : {}),
+      ...(formatCode ? { formatCode } : {}),
+      ...(minDiscount ? { minDiscount } : {}),
+    },
+    shown: shown > DEALS_STEP && shown % DEALS_STEP === 0 ? shown : DEALS_STEP,
+  }
+}
+
+function writeAddress(filters: DealFilters, shown: number): URLSearchParams {
+  const params = new URLSearchParams()
+  if (filters.retailer) params.set('shop', filters.retailer)
+  if (filters.genre) params.set('genre', filters.genre)
+  if (filters.formatCode) params.set('format', filters.formatCode)
+  if (filters.minDiscount) params.set('off', String(filters.minDiscount))
+  if (shown > DEALS_STEP) params.set('shown', String(shown))
+  return params
+}
+
+function dealsQueryOptions(filters: DealFilters, shown: number) {
+  return {
+    queryKey: ['deals', shown > DEALS_STEP ? { ...filters, limit: shown } : filters],
+    queryFn: () => fetchDeals(filters, shown),
+  }
+}
 
 /** The figure an eBay find was judged against, with its source. */
 function usualSourcesLine(sources: NonNullable<Deal['usualSources']>): string {
@@ -111,8 +151,11 @@ function DealCard({ deal }: { deal: Deal }) {
 
   const dismiss = useMutation({
     mutationFn: () => dismissDeal(deal.id, true),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['deals'] })
+    // A list read before this deal went would bring it back, so any still on its way is dropped
+    // and every list is read again. Awaited, so the button stays busy until the card has gone.
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: ['deals'] })
+      await queryClient.invalidateQueries({ queryKey: ['deals'] })
     },
   })
 
@@ -123,7 +166,8 @@ function DealCard({ deal }: { deal: Deal }) {
   return (
     // `min-w-0`: a grid item is otherwise as wide as its longest unbroken line, and an eBay
     // title is 80 characters (Batch T8a). The truncated title then ran off the card.
-    <article className="archive-panel flex min-w-0 gap-3 p-3 sm:p-4">
+    // `tabIndex`: "Show more" moves the focus to the first card it adds.
+    <article tabIndex={-1} className="archive-panel flex min-w-0 gap-3 p-3 sm:p-4">
       <div className="w-16 shrink-0 sm:w-20">
         <DealPicture deal={deal} isEbay={isEbay} />
       </div>
@@ -242,6 +286,71 @@ function DealCard({ deal }: { deal: Deal }) {
 }
 
 /**
+ * The next 60 (#469). They are fetched before the page opens to them, so a request that fails
+ * leaves every deal on show where it was. The caller gives it a key of the filters: one changed
+ * while the next 60 are on their way starts a new button, and the old answer opens nothing.
+ */
+function ShowMore({
+  filters,
+  shown,
+  onShown,
+}: {
+  filters: DealFilters
+  shown: number
+  onShown: (shown: number) => void
+}) {
+  const queryClient = useQueryClient()
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const here = useRef(false)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+
+  /** Read again when a dismissal dropped the list on its way (see the card's own mutation). */
+  async function load(next: number): Promise<void> {
+    try {
+      await queryClient.fetchQuery(dealsQueryOptions(filters, next))
+    } catch (reason) {
+      if (!(reason instanceof CancelledError)) throw reason
+      await load(next)
+    }
+  }
+
+  async function showMore() {
+    const next = shown + DEALS_STEP
+    setLoading(true)
+    setError(null)
+    try {
+      await load(next)
+      // The reader may have opened a film meanwhile: its address is not this page's to change.
+      if (here.current) onShown(next)
+    } catch (reason) {
+      if (here.current) setError(reason)
+    } finally {
+      if (here.current) setLoading(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <Button type="button" variant="outline" disabled={loading} onClick={() => void showMore()}>
+        {loading ? <Loader2 className="animate-spin" aria-hidden /> : null}
+        Show more
+      </Button>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive-text">
+          {queryErrorMessage(error, 'Could not load more deals.')}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/**
  * §5.9's feed and §5.10's curation.
  *
  * **The feed is empty until somebody runs a scrape, and that is the honest state.**
@@ -250,19 +359,36 @@ function DealCard({ deal }: { deal: Deal }) {
  * says who has to do what rather than implying there is simply nothing on offer.
  */
 export default function DealsPage() {
-  const [filters, setFilters] = useState<DealFilters>({})
+  const [params, setParams] = useSearchParams()
+  const { filters, shown } = readAddress(params)
   const { profile } = useAuth()
   const canEdit = profile?.role === 'admin'
 
-  const dealsQuery = useQuery({
-    queryKey: ['deals', filters],
-    queryFn: () => fetchDeals(filters),
-  })
+  const dealsQuery = useQuery(dealsQueryOptions(filters, shown))
 
   const data = dealsQuery.data
   const items = data?.items ?? []
+  const total = data?.total ?? items.length
   const state = listState(dealsQuery, items.length === 0)
   const filtered = Object.values(filters).some(Boolean)
+
+  /** A changed filter starts again at the first 60. */
+  function choose(change: DealFilters) {
+    setParams(writeAddress({ ...filters, ...change }, DEALS_STEP), { replace: true })
+  }
+
+  const clear = () => setParams(new URLSearchParams(), { replace: true })
+
+  // The button moves below the cards it adds, so the focus goes to the first of them: a keyboard
+  // or a screen reader would otherwise be left past all 60. The page itself does not move.
+  const cards = useRef<HTMLDivElement>(null)
+  const firstNew = useRef<number | null>(null)
+  useEffect(() => {
+    if (firstNew.current === null) return
+    const card = cards.current?.children[firstNew.current]
+    firstNew.current = null
+    if (card instanceof HTMLElement) card.focus({ preventScroll: true })
+  }, [items.length])
 
   return (
     <div className="page-shell space-y-6">
@@ -285,12 +411,7 @@ export default function DealsPage() {
                 type="button"
                 size="sm"
                 variant={filters.minDiscount === step ? 'default' : 'outline'}
-                onClick={() =>
-                  setFilters((current) => ({
-                    ...current,
-                    minDiscount: current.minDiscount === step ? null : step,
-                  }))
-                }
+                onClick={() => choose({ minDiscount: filters.minDiscount === step ? null : step })}
               >
                 {step}% or more
               </Button>
@@ -302,10 +423,7 @@ export default function DealsPage() {
                 size="sm"
                 variant={filters.formatCode === format.value ? 'default' : 'outline'}
                 onClick={() =>
-                  setFilters((current) => ({
-                    ...current,
-                    formatCode: current.formatCode === format.value ? null : format.value,
-                  }))
+                  choose({ formatCode: filters.formatCode === format.value ? null : format.value })
                 }
               >
                 {format.label}
@@ -321,12 +439,7 @@ export default function DealsPage() {
                   type="button"
                   size="sm"
                   variant={filters.retailer === retailer ? 'default' : 'outline'}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      retailer: current.retailer === retailer ? null : retailer,
-                    }))
-                  }
+                  onClick={() => choose({ retailer: filters.retailer === retailer ? null : retailer })}
                 >
                   {retailer}
                 </Button>
@@ -342,12 +455,7 @@ export default function DealsPage() {
                   type="button"
                   size="sm"
                   variant={filters.genre === genre ? 'default' : 'outline'}
-                  onClick={() =>
-                    setFilters((current) => ({
-                      ...current,
-                      genre: current.genre === genre ? null : genre,
-                    }))
-                  }
+                  onClick={() => choose({ genre: filters.genre === genre ? null : genre })}
                 >
                   {genre}
                 </Button>
@@ -356,7 +464,7 @@ export default function DealsPage() {
           )}
 
           {filtered && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setFilters({})}>
+            <Button type="button" size="sm" variant="ghost" onClick={clear}>
               Clear filters
             </Button>
           )}
@@ -401,7 +509,7 @@ export default function DealsPage() {
           }
           action={
             filtered ? (
-              <Button type="button" variant="outline" onClick={() => setFilters({})}>
+              <Button type="button" variant="outline" onClick={clear}>
                 Clear filters
               </Button>
             ) : canEdit ? (
@@ -414,16 +522,27 @@ export default function DealsPage() {
       ) : (
         <>
           <p className="text-sm text-muted-foreground">
-            {/* AS4: the feed sends its first 60, and until AS4 this said "60 deals" of 279. */}
-            {items.length < (data?.total ?? 0) ? `${items.length} of ${data?.total}` : items.length}{' '}
-            {(data?.total ?? items.length) === 1 ? 'deal' : 'deals'}
+            {/* AS4: until then this said "60 deals" when the first 60 of 279 were on show. */}
+            {items.length < total ? `${items.length} of ${total}` : items.length}{' '}
+            {total === 1 ? 'deal' : 'deals'}
             {filtered ? ' matching your filters' : ''}.
           </p>
-          <div className={cn('grid gap-4', 'sm:grid-cols-2 xl:grid-cols-3')}>
+          <div ref={cards} className={cn('grid gap-4', 'sm:grid-cols-2 xl:grid-cols-3')}>
             {items.map((deal) => (
               <DealCard key={deal.id} deal={deal} />
             ))}
           </div>
+          {items.length < total ? (
+            <ShowMore
+              key={writeAddress(filters, DEALS_STEP).toString()}
+              filters={filters}
+              shown={shown}
+              onShown={(next) => {
+                firstNew.current = items.length
+                setParams(writeAddress(filters, next), { replace: true })
+              }}
+            />
+          ) : null}
         </>
       )}
     </div>

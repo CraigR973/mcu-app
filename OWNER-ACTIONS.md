@@ -58,9 +58,10 @@ open items below.
       101 Films. No shop card should have a green percentage or a struck price yet; Arrow's say
       "RRP £x" and 101 Films' "the shop says was £x". From 28 Dec, Arrow's should also name its
       multibuy. The choices made for you are in #460; say if any is wrong.
-- [ ] **Whether Deals should reach past its first 60 (found in AS4, #460):** it showed 60 of 287 on 27
-      Dec, and 60 of 101 Films' 151 inside that filter; the rest cannot be reached. It was so before
-      AS4. A "Show more" button is a small follow-up; not approved, not built.
+- [x] **Whether Deals should reach past its first 60 (found in AS4, #460):** *Done 29 Dec at your word
+      (PR 244, #469).* A "Show more" button under the last card brings 60 more until none are left,
+      inside any filter. Back from a film finds your filters and your place. Not tried on a real
+      iPhone.
 - [ ] **AS8's live writes (#462): two done at your word, one tap left.**
   - [x] **1. Box labels: 31 rows.** *Done 27 Dec, 21:08 GMT (#464).* The Bond box (19), Kubrick (5),
         Daniel Craig (4) and Evil Dead (3) show no release label. Audit log entry `ce98a4ee`.
