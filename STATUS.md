@@ -2,6 +2,18 @@
 
 ## Now
 
+**29 Dec: two cinema labels no longer hide a film (#470, PR 245).** "Preview: The History of
+Concrete" (GFT, 29 Dec 20:40) and "Dune: Part Three - IMAX 2D (12A) - Open Caption" (the Science
+Centre, 10 Jan) each sat apart from their film, because the title rules knew neither label. Both now
+read as the film's own title; so do "Open Captioned" and "Open Captions". A label counts only when a
+colon, a dash or brackets set it off, so *The Preview Murder Mystery* and *The Open Caption* keep
+their names. The time itself now says "Open captions", as it says IMAX (#463): the film page's "Listed
+as" line names the listing, not which of the cinema's times it is. **Read over all 383 titles of the
+1,277 live listings, before and after: those two change and nothing else.** No live write: a lookup
+made under the old title is asked again, so the 08:00 job of 30 Dec applies it. A red `main` (#471,
+below) held the merge past this morning's, so *The History of Concrete*'s one showing, tonight, has no
+film. No migration or paid call. **Next:** housekeeping, then the read-backs under Next.
+
 **29 Dec: main's browser job is steady again (#471, PR 246). No app code changed.** It went red on Deals'
 merge (run 52468892903), in WebKit only, for two reasons, both in the tests. *Deals:* the case tapped a
 deal further down within 400 ms of Back, while the app still holds the place it put back. The driver's
@@ -12,7 +24,8 @@ machine whose WebKit has no speech engine, where the app rightly hides the butto
 that, supplies a stand-in and requires the button as before, and prints a line when it happens. *And:*
 the harness no longer waits for a page already left, which failed the eBay accounts case once.
 
-**29 Dec: Deals reaches every deal, 60 at a time (#469, PR 244).** It sent its first 60 and no way to
+**29 Dec: Deals reaches every deal, 60 at a time (#469, PR 244, `f0e2ea6`).** It sent its first 60 and no way to
+
 the rest: 60 of 288 on 29 Dec, 60 of 101 Films' 151. A **Show more** button under the last card brings
 the next 60 until none are left, inside any filter; a changed filter starts again at the first 60. The
 page asks for one longer list (120, 180, 240) rather than a second page, so a deal dismissed or found in
@@ -59,8 +72,8 @@ fixed since, above. *Read back, read-only:* AS8's three copies were found as 4K 
 Home's two rows went up with a push each. The admin then picked every waiting cinema film by tap, so
 **AS9's live write is not needed**. **Not seen yet:** a Vue showing after midnight; it has listed
 none. **Found on the way:** two listings of one showing each find no film, because "- Open Caption"
-(the Science Centre, 10 Jan) and "Preview:" (GFT, 29 Dec) are not labels the title rules know. No
-migration, no live write, no paid call. **Next:** AS7 once its secret is there.
+(the Science Centre, 10 Jan) and "Preview:" (GFT, 29 Dec) are not labels the title rules know (they
+are since 29 Dec, above). No migration, no live write, no paid call. **Next:** AS7 once its secret is there.
 
 **28 Dec: the app builds and tests on Node 24 (#466).** `.nvmrc`, CI and `package.json` (`24.x`)
 moved from 20 (PR 240, `258509c`), and Vercel's build from 26: its log says so, read with
@@ -1475,6 +1488,9 @@ exists (read 23 Dec), so nothing will build AN twice. **Nothing is queued to bui
     newest 8 scheduled copies and 3 by hand" step should delete exactly one copy,
     `db-backup-2026-12-11-48850675624`, and leave 5 scheduled (6 Dec's among them) and 3 by hand. A
     backup run by hand before then deletes 11 Dec's and 12 Dec's first instead.
+  - **The cinema listing (#470), after the 08:00 job on 30 Dec:** "Dune: Part Three - IMAX 2D (12A) -
+    Open Caption" `verified`, its time saying "Open captions". "Preview: The History of Concrete"
+    played once, on 29 Dec, before any job could reach it.
   - **On no date:** AS10's first real assistant failure, its cause first on the admin's Home (#456);
     AS3's pictures and AS4's prices on the owner's phone (OWNER-ACTIONS).
 - **Batch 21 (price history charts)** waits for real wants with two shops' prices; the test wants
@@ -1977,8 +1993,9 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **29 Dec — Two cinema labels no longer hide a film (#470, PR 245): "Preview:" before a title and "Open Caption(s|ed)" after one are read as labels, only when set off by a colon, a dash or brackets, and the time itself says "Open captions". Of all 383 live titles the two known ones change and nothing else. No live write; the 08:00 job of 30 Dec applies it.**
 - **29 Dec — main's browser job is steady again (#471, PR 246): red on #469's merge, in WebKit only. The Deals case scrolls as a reader does after Back; the dictation case no longer needs CI's machine to have a speech engine; the harness no longer waits for a page already left. No app code changed.**
-- **29 Dec — Deals reaches every deal (#469, PR 244): "Show more" asks for a list 60 longer each time, inside any filter, until none are left; the API's cap of 200 is gone and its order is total; filters and length live in the address, so Back from a film keeps them and your place, and a replaced address keeps its place on every page.**
+- **29 Dec — Deals reaches every deal (#469, PR 244, `f0e2ea6`): "Show more" asks for a list 60 longer each time, inside any filter, until none are left; the API's cap of 200 is gone and its order is total; filters and length live in the address, so Back from a film keeps them and your place, and a replaced address keeps its place on every page.**
 - **29 Dec — AS7 (#468, PR 243, `92144fa`), the last of Group AS: 11 record lines name members by role, the fixtures use invented names, `AGENTS.md` no longer opens "two-person", and CI's first job looks for members' names in what a change adds. It checks nothing until the owner adds the `MEMBER_NAMES` secret, and says so.**
 - **28 Dec — Every poster keeps its size when its picture fails (#467, PR 242): the shared `Poster` holds its own 2:3 box, so nothing under one moves in WebKit (up to 56 px before for one failure, on the match card). Compared before and after in WebKit at each of its 38 uses, three of them plain pictures until now (Releases, recommendations, a set's films). Home's own wrapper from PR 241 is gone; its browser case stays, with a new one on the match card.**
 - **28 Dec — "Deal another" on Home stays put when the featured film's picture fails (PR 241, `42597d5`): the link round the poster holds its box, with a WebKit case that is red without it (gotcha 39).**

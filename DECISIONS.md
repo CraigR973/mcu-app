@@ -11269,7 +11269,7 @@ contemporaneous.
        and each failed a test. Run by hand with the real names on this change: none found.
 
 469. **Deals reaches every deal: "Show more" asks for one longer list, not a second page (29 Dec).**
-     The gap found in AS4 (#460), at the owner's word of 28 Dec. PR 244.
+     The gap found in AS4 (#460), at the owner's word of 28 Dec. PR 244, `f0e2ea6`.
      - **Before:** the API sent its first 60 with a total, 200 at the very most, and the page had no
        way to ask for more: 60 of 288 on 29 Dec, 60 of 151 inside one shop's filter.
      - **How it works:** each tap asks for the same list 60 longer (120, 180, 240) and opens it once it
@@ -11301,6 +11301,30 @@ contemporaneous.
      - **Guards:** `test_deals_show_more.py` (8), `DealsPage.more.test.tsx` (8), one in
        `ScrollMemory.test.tsx`, and `deals-more.spec.ts` in the browser. 15 deliberate breaks to the
        web side each failed a test.
+
+470. **"Preview:" and "Open Caption" are labels, not part of a film's name (29 Dec).** Adds to #463's
+     title rules, at the owner's word of 28 Dec. PR 245.
+     - **The two listings:** "Preview: The History of Concrete" (GFT) and "Dune: Part Three - IMAX 2D (12A)
+       - Open Caption" (the Science Centre) found no film, because the whole title was searched for.
+       Everyman's "Members' Preview:" was known already; this is the same label for everyone.
+     - **The rule:** "Preview:" before a title, with its colon; "Open Caption", "Open Captions" or "Open
+       Captioned" after one, with or without a hyphen, when a dash, a colon or brackets set it off.
+       Bare words are left alone, so *The Preview Murder Mystery*, *Sneak Preview* and *The Open
+       Caption* are read whole. Neither label is ever a film's own words, so unlike a studio's name
+       the title as listed is not searched first.
+     - **The time says "Open captions",** beside IMAX, when only its title did. The film page gives a
+       cinema's titles in one "Listed as" line, which does not say which time is which, and no other
+       screen shows them, so a reader could not tell the captioned showing. As #463 did for IMAX.
+     - **Nothing else moved:** all 383 titles of the 1,277 live listings, read by the old rules and the
+       new. Four other titles that say "Preview" still find no film ("(with Exclusive Preview)" twice,
+       "(Club Vue Preview)", "IMAX Preview Screening (12A)"). Their showings are over, so they are left.
+     - **How it reaches live:** no write by hand. A kept "no film with this title" records what it asked
+       (#463), and these two now ask something else, so the next 08:00 job looks them up again. That is
+       30 Dec's: `main` was red on the morning of 29 Dec (#471), so *The History of Concrete*'s one
+       showing, that evening, had no film.
+     - **Choice made on the owner's behalf, open to overrule:** the words "Open captions" on the time.
+     - **Guards:** `test_cinema_identity.py` and `test_cinema_metadata.py`, and AS9's browser case now
+       holds a captioned listing.
 
 471. **The browser suite scrolls as a reader does, and asks the browser what it can do (29 Dec).** `main`
      went red on #469's merge, in WebKit only. PR 246. No app code changed, and no check was dropped.

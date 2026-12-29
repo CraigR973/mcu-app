@@ -887,6 +887,9 @@ async def test_a_title_with_a_studios_name_is_searched_whole_and_then_without_it
         ("Clayface - The IMAX Experience", None, True),
         ("Clayface (IMAX)", None, True),
         ("Disney's Clayface", None, True),
+        # #470: asked for with its label on, the day before the rule knew the label.
+        ("Preview: Clayface", "Preview: Clayface", True),
+        ("Clayface - Open Caption", "Clayface - Open Caption", True),
         # Kept since: the question it asked is the question now, or it is not.
         ("Disney's Clayface", "Clayface", False),
         ("Disney's Clayface", "Disney's Clayface", True),
