@@ -53,7 +53,7 @@ open items below.
       and not on 25 Dec), so its offer on Deals is a rotating part of a longer sale. The
       check now says "Stopped at the 5-page limit; the sale may be longer." Raising it asks
       the shop for more pages a night (politeness). Not urgent; no agent changes it.
-- [ ] **Deals' pictures on your phone (AS3, #455):** open Deals; each card should show the shop's picture of the disc, its title on two lines. Then tick §1e below. Whether to use Wanted again is also yours: while it is empty, Deals, Wanted and the sale push say eBay looks for upgrades only, and nothing was added to it.
+- [ ] **Deals' pictures on your phone (AS3, #455):** open Deals; each card should show the shop's picture of the disc, its title on two lines. (Arrow's and 101 Films' pictures were blocked on the live site until 29 Dec, #473; close the app and reopen it first.) Then tick §1e below. Whether to use Wanted again is also yours: while it is empty, Deals, Wanted and the sale push say eBay looks for upgrades only, and nothing was added to it.
 - [ ] **Deals' prices on your phone (AS4, #460), from 27 Dec:** open Deals and tap Arrow Video, then
       101 Films. No shop card should have a green percentage or a struck price yet; Arrow's say
       "RRP £x" and 101 Films' "the shop says was £x". From 28 Dec, Arrow's should also name its
