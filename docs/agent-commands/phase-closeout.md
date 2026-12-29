@@ -68,7 +68,8 @@ scripts/push-window.sh && gh pr merge <number> --merge
    headings stopped existing when Batch 10 removed §16, so the step became a silent no-op
    and eight consecutive close-outs skipped it — leaving nine §17 rows reading "Not yet
    built" for work that had shipped. §17 is now the thing to update.*
-10. Update `STATUS.md` — overwrite the "Now" block, prepend a dated line to the "Log".
+10. Update `STATUS.md` — overwrite the "Now" block, prepend a dated line to the "Log". An entry
+    that leaves Now goes, word for word, to the top of `docs/status-archive.md` (#472).
     Append to `DECISIONS.md` only if a durable decision was made.
 
     *"The Now block" means `## Now` up to the next heading — **not** everything before

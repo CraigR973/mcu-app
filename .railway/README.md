@@ -120,4 +120,4 @@ a global upgrade. Never assume `config plan` authorises `config apply`.
 are live. The API restarts on failure up to 3 times, as this file says, and `cron-reminders`'
 TMDB lookups have succeeded on every daily run since 4 Nov (508 of 508 requests by 22 Nov), so
 the plan is right. No apply after 2 Nov is recorded, and the owner is not sure whether one ran
-(`STATUS.md`, 22 Nov).
+(`docs/status-archive.md`, 22 Nov).

@@ -3,7 +3,8 @@
 #
 # What it leaves ready, every time:
 #   - apps/api/.venv on Python 3.12 with the locked dev dependencies (hashes checked);
-#   - the pnpm workspace installed from the lockfile;
+#   - Node 24 first on PATH, where the image has it, and the pnpm workspace installed from the
+#     lockfile on it;
 #   - a throwaway Postgres 16 on localhost:5433 with `mcu_test` migrated to head, and
 #     DATABASE_URL plus CI's test JWT secrets exported for the session, so pytest runs
 #     against it and never against production;
@@ -24,6 +25,7 @@ PG_BIN=/usr/lib/postgresql/16/bin
 PG_ROOT=/tmp/mcu-pg
 PG_DATA="$PG_ROOT/data"
 TEST_DB_URL=postgresql://postgres@localhost:5433/mcu_test
+NODE24_BIN=/opt/node24/bin
 RAILWAY_CLI_VERSION=5.63.1
 notes=()
 
@@ -45,7 +47,15 @@ fi
 step "the API's locked dependencies" "$R/apps/api/.venv/bin/pip" install --quiet \
   --disable-pip-version-check --require-hashes -r "$R/apps/api/requirements-dev.lock"
 
-# 2. The web app and the shared package.
+# 2. The web app and the shared package, on the Node `.nvmrc` names. The image starts on 22 and no
+# environment setting picks another, but it carries 24 beside it (DECISIONS.md #466, #472).
+if [ -d "$NODE24_BIN" ]; then
+  export PATH="$NODE24_BIN:$PATH"
+  if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+    # Single quotes: the session's own PATH is the one to put it in front of.
+    echo 'export PATH="'"$NODE24_BIN"':$PATH"' >>"$CLAUDE_ENV_FILE"
+  fi
+fi
 step "the pnpm workspace" pnpm -C "$R" install --frozen-lockfile
 
 # 3. A throwaway Postgres for the API's tests and the migration round trip.

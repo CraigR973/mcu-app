@@ -62,27 +62,15 @@ open items below.
       (PR 244, `f0e2ea6`, #469).* A "Show more" button under the last card brings 60 more until none are left,
       inside any filter. Back from a film finds your filters and your place. Not tried on a real
       iPhone.
-- [ ] **AS8's live writes (#462): two done at your word, one tap left.**
+- [x] **AS8's live writes (#462): all three done.**
   - [x] **1. Box labels: 31 rows.** *Done 27 Dec, 21:08 GMT (#464).* The Bond box (19), Kubrick (5),
         Daniel Craig (4) and Evil Dead (3) show no release label. Audit log entry `ce98a4ee`.
   - [x] **2. Three copies' disc pages: 9 rows.** *Done 27 Dec, 21:09 GMT (#464).* *Clear and Present
         Danger*, *Contagion* and *Shutter Island* are 4K and showed a Blu-ray's details. They show
         none until a 02:00 disc specs run finds their 4K releases; one it is not sure of comes to you
         under Disc specs. Audit log entry `1e9d1e28`. *28 Dec, 02:02: all three found and read as 4K.*
-  - [ ] **3. The sets' refresh: tap "Refresh from TMDB" on Completion** (about a minute). It puts the
-        5 owned films back in their 7 sets and clears Home's row; the 08:00 check pushed you once about
-        them on 28 Dec. It also brings in whatever TMDB has changed in the other 33 sets, which
-        nobody can say in advance; the last refresh changed 18. **To see that first,** the counted
-        way gives a dry run (about 40 rows), all 40 sets or none, and an Audit log entry. It reads
-        TMDB, so both commands run inside the live API container (`railway ssh --service api`), the
-        second at your word on the first one's counts (`docs/agent-commands/live-write.md`):
-
-        ```bash
-        python -m src.scripts.live_write plan as8_refresh_sets --out /tmp/as8-refresh-sets.json
-        ```
-        ```bash
-        python -m src.scripts.live_write apply as8_refresh_sets --rows <N> --hash <hash> --words "<what you said>"
-        ```
+  - [x] **3. The sets' refresh.** *You tapped "Refresh from TMDB" on 28 Dec; all 40 sets read back
+        at 23:24 GMT, and Home's row about them is clear (read 29 Dec, 01:48).*
 - [x] **AS9's live write (#463): not needed.** *28 Dec:* you picked every waiting cinema film by tap,
       all 10 cards, *Nine to Five* included, so there is nothing left for it to settle.
 - [ ] **Rotate the database owner password (25 Dec).**
@@ -97,11 +85,10 @@ open items below.
       shop's own picture on Deals is left as it was; nothing moved there when measured.
 - [x] **Move to Node 24? (28 Dec, #465)** Yes: CI, `.nvmrc` and `package.json` moved on 28 Dec
       (#466). Cloud sessions are the item below.
-- [ ] **Cloud sessions on Node 24? (28 Dec, #466)** They still run Node 22, so pnpm warns
-      "Unsupported engine" and carries on. Their image already has 24, and no environment setting
-      picks the version: it takes one line in `.claude/hooks/session-start.sh`, before the pnpm
-      install, that puts `/opt/node24/bin` first on `PATH` (and writes the same to
-      `CLAUDE_ENV_FILE`) when that folder exists. Say the word and an agent adds it.
+- [x] **Cloud sessions on Node 24? (28 Dec, #466)** *Done 29 Dec at your yes (PR 247, #472).* The
+      startup hook puts the image's own Node 24 first on `PATH`, for its install and for the
+      session's commands. It cannot be tried from the Mac: the next cloud session's
+      `node --version` should say v24, and pnpm should stop warning "Unsupported engine".
 - [ ] **How far back the backups should reach (AS11, #461):** the approved 8 scheduled copies reach
       about six weeks (five to seven), not eight, because the monthly drill's copy is one of them.
       10 would reach about eight. One number in the code; it changes the Privacy page's "8" too.
@@ -115,11 +102,11 @@ open items below.
       (11:49, 11:50) stopped before any model call because the script names both variables when
       either is missing: `railway run --service api` does pass `ANTHROPIC_API_KEY`, but
       `NEON_READONLY_URL` is not a Railway variable (#459).
-- [ ] **The 25 Dec 08:00 job did not run:** AS3's merge and docs push (07:57, 07:59) redeployed it
+- [x] ***Closed 28 Dec at your word.* The 25 Dec 08:00 job did not run:** AS3's merge and docs push (07:57, 07:59) redeployed it
       as it came due, so Railway skipped it: no morning push, daily check, cinema programme or TMDB
       refresh on 25 Dec. AS1's watcher pushed you once at 10:21, as designed. Re-running it by hand
-      is a live job run and yours; otherwise the next is 26 Dec 08:00 (#459). **Read 27 Dec: the
-      26 and 27 Dec runs were clean, so nothing is left here but your word to close it.**
+      is a live job run and yours; otherwise the next is 26 Dec 08:00 (#459). *Read 27 Dec: the
+      26 and 27 Dec runs were clean.*
 - [ ] **A member's empty diary (AS5, #457):** 1 member has a Letterboxd username whose only sync
       (19 Dec) read 0 entries. No live row was backfilled; their Watch history and your People
       screen show the line after the 26 Dec 08:00 weekly sync, if it reads nothing again. **It did

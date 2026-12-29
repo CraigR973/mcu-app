@@ -24,10 +24,15 @@ against one.
 **Since migration 077 (AE7, #355) the server needs Postgres's `pg_trgm` and `unaccent`
 extensions**, which search depends on. CI's service container has both. pgserver, below, ships
 neither; `scripts/pgserver-extensions.sh` builds both into it (#370). Run it once, and again
-after any rebuild of the API venv, which removes them. On Craig's Mac (Intel, four cores) a
-full Chromium run took 30.5 minutes on 13 Nov, against about 7 in CI, and 6 of its 117 cases
-failed there that passed when re-run on their own and pass in CI, so a full local run is not
-yet a clean gate; CI stays the authority.
+after any rebuild of the API venv, which removes them.
+
+**On Craig's Mac (Apple M6, 12 cores, since 27 Dec 2026)** a full Chromium run took 6.4 minutes on
+29 Dec, and all 170 of its cases passed. WebKit runs there too, but a full-length run can stall: a
+new window's first page stays blank and sends no request, so 2 to 4 of about 169 cases time out
+(seen five times over on 28 Dec, with and without the change under test). The same cases pass on
+their own, and CI has not shown it. Firefox did not start from an agent's shell on 29 Dec: macOS refused it a
+sandbox step, which nobody has looked into. **So run the cases you touch locally; CI's run is the
+record.**
 
 ```bash
 # once per sitting: a local server (pgserver is in the API venv); keep the path short
