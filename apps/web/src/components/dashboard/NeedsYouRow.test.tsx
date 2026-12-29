@@ -733,7 +733,7 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     api.fetchAttention.mockResolvedValue({
       checkedAt: '2026-11-13T08:00:00Z',
       items: [
-        { ...problem('person:p-scott:notifications', 'Scott has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Scott' },
+        { ...problem('person:p-wren:notifications', 'Wren has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Wren' },
         problem('identify:year-doubt', '2 identified films have a disc page or review for another year.'),
       ],
     })
@@ -741,7 +741,7 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     const row = await screen.findByRole('region', { name: /Needs you/ })
     await vi.waitFor(() => expect(within(row).getAllByRole('listitem')).toHaveLength(1))
     expect(within(row).getByText(/2 identified films/)).toBeTruthy()
-    expect(within(row).queryByText(/Scott/)).toBeNull()
+    expect(within(row).queryByText(/Wren/)).toBeNull()
   })
 
   it('speaks to the admin on their own rows, never of them by name (AS1, UX62-04)', async () => {
@@ -773,7 +773,7 @@ describe('AF1 (#372): Mark puts every disc back, and Craig’s Needs attention i
     api.fetchNeedsYou.mockResolvedValue({ items: [] })
     api.fetchAttention.mockResolvedValue({
       checkedAt: null,
-      items: [{ ...problem('person:p-scott:notifications', 'Scott has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Scott' }],
+      items: [{ ...problem('person:p-wren:notifications', 'Wren has no phone getting notifications.'), aboutProfileId: '3f2504e0-4f89-41d3-9a0c-0305e82c3611', aboutName: 'Wren' }],
     })
     renderRow()
     await vi.waitFor(() => expect(api.fetchAttention).toHaveBeenCalled())

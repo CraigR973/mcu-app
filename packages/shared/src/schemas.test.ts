@@ -2603,9 +2603,9 @@ describe('Batch X2 — what needs attention, and where deals come from', () => {
     expect(attentionSchema.parse({ items: [sent], checkedAt: null }).items[0]).toEqual(sent)
     expect(() => attentionSchema.parse({ items: [{ key: 'x', message: '', since: null }], checkedAt: null })).toThrow()
     // AQ3 (#446): whose phone a phone problem is about; absent from an API before it.
-    const scott = '3f2504e0-4f89-41d3-9a0c-0305e82c3411'
-    const phone = { key: `person:${scott}:notifications`, message: 'Scott has no phone getting notifications.', since: null, aboutProfileId: scott, aboutName: 'Scott' }
-    expect(attentionSchema.parse({ items: [phone], checkedAt: null }).items[0]).toMatchObject({ aboutProfileId: scott, aboutName: 'Scott' })
+    const wren = '3f2504e0-4f89-41d3-9a0c-0305e82c3411'
+    const phone = { key: `person:${wren}:notifications`, message: 'Wren has no phone getting notifications.', since: null, aboutProfileId: wren, aboutName: 'Wren' }
+    expect(attentionSchema.parse({ items: [phone], checkedAt: null }).items[0]).toMatchObject({ aboutProfileId: wren, aboutName: 'Wren' })
     expect(() => attentionSchema.parse({ items: [{ ...phone, aboutProfileId: 'not-an-id' }], checkedAt: null })).toThrow()
   })
 

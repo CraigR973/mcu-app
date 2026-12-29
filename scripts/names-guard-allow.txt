@@ -1,0 +1,8 @@
+# Phrases the names guard lets through (scripts/names-guard.py, DECISIONS.md #468).
+#
+# One a line, matched letter for letter. A phrase belongs here when it holds a first name but is
+# about a film, a film person or an everyday word: "Wren Day" for a character, "wren" for the
+# bird. Give the whole phrase. A name alone, with its capital, is not let through, and would be
+# one more public line that names someone.
+#
+# This file is public, so never say here who a phrase was mistaken for.

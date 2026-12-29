@@ -101,21 +101,21 @@ describe('attentionRows — AF1 (#372): Needs attention as rows of Craig’s Nee
     const phone = (key: string, who: string | null, name: string | null) => ({
       ...problem(key, `${name ?? 'Someone'} has no phone getting notifications.`), aboutProfileId: who, aboutName: name,
     })
-    const [scott, own, older] = attentionRows({
+    const [wren, own, older] = attentionRows({
       checkedAt: null,
       items: [
-        phone(`person:${MARK}:notifications`, MARK, 'Scott'),
+        phone(`person:${MARK}:notifications`, MARK, 'Wren'),
         phone('person:p-craig:notifications', 'p-craig', 'Craig'),
-        problem('person:p-zoe:notifications', 'Zoe has no phone getting notifications.'),
+        problem('person:p-tove:notifications', 'Tove has no phone getting notifications.'),
       ],
     }, 'p-craig')
-    // Only Scott can fix his phone: his row, under "Waiting on others", opening his page.
-    expect(scott).toMatchObject({ kind: 'app', label: 'Scott', own: false, ownerId: MARK })
+    // Only Wren can fix their phone: their row, under "Waiting on others", opening their page.
+    expect(wren).toMatchObject({ kind: 'app', label: 'Wren', own: false, ownerId: MARK })
     // The reader's own phone, and a row from an API before AQ3, stay App rows on the reader.
     expect(own).toMatchObject({ label: 'App', own: true, ownerId: null, to: '/settings?tab=notifications' })
     // AS1 (UX62-04): the reader's own phone is said to them, not by their name.
     expect(own.title).toBe('Your phone is not getting notifications.')
-    expect(scott.title).not.toBe('Your phone is not getting notifications.')
+    expect(wren.title).not.toBe('Your phone is not getting notifications.')
     expect(older).toMatchObject({ label: 'App', own: true, ownerId: null })
   })
 

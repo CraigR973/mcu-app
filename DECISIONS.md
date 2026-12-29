@@ -10438,8 +10438,8 @@ contemporaneous.
      - *Rejected:* a collapsed "Others" section at the foot of Home, which is still Home.
 
 446. **AQ3: somebody else's phone not getting notifications is their item, not an App row on
-     Craig's Home (23 Dec).** After AQ2 (#445) two App rows stayed on his Home, Scott's and
-     Andrea's phones; asked whether those were not for the people themselves, the owner said "Yes,
+     Craig's Home (23 Dec).** After AQ2 (#445) two App rows stayed on his Home, two
+     members' phones; asked whether those were not for the people themselves, the owner said "Yes,
      move them". The attention read now names the person a `person:<id>:notifications` problem is
      about, and Needs you shows it as theirs: off Home, on the Needs you page under "Waiting on
      others", the label opening their page. Each person already sees their own phone notice on
@@ -11234,3 +11234,36 @@ contemporaneous.
        faintly (at most 7 levels of 255) at their rounded corners.
      - **Not covered:** a shop's own picture on Deals, which is not a film poster and moved nothing
        (STATUS gotcha 39).
+
+468. **AS7: members are written by role in public files, and CI looks for their names in what a
+     change adds (29 Dec).** DS57-03 and PV59-02, by decision 2 of #452. PR 243.
+     - **What changed in the records:** 11 lines of STATUS, this file and the ledger now say "one
+       member" or "two members"; the fixtures of four web and shared test files use two invented
+       names, and one API test a role. Every other line that matches a member's name was read: film
+       people, film titles, and two chance strings in recorded eBay answers. They stay. The agent
+       instructions no longer open "a private, two-person app".
+     - **The guard** is `scripts/names-guard.py`, the first step of CI's first job, on every push and
+       pull request. It reads the names from the repository secret `MEMBER_NAMES`, compares the change
+       with where it began, and fails on a match in the added lines or in a new file's path, with the
+       file and line number and never the name. A name inside an identifier counts (`wrenPhone`,
+       `p-wren`: Wren is invented); one inside a longer word does not ("wrench"). The three lock
+       files are not read: three letters of a checksum can spell a name.
+     - **The allow-list,** `scripts/names-guard-allow.txt`, is for a name that is also an everyday
+       word, a film or a film person: whole phrases, matched letter for letter. **A name alone, with
+       its capital, allows nothing.** Otherwise one entry would switch the guard off for that person
+       and be the next public line to name them. It starts empty, since what is already in the
+       repository is not an added line.
+     - **Without the secret it passes, and says that it checked nothing,** as a warning on the run's
+       page. The same on a pull request from a fork, which GitHub gives no secrets. The secret is one
+       command from the owner (`OWNER-ACTIONS.md`).
+     - **What it cannot do.** It reports late: a name is public once it is pushed, and the history
+       keeps it (no rewrite, #452). It does not read commit messages or pull request text; on 29 Dec
+       none of the 242 pull requests, their comments or the commit messages held one. A nickname or a
+       misspelling passes.
+     - **Choices made on the owner's behalf, open to overrule:** a step in the first job, not an
+       eighth job, so it answers in seconds and "seven jobs" stays true; the change as a whole, not
+       each commit in it; the file and line in a public log, as the batch asked, though anyone can then
+       open that line.
+     - **Guards:** `test_names_guard.py`, 44 cases with invented names only: an added match fails, a
+       removed line passes, an allowed word passes. Each of its rules was broken in turn, 28 breaks,
+       and each failed a test. Run by hand with the real names on this change: none found.
