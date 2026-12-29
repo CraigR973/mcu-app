@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 
 import { posters } from '../support/cinema-view.ts'
 import { ADMIN, PHONE, phoneShots } from '../support/phone.ts'
-import { tapKeepingPlace } from '../support/scroll-place.ts'
+import { tapKeepingPlace, wheelTo } from '../support/scroll-place.ts'
 import { expect, test } from '../support/test.ts'
 
 // #469: Deals showed its first 60 and no way to the rest (60 of 287 on 27 Dec, 60 of 151 inside
@@ -55,6 +55,7 @@ test('Deals reaches every deal, 60 at a time, and keeps your place', async ({ db
 
     // Dismissing one further down takes that one out, brings the next in, and moves nothing.
     const unwanted = cards.filter({ hasText: title(75) })
+    await wheelTo(main, unwanted, 250)
     const at = await tapKeepingPlace(main, unwanted.getByRole('button', { name: 'Not interested' }))
     await expect(count('120 of 129 deals')).toBeAttached()
     await expect(unwanted).toHaveCount(0)
@@ -85,6 +86,19 @@ test('Deals reaches every deal, 60 at a time, and keeps your place', async ({ db
       ...await phoneShots(signedIn, ADMIN, 'deals-more-count', `${shop}&shown=120`, { prepare: posters, ready: ready('120 of 129 deals', false) }, testInfo),
     ]
     expect(files).toHaveLength(4)
+
+    // Dismissing one half off the top of the screen: the browser may hold the deals below it still
+    // instead, by scrolling back the one row that went. Either way nothing in view jumps (#471).
+    const edge = cards.filter({ hasText: title(20) })
+    await wheelTo(main, edge, -60)
+    const row = (await cards.nth(1).boundingBox())!.y - (await cards.nth(0).boundingBox())!.y
+    const cut = await tapKeepingPlace(main, edge.getByRole('button', { name: 'Not interested' }))
+    await expect(count('60 of 128 deals')).toBeAttached()
+    await expect(edge).toHaveCount(0)
+    await expect.poll(async () => {
+      const moved = (await place()) - cut
+      return Math.min(Math.abs(moved), Math.abs(moved + row))
+    }).toBeLessThanOrEqual(2)
   } finally {
     db.sql(`DELETE FROM deals WHERE retailer_name_snapshot = '${SHOP}'`)
   }

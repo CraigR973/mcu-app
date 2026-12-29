@@ -2,6 +2,16 @@
 
 ## Now
 
+**29 Dec: main's browser job is steady again (#471, PR 246). No app code changed.** It went red on Deals'
+merge (run 52468892903), in WebKit only, for two reasons, both in the tests. *Deals:* the case tapped a
+deal further down within 400 ms of Back, while the app still holds the place it put back. The driver's
+own scroll was undone three times, and its fourth try left the deal half off the top, where dismissing
+it makes the browser scroll back one row to keep the rest still. The case now turns the wheel, as a
+reader does, and checks that position too. *Dictation:* 1 of the last 32 browser jobs landed on a
+machine whose WebKit has no speech engine, where the app rightly hides the button. The case checks
+that, supplies a stand-in and requires the button as before, and prints a line when it happens. *And:*
+the harness no longer waits for a page already left, which failed the eBay accounts case once.
+
 **29 Dec: Deals reaches every deal, 60 at a time (#469, PR 244).** It sent its first 60 and no way to
 the rest: 60 of 288 on 29 Dec, 60 of 101 Films' 151. A **Show more** button under the last card brings
 the next 60 until none are left, inside any filter; a changed filter starts again at the first 60. The
@@ -1967,6 +1977,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **29 Dec — main's browser job is steady again (#471, PR 246): red on #469's merge, in WebKit only. The Deals case scrolls as a reader does after Back; the dictation case no longer needs CI's machine to have a speech engine; the harness no longer waits for a page already left. No app code changed.**
 - **29 Dec — Deals reaches every deal (#469, PR 244): "Show more" asks for a list 60 longer each time, inside any filter, until none are left; the API's cap of 200 is gone and its order is total; filters and length live in the address, so Back from a film keeps them and your place, and a replaced address keeps its place on every page.**
 - **29 Dec — AS7 (#468, PR 243, `92144fa`), the last of Group AS: 11 record lines name members by role, the fixtures use invented names, `AGENTS.md` no longer opens "two-person", and CI's first job looks for members' names in what a change adds. It checks nothing until the owner adds the `MEMBER_NAMES` secret, and says so.**
 - **28 Dec — Every poster keeps its size when its picture fails (#467, PR 242): the shared `Poster` holds its own 2:3 box, so nothing under one moves in WebKit (up to 56 px before for one failure, on the match card). Compared before and after in WebKit at each of its 38 uses, three of them plain pictures until now (Releases, recommendations, a set's films). Home's own wrapper from PR 241 is gone; its browser case stays, with a new one on the match card.**
