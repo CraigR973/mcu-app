@@ -59,7 +59,7 @@ open items below.
       "RRP £x" and 101 Films' "the shop says was £x". From 28 Dec, Arrow's should also name its
       multibuy. The choices made for you are in #460; say if any is wrong.
 - [x] **Whether Deals should reach past its first 60 (found in AS4, #460):** *Done 29 Dec at your word
-      (PR 244, #469).* A "Show more" button under the last card brings 60 more until none are left,
+      (PR 244, `f0e2ea6`, #469).* A "Show more" button under the last card brings 60 more until none are left,
       inside any filter. Back from a film finds your filters and your place. Not tried on a real
       iPhone.
 - [ ] **AS8's live writes (#462): two done at your word, one tap left.**
