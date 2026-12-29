@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
 
-import { forget, remember, remembered, restore, scrollToHeading } from '@/lib/scroll-memory'
+import { forget, regions, remember, remembered, restore, scrollToHeading } from '@/lib/scroll-memory'
 
 /**
  * Back keeps your place — AF4 (#372, snag 4). Mounted once, inside the app's layout.
@@ -49,7 +49,15 @@ export function ScrollMemory() {
       const main = document.querySelector<HTMLElement>('[data-scroll-memory="main"]')
       if (main) main.scrollTop = 0
     }
-    // REPLACE: a filter or a matched listing's new address. The reader stays where they are.
+    if (type === 'REPLACE') {
+      // A filter, more of a list, or a matched listing's new address. The reader stays where they
+      // are, and that is this step's place too: without it, opening a film before scrolling again
+      // left Back with nowhere to return to (#469).
+      for (const region of regions()) {
+        const name = region.dataset.scrollMemory
+        if (name) remember(location.key, name, region.scrollTop)
+      }
+    }
     return undefined
   }, [location.key, location.hash, type])
 

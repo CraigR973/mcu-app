@@ -11236,7 +11236,7 @@ contemporaneous.
        (STATUS gotcha 39).
 
 468. **AS7: members are written by role in public files, and CI looks for their names in what a
-     change adds (29 Dec).** DS57-03 and PV59-02, by decision 2 of #452. PR 243.
+     change adds (29 Dec).** DS57-03 and PV59-02, by decision 2 of #452. PR 243, `92144fa`.
      - **What changed in the records:** 11 lines of STATUS, this file and the ledger now say "one
        member" or "two members"; the fixtures of four web and shared test files use two invented
        names, and one API test a role. Every other line that matches a member's name was read: film
@@ -11267,3 +11267,37 @@ contemporaneous.
      - **Guards:** `test_names_guard.py`, 44 cases with invented names only: an added match fails, a
        removed line passes, an allowed word passes. Each of its rules was broken in turn, 28 breaks,
        and each failed a test. Run by hand with the real names on this change: none found.
+
+469. **Deals reaches every deal: "Show more" asks for one longer list, not a second page (29 Dec).**
+     The gap found in AS4 (#460), at the owner's word of 28 Dec. PR 244.
+     - **Before:** the API sent its first 60 with a total, 200 at the very most, and the page had no
+       way to ask for more: 60 of 288 on 29 Dec, 60 of 151 inside one shop's filter.
+     - **How it works:** each tap asks for the same list 60 longer (120, 180, 240) and opens it once it
+       has arrived. The button goes when nothing is left. The count line reads "120 of 288 deals".
+     - **Rejected: pages, as the Archive's API has them, and a cursor.** A deal dismissed or found
+       between two pages moves every later one along, so a page can repeat or skip one, and each
+       dismissal would mean reading every open page again. One list cannot do either. The cost is that
+       what is on show is sent again: all 288 come to about 28 KB compressed. The API read and ordered
+       every live deal for each request already.
+     - **No upper bound on `limit`.** Nothing beyond the live deals can be sent. The order now ends
+       with the deal's id: two alike in everything had no order of their own, so a longer list was
+       not certain to begin with the shorter one.
+     - **The filters and the length live in the address** (`shop`, `genre`, `format`, `off`, `shown`),
+       replacing the page's step in history rather than adding one. Back from a film's page finds
+       them; until now both were forgotten with the page. A changed filter drops the length.
+     - **The next 60 are fetched before the page opens to them,** so a failed request leaves every deal
+       on show and says so by the button.
+     - **A dismissal drops any list still on its way and has it read again:** one read a moment before
+       the dismissal would have brought the deal back.
+     - **The page does not move:** the new deals open where the button was, and the focus goes to the
+       first of them, for a keyboard or a screen reader.
+     - **App-wide (#372, amended):** a step in history whose address is replaced takes the place the
+       reader is at. Until now a page opened from it before scrolling again came back to nowhere.
+     - **The shared schema is unchanged,** because the answer's shape is: only the contract snapshot
+       moved, losing "maximum 200". A web build that sends no number gets the first 60 as before.
+     - **Choices made on the owner's behalf, open to overrule:** a button, not loading as you scroll;
+       60 at a time, with no number on it; only Back returns to a filter, so opening Deals from the
+       menu starts at the first 60 of everything.
+     - **Guards:** `test_deals_show_more.py` (8), `DealsPage.more.test.tsx` (8), one in
+       `ScrollMemory.test.tsx`, and `deals-more.spec.ts` in the browser. 15 deliberate breaks to the
+       web side each failed a test.

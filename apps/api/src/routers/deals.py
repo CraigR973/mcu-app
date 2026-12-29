@@ -48,10 +48,14 @@ router = APIRouter(prefix="/api/v1", tags=["deals"])
 
 logger = structlog.get_logger()
 
-#: One page of the feed. Generous because a sale is a browsing surface rather than a
-#: search result, and the whole point is to scroll it.
+#: How many deals are sent unless more are asked for. Generous because a sale is a browsing
+#: surface rather than a search result, and the whole point is to scroll it.
+#:
+#: **There is no upper bound** (#469). Until then 200 was the most, so the rest of a longer feed
+#: could not be reached. "Show more" asks for one longer list rather than a second page, so a
+#: deal dismissed or found in between can neither repeat one nor skip one. Every live deal is
+#: read and ordered here whatever is asked for: the figure only says how many are sent.
 DEFAULT_LIMIT = 60
-MAX_LIMIT = 200
 
 
 def _genres(movie: Movie | None) -> list[str]:
@@ -101,17 +105,20 @@ def _backed_percent(deal: Deal, standing: Standing | None) -> int | None:
     return standing.percent(deal.price) if standing is not None else None
 
 
-def _best_first(deal: Deal, percent: int | None) -> tuple[int, int, Decimal, str]:
+def _best_first(deal: Deal, percent: int | None) -> tuple[int, int, Decimal, str, str]:
     """The feed's order: backed percentages, largest first; then what is new, cheapest first.
 
     A deal with no backed percentage is never ranked by the one its shop claims, so what is
-    left to order it by is what the app knows: the day it first saw it, and its price.
+    left to order it by is what the app knows: the day it first saw it, and its price. The id
+    settles the rest (one disc at two shops, say), so a longer list always begins with the
+    shorter one.
     """
     return (
         -(percent or 0),
         -deal.first_seen_at_utc.toordinal(),
         deal.price,
         deal.title_snapshot,
+        str(deal.id),
     )
 
 
@@ -159,7 +166,7 @@ async def list_deals(
     genre: Annotated[str | None, Query()] = None,
     format_code: Annotated[str | None, Query(alias="formatCode")] = None,
     min_discount: Annotated[int | None, Query(alias="minDiscount", ge=0, le=99)] = None,
-    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+    limit: Annotated[int, Query(ge=1)] = DEFAULT_LIMIT,
 ) -> DealListResponse:
     """§5.10's filters: genre, discount %, retailer, format.
 

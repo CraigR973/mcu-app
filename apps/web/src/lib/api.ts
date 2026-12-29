@@ -2303,14 +2303,23 @@ export interface DealFilters {
   minDiscount?: number | null
 }
 
-/** §5.10's filters. Dismissed deals are never returned and cannot be asked for — the
- *  acceptance is "dismissed items don't reappear", and a flag would be a way for them to. */
-export async function fetchDeals(filters: DealFilters = {}): Promise<DealList> {
+/** Deals opens this many at a time. The API sends this many when it is not asked for a number. */
+export const DEALS_STEP = 60
+
+/**
+ * §5.10's filters. Dismissed deals are never returned and cannot be asked for — the
+ * acceptance is "dismissed items don't reappear", and a flag would be a way for them to.
+ *
+ * `shown` is how many to send, best first. "Show more" asks again for a longer list rather than
+ * for a second page (#469), so whatever changed in between, no deal shows twice or is skipped.
+ */
+export async function fetchDeals(filters: DealFilters = {}, shown = DEALS_STEP): Promise<DealList> {
   const query = new URLSearchParams()
   if (filters.retailer) query.set('retailer', filters.retailer)
   if (filters.genre) query.set('genre', filters.genre)
   if (filters.formatCode) query.set('formatCode', filters.formatCode)
   if (filters.minDiscount) query.set('minDiscount', String(filters.minDiscount))
+  if (shown > DEALS_STEP) query.set('limit', String(shown))
   const suffix = query.toString() ? `?${query.toString()}` : ''
   return parseResponse(await authFetch(`/deals${suffix}`), dealListSchema)
 }

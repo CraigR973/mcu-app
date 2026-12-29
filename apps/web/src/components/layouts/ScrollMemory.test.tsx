@@ -64,6 +64,16 @@ describe('ScrollMemory — AF4 (#372): Back keeps your place', () => {
     expect(panel().scrollTop).toBe(900)
   })
 
+  it('comes back to that place from a page opened before scrolling again (#469)', () => {
+    render(<MemoryRouter initialEntries={['/deals']}><ScrollMemory /><Steer /><Panel /></MemoryRouter>)
+    scrollTo(900)
+    act(() => go('/deals?shown=120', { replace: true }))
+    act(() => go('/movies/heat'))
+    expect(panel().scrollTop).toBe(0)
+    act(() => go(-1))
+    expect(panel().scrollTop).toBe(900)
+  })
+
   it('opens a link to a heading at the heading', () => {
     let reached = ''
     render(

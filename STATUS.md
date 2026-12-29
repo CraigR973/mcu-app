@@ -2,8 +2,20 @@
 
 ## Now
 
+**29 Dec: Deals reaches every deal, 60 at a time (#469, PR 244).** It sent its first 60 and no way to
+the rest: 60 of 288 on 29 Dec, 60 of 101 Films' 151. A **Show more** button under the last card brings
+the next 60 until none are left, inside any filter; a changed filter starts again at the first 60. The
+page asks for one longer list (120, 180, 240) rather than a second page, so a deal dismissed or found in
+between can neither repeat one nor skip one. The API no longer stops at 200, and deals alike in
+everything keep one order. **Back from a film finds your filters and your place,** both lost until now:
+they live in the address. A build that sends no number gets the first 60 as before, and the answer's
+shape is unchanged, so the shared schema is too. App-wide, a page opened straight after a filter changed
+the address now comes back to its place. Browser case green in Chromium and WebKit on the Mac; Firefox
+would not start there, so CI's run is its record. **Not tried on a real iPhone.** No migration, live
+write or paid call. **Next:** two cinema titles, then housekeeping, each its own PR.
+
 **29 Dec: members are written by role in the public files, and CI looks for their names (AS7, PR 243,
-#468).** The last batch of Group AS. The 11 record lines that named a member now say "one member" or
+`92144fa`, #468).** The last batch of Group AS. The 11 record lines that named a member now say "one member" or
 "two members", and the test fixtures use invented names; every other match was read and is a film, a
 film person or a chance string. CI's first job now begins with a names guard: it fails a change whose
 added lines hold a member's first name, and gives the file and line, never the name. **It checks
@@ -1955,7 +1967,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
-- **29 Dec — AS7 (#468, PR 243), the last of Group AS: 11 record lines name members by role, the fixtures use invented names, `AGENTS.md` no longer opens "two-person", and CI's first job looks for members' names in what a change adds. It checks nothing until the owner adds the `MEMBER_NAMES` secret, and says so.**
+- **29 Dec — Deals reaches every deal (#469, PR 244): "Show more" asks for a list 60 longer each time, inside any filter, until none are left; the API's cap of 200 is gone and its order is total; filters and length live in the address, so Back from a film keeps them and your place, and a replaced address keeps its place on every page.**
+- **29 Dec — AS7 (#468, PR 243, `92144fa`), the last of Group AS: 11 record lines name members by role, the fixtures use invented names, `AGENTS.md` no longer opens "two-person", and CI's first job looks for members' names in what a change adds. It checks nothing until the owner adds the `MEMBER_NAMES` secret, and says so.**
 - **28 Dec — Every poster keeps its size when its picture fails (#467, PR 242): the shared `Poster` holds its own 2:3 box, so nothing under one moves in WebKit (up to 56 px before for one failure, on the match card). Compared before and after in WebKit at each of its 38 uses, three of them plain pictures until now (Releases, recommendations, a set's films). Home's own wrapper from PR 241 is gone; its browser case stays, with a new one on the match card.**
 - **28 Dec — "Deal another" on Home stays put when the featured film's picture fails (PR 241, `42597d5`): the link round the poster holds its box, with a WebKit case that is red without it (gotcha 39).**
 - **28 Dec — Group AS read back, read-only: the 3 copies found as 4K (02:02), 333 prices from 3 shops (03:01), the 3 cinema listings on their film and Home's two rows raised (08:02). The admin settled the waiting cinema films by tap, so AS9's live write is not needed. Two single showings still find no film ("- Open Caption", "Preview:").**

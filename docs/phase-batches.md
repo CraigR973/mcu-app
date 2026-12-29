@@ -7545,7 +7545,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | ~~AS4~~ | ~~MK61-02 (decision 4)~~ **Shipped 27 Dec** (`5e68831`, PR 232, #460); the first night's rows and Arrow's multibuy read back after 28 Dec 03:00 | 🟡 ~½ day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | ~~AS5~~ | ~~PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1)~~ **Shipped 25 Dec** (`47e55ec`, PR 230, #457); its canary ran after close-out, 7 of 7 for $0.0982 (#459); 1 member's empty-diary line read back after 26 Dec 08:00 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS6~~ | ~~PV59-03, PV59-04~~ **Shipped 25 Dec** (`71e33cd`, PR 231, #458); no erase run on live data (each is the owner's word); the 18 working copies wait for the owner | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
-| ~~AS7~~ | ~~DS57-03, PV59-02 (decision 2)~~ **Shipped 29 Dec** (PR 243, #468); the guard says it checked nothing until the owner adds the `MEMBER_NAMES` secret (OWNER-ACTIONS) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
+| ~~AS7~~ | ~~DS57-03, PV59-02 (decision 2)~~ **Shipped 29 Dec** (PR 243, `92144fa`, #468); the guard says it checked nothing until the owner adds the `MEMBER_NAMES` secret (OWNER-ACTIONS) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
 | ~~AS8~~ | ~~CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8)~~ **Shipped 27 Dec** (`87e0bc6`, PR 234, #462); 31 box labels and 3 copies' disc pages written live 27 Dec at the owner's word (#464); **the sets' refresh is the owner's tap** (OWNER-ACTIONS) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS9~~ | ~~CT60-02, CT60-04 (decision 7)~~ **Shipped 27 Dec** (`5d24d7b`, PR 235, #463); its one live write, the waiting cinema films, was not needed: the owner settled them by tap on 28 Dec | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
@@ -7711,7 +7711,7 @@ hand delete; no retention rule.
 erase runs at its exact counts in one transaction with one audit row of counts, access and id;
 it needs a pause first and stops on an open loan. No migration. Never run on live data.*
 
-### ~~AS7 — Names out of public files, and a guard~~ 🟢 *(decision 2)* **shipped 29 Dec ([PR 243](https://github.com/CraigR973/mcu-app/pull/243), #468); its secret is the owner's to add**
+### ~~AS7 — Names out of public files, and a guard~~ 🟢 *(decision 2)* **shipped 29 Dec ([PR 243](https://github.com/CraigR973/mcu-app/pull/243), `92144fa`, #468); its secret is the owner's to add**
 
 DS57-03, PV59-02 (Medium). Members' first names, beside what the app said of them, in `STATUS.md`
 (7 lines), `DECISIONS.md` (2), this ledger (2) and four web and shared test files, since 23 Dec.
