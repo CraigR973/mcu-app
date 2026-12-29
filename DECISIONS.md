@@ -9382,7 +9382,7 @@ contemporaneous.
        read-only plan on the merged code found the approved counts and the dry run's 82
        decisions, hash `f257840d…`. The apply wrote it in one transaction, 12:29:46 to 12:30:50:
        79 settled (only match 53, famous one 15, found afresh 4, longer title 5, a year out 2)
-       and 3 asked again, no push. Read back through the read-only role as planned (`STATUS.md`,
+       and 3 asked again, no push. Read back through the read-only role as planned (`docs/status-archive.md`,
        12 Dec, 12:31).
      - **A standing rule since 13 Dec:** a plan that would put a batch of questions to Craig or
        Mark first dry-runs rules over them and asks only what no rule settles (`AGENTS.md`,
@@ -9452,7 +9452,7 @@ contemporaneous.
        attribute renamed) reads the same rows. Two 13 Dec specimens (Braehead, the Omniplex)
        join the provenance list, so its test counts 16, not 14. The e2e world's fake page has
        the 2 Dec shape. A dry run on the five live pages of 13 Dec read 1,779 showings with no
-       errors. The first production read is the 08:00 run on 14 Dec (`STATUS.md`, 13 Dec).
+       errors. The first production read is the 08:00 run on 14 Dec (`docs/status-archive.md`, 13 Dec).
      - Numbered 409 because the Add-screen fix of the same day (PR 193) took 408.
 
 410. **The IMAX is read through its box office, whatever its page links (14 Dec, PR 195).**
@@ -9493,7 +9493,7 @@ contemporaneous.
          `buytickets.at`. A second, at 10:41 on 14 Dec, read the same 23 in 5, with no errors:
          the page no longer linked The Polar Express.
        - The IMAX's alert clears once its latest read finds any showing without failing, so at
-         its first production read (`STATUS.md`, 14 Dec).
+         its first production read (`docs/status-archive.md`, 14 Dec).
 
 411. **Adding people: one shared collection, a member role, and one-time setup links (14 Dec,
      Group AJ, the owner's answers).** The owner said the work in the app is done and the next
@@ -11303,7 +11303,7 @@ contemporaneous.
        web side each failed a test.
 
 470. **"Preview:" and "Open Caption" are labels, not part of a film's name (29 Dec).** Adds to #463's
-     title rules, at the owner's word of 28 Dec. PR 245.
+     title rules, at the owner's word of 28 Dec. PR 245, `155d04e`.
      - **The two listings:** "Preview: The History of Concrete" (GFT) and "Dune: Part Three - IMAX 2D (12A)
        - Open Caption" (the Science Centre) found no film, because the whole title was searched for.
        Everyman's "Members' Preview:" was known already; this is the same label for everyone.
@@ -11327,7 +11327,7 @@ contemporaneous.
        holds a captioned listing.
 
 471. **The browser suite scrolls as a reader does, and asks the browser what it can do (29 Dec).** `main`
-     went red on #469's merge, in WebKit only. PR 246. No app code changed, and no check was dropped.
+     went red on #469's merge, in WebKit only. PR 246, `927fd9e`. No app code changed, and no check was dropped.
      - **A tap just after Back.** For 400 ms the app holds the place it put back against everything but
        a wheel, a touch or a key (#372). A click scrolls to its target by itself, so that was undone
        three times, and the driver's fourth try puts a target at the top edge. The deal dismissed there
@@ -11336,8 +11336,9 @@ contemporaneous.
        does, and the case now checks both positions. The 400 ms stay.
      - **WebKit with no speech engine.** On some of CI's machines no page has one: 250 of 250 on 29 Dec,
        through reloads and new windows, with the image, packages and browser build of the machines that
-       do. What differs in the machine is not known; the case prints its processor. It was 1 of the last
-       32 browser jobs, and `main`'s red of 22 Dec. The app hides the button there, as Batch 32 meant.
+       do. What differs in the machine is not known; the case prints its processor, and the first two
+       runs to meet it since were on AMD EPYC 9V74 and 9V45. It was 1 of the 32 browser jobs before
+       that, and `main`'s red of 22 Dec. The app hides the button there, as Batch 32 meant.
        The case checks that, supplies a stand-in engine and still requires the button. *Rejected:* a
        skip, which would drop the app's half too; and a re-run, which only draws another machine.
      - **A page already left (amends #367).** eBay's stand-in page sends the person on before it has
@@ -11346,3 +11347,22 @@ contemporaneous.
        the same frame's next one is answered. The lost event did not recur on the Mac (25 runs of the
        case, 1,670 of the hop alone), so the test plays back what CI saw, and fails with CI's own
        message without the fix.
+
+472. **Cloud sessions use Node 24, and STATUS's Now holds only what is recent (29 Dec).** Finishes
+     #466 for cloud sessions, at the owner's word of 28 Dec. PR 247.
+     - **Node 24 in the cloud:** the startup hook puts `/opt/node24/bin` first on `PATH` when that
+       folder exists, before the pnpm install, and writes the same to `CLAUDE_ENV_FILE` so the
+       session's own commands get it. Without the folder nothing changes: Node 22, and pnpm's
+       "Unsupported engine" warning. *Rejected:* installing Node through nvm at each start, which
+       downloads what the image already holds.
+     - **Not proved from the Mac.** The hook leaves at once outside the cloud.
+       `test_session_start_hook.py` runs the real script with stand-ins for every outside command, so
+       it proves the order and the file, not the image. The next cloud session's `node --version`
+       does.
+     - **STATUS's Now:** its entries from 9 Nov to 21 Dec moved, word for word, to
+       `docs/status-archive.md`, and what cited them points there. AGENTS.md has always said to
+       overwrite Now; close-outs added to it instead, until it was 120 KB. An entry that leaves it now
+       has a place to go (`phase-closeout.md`, step 10).
+     - **The owner's Mac changed on 27 Dec** (Apple M6). WebKit runs on it, but a full-length run can
+       stall on a new window's blank first page, so CI's run is still the record;
+       `cryptography` is the locked version, so STATUS gotcha 28 is over.

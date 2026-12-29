@@ -14,7 +14,7 @@ copies (4K / Blu-ray / DVD discs and downloads), enriched from TMDB, imported fr
 
 | Doc | Holds |
 |---|---|
-| `STATUS.md` | Where we are *right now* + the next step + gotchas. **Read at the start of every session; update at the end.** |
+| `STATUS.md` | Where we are *right now* + the next step + gotchas. **Read at the start of every session; update at the end.** Entries that have left Now are in `docs/status-archive.md`. |
 | `DECISIONS.md` | Why things are the way they are. **Don't re-litigate a settled decision; append a new one that supersedes it if you change course.** |
 | `docs/house-standard.md` | The cross-project engineering standard, extracted from `garmin-coach`, `the-coupon`, `wc_2026_predictor` and `app-starter`. Graded by what the code does, not what its docs claim. |
 | `REVIEW_PLAN_2026-09-07.md` | The in-flight review of this app and its roadmap, and the decisions taken. |
@@ -58,8 +58,9 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
 - **The startup hook readies the gate** (`.claude/hooks/session-start.sh`, cloud only): the
   API venv, the pnpm workspace, Postgres 16 on `localhost:5433` with `mcu_test` at head, and
   `DATABASE_URL` pointing at it for the session. The Mac's paths above do not apply there:
-  Python 3.12 and Node 22 are on `PATH`, and `scripts/with-node.sh` runs on that Node, so pnpm
-  warns "Unsupported engine" there until the environment has 24 (`OWNER-ACTIONS.md`).
+  Python 3.12 is on `PATH`, and so is Node 24, which the hook puts ahead of the image's 22
+  (#472; not seen in a cloud session yet). `scripts/with-node.sh` runs on that Node; if pnpm
+  warns "Unsupported engine", the image has no `/opt/node24/bin`.
 - **No Postgres connection leaves a cloud container**; its proxy carries HTTPS only. Read the
   live database with `PYTHONPATH=apps/api apps/api/.venv/bin/python3.12 -m
   src.scripts.live_sql "<one SELECT>"` (`--explain` for a plan, `--json` for rows), which
@@ -81,8 +82,8 @@ Hosting: Neon (Postgres) + Railway (API) + Vercel (web) — live since Batch 2.
   "$RAILWAY_PROJECT_ID" -e production`), `railway config plan` runs from the repo root.
   `config apply` still waits for Craig's word in the chat ("Still explicit", below). On 22 Nov
   (CLI 5.74.0) the plan read "already up to date", where since 26 Sep it had shown the API's
-  restart policy, and since 2 Nov AB6's TMDB reference too (`STATUS.md`, 22 Nov). Launch the CLI
-  directly, never through `env` (`.railway/README.md`).
+  restart policy, and since 2 Nov AB6's TMDB reference too (`docs/status-archive.md`, 22 Nov).
+  Launch the CLI directly, never through `env` (`.railway/README.md`).
 - **A cron job's logs belong to the deployment that ran it.** Every merge to `main` redeploys
   each job, so `railway logs --service cron-scrape` often shows an empty deployment. Find the
   one live at the run's time with `railway deployment list --service <job>`, then
@@ -168,8 +169,8 @@ branch**: a PR commit already runs CI twice. **A green run with the e2e job skip
 feature-branch push) has not run the app in a browser.** A skipped case in its report is a
 defect unless its reason is one of the three in `apps/e2e/README.md`: Firefox has no dictation,
 and Playwright's WebKit cannot lose the replayed write's answer or show a live match on an open
-page (unproven for Safari, `DECISIONS.md` #285). WebKit itself cannot run on Craig's Mac
-(Playwright has no build for macOS 13); only CI runs it.
+page (unproven for Safari, `DECISIONS.md` #285). WebKit runs on Craig's Mac (since
+27 Dec), but a full run there can stall on a new window's blank first page, so CI's run is the record.
 
 **It still does not prove four things.** (1) The image boots with CI's throwaway values,
 not production's variables, so a variable missing on Railway still surfaces only at deploy

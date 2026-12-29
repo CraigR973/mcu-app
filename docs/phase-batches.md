@@ -7546,7 +7546,7 @@ Settings: Deep = Opus 5.5 / GPT-5.6 Sol; Standard = Sonnet 5.5 / GPT-5.6 Terra.
 | ~~AS5~~ | ~~PV59-01, UX62-02, AI58-01, AI58-05, UX62-05, UX62-06 (decision 1)~~ **Shipped 25 Dec** (`47e55ec`, PR 230, #457); its canary ran after close-out, 7 of 7 for $0.0982 (#459); 1 member's empty-diary line read back after 26 Dec 08:00 | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS6~~ | ~~PV59-03, PV59-04~~ **Shipped 25 Dec** (`71e33cd`, PR 231, #458); no erase run on live data (each is the owner's word); the 18 working copies wait for the owner | 🟡 ~1 day | Opus 5.5 `xhigh` | GPT-5.6 Sol Extra High |
 | ~~AS7~~ | ~~DS57-03, PV59-02 (decision 2)~~ **Shipped 29 Dec** (PR 243, `92144fa`, #468); the guard says it checked nothing until the owner adds the `MEMBER_NAMES` secret (OWNER-ACTIONS) | 🟢 ~1 hour | Sonnet 5.5 `high` | GPT-5.6 Terra High |
-| ~~AS8~~ | ~~CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8)~~ **Shipped 27 Dec** (`87e0bc6`, PR 234, #462); 31 box labels and 3 copies' disc pages written live 27 Dec at the owner's word (#464); **the sets' refresh is the owner's tap** (OWNER-ACTIONS) | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
+| ~~AS8~~ | ~~CT60-01, CT60-03, CT60-05, CR56-02 (decisions 6, 8)~~ **Shipped 27 Dec** (`87e0bc6`, PR 234, #462); 31 box labels and 3 copies' disc pages written live 27 Dec at the owner's word (#464); the owner refreshed the sets on 28 Dec | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS9~~ | ~~CT60-02, CT60-04 (decision 7)~~ **Shipped 27 Dec** (`5d24d7b`, PR 235, #463); its one live write, the waiting cinema films, was not needed: the owner settled them by tap on 28 Dec | 🟡 ~1 day | Opus 5.5 `high` | GPT-5.6 Sol High |
 | ~~AS10~~ | ~~AI58-02, AI58-03~~ **Shipped 25 Dec** (`80708c0`, PR 229, #456); the first real failure row read when one happens | 🟢 ~½ day | Opus 5.5 `medium` | GPT-5.6 Sol Medium |
 | ~~AS11~~ | ~~DS57-04, DS57-05~~ **Shipped 27 Dec** (`0e56347`, PR 233, #461); the first real run of the keep-by-kind step read back after 1 Jan 04:30 UTC (expected: one copy deleted, 11 Dec's by hand); the wrapper's first real use was AS8's two writes, 27 Dec (#464) | 🟢 ~½ day | Opus 5.5 `high` | GPT-5.6 Sol High |
@@ -7723,7 +7723,7 @@ DS57-03, PV59-02 (Medium). Members' first names, beside what the app said of the
   allow-list for a name that is also a common word.
 - **No history rewrite** (a destructive operation, the owner's alone).
 
-### ~~AS8 — Sets and disc pages agree with what is owned~~ 🟡 *(decisions 6, 8)* **shipped 27 Dec (`87e0bc6`, [PR 234](https://github.com/CraigR973/mcu-app/pull/234), #462); two of its three live writes ran 27 Dec at the owner's word (#464), the sets' refresh is the owner's tap**
+### ~~AS8 — Sets and disc pages agree with what is owned~~ 🟡 *(decisions 6, 8)* **shipped 27 Dec (`87e0bc6`, [PR 234](https://github.com/CraigR973/mcu-app/pull/234), #462); two of its three live writes ran 27 Dec at the owner's word (#464), and the owner refreshed the sets on 28 Dec**
 
 CT60-01 (Medium); CT60-03, CT60-05, CR56-02 (Low). 7 memberships missing in 7 of the 40 sets, all of
 5 owned films, each missing from every set it belongs in, with no reason recorded; 3 4K copies show
