@@ -1,3 +1,5 @@
+import { cpus } from 'node:os'
+
 import type { Page } from '@playwright/test'
 import { expect, test } from '../support/test.ts'
 import { world } from '../support/world.ts'
@@ -123,6 +125,18 @@ test.describe('chat session', () => {
     // Batch 32 hides the button rather than show it dead. A silent skip is how the derived-field
     // tests once hid: this one says so in the report, and says why.
     test.skip(browserName === 'firefox', 'Firefox has no Web Speech API, so the dictation button is hidden there by design (Batch 32)')
-    await expect(page.getByRole('button', { name: 'Dictate a question' })).toBeVisible()
+    const dictate = page.getByRole('button', { name: 'Dictate a question' })
+    // CI's WebKit has a speech engine on most of the machines it is given, not on all (#471): on
+    // one of 29 Dec no page had it, 250 of 250, with the same image, packages and browser as the
+    // machines that do. The app is right to hide the button there, so that is checked, and then a
+    // stand-in is supplied, as this suite does for every other outside service.
+    if (browserName === 'webkit' && !(await page.evaluate(() => 'webkitSpeechRecognition' in window))) {
+      console.log(`This machine's WebKit has no speech engine (${cpus()[0]?.model ?? 'unknown processor'}): the button is hidden without one, then shown with a stand-in (#471)`)
+      await expect(page.getByRole('textbox', { name: 'Message to the assistant' })).toBeVisible()
+      await expect(dictate).toHaveCount(0)
+      await page.addInitScript(() => { Object.assign(window, { webkitSpeechRecognition: class extends EventTarget {} }) })
+      await page.reload()
+    }
+    await expect(dictate).toBeVisible()
   })
 })

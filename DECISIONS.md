@@ -11301,3 +11301,24 @@ contemporaneous.
      - **Guards:** `test_deals_show_more.py` (8), `DealsPage.more.test.tsx` (8), one in
        `ScrollMemory.test.tsx`, and `deals-more.spec.ts` in the browser. 15 deliberate breaks to the
        web side each failed a test.
+
+471. **The browser suite scrolls as a reader does, and asks the browser what it can do (29 Dec).** `main`
+     went red on #469's merge, in WebKit only. PR 246. No app code changed, and no check was dropped.
+     - **A tap just after Back.** For 400 ms the app holds the place it put back against everything but
+       a wheel, a touch or a key (#372). A click scrolls to its target by itself, so that was undone
+       three times, and the driver's fourth try puts a target at the top edge. The deal dismissed there
+       was the first on screen, so the browser scrolled back by the one row that went and kept the
+       deals below still: right for a reader, 212 px off for the case. `wheelTo` scrolls as a reader
+       does, and the case now checks both positions. The 400 ms stay.
+     - **WebKit with no speech engine.** On some of CI's machines no page has one: 250 of 250 on 29 Dec,
+       through reloads and new windows, with the image, packages and browser build of the machines that
+       do. What differs in the machine is not known; the case prints its processor. It was 1 of the last
+       32 browser jobs, and `main`'s red of 22 Dec. The app hides the button there, as Batch 32 meant.
+       The case checks that, supplies a stand-in engine and still requires the button. *Rejected:* a
+       skip, which would drop the app's half too; and a re-run, which only draws another machine.
+     - **A page already left (amends #367).** eBay's stand-in page sends the person on before it has
+       finished loading, and on 29 Dec CI's Chromium never said how its request ended, so the harness
+       waited 15 s for a page left long before and failed the case. A document now counts as done once
+       the same frame's next one is answered. The lost event did not recur on the Mac (25 runs of the
+       case, 1,670 of the hop alone), so the test plays back what CI saw, and fails with CI's own
+       message without the fix.
