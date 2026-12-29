@@ -57,6 +57,8 @@ listed = {
     'cineworld-silverburn': [
         (at(IMAX, tomorrow, 14, 10, screen='Screen 9'), (DUNE,)), (at(IMAX, tomorrow, 19, 45, screen='Screen 9'), (DUNE,)),
         (at('Dune: Part Three', tomorrow, 18, 30, screen='Screen 4'), (DUNE,)),
+        # #470: a captioned showing, listed under its label.
+        (at('Dune: Part Three - IMAX 2D (12A) - Open Caption', tomorrow, 11, 30, formats=('IMAX',), screen='Screen 9'), (DUNE,)),
         (at('ZERO A.D.', after, 17, 15), ()), (at("Disney's Hexed", tomorrow, 11), (HEXED,)),
         # A rerun TMDB could not name: its title is the new film's before the colon, and a number follows.
         (at('Dune', after, 20), ()),
@@ -146,6 +148,8 @@ test('AS9 three listings are their film’s, their showings say IMAX, and half p
   await page.goto(`/movie-night/cinema/tmdb-${String(DUNE)}`)
   const cineworld = times(page, 'Cineworld Glasgow Silverburn')
   await expect(cineworld).toContainText(/14:10\s*IMAX · Screen 9/)
+  // Its label is off the title, so the showing itself says it has captions (#470).
+  await expect(cineworld).toContainText(/11:30\s*IMAX · Open captions · Screen 9/)
   await expect(cineworld).toContainText(/18:30\s*Screen 4/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 

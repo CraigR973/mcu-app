@@ -72,7 +72,9 @@ _EVENT = re.compile(
 _DOUBLE = re.compile(r"\s\+\s(?!(?:discussion|q\s*&\s*a|intro|introduction|panel)\b)", re.I)
 
 _PREFIXES = re.compile(
-    r"^\s*(?:\(imax\)\s*|throwback:\s*|toddler club:\s*|members'? preview:\s*|kids'? club:\s*"
+    # #470: a cinema's "Preview:" is Everyman's "Members' Preview:" for everyone. The colon is what
+    # makes it a label: "The Preview Murder Mystery" is a film's name.
+    r"^\s*(?:\(imax\)\s*|throwback:\s*|toddler club:\s*|(?:members'? )?preview:\s*|kids'? club:\s*"
     r"|parent (?:and|&) baby:\s*|autism friendly:\s*|silver screen:\s*"
     # AE4: the Omniplex's subtitled, accessible screenings name the film after the club.
     r"|access film club:\s*"
@@ -93,6 +95,8 @@ _STUDIO = re.compile(
 #: "Dune: Part Three - The IMAX Experience" (AS9, CT60-02).
 _IMAX_EXPERIENCE = re.compile(r"\b(?:the )?imax experience\b", re.I)
 _IMAX = re.compile(r"\bimax\b", re.I)
+#: "Dune: Part Three - IMAX 2D (12A) - Open Caption" (#470): captions on the screen for everyone.
+_CAPTIONS = re.compile(r"\bopen[ -]caption(?:s|ed)?\b", re.I)
 #: Decorations a listing adds to a film's own title: a run label, a format, a language, a
 #: membership screening or an after-show discussion. Stripped for the search, read for the run.
 #: Each starts a word: "Climax" does not end in IMAX (AS9).
@@ -106,6 +110,9 @@ _SUFFIXES = re.compile(
     r"|\(imax(?: 2d| 3d)?\)|(?:the )?imax experience"
     r"|\((?:hindi|tamil|telugu|japanese|korean|mandarin|english dubbed|subtitled|dubbed)\)"
     r"|unlimited screening"
+    # #470: only when a dash, a colon or brackets set it off. Bare at the end, as in "The Open
+    # Caption", it could be the film's own.
+    r"|(?:(?<=[-–:])|(?<=[-–:] ))open[ -]caption(?:s|ed)?|\(open[ -]caption(?:s|ed)?\)"
     r"|\+ (?:discussion|q\s*&\s*a|intro|introduction|panel)"
     r")\s*)+$",
     re.I,
@@ -131,6 +138,8 @@ class Title:
     whole: str | None = None
     #: AS9: the listing's own words say IMAX.
     imax: bool = False
+    #: #470: they say the showing has open captions.
+    captions: bool = False
     #: A cinema's strand came before the title ("Toddler Club:"), not a preview or a format.
     strand: bool = False
 
@@ -171,6 +180,7 @@ def read_title(title: str, shown: date) -> Title:
         preview=bool(_PREVIEW.search(decoration)),
         whole=whole if query else None,
         imax=bool(_IMAX.search(decoration)),
+        captions=bool(_CAPTIONS.search(decoration)),
         # What is left of the prefix once "(IMAX)" is out of it.
         strand=bool(re.sub(r"\(imax\)", "", before, flags=re.I).strip())
         and not _PREVIEW.search(before),
@@ -178,11 +188,15 @@ def read_title(title: str, shown: date) -> Title:
 
 
 def formats_said(given: tuple[str, ...], title: Title) -> list[str]:
-    """A showing's formats, with IMAX when only the listing's title said so (AS9): once the
-    listing is its film, that title is no longer what a reader sees."""
+    """A showing's formats, with IMAX (AS9) and open captions (#470) when only the listing's
+    title said so. Once the listing is its film, that title is at most a "Listed as" line for
+    the whole cinema, which does not say which time is which."""
+    said = list(given)
     if title.imax and not any(_IMAX.search(value) for value in given):
-        return [*given, "IMAX"]
-    return list(given)
+        said.append("IMAX")
+    if title.captions and not any(_CAPTIONS.search(value) for value in given):
+        said.append("Open captions")
+    return said
 
 
 @dataclass(frozen=True)

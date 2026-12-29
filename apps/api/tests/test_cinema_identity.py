@@ -310,6 +310,17 @@ def test_a_format_and_a_studios_name_are_not_the_films(listed, query, imax):
         "Disney",
         "Pixar's",
         "The Pixar Story",
+        # #470: "Preview" and "Caption" in a film's own name.
+        "Preview",
+        "Sneak Preview",
+        "The Preview Murder Mystery",
+        "Preview Murder Mystery",
+        "The Preview: Part Two",
+        "Caption",
+        "The Last Caption",
+        "Closed Captions",
+        "Open Caption",
+        "The Open Caption",
         # A decoration starts a word: "Climax" used to be searched as "Cl".
         "Climax",
         "Unrestored",
@@ -333,6 +344,68 @@ def test_the_two_listings_link_to_their_film_and_say_imax():
     assert formats_said(("Format.Projection.Imax",), imax) == ["Format.Projection.Imax"]
     assert formats_said(("3D",), imax) == ["3D", "IMAX"]
     assert formats_said((), listing) == [] and formats_said(("2D",), listing) == ["2D"]
+
+
+# ---------------------------------------------------------------------------
+# #470: two labels the rules did not know, each on a listing that found no film
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("listed", "query", "preview", "imax", "captions"),
+    [
+        ("Preview: The History of Concrete", "The History of Concrete", True, False, False),
+        ("Members' Preview: Club Kid", "Club Kid", True, False, False),
+        ("(IMAX) Preview: Dune: Part Three", "Dune: Part Three", True, True, False),
+        (
+            "Dune: Part Three - IMAX 2D (12A) - Open Caption",
+            "Dune: Part Three",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Dune: Part Three - IMAX 2D (12A) - Open Captioned",
+            "Dune: Part Three",
+            False,
+            True,
+            True,
+        ),
+        (
+            "Dune: Part Three - IMAX 2D (12A) - Open Captions",
+            "Dune: Part Three",
+            False,
+            True,
+            True,
+        ),
+        ("Dune: Part Three \u2013 Open-Captioned", "Dune: Part Three", False, False, True),
+        ("Dune: Part Three (Open Captions) (IMAX)", "Dune: Part Three", False, True, True),
+    ],
+)
+def test_a_preview_and_open_captions_are_not_the_films(listed, query, preview, imax, captions):
+    title = read_title(listed, XMAS)
+    assert (title.query, title.preview, title.imax, title.captions) == (
+        query,
+        preview,
+        imax,
+        captions,
+    )
+    # Neither is ever a film's own words, so the title as listed is not asked first.
+    assert title.names == (query,) and title.event is None and not title.strand
+
+
+def test_the_two_listings_of_december_link_to_their_film():
+    concrete = film(904, "The History of Concrete", "2026-01-22")
+    listing = read_title("Preview: The History of Concrete", XMAS)
+    assert identify(listing, Facts(), [concrete], XMAS).candidate == concrete
+    dune = film(1170608, "Dune: Part Three", "2026-12-16", "2026-12-18")
+    captioned = read_title("Dune: Part Three - IMAX 2D (12A) - Open Caption", XMAS)
+    assert identify(captioned, Facts(), [dune], XMAS).candidate == dune
+    # Its title is not read once it is the film's, so the showing itself says it has captions.
+    assert formats_said(("IMAX",), captioned) == ["IMAX", "Open captions"]
+    assert formats_said((), captioned) == ["IMAX", "Open captions"]
+    assert formats_said(("IMAX", "Open Caption"), captioned) == ["IMAX", "Open Caption"]
+    assert formats_said((), listing) == []
 
 
 def test_a_film_really_called_that_is_found_first():
