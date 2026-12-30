@@ -230,10 +230,19 @@ async def remove_film(db: AsyncSession, *, film: MovieListFilm) -> None:
     await db.execute(delete(MovieListFilm).where(MovieListFilm.id == film.id))
 
 
-async def copy_list(db: AsyncSession, *, from_night: uuid.UUID, to_night: uuid.UUID) -> None:
-    """A new night starts with another's films and nobody's upvotes (#476). One that has left the
-    list, being watched since, does not come. The caller commits."""
+async def copy_list(
+    db: AsyncSession,
+    *,
+    from_night: uuid.UUID,
+    to_night: uuid.UUID,
+    only: set[uuid.UUID] | None = None,
+) -> None:
+    """A new night starts with another's films, or those of them in ``only``, and nobody's upvotes
+    (#476, #477). One that has left the list, being watched since, does not come. The caller
+    commits."""
     for film in (await films_on(db, OnList(night_id=from_night))).values():
+        if only is not None and film.id not in only:
+            continue
         db.add(
             MovieListFilm(
                 id=uuid.uuid4(),

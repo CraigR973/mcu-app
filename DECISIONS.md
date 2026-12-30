@@ -11412,3 +11412,8 @@ contemporaneous.
      already watched since the old night does not come across. Migration 097 adds
      `movie_list_films.carried_over`. *Rejected:* giving whoever copies an upvote on every film,
      which needs no migration and says something they did not.
+
+477. **Copying a past night, the films are chosen (30 Dec).** The owner's word: some or all. Every
+     film that can come is listed ticked, with "Select none" and "Select all", so bringing them all
+     stays one press. `GET /movie-night/{id}/copy` names them, so one watched since is never offered.
+     No migration.

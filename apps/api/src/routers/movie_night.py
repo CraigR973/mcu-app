@@ -37,6 +37,8 @@ from src.models.profile import Profile
 from src.routers.movies import Database
 from src.schemas.movie_night import (
     CantMakeItRequest,
+    CopyFilm,
+    CopyFilmList,
     CopyPlaceResponse,
     MatchResponse,
     MoveRequest,
@@ -51,7 +53,7 @@ from src.schemas.movie_night import (
     SettleRequest,
 )
 from src.schemas.told import Told
-from src.services.movie_list import copy_list
+from src.services.movie_list import OnList, copy_list, films_on
 from src.services.movie_night.closing import close_due
 from src.services.movie_night.deciding import (
     cant_make_it,
@@ -458,6 +460,19 @@ async def create_session(
     return await _response(db, session, user)
 
 
+@router.get("/movie-night/{session_id}/copy", response_model=CopyFilmList)
+async def films_to_copy(session_id: uuid.UUID, user: SignedInUser, db: Database) -> CopyFilmList:
+    """The films a copy of this night can bring, by title (#477)."""
+    old = await _session_for(db, session_id, user)
+    films = (await films_on(db, OnList(night_id=old.id))).values()
+    return CopyFilmList(
+        items=[
+            CopyFilm(id=film.id, title=film.title, year=film.year, posterPath=film.poster_path)
+            for film in sorted(films, key=lambda film: (film.title.casefold(), str(film.id)))
+        ]
+    )
+
+
 @router.post(
     "/movie-night/{session_id}/copy",
     response_model=MovieNightSessionResponse,
@@ -498,7 +513,8 @@ async def copy_session(
         )
     )
     await db.flush()
-    await copy_list(db, from_night=old.id, to_night=session.id)
+    only = None if payload.films is None else set(payload.films)
+    await copy_list(db, from_night=old.id, to_night=session.id, only=only)
     if recipients:
         await _send_to(db, session, user, recipients)
     else:

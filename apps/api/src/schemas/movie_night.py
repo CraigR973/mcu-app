@@ -25,9 +25,24 @@ class SuggestionRequest(BaseModel):
 
 
 class SessionCopyRequest(BaseModel):
-    """When the new night is for; null for tonight."""
+    """When the new night is for, null for tonight, and which of the old night's films come."""
 
     plannedStart: UtcDatetimeIn | None = None
+    #: Cards on the old night's list; omitted for all of them, empty for none (#477).
+    films: list[uuid.UUID] | None = Field(default=None, max_length=1000)
+
+
+class CopyFilm(BaseModel):
+    """A film that can come with a copy of a night."""
+
+    id: uuid.UUID
+    title: str
+    year: int | None
+    posterPath: str | None
+
+
+class CopyFilmList(BaseModel):
+    items: list[CopyFilm]
 
 
 class SessionCreateRequest(BaseModel):

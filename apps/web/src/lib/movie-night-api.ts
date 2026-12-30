@@ -1,6 +1,7 @@
 import {
   movieListIdeasSchema,
   movieListSchema,
+  copyFilmListSchema,
   watchlistListSchema,
   watchlistSchema,
   type Watchlist,
@@ -8,6 +9,7 @@ import {
   movieNightSessionListSchema,
   movieNightSessionSchema,
   type MovieList,
+  type CopyFilmList,
   type MovieNightSession,
   type MovieNightSessionList,
 } from '@mcu/shared/movie-night'
@@ -134,10 +136,15 @@ export async function fetchMovieIdeas(list: ListOn) {
   return parseResponse(await authFetch(`/movie-list/ideas?${on(list)}`), movieListIdeasSchema)
 }
 
-/** A new night with another's people and films. */
-export async function copyMovieNight(id: string, plannedStart?: string): Promise<MovieNightSession> {
+/** The films a copy of a night can bring. */
+export async function fetchCopyFilms(id: string): Promise<CopyFilmList> {
+  return parseResponse(await authFetch(`/movie-night/${id}/copy`), copyFilmListSchema)
+}
+
+/** A new night with another's people and the films named, or all of them. */
+export async function copyMovieNight(id: string, plannedStart?: string, films?: string[]): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/copy`, { method: 'POST', body: JSON.stringify({ plannedStart }) }),
+    await authFetch(`/movie-night/${id}/copy`, { method: 'POST', body: JSON.stringify({ plannedStart, films }) }),
     movieNightSessionSchema,
   )
 }
