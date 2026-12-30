@@ -7,17 +7,18 @@ const night = (id: string, status = 'open', changes: object = {}) => ({ id, stat
 
 afterEach(() => vi.clearAllMocks())
 
-describe('putList — the list as a write left it (AT2, #474)', () => {
-  it('is what the tab shows at once, and every ranking and the ideas are read again', () => {
+describe('putList — a list as a write left it (AU2, #475)', () => {
+  it('is shown at once under that list’s own key, and the ideas and watchlists are read again', () => {
     const client = new QueryClient()
-    client.setQueryData(['movie-list', null], { items: [] })
-    client.setQueryData(['movie-list', 'night'], { items: [] })
-    client.setQueryData(['movie-list-ideas'], { items: [] })
-    putList(client, { items: [], total: 1 } as never)
-    expect(client.getQueryData(['movie-list', null])).toMatchObject({ total: 1 })
-    expect(client.getQueryState(['movie-list', null])?.isInvalidated).toBe(false)
-    expect(client.getQueryState(['movie-list', 'night'])?.isInvalidated).toBe(true)
-    expect(client.getQueryState(['movie-list-ideas'])?.isInvalidated).toBe(true)
+    client.setQueryData(['movie-list', 'night:one'], { items: [] })
+    client.setQueryData(['movie-list', 'watchlist:two'], { items: [] })
+    client.setQueryData(['movie-list-ideas', 'night:one'], { items: [] })
+    client.setQueryData(['watchlists'], { items: [] })
+    putList(client, { nightId: 'one' }, { items: [], total: 1 } as never)
+    expect(client.getQueryData(['movie-list', 'night:one'])).toMatchObject({ total: 1 })
+    expect(client.getQueryState(['movie-list', 'watchlist:two'])?.isInvalidated).toBe(false)
+    expect(client.getQueryState(['movie-list-ideas', 'night:one'])?.isInvalidated).toBe(true)
+    expect(client.getQueryState(['watchlists'])?.isInvalidated).toBe(true)
   })
 })
 

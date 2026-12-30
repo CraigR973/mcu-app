@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { MovieList } from '@/components/movie-list/MovieList'
+import { CopyNight } from '@/components/movie-night/CopyNight'
 import { EndSheet, MoveSheet, NightFoot, PlannedLine } from '@/components/movie-night/ChangeNight'
 import { EndedFilm } from '@/components/movie-night/EndedFilm'
 import { AskSheet, NightPeople, UntoldSheet } from '@/components/movie-night/NightPeople'
@@ -29,8 +30,8 @@ export default function MovieNightSessionPage() {
 }
 
 /**
- * §8.4 — a movie night: who is coming, when, and the shared list ordered by their upvotes, any
- * film of which can be chosen (AT2, #474). One screen at a time, by where the night has got to
+ * §8.4 — a movie night: who is coming, when, and its own list ordered by their upvotes, any
+ * film of which can be chosen (AU2, #475). One screen at a time, by where the night has got to
  * (`nightStage`); whatever moves it on, on this phone or another, the new screen starts at its top.
  */
 function Night({ id, you }: { id: string; you: string | undefined }) {
@@ -146,7 +147,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
       return (
         <header>
           {title(`You can’t make it ${whenWords(night)}`)}
-          <p className="mt-1 text-sm text-muted-foreground">The others can see that. Your upvotes stay on the list.</p>
+          <p className="mt-1 text-sm text-muted-foreground">The others can see that. Your upvotes stay on this night’s list.</p>
           <Button type="button" className="mt-4 w-full" onClick={() => cantMakeIt(false)} disabled={busy}>I can make it after all</Button>
           {people}
           {started ? <div className="mt-3"><NightFoot busy={busy} onMove={night.plannedStart ? undefined : onMove} onEnd={onEnd} /></div> : null}
@@ -164,6 +165,10 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
             <p className="mt-0.5 text-sm text-muted-foreground">Movie night · {wasCalledOff(night) ? 'this one was called off' : 'this one has ended'}</p>
             {people}
           </header>
+          <div className="mt-4 space-y-4 pb-4">
+            <CopyNight night={night} you={you} />
+            <MovieList on={{ nightId: night.id }} readOnly />
+          </div>
         </>
       )
     }
@@ -177,7 +182,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           {outOfTouch ? <p role="status" className="mt-2 text-sm text-warning">Live updates have dropped. The list still saves.</p> : null}
         </header>
         <MovieList
-          nightId={night.id}
+          on={{ nightId: night.id }}
           choose={{ label: `Watch this ${whenWords(night)}`, busy, onChoose: (filmId) => change.mutate(() => settleMovieNight(id, filmId)) }}
         />
         <div className="mt-4 pb-4">

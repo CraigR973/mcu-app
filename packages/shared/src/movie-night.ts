@@ -89,7 +89,7 @@ export const movieNightSessionListSchema = z.object({
   people: z.array(movieNightPersonSchema).default([]),
 })
 
-/** A film on the one shared list (AT2, #474). */
+/** A film on a night's list or a watchlist (AT2, #474; AU2, #475). */
 export const movieListFilmSchema = z.object({
   id: z.string().uuid(),
   /** Null for a film with no page here. */
@@ -130,6 +130,26 @@ export const movieListIdeasSchema = z.object({
   total: z.number().int().nonnegative(),
 })
 
+/** A list two or more people share, with no date (AU2, #475). */
+export const watchlistSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string().min(1),
+  /** Everyone on it, the reader first. */
+  people: z.array(movieNightPersonSchema),
+  films: z.number().int().nonnegative(),
+  /** The reader made it, so chooses who is on it, renames it and deletes it. */
+  canManage: z.boolean(),
+})
+
+export const watchlistListSchema = z.object({
+  items: z.array(watchlistSchema),
+  total: z.number().int().nonnegative(),
+  /** Everyone the reader could put on one. */
+  people: z.array(movieNightPersonSchema),
+})
+
+export type Watchlist = z.infer<typeof watchlistSchema>
+export type WatchlistList = z.infer<typeof watchlistListSchema>
 export type MovieNightSession = z.infer<typeof movieNightSessionSchema>
 export type MovieNightPerson = z.infer<typeof movieNightPersonSchema>
 export type MovieNightSessionList = z.infer<typeof movieNightSessionListSchema>

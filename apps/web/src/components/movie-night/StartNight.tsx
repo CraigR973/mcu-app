@@ -1,19 +1,16 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Popcorn } from 'lucide-react'
 import type { MovieNightPerson, MovieNightSession, MovieNightSessionList } from '@mcu/shared/movie-night'
 
 import { PeoplePicker } from '@/components/cinemas/TripPickers'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { WhenPicker } from '@/components/movie-night/WhenPicker'
 import { createMovieNight } from '@/lib/movie-night-api'
 import { withNewNight } from '@/lib/movie-nights'
 import { listNames } from '@/lib/people'
-import { fieldTime, stillToCome, tomorrowAtEight } from '@/lib/planned-time'
+import { stillToCome } from '@/lib/planned-time'
 import { queryErrorMessage } from '@/lib/query-state'
-import { cn } from '@/lib/utils'
-
-const CHOICE = 'touch-target min-h-11 rounded-md px-3 text-sm font-semibold transition-colors'
 
 /**
  * Plan a movie night: who, when, and Start — AL5 (#422). Whoever is ticked is asked as it starts,
@@ -25,11 +22,9 @@ export function StartNight({ people, onStarted }: {
   onStarted: (night: MovieNightSession) => void
 }) {
   const queryClient = useQueryClient()
-  const ids = useId()
   const [asked, setAsked] = useState<ReadonlySet<string>>(() => new Set())
-  // Null is tonight. A date that was picked is still there after a look at "Tonight".
+  // Null is tonight.
   const [planned, setPlanned] = useState<string | null>(null)
-  const [lastDate, setLastDate] = useState<string | null>(null)
 
   const sendTo = (people ?? []).filter((person) => asked.has(person.id))
   const start = useMutation({
@@ -41,11 +36,6 @@ export function StartNight({ people, onStarted }: {
       onStarted(night)
     },
   })
-
-  function pickDate(field: string) {
-    setPlanned(field)
-    setLastDate(field)
-  }
 
   const badTime = planned !== null && !stillToCome(planned)
   const nobody = people !== undefined && people.length > 0 && sendTo.length === 0
@@ -67,30 +57,7 @@ export function StartNight({ people, onStarted }: {
         )}
       </fieldset>
 
-      <div className="space-y-2">
-        <p id={`${ids}-when`} className="field-label">When?</p>
-        <div role="group" aria-labelledby={`${ids}-when`} className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-          {([['Tonight', false], ['Pick a date', true]] as const).map(([label, later]) => {
-            const on = (planned !== null) === later
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-pressed={on}
-                disabled={start.isPending}
-                onClick={() => (later ? pickDate(planned ?? lastDate ?? tomorrowAtEight()) : setPlanned(null))}
-                className={cn(CHOICE, on ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')}
-              >
-                {label}
-              </button>
-            )
-          })}
-        </div>
-        {planned !== null ? (
-          <Input type="datetime-local" aria-label="Date and time" value={planned} min={fieldTime(Date.now())} onChange={(event) => pickDate(event.target.value)} disabled={start.isPending} />
-        ) : null}
-        {badTime && planned ? <p role="status" className="text-sm text-muted-foreground">That time has gone. Pick one that’s still to come.</p> : null}
-      </div>
+      <WhenPicker planned={planned} onChange={setPlanned} disabled={start.isPending} />
 
       <Button type="submit" className="h-auto min-h-11 w-full whitespace-normal" disabled={start.isPending || people === undefined || nobody || badTime}>
         {start.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Popcorn aria-hidden />}

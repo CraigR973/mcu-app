@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MovieList } from './MovieList'
 
-const mocks = vi.hoisted(() => ({
+const mocks = vi.hoisted(() => ({ fetchWatchlists: vi.fn(), removeListFilm: vi.fn(),
   addToMovieList: vi.fn(),
   fetchMovieIdeas: vi.fn(),
   fetchMovieList: vi.fn(),
@@ -33,7 +33,7 @@ const list = (items = [HEAT, RENTED], extra: object = {}) => ({ items, total: it
 
 function renderList() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  render(<QueryClientProvider client={client}><MemoryRouter><MovieList /></MemoryRouter></QueryClientProvider>)
+  render(<QueryClientProvider client={client}><MemoryRouter><MovieList on={{ nightId: 'night' }} /></MemoryRouter></QueryClientProvider>)
 }
 
 const rows = async () => within(await screen.findByRole('list', { name: 'The list' })).getAllByRole('listitem')
@@ -47,13 +47,14 @@ async function search(value: string) {
 
 beforeEach(() => {
   for (const call of Object.values(mocks)) call.mockReset()
+  mocks.fetchWatchlists.mockResolvedValue({ items: [], total: 0, people: [] })
   mocks.fetchMovieList.mockResolvedValue(list())
   mocks.fetchSearch.mockResolvedValue({ items: [], total: 0 })
   mocks.fetchSearchBeyond.mockResolvedValue({ query: '', items: [], unavailable: false })
 })
 afterEach(cleanup)
 
-describe('MovieList — one list for everybody (AT2, #474)', () => {
+describe('MovieList — a night’s list and a watchlist’s (AU2, #475)', () => {
   it('shows each film with where it is and who has upvoted it, in the order sent', async () => {
     renderList()
     const [heat, rented] = await rows()
@@ -90,7 +91,7 @@ describe('MovieList — one list for everybody (AT2, #474)', () => {
     await search('wave')
     fireEvent.click(await screen.findByRole('option', { name: /Heat Wave/ }))
 
-    await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalledWith({ tmdbId: 10001, title: 'Heat Wave', year: 1990, posterPath: '/wave.jpg' }))
+    await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalledWith({ nightId: 'night' }, { tmdbId: 10001, title: 'Heat Wave', year: 1990, posterPath: '/wave.jpg' }))
     expect(await screen.findByText('Heat Wave is on the list.')).not.toBeNull()
   })
 
@@ -101,7 +102,7 @@ describe('MovieList — one list for everybody (AT2, #474)', () => {
     await search('heat')
     fireEvent.click(await screen.findByRole('option', { name: /Heat/ }))
     expect(await screen.findByText('Heat was already on the list. It has your upvote.')).not.toBeNull()
-    expect(mocks.addToMovieList).toHaveBeenCalledWith({ movieId: 'heat-page' })
+    expect(mocks.addToMovieList).toHaveBeenCalledWith({ nightId: 'night' }, { movieId: 'heat-page' })
 
     await search('heat')
     fireEvent.click(await screen.findByRole('option', { name: /Heat/ }))
@@ -116,7 +117,7 @@ describe('MovieList — one list for everybody (AT2, #474)', () => {
     expect(mocks.fetchMovieIdeas).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Stuck for ideas?' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Add film Ronin' }))
-    await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalledWith({ movieId: 'ronin' }))
+    await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalledWith({ nightId: 'night' }, { movieId: 'ronin' }))
   })
 
   it('says when the list could not be read, and tries again', async () => {
@@ -124,5 +125,32 @@ describe('MovieList — one list for everybody (AT2, #474)', () => {
     renderList()
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
     expect(await rows()).toHaveLength(2)
+  })
+})
+
+describe('MovieList — watchlists (AU2, #475)', () => {
+  const FRIDAY = { id: 'w', name: 'Friday horrors', people: [ME, MARK], films: 2, canManage: true }
+
+  it('opens a watchlist under a night’s list and adds a film from it, marking what is there', async () => {
+    mocks.fetchWatchlists.mockResolvedValue({ items: [FRIDAY], total: 1, people: [MARK] })
+    mocks.fetchMovieList.mockImplementation((on: { nightId?: string }) => Promise.resolve(on.nightId ? list([HEAT]) : list([HEAT, { ...RENTED, tmdbId: 4242 }])))
+    mocks.addToMovieList.mockResolvedValue(list())
+    renderList()
+    fireEvent.click(await screen.findByRole('button', { name: 'From Friday horrors' }))
+    const films = within(await screen.findByRole('list', { name: 'Films on Friday horrors' }))
+    expect(films.getByText('Added')).not.toBeNull()
+    fireEvent.click(films.getByRole('button', { name: 'Add film Rooftop Opera' }))
+    await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalled())
+    expect(mocks.addToMovieList.mock.calls[0][0]).toEqual({ nightId: 'night' })
+  })
+
+  it('takes a film off a watchlist only after asking', async () => {
+    mocks.removeListFilm.mockResolvedValue(list([HEAT]))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
+    render(<QueryClientProvider client={client}><MemoryRouter><MovieList on={{ watchlistId: 'w' }} /></MemoryRouter></QueryClientProvider>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Rooftop Opera' }))
+    expect(mocks.removeListFilm).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove for everyone' }))
+    await waitFor(() => expect(mocks.removeListFilm).toHaveBeenCalledWith('rented'))
   })
 })

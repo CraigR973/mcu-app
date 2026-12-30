@@ -1,14 +1,21 @@
 import type { QueryClient } from '@tanstack/react-query'
 import type { MovieList, MovieNightSession, MovieNightSessionList } from '@mcu/shared/movie-night'
 
+import type { ListOn } from './movie-night-api'
 import { shareLink } from './share'
 
-/** The list as a write left it. The one for no night is answered; any ranked for a night is read
- *  again, and so are the ideas, which leave out what is on the list. */
-export function putList(queryClient: QueryClient, list: MovieList): void {
-  queryClient.setQueryData(['movie-list', null], list)
-  void queryClient.invalidateQueries({ queryKey: ['movie-list'], predicate: (query) => query.queryKey[1] !== null })
+/** What a list's reads are kept under. */
+export function listKey(list: ListOn): [string, string] {
+  return ['movie-list', 'nightId' in list ? `night:${list.nightId}` : `watchlist:${list.watchlistId}`]
+}
+
+/** A list as a write left it. Its ideas are read again, as they leave out what is on it, and so
+ *  are the watchlists, which count their films. */
+export function putList(queryClient: QueryClient, on: ListOn, list: MovieList): void {
+  queryClient.setQueryData(listKey(on), list)
   void queryClient.invalidateQueries({ queryKey: ['movie-list-ideas'] })
+  void queryClient.invalidateQueries({ queryKey: ['watchlists'] })
+  void queryClient.invalidateQueries({ queryKey: ['watchlist'] })
 }
 
 /** The whole night as a change left it, in place of the one on the phone. A read already on its way

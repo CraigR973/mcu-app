@@ -43,6 +43,7 @@ export function useNight(id: string) {
           heard = true
           setStreamDown(false)
           void queryClient.invalidateQueries({ queryKey: ['movie-night', event.sessionId] })
+          void queryClient.invalidateQueries({ queryKey: ['movie-list'] })
         }
       } catch {
         if (!gone) setStreamDown(true)

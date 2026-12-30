@@ -55,6 +55,7 @@ const MovieNightJoinPage = lazy(() =>
 const AssignedReviewsPage = lazy(() => import('./pages/AssignedReviewsPage'))
 const PersonPage = lazy(() => import('./pages/PersonPage'))
 const MovieNightSessionPage = lazy(() => import('./pages/MovieNightSessionPage'))
+const MovieNightWatchlistPage = lazy(() => import('./pages/MovieNightWatchlistPage'))
 const PeopleAdminPage = lazy(() => import('./pages/PeopleAdminPage'))
 const SetupPage = lazy(() => import('./pages/SetupPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
@@ -378,6 +379,10 @@ export default function App() {
             <Route
               path="/movie-night/join/:token"
               element={<AppShell><MovieNightJoinPage /></AppShell>}
+            />
+            <Route
+              path="/movie-night/watchlists/:id"
+              element={<AppShell><MovieNightWatchlistPage /></AppShell>}
             />
             <Route
               path="/movie-night/:id"

@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   fetchExternalFilm: vi.fn(),
   addWanted: vi.fn(),
   addToMovieList: vi.fn(),
+  fetchMovieNights: vi.fn(),
+  fetchWatchlists: vi.fn(),
 }))
 vi.mock('@/lib/movie-night-api', () => mocks)
 vi.mock('@/lib/api', async (importOriginal) => ({
@@ -92,16 +94,18 @@ describe('ExternalFilmPage', () => {
     await waitFor(() => expect(mocks.addWanted).toHaveBeenCalledWith({ tmdbId: 11050 }))
   })
 
-  it('adds it to the movie list by its TMDB id, says so and stays (AT2, #474)', async () => {
+  it('adds it to a watchlist by its TMDB id, names the watchlist and stays (AU2, #475)', async () => {
+    mocks.fetchWatchlists.mockResolvedValue({ items: [{ id: 'w', name: 'Horrors' }] })
     renderCard()
-    fireEvent.click(await screen.findByRole('button', { name: 'Add to the list' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to a watchlist' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Horrors' }))
 
     await waitFor(() =>
-      expect(mocks.addToMovieList).toHaveBeenCalledWith({
+      expect(mocks.addToMovieList).toHaveBeenCalledWith({ watchlistId: 'w' }, {
         tmdbId: 11050, title: 'The Card Player', year: 2004, posterPath: null,
       }),
     )
-    expect((await screen.findByRole('link', { name: 'View the list' })).getAttribute('href')).toBe('/movie-night')
+    expect((await screen.findByRole('link', { name: 'See the watchlist' })).getAttribute('href')).toBe('/movie-night/watchlists/w')
     expect(screen.getByLabelText('Current page').textContent).toBe('/films/tmdb/11050')
   })
 

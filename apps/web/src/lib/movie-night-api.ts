@@ -1,6 +1,10 @@
 import {
   movieListIdeasSchema,
   movieListSchema,
+  watchlistListSchema,
+  watchlistSchema,
+  type Watchlist,
+  type WatchlistList,
   movieNightSessionListSchema,
   movieNightSessionSchema,
   type MovieList,
@@ -97,34 +101,78 @@ export async function settleMovieNight(id: string, filmId: string | null): Promi
   )
 }
 
-/** The one shared list, ranked for a night when one is named (AT2, #474). */
-export async function fetchMovieList(nightId?: string): Promise<MovieList> {
-  return parseResponse(await authFetch(`/movie-list${nightId ? `?nightId=${encodeURIComponent(nightId)}` : ''}`), movieListSchema)
+/** Which list: one night's, or one watchlist (AU2, #475). */
+export type ListOn = { nightId: string } | { watchlistId: string }
+
+const on = (list: ListOn) => new URLSearchParams(list).toString()
+
+export async function fetchMovieList(list: ListOn): Promise<MovieList> {
+  return parseResponse(await authFetch(`/movie-list?${on(list)}`), movieListSchema)
 }
 
 /** Add any film; one already on the list is upvoted. */
-export async function addToMovieList(film: FilmForNight): Promise<MovieList> {
+export async function addToMovieList(list: ListOn, film: FilmForNight): Promise<MovieList> {
   return parseOrThrowApiError(
-    await authFetch('/movie-list', { method: 'POST', body: JSON.stringify(film) }),
+    await authFetch('/movie-list', { method: 'POST', body: JSON.stringify({ ...list, ...film }) }),
     movieListSchema,
   )
 }
 
-export async function upvoteListFilm(id: string, on: boolean): Promise<MovieList> {
+export async function upvoteListFilm(id: string, upvoted: boolean): Promise<MovieList> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-list/${id}/upvote`, { method: 'PUT', body: JSON.stringify({ on }) }),
+    await authFetch(`/movie-list/${id}/upvote`, { method: 'PUT', body: JSON.stringify({ on: upvoted }) }),
     movieListSchema,
   )
 }
 
-export async function fetchMovieIdeas() {
-  return parseResponse(await authFetch('/movie-list/ideas'), movieListIdeasSchema)
+/** Off a watchlist, whoever wants it. */
+export async function removeListFilm(id: string): Promise<MovieList> {
+  return parseOrThrowApiError(await authFetch(`/movie-list/${id}`, { method: 'DELETE' }), movieListSchema)
+}
+
+export async function fetchMovieIdeas(list: ListOn) {
+  return parseResponse(await authFetch(`/movie-list/ideas?${on(list)}`), movieListIdeasSchema)
+}
+
+/** A new night with another's people, films and upvotes. */
+export async function copyMovieNight(id: string, plannedStart?: string): Promise<MovieNightSession> {
+  return parseOrThrowApiError(
+    await authFetch(`/movie-night/${id}/copy`, { method: 'POST', body: JSON.stringify({ plannedStart }) }),
+    movieNightSessionSchema,
+  )
+}
+
+export async function fetchWatchlists(): Promise<WatchlistList> {
+  return parseResponse(await authFetch('/watchlists'), watchlistListSchema)
+}
+
+export async function fetchWatchlist(id: string): Promise<Watchlist> {
+  return parseResponse(await authFetch(`/watchlists/${id}`), watchlistSchema)
+}
+
+export async function createWatchlist(name: string, userIds: string[]): Promise<Watchlist> {
+  return parseOrThrowApiError(
+    await authFetch('/watchlists', { method: 'POST', body: JSON.stringify({ name, userIds }) }),
+    watchlistSchema,
+  )
+}
+
+export async function updateWatchlist(id: string, change: { name?: string; userIds?: string[] }): Promise<Watchlist> {
+  return parseOrThrowApiError(
+    await authFetch(`/watchlists/${id}`, { method: 'PATCH', body: JSON.stringify(change) }),
+    watchlistSchema,
+  )
+}
+
+export async function deleteWatchlist(id: string): Promise<void> {
+  const response = await authFetch(`/watchlists/${id}`, { method: 'DELETE' })
+  if (!response.ok) throw new Error('The watchlist could not be deleted.')
 }
 
 /** Something happened on the night. None names a film or says who: each phone reads the night
  *  again. */
 export interface MovieNightEvent {
-  kind: 'joined' | 'ended' | 'people' | 'settled' | 'moved'
+  kind: 'joined' | 'ended' | 'people' | 'settled' | 'moved' | 'list'
   sessionId: string
 }
 

@@ -7,9 +7,9 @@ import type { MovieNightSession } from '@mcu/shared/movie-night'
 import { AtTheCinema } from '@/components/cinemas/AtTheCinema'
 import { PastTrips, useCinemaTrips } from '@/components/cinemas/CinemaTrips'
 import { TripCard } from '@/components/cinemas/TripCard'
-import { MovieList } from '@/components/movie-list/MovieList'
 import { NightCard } from '@/components/movie-night/NightCard'
 import { StartNight } from '@/components/movie-night/StartNight'
+import { Watchlists } from '@/components/watchlists/Watchlists'
 import { Button } from '@/components/ui/button'
 import { Fold } from '@/components/ui/fold'
 import { PageHeader } from '@/components/ui/page-header'
@@ -48,7 +48,7 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
         title="Movie night"
         description={view === 'cinema'
           ? 'What is on at your cinemas, film by film, with every showing a tap away.'
-          : 'One list for everybody. Add any film, and upvote the ones you fancy.'}
+          : 'Plan a night, add films to its list, and upvote the ones you fancy.'}
       />
       <Views />
       {view === 'cinema' ? <CinemaView /> : <AtHome />}
@@ -85,10 +85,7 @@ function CinemaView() {
 /** Past nights shown before "Show all". */
 const PAST_SHOWN = 5
 
-/**
- * The list is the page (AT2, #474): nights coming up above it, a way to plan one, and past nights
- * below. The list reads for itself, so a failed read of the nights does not take it away.
- */
+/** Nights coming up, a way to plan one, the reader's watchlists and past nights (AU2, #475). */
 function AtHome() {
   const { profile } = useAuth()
   const navigate = useNavigate()
@@ -126,7 +123,7 @@ function AtHome() {
         {planning ? <div className="archive-panel p-4"><StartNight people={sessions.data?.people} onStarted={(night) => navigate(`/movie-night/${night.id}`)} /></div> : null}
       </div>
 
-      <MovieList />
+      <Watchlists />
 
       <PastNights nights={nights} you={you} />
     </>
