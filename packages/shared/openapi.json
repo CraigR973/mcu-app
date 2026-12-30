@@ -8734,6 +8734,105 @@
     "title": "KeepTime",
     "type": "object"
    },
+   "ListAddRequest": {
+    "description": "A film, and the one list it goes on.",
+    "properties": {
+     "movieId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Movieid"
+     },
+     "nightId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Nightid"
+     },
+     "overview": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overview"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "title": {
+      "anyOf": [
+       {
+        "maxLength": 500,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "tmdbId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tmdbid"
+     },
+     "watchlistId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Watchlistid"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "title": "ListAddRequest",
+    "type": "object"
+   },
    "ListFilmResponse": {
     "properties": {
      "goingUpvotes": {
@@ -15419,6 +15518,25 @@
     "title": "SendRequest",
     "type": "object"
    },
+   "SessionCopyRequest": {
+    "description": "When the new night is for; null for tonight.",
+    "properties": {
+     "plannedStart": {
+      "anyOf": [
+       {
+        "format": "date-time",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Plannedstart"
+     }
+    },
+    "title": "SessionCopyRequest",
+    "type": "object"
+   },
    "SessionCreateRequest": {
     "description": "§8.3's \"session creation with filters\", in Batch 12's smart-collection shape.\n\nAE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``\n(booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are\nwho is watching, sent the night as it starts. Omitted, nobody is sent it, as before.",
     "properties": {
@@ -17321,81 +17439,6 @@
      "unavailable"
     ],
     "title": "StreamingResponse",
-    "type": "object"
-   },
-   "SuggestionRequest": {
-    "description": "Put a film forward. **Exactly one of `movieId` and `tmdbId`.**",
-    "properties": {
-     "movieId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Movieid"
-     },
-     "overview": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Overview"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "title": {
-      "anyOf": [
-       {
-        "maxLength": 500,
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Title"
-     },
-     "tmdbId": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Tmdbid"
-     },
-     "year": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Year"
-     }
-    },
-    "title": "SuggestionRequest",
     "type": "object"
    },
    "SyncResponse": {
@@ -20267,6 +20310,136 @@
      "lastWatched"
     ],
     "title": "WatchedFilm",
+    "type": "object"
+   },
+   "WatchlistCreateRequest": {
+    "properties": {
+     "name": {
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+     },
+     "userIds": {
+      "items": {
+       "format": "uuid",
+       "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "title": "Userids",
+      "type": "array"
+     }
+    },
+    "required": [
+     "name",
+     "userIds"
+    ],
+    "title": "WatchlistCreateRequest",
+    "type": "object"
+   },
+   "WatchlistListResponse": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/WatchlistResponse"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/PersonResponse"
+      },
+      "title": "People",
+      "type": "array"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total",
+     "people"
+    ],
+    "title": "WatchlistListResponse",
+    "type": "object"
+   },
+   "WatchlistResponse": {
+    "properties": {
+     "canManage": {
+      "title": "Canmanage",
+      "type": "boolean"
+     },
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "people": {
+      "items": {
+       "$ref": "#/components/schemas/PersonResponse"
+      },
+      "title": "People",
+      "type": "array"
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "people",
+     "films",
+     "canManage"
+    ],
+    "title": "WatchlistResponse",
+    "type": "object"
+   },
+   "WatchlistUpdateRequest": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "maxLength": 80,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "userIds": {
+      "anyOf": [
+       {
+        "items": {
+         "format": "uuid",
+         "type": "string"
+        },
+        "maxItems": 20,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Userids"
+     }
+    },
+    "title": "WatchlistUpdateRequest",
     "type": "object"
    }
   },
@@ -26745,6 +26918,23 @@
        ],
        "title": "Nightid"
       }
+     },
+     {
+      "in": "query",
+      "name": "watchlistId",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Watchlistid"
+      }
      }
     ],
     "responses": {
@@ -26780,13 +26970,13 @@
     ]
    },
    "post": {
-    "description": "Anybody, any film, owned or not. One already there is upvoted instead.",
+    "description": "Anybody on the list, any film, owned or not. One already there is upvoted instead.",
     "operationId": "add_to_list_api_v1_movie_list_post",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/SuggestionRequest"
+        "$ref": "#/components/schemas/ListAddRequest"
        }
       }
      },
@@ -26829,6 +27019,42 @@
    "get": {
     "description": "Ten from the shelf for whoever is stuck, the same all day and different tomorrow.",
     "operationId": "read_ideas_api_v1_movie_list_ideas_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "nightId",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nightid"
+      }
+     },
+     {
+      "in": "query",
+      "name": "watchlistId",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Watchlistid"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "content": {
@@ -26839,6 +27065,16 @@
        }
       },
       "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
      }
     },
     "security": [
@@ -26847,6 +27083,55 @@
      }
     ],
     "summary": "Read Ideas",
+    "tags": [
+     "movie-list"
+    ]
+   }
+  },
+  "/api/v1/movie-list/{film_id}": {
+   "delete": {
+    "description": "Off a watchlist. A night's list changes by upvotes alone.",
+    "operationId": "remove_api_v1_movie_list__film_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "film_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Film Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Remove",
     "tags": [
      "movie-list"
     ]
@@ -27133,6 +27418,65 @@
      }
     ],
     "summary": "Say Cant Make It",
+    "tags": [
+     "movie-night"
+    ]
+   }
+  },
+  "/api/v1/movie-night/{session_id}/copy": {
+   "post": {
+    "description": "A new night with another's people, films and upvotes (AU2, #475). The people are asked\nagain, as for any new night; whoever can no longer sign in is left out.",
+    "operationId": "copy_session_api_v1_movie_night__session_id__copy_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "session_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Session Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SessionCopyRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieNightSessionResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Copy Session",
     "tags": [
      "movie-night"
     ]
@@ -31884,6 +32228,219 @@
     "summary": "Rate Watch",
     "tags": [
      "watch-log"
+    ]
+   }
+  },
+  "/api/v1/watchlists": {
+   "get": {
+    "operationId": "read_watchlists_api_v1_watchlists_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WatchlistListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Read Watchlists",
+    "tags": [
+     "watchlists"
+    ]
+   },
+   "post": {
+    "operationId": "create_watchlist_api_v1_watchlists_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchlistCreateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WatchlistResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Create Watchlist",
+    "tags": [
+     "watchlists"
+    ]
+   }
+  },
+  "/api/v1/watchlists/{watchlist_id}": {
+   "delete": {
+    "operationId": "delete_watchlist_api_v1_watchlists__watchlist_id__delete",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "watchlist_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Watchlist Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Delete Watchlist",
+    "tags": [
+     "watchlists"
+    ]
+   },
+   "get": {
+    "operationId": "read_watchlist_api_v1_watchlists__watchlist_id__get",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "watchlist_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Watchlist Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WatchlistResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Read Watchlist",
+    "tags": [
+     "watchlists"
+    ]
+   },
+   "patch": {
+    "operationId": "update_watchlist_api_v1_watchlists__watchlist_id__patch",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "watchlist_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Watchlist Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/WatchlistUpdateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/WatchlistResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Update Watchlist",
+    "tags": [
+     "watchlists"
     ]
    }
   }

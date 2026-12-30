@@ -24,6 +24,12 @@ class SuggestionRequest(BaseModel):
     overview: str | None = None
 
 
+class SessionCopyRequest(BaseModel):
+    """When the new night is for; null for tonight."""
+
+    plannedStart: UtcDatetimeIn | None = None
+
+
 class SessionCreateRequest(BaseModel):
     """§8.3's "session creation with filters", in Batch 12's smart-collection shape.
 

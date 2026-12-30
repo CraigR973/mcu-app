@@ -22,7 +22,7 @@ from src.clock import utcnow
 from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
-from src.services.movie_list import add_film
+from src.services.movie_list import OnList, add_film
 from src.services.movie_night.sessions import (
     asked_by,
     invite_key,
@@ -339,7 +339,7 @@ async def test_a_night_you_were_asked_to_is_on_home_until_you_open_it(
     for n in range(4):
         film = await _film(db, f"Idea {n}")
         film.poster_path = f"/idea-{n}.jpg" if n != 2 else None
-        await add_film(db, user=craig, movie_id=film.id)
+        await add_film(db, user=craig, on=OnList(night_id=row.id), movie_id=film.id)
     await db.flush()
     films = 4
 
@@ -402,7 +402,7 @@ async def test_a_night_in_progress_counts_the_list_until_it_ends(
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
     night = await _start(db, craig, mark)
     heat = await _film(db, "Heat")
-    await add_film(db, user=craig, movie_id=heat.id)
+    await add_film(db, user=craig, on=OnList(night_id=uuid.UUID(night["id"])), movie_id=heat.id)
     await db.flush()
 
     progress = (await _home(db, craig))["nightInProgress"]

@@ -45,11 +45,13 @@ from src.schemas.movie_night import (
     ParticipantResponse,
     PersonResponse,
     SendRequest,
+    SessionCopyRequest,
     SessionCreateRequest,
     SettledResponse,
     SettleRequest,
 )
 from src.schemas.told import Told
+from src.services.movie_list import copy_list
 from src.services.movie_night.closing import close_due
 from src.services.movie_night.deciding import (
     cant_make_it,
@@ -448,6 +450,55 @@ async def create_session(
         )
     )
     await db.flush()
+    if recipients:
+        await _send_to(db, session, user, recipients)
+    else:
+        await db.commit()
+    await db.refresh(session)
+    return await _response(db, session, user)
+
+
+@router.post(
+    "/movie-night/{session_id}/copy",
+    response_model=MovieNightSessionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def copy_session(
+    session_id: uuid.UUID, payload: SessionCopyRequest, user: SignedInUser, db: Database
+) -> MovieNightSessionResponse:
+    """A new night with another's people, films and upvotes (AU2, #475). The people are asked
+    again, as for any new night; whoever can no longer sign in is left out."""
+    await close_due(db)
+    old = await _session_for(db, session_id, user)
+    if payload.plannedStart is not None and payload.plannedStart <= utcnow():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Pick a time that is still to come",
+        )
+    recipients = list(
+        await db.scalars(
+            select(Profile)
+            .join(MovieNightParticipant, MovieNightParticipant.user_id == Profile.id)
+            .where(*_CAN_BE_SENT, MovieNightParticipant.session_id == old.id, Profile.id != user.id)
+            .order_by(Profile.display_name)
+        )
+    )
+    session = MovieNightSession(
+        id=uuid.uuid4(),
+        created_by=user.id,
+        invite_token=new_invite_token(),
+        filters=old.filters or {},
+        planned_start_utc=payload.plannedStart,
+    )
+    db.add(session)
+    await db.flush()
+    db.add(
+        MovieNightParticipant(
+            id=uuid.uuid4(), session_id=session.id, user_id=user.id, joined_at_utc=utcnow()
+        )
+    )
+    await db.flush()
+    await copy_list(db, from_night=old.id, to_night=session.id)
     if recipients:
         await _send_to(db, session, user, recipients)
     else:

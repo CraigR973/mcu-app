@@ -67,6 +67,7 @@ from src.routers import (
     wanted,
     watch_history,
     watch_log,
+    watchlists,
 )
 from src.services import heartbeat
 from src.tmdb.client import TMDB_DID_NOT_ANSWER, TMDBRefused
@@ -217,6 +218,7 @@ app.include_router(scraping.router)
 app.include_router(notifications.router)
 app.include_router(ai.router)
 app.include_router(movie_list.router)
+app.include_router(watchlists.router)
 app.include_router(movie_night.router)
 app.include_router(lucky.router)
 app.include_router(photos.router)

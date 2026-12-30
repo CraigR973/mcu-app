@@ -31,7 +31,7 @@ from src.models.movie_night import (
 )
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
-from src.services.movie_list import add_film
+from src.services.movie_list import OnList, add_film
 from src.services.movie_night.inviting import invite_body
 from src.services.movie_night.sessions import invite_key
 from src.services.notifications import (
@@ -183,7 +183,7 @@ async def test_the_invite_counts_the_films_on_the_list(
     await _phone(db, mark)
     night = await _night(db, craig)
     for tmdb_id, title in ((11050, "The Card Player"), (8321, "In Bruges")):
-        await add_film(db, user=craig, tmdb_id=tmdb_id, title=title)
+        await add_film(db, user=craig, on=OnList(night_id=night.id), tmdb_id=tmdb_id, title=title)
     await db.flush()
 
     async with _as(db, craig) as client:

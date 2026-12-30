@@ -1,4 +1,4 @@
-"""Wire models for the one movie list (AT2, #474)."""
+"""Wire models for night lists and watchlists (AT2, #474; AU2, #475)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from src.schemas.movie_night import CopyPlaceResponse, PersonResponse
+from src.schemas.movie_night import CopyPlaceResponse, PersonResponse, SuggestionRequest
 
 
 class ListFilmResponse(BaseModel):
@@ -38,6 +38,41 @@ class MovieListResponse(BaseModel):
     addedId: uuid.UUID | None = None
     #: Somebody's upvote already stood on it, so adding it was an upvote.
     alreadyThere: bool = False
+
+
+class ListAddRequest(SuggestionRequest):
+    """A film, and the one list it goes on."""
+
+    nightId: uuid.UUID | None = None
+    watchlistId: uuid.UUID | None = None
+
+
+class WatchlistResponse(BaseModel):
+    id: uuid.UUID
+    name: str
+    #: Everyone on it, the caller first, then by name.
+    people: list[PersonResponse]
+    films: int = Field(ge=0)
+    #: The caller made it, so chooses who is on it, renames it and deletes it.
+    canManage: bool
+
+
+class WatchlistListResponse(BaseModel):
+    items: list[WatchlistResponse]
+    total: int = Field(ge=0)
+    #: Everyone the caller could put on one.
+    people: list[PersonResponse]
+
+
+class WatchlistCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    #: One or more other people.
+    userIds: list[uuid.UUID] = Field(min_length=1, max_length=20)
+
+
+class WatchlistUpdateRequest(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    userIds: list[uuid.UUID] | None = Field(default=None, min_length=1, max_length=20)
 
 
 class UpvoteRequest(BaseModel):
