@@ -7786,7 +7786,7 @@ The owner asked for it in chat: one big list to add to and upvote, any film, the
 inspiration, no jump away from a film's page, and no morning-after question, since logging is done
 on Letterboxd. Two releases, in order.
 
-### AT1 — the film page stays put, and nothing asks "Did you watch it?"
+### ~~AT1 — the film page stays put, and nothing asks "Did you watch it?"~~ **shipped 30 Dec (`46c913c`, [PR 249](https://github.com/CraigR973/mcu-app/pull/249), #474)**
 
 - Adding to a night from a film's page, owned or not, stays there: "Added to …" with a link to the
   night. Starting a night from there does the same.
@@ -7795,7 +7795,7 @@ on Letterboxd. Two releases, in order.
 - Nothing is dropped from the database, and earlier viewings stay.
 - The full gate and the end-to-end job pass.
 
-### AT2 — one big list
+### ~~AT2 — one big list~~ **shipped 30 Dec (`fff7182`, [PR 250](https://github.com/CraigR973/mcu-app/pull/250), #474); phone check is the owner's**
 
 - The movie night tab opens on one list everybody shares. Adding any film (shelf or not) is first
   on the page; adding one already listed is an upvote; a tap upvotes or takes it back; one a person

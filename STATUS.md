@@ -2,6 +2,19 @@
 
 ## Now
 
+**30 Dec: movie night is one list, both releases live (#474; AT1 PR 249 `46c913c`, AT2 PR 250 `fff7182`).**
+The tab is one list everybody shares: any film, on the shelf or not; adding a listed one upvotes it;
+upvotes show who. "Plan a night" is optional and ranks the list by whoever is coming; anyone going chooses.
+A film's page says "Add to the list" and stays. Nothing asks "Did you watch it?": logging is on
+Letterboxd (manual diary entry elsewhere remains), and an upvote is spent once the film is next in that
+person's diary. Migration 095 added two tables and seeded past suggestions with the suggester's upvote
+only; nothing was dropped. **Read on live, 30 Dec 02:33:** health and web at `fff7182`, migration 095, 31 films and 31 upvotes seeded, one night still open. **Gone, with their tests:** matching, "I'm done", the closest films, the
+night's filters (under 2 h, 4K, genre) and Feeling lucky on the night page; a film's page no longer
+starts a night. **Choices made while building, the owner's to overrule:** somebody asked is coming until
+they say they can't; a night with no film closes two days after its start; "Stuck for ideas?" shows the
+same ten all day, from the whole shelf. **Unverified:** neither release on a real phone. **Next:** the
+read-backs under Next.
+
 **29 Dec: Deals' shop pictures were blocked on the live site, fixed (#473).** The security header allowed
 images from the app and TMDB only; it now names Arrow's and 101 Films' picture hosts. Not yet seen on a
 real phone. A screen check on the harness does not prove the header: it sends none.
@@ -971,6 +984,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **30 Dec — Movie night is one list (#474): AT1 (PR 249, `46c913c`) keeps a film's page open on adding and removes "Did you watch it?"; AT2 (PR 250, `fff7182`) replaces matching with one shared list with upvotes (migration 095). Unverified on a real phone.**
 - **29 Dec — Cloud sessions use Node 24, and the records describe this Mac (#472, PR 247): the startup hook puts `/opt/node24/bin` first on `PATH` where it exists (not seen in a cloud session yet). WebKit's and `cryptography`'s notes no longer describe the old Mac. Now's entries from 9 Nov to 21 Dec moved, word for word, to `docs/status-archive.md`. The sets' refresh and the 25 Dec 08:00 job are closed. CI's browser harness no longer waits for a page already left.**
 - **29 Dec — Two cinema labels no longer hide a film (#470, PR 245, `155d04e`): "Preview:" before a title and "Open Caption(s|ed)" after one are read as labels, only when set off by a colon, a dash or brackets, and the time itself says "Open captions". Of all 383 live titles the two known ones change and nothing else. No live write; the 08:00 job of 30 Dec applies it.**
 - **29 Dec — main's browser job is steady again (#471, PR 246, `927fd9e`): red on #469's merge, in WebKit only. The Deals case scrolls as a reader does after Back; the dictation case no longer needs CI's machine to have a speech engine; the harness no longer waits for a page already left. No app code changed.**
