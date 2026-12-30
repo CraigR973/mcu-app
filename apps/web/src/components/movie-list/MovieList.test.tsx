@@ -39,6 +39,8 @@ function renderList() {
 const rows = async () => within(await screen.findByRole('list', { name: 'The list' })).getAllByRole('listitem')
 
 async function search(value: string) {
+  const button = screen.queryByRole('button', { name: 'Add a film' })
+  if (button) fireEvent.click(button)
   fireEvent.change(screen.getByRole('combobox', { name: 'Search for a film to add' }), { target: { value } })
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)) })
 }
@@ -113,7 +115,7 @@ describe('MovieList — one list for everybody (AT2, #474)', () => {
     await rows()
     expect(mocks.fetchMovieIdeas).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Stuck for ideas?' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Add Ronin' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add film Ronin' }))
     await waitFor(() => expect(mocks.addToMovieList).toHaveBeenCalledWith({ movieId: 'ronin' }))
   })
 

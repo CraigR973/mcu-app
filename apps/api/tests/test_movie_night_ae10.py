@@ -24,6 +24,7 @@ from src.models.watch_log import WatchLog
 from src.services.letterboxd.diary import DiaryEntry
 from src.services.letterboxd.importer import run_import
 from src.services.movie_night.reminding import london_day
+from src.services.movie_night.sessions import morning_after
 from tests.test_movie_night_send import RecordingSender, _as, _invites, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
@@ -315,7 +316,8 @@ async def _reload(db: AsyncSession, night: MovieNightSession) -> MovieNightSessi
     return fresh
 
 
-async def test_an_untouched_night_closes_two_days_after_it_started(db: AsyncSession) -> None:
+async def test_a_night_for_that_evening_closes_at_six_the_next_morning(db: AsyncSession) -> None:
+    """AU1 (#475): every night ends by its date; with no time planned, the day it was started."""
     craig = await _person(db, "Craig")
     started = utcnow() - timedelta(days=3)
     night = await _night(db, craig, created=started)
@@ -325,24 +327,22 @@ async def test_an_untouched_night_closes_two_days_after_it_started(db: AsyncSess
     shown = next(item for item in listed["items"] if item["id"] == str(night.id))
     assert shown["status"] == "ended"
     closed = await _reload(db, night)
-    assert closed.ended_at_utc == started + timedelta(days=2), "closed when it became due"
+    assert closed.ended_at_utc == morning_after(started), "closed when it became due"
 
 
-async def test_a_planned_night_closes_two_days_after_its_planned_start(db: AsyncSession) -> None:
+async def test_a_planned_night_closes_at_six_the_morning_after_its_date(db: AsyncSession) -> None:
     craig = await _person(db, "Craig")
     long_ago = utcnow() - timedelta(days=9)
-    recent = await _night(db, craig, created=long_ago, planned=utcnow() - timedelta(days=1))
     to_come = await _night(db, craig, created=long_ago, planned=utcnow() + timedelta(days=5))
     planned_past = utcnow() - timedelta(days=3)
     past = await _night(db, craig, created=long_ago, planned=planned_past)
 
     async with _as(db, craig) as client:
         assert (await client.get("/api/v1/movie-night")).status_code == 200
-    assert (await _reload(db, recent)).status == "open"
     assert (await _reload(db, to_come)).status == "open"
     closed = await _reload(db, past)
     assert closed.status == "ended"
-    assert closed.ended_at_utc == planned_past + timedelta(days=2)
+    assert closed.ended_at_utc == morning_after(planned_past)
 
 
 async def test_a_closed_nights_invite_and_choosing_stop_working(db: AsyncSession) -> None:

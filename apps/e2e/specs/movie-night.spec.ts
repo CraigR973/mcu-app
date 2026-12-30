@@ -17,7 +17,11 @@ async function startForMark(page: Page) {
 
 /** Put a film on the shared list, shelf or not, from the list's own search. */
 async function addByName(page: Page, title: string) {
-  await page.getByRole('combobox', { name: 'Search for a film to add' }).fill(title)
+  const button = page.getByRole('button', { name: 'Add a film' })
+  const search = page.getByRole('combobox', { name: 'Search for a film to add' })
+  await expect(button.or(search)).toBeVisible()
+  if (await button.isVisible()) await button.click()
+  await search.fill(title)
   await page.getByRole('option', { name: new RegExp(title) }).first().click()
   await expect(page.getByRole('list', { name: 'The list' }).getByRole('listitem', { name: title })).toBeVisible()
 }

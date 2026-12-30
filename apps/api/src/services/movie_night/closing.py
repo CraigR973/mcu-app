@@ -1,10 +1,11 @@
-"""Nights that close themselves — AE10's proposal E (#355), and since AL5 (#422) the settled ones.
+"""Nights that close themselves — AE10's proposal E (#355), and since AU1 (#475) by their date.
 
 A night left open is a night in everybody's list, and a link that still works.
 
-**The rule:** a night whose film is chosen closes at six the next morning; any other closes
-``UNTOUCHED_FOR`` after its planned start, or after it was started when it has none. Its
-``ended_at_utc`` is when it became due, not when it was noticed, and it keeps its history.
+**The rule:** every night closes at six the morning after its date — the time it was planned for,
+or the day it was started when it was for that night — or after it was settled on, if that came
+later. Its ``ended_at_utc`` is when it became due, not when it was noticed, and it keeps its
+history.
 
 **Computed when nights are read, not by a job.** The list, a night's page, an invite and anything
 that changes a night run this first, so a night that is due is closed before anybody can act on it.
@@ -15,16 +16,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, case, func, update
+from sqlalchemy import ColumnElement, and_, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
 from src.models.movie_night import MovieNightSession
 from src.services.movie_night.sessions import publish
-
-UNTOUCHED_FOR = timedelta(days=2)
-
-_settled = MovieNightSession.settled_at_utc.is_not(None)
 
 
 def _morning_after(instant: ColumnElement[datetime]) -> ColumnElement[datetime]:
@@ -37,28 +34,20 @@ def _morning_after(instant: ColumnElement[datetime]) -> ColumnElement[datetime]:
     return func.timezone("UTC", func.timezone("Europe/London", six_that_morning))
 
 
-#: The morning after a settled night: of the time planned, or of when it was settled if that came
-#: later (``greatest`` ignores a null).
+#: When a night closes by itself: the morning after its date, or after it was settled on if that
+#: came later (``greatest`` ignores a null). `sessions.the_evening` says the same of a settled one.
 evening_gone_at = _morning_after(
-    func.greatest(MovieNightSession.settled_at_utc, MovieNightSession.planned_start_utc)
-)
-
-#: When a night closes by itself: the morning after once its film is chosen, and otherwise two
-#: days after its planned time, or after it was started.
-_closes_at = case(
-    (_settled, evening_gone_at),
-    (
-        MovieNightSession.planned_start_utc.is_not(None),
-        MovieNightSession.planned_start_utc + UNTOUCHED_FOR,
-    ),
-    else_=MovieNightSession.created_at + UNTOUCHED_FOR,
+    func.greatest(
+        func.coalesce(MovieNightSession.planned_start_utc, MovieNightSession.created_at),
+        MovieNightSession.settled_at_utc,
+    )
 )
 
 
 def is_due(now: datetime) -> ColumnElement[bool]:
     """An open night that is due to close by itself. A read that leaves nights as they are, as
     Home's does (AL3, #422), leaves these out; everything else closes them."""
-    return and_(MovieNightSession.status == "open", _closes_at <= now)
+    return and_(MovieNightSession.status == "open", evening_gone_at <= now)
 
 
 async def close_due(db: AsyncSession, *, now: datetime | None = None) -> list[uuid.UUID]:
@@ -69,7 +58,7 @@ async def close_due(db: AsyncSession, *, now: datetime | None = None) -> list[uu
             await db.execute(
                 update(MovieNightSession)
                 .where(is_due(now or utcnow()))
-                .values(status="ended", ended_at_utc=_closes_at)
+                .values(status="ended", ended_at_utc=evening_gone_at)
                 .returning(MovieNightSession.id)
                 .execution_options(synchronize_session="fetch")
             )
