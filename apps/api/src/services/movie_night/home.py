@@ -88,11 +88,15 @@ async def _on_the_list(db: AsyncSession, night_id: uuid.UUID) -> tuple[int, list
     """How many films are on the night's list, and the posters of the most upvoted."""
     films: dict[uuid.UUID, str | None] = {}
     votes: Counter[uuid.UUID] = Counter()
-    for film, _, _, _ in await standing_votes(db, OnList(night_id=night_id)):
+    latest: dict[uuid.UUID, datetime] = {}
+    for film, _, _, voted_at in await standing_votes(db, OnList(night_id=night_id)):
         films[film.id] = film.poster_path
         votes[film.id] += 1
-    ranked = (films[film_id] for film_id, _ in votes.most_common())
-    return len(films), [poster for poster in ranked if poster][:POSTERS]
+        latest[film.id] = max(latest.get(film.id, voted_at), voted_at)
+    # As the list itself orders them: most upvoted, then the newest upvote.
+    ranked = sorted(films, key=lambda film_id: (votes[film_id], latest[film_id]), reverse=True)
+    posters = [poster for film_id in ranked if (poster := films[film_id])]
+    return len(films), posters[:POSTERS]
 
 
 async def night_match(db: AsyncSession, night: MovieNightSession) -> str | None:
