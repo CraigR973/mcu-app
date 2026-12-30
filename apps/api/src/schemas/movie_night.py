@@ -110,49 +110,6 @@ class SettledResponse(BaseModel):
     by: PersonResponse | None = None
 
 
-class OwnViewingResponse(BaseModel):
-    """The reader's own viewing of a night's film, for their stars (AL5, #422)."""
-
-    id: uuid.UUID
-    rating: float | None = Field(default=None, ge=0.5, le=5)
-
-
-class WatchChoice(BaseModel):
-    """A film a night nobody settled asks about, the morning after (AO1, #434)."""
-
-    suggestionId: uuid.UUID
-    #: Null for a film nobody owns.
-    movieId: uuid.UUID | None = None
-    title: str
-    posterPath: str | None = None
-
-
-class WatchedResponse(BaseModel):
-    """The day after a settled night: whether they watched it (AL5, #422). Since AO1 (#434), of a
-    night nobody settled too: which film it was, if any."""
-
-    #: The evening it was for, in London.
-    day: date
-    #: Whether it is still the reader's to say, and whether only for themselves: nobody else was
-    #: in, or somebody has already answered for themselves alone.
-    asked: bool
-    justYou: bool = False
-    #: Whether the reader watched it: as they said, or somebody answering for everyone did, or as
-    #: their diary has it. Null while nobody has said, and for somebody who was not in.
-    you: bool | None = None
-    #: Whether the reader can take that answer back.
-    canUndo: bool = False
-    #: Who watched it, in the order they joined.
-    by: list[PersonResponse] = Field(default_factory=list)
-    #: Only on the night's own page, and only once the reader has watched it.
-    viewing: OwnViewingResponse | None = None
-    #: AO1 (#434), a night nobody settled: the films to say which of, the night's only match alone
-    #: or else the films everyone picked or the most picked. Empty once a film is said.
-    choices: list[WatchChoice] = Field(default_factory=list)
-    #: Whether the film is the night's only match, taken as its film by rule (#407).
-    byRule: bool = False
-
-
 class ClosestFilmResponse(BaseModel):
     """A film that came closest, and who picked it (AL4, #422)."""
 
@@ -198,9 +155,6 @@ class MovieNightSessionResponse(BaseModel):
     #: Only to somebody who has finished picking, on the night's own page: why word of a match would
     #: not reach their phone as it happens (#429). Null when it would.
     notToldBecause: WhyNotTold | None = None
-    #: AL5 (#422): from six the morning after the film settled on was for, whether they watched it.
-    #: Null before that, and on a night that settled on nothing.
-    watched: WatchedResponse | None = None
 
 
 class MovieNightSessionListResponse(BaseModel):
@@ -307,16 +261,6 @@ class MoveRequest(BaseModel):
     """A new time for a night, or a first one for a night that had none (AL5, #422)."""
 
     plannedStart: UtcDatetimeIn
-
-
-class WatchedRequest(BaseModel):
-    """ "Did you watch it?", answered (AL5, #422). Null takes back the answer the caller gave."""
-
-    watched: bool | None = True
-    #: For everyone who was in and has not said, or for the caller alone.
-    everyone: bool = True
-    #: AO1 (#434): for a night nobody settled, which of its films was watched.
-    suggestionId: uuid.UUID | None = None
 
 
 class VoteRequest(BaseModel):

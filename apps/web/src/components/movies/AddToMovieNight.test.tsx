@@ -17,6 +17,12 @@ const MARK = { id: 'mark', displayName: 'Mark' }
 // take longer than a test waits for what it draws.
 beforeAll(async () => { await import('@/components/movie-night/StartNightSheet') })
 afterEach(() => { cleanup(); vi.resetAllMocks() })
+/** It stays on the film's page, says which night took the film, and links to it (AT1, #474). */
+async function stays() {
+  expect((await screen.findByRole('link', { name: 'View the night' })).getAttribute('href')).toMatch(/^\/movie-night\//)
+  expect(screen.getByRole('status').textContent).toContain('Added to ')
+  expect(screen.queryByText('Opened the night')).toBeNull()
+}
 function show(client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })) {
   render(<QueryClientProvider client={client}>
     <MemoryRouter><Routes><Route path="/" element={<AddToMovieNight film={{ movieId: 'film' }} title="Heat" />} /><Route path="/movie-night/:id" element={<p>Opened the night</p>} /></Routes></MemoryRouter>
@@ -35,11 +41,11 @@ it('lets the person choose between open nights and adds the owned film to that n
   expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Tonight with Mark', 'Sat 1 Nov 2036 with Mark', 'A new movie night'])
   fireEvent.click(screen.getByRole('button', { name: 'Add to movie night' }))
   await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith('two', { movieId: 'film' }))
-  expect(await screen.findByText('Opened the night')).not.toBeNull()
+  await stays()
 })
 it('starts a night with the film on it first when none is open (AL5, #422)', async () => {
   mocks.fetchMovieNights.mockResolvedValue({ items: [{ id: 'one', status: 'ended', people }], people: [MARK] })
-  mocks.createMovieNight.mockResolvedValue({ id: 'new' })
+  mocks.createMovieNight.mockResolvedValue({ id: 'new', people, createdAt: new Date().toISOString(), plannedStart: null, status: 'open' })
   show()
   fireEvent.click(await screen.findByRole('button', { name: 'Start a movie night' }))
   const sheet = within(await screen.findByRole('dialog', { name: 'Start a movie night' }))
@@ -47,7 +53,7 @@ it('starts a night with the film on it first when none is open (AL5, #422)', asy
   fireEvent.click(await sheet.findByRole('checkbox', { name: 'Mark' }))
   fireEvent.click(sheet.getByRole('button', { name: 'Start and ask Mark' }))
   await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}, undefined, ['mark'], { movieId: 'film' }))
-  expect(await screen.findByText('Opened the night')).not.toBeNull()
+  await stays()
   expect(mocks.suggestMovieNightFilm).not.toHaveBeenCalled()
 })
 it('starts another while one is open, if that is what is picked (AL5, #422)', async () => {
@@ -100,7 +106,7 @@ it('adds to the night just started, not an older one from a list read before it 
   await screen.findByRole('combobox', { name: 'Which movie night' })
   fireEvent.click(screen.getByRole('button', { name: 'Add to movie night' }))
   await waitFor(() => expect(mocks.suggestMovieNightFilm).toHaveBeenCalledWith('started', { movieId: 'film' }))
-  expect(await screen.findByText('Opened the night')).not.toBeNull()
+  await stays()
 })
 it('leaves nothing behind that the film may have changed: its list is the new one and the night is read again (AL2)', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 300_000 } } })
@@ -109,7 +115,7 @@ it('leaves nothing behind that the film may have changed: its list is the new on
   mocks.suggestMovieNightFilm.mockResolvedValue({ items: [{ suggestionId: 's' }], total: 1 })
   show(client)
   fireEvent.click(await screen.findByRole('button', { name: 'Add to movie night' }))
-  expect(await screen.findByText('Opened the night')).not.toBeNull()
+  await stays()
   expect(client.getQueryData(['movie-night-candidates', 'one'])).toEqual({ items: [{ suggestionId: 's' }], total: 1 })
   // Adding a film is picking it, which can complete a match.
   expect(client.getQueryState(['movie-night', 'one'])?.isInvalidated).toBe(true)

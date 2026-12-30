@@ -7779,3 +7779,32 @@ keep the newest 8 of any kind, so they reach back 23 days, not eight weeks.
   row with the owner's words and the counts. Tests for each refusal.
 - **Backups kept by kind:** the newest 8 scheduled copies plus the newest 3 hand copies; one line
   in `docs/restore-runbook.md`.
+
+## Group AT — one list for movie night, approved 30 Dec (#474)
+
+The owner asked for it in chat: one big list to add to and upvote, any film, the dealt ten only as
+inspiration, no jump away from a film's page, and no morning-after question, since logging is done
+on Letterboxd. Two releases, in order.
+
+### AT1 — the film page stays put, and nothing asks "Did you watch it?"
+
+- Adding to a night from a film's page, owned or not, stays there: "Added to …" with a link to the
+  night. Starting a night from there does the same.
+- No "Did you watch it?" anywhere, for a night or a cinema trip: Home, Needs you, the night's page,
+  the trip's page. Its routes answer 404 and no diary entry is written by a night or a trip.
+- Nothing is dropped from the database, and earlier viewings stay.
+- The full gate and the end-to-end job pass.
+
+### AT2 — one big list
+
+- The movie night tab opens on one list everybody shares. Adding any film (shelf or not) is first
+  on the page; adding one already listed is an upvote; a tap upvotes or takes it back; one a person
+  per film; upvotes show who.
+- The dealt films are under "Stuck for ideas?" and join the list only when someone adds one.
+- "Plan a night" is optional and ranks the list by the upvotes of whoever is coming. Anyone going
+  can make the final pick. Matching, "I'm done" and the closest films are gone.
+- A film's page says "Add to the list" and stays.
+- A person's upvote clears when the film next appears in their diary.
+- Past suggestions start the list with their suggester's upvote only; dealt films do not. Old picks
+  stay private. Old nights and their data are kept.
+- Phone screens at 390 × 844, light and dark, read before close-out; the full gate passes.

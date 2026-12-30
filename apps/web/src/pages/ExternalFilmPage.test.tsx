@@ -101,7 +101,7 @@ describe('ExternalFilmPage', () => {
     await waitFor(() => expect(mocks.addWanted).toHaveBeenCalledWith({ tmdbId: 11050 }))
   })
 
-  it('offers it to an open movie night, and goes there', async () => {
+  it('offers it to an open movie night, says so and stays (AT1, #474)', async () => {
     mocks.fetchMovieNights.mockResolvedValue({ items: [NIGHT], total: 1 })
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: /Add to movie night/ }))
@@ -111,12 +111,12 @@ describe('ExternalFilmPage', () => {
         tmdbId: 11050, title: 'The Card Player', year: 2004, posterPath: null,
       }),
     )
-    await waitFor(() => expect(screen.getByLabelText('Current page').textContent).toBe(`/movie-night/${NIGHT.id}`))
+    expect((await screen.findByRole('link', { name: 'View the night' })).getAttribute('href')).toBe(`/movie-night/${NIGHT.id}`)
   })
 
   it('offers to start one with it when none is open (AL5, #422)', async () => {
     mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0, people: [] })
-    mocks.createMovieNight.mockResolvedValue({ id: NIGHT.id })
+    mocks.createMovieNight.mockResolvedValue(NIGHT)
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Start a movie night' }))
     expect(screen.queryByRole('button', { name: /Add to movie night/ })).toBeNull()
@@ -125,7 +125,8 @@ describe('ExternalFilmPage', () => {
     const sheet = within(await screen.findByRole('dialog', { name: 'Start a movie night' }))
     fireEvent.click(await sheet.findByRole('button', { name: 'Start a movie night' }))
     await waitFor(() => expect(mocks.createMovieNight).toHaveBeenCalledWith({}, undefined, [], { tmdbId: 11050, title: 'The Card Player', year: 2004, posterPath: null }))
-    await waitFor(() => expect(screen.getByLabelText('Current page').textContent).toBe(`/movie-night/${NIGHT.id}`))
+    expect((await screen.findByRole('link', { name: 'View the night' })).getAttribute('href')).toBe(`/movie-night/${NIGHT.id}`)
+    expect(screen.getByLabelText('Current page').textContent).toBe('/films/tmdb/11050')
   })
 
   it('sends an owned film to its own page instead', async () => {

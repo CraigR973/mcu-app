@@ -118,7 +118,9 @@ test('a film page puts a dealt film forward without losing its pick', async ({ s
   await picked.getByRole('button', { expanded: false }).click()
   await picked.getByRole('link', { name: 'Open its page' }).click()
   await craig.page.getByRole('button', { name: 'Add to movie night' }).click()
-  // To the night just started, not an older open one from a list read before it (13 Nov).
+  // The film's page stays (AT1), and its link is to the night just started, not an older open one
+  // from a list read before it (13 Nov).
+  await craig.page.getByRole('link', { name: 'View the night' }).click()
   await expect(craig.page).toHaveURL(tonight)
   // AL2 (#422): people's ideas come first, in the one list, and the film is on it once.
   const top = list.getByRole('listitem').first()
@@ -185,7 +187,9 @@ test('a poster failure cannot move the movie-night action during a click', async
     expect(failed?.height).toBeCloseTo(before!.height, 0)
     expect(actionLayoutFailed).toBe(actionLayoutBefore)
     await craig.page.mouse.up()
-    await expect(craig.page).toHaveURL(nightUrl)
+    // The tap landed: the film's page says which night took it, and stays.
+    await expect(craig.page.getByRole('link', { name: 'View the night' })).toHaveAttribute('href', nightUrl)
+    await expect(craig.page).toHaveURL(new RegExp(`/movies/${id}$`))
   } finally {
     failPoster()
     loadFallback()

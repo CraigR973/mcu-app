@@ -25,7 +25,6 @@ from src.models.movie import Movie
 from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.notification import Notification
 from src.models.profile import Profile
-from src.models.watch_log import WatchLog
 from src.services.movie_night import sessions as night_sessions
 from src.services.movie_night.deciding import choose_another, opened, settle
 from src.services.movie_night.sessions import day_words, record_vote, worth_having_by
@@ -973,28 +972,6 @@ async def test_the_next_screening_says_once_its_film_is_settled(
     assert await said() == ("Heat", False)
     await _settle(db, craig, night, heat)
     assert await said() == ("Heat", True)
-
-
-async def test_logging_it_is_for_the_film_settled_on_and_the_people_who_were_in(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark, sam = await _three(db)
-    night, (heat, _) = await _agreed(db, craig, mark)
-    db.add(MovieNightParticipant(id=uuid.uuid4(), session_id=night.id, user_id=sam.id))
-    await db.flush()
-    await _settle(db, craig, night, heat)
-
-    logged = await _say(db, mark, night, "log", {})
-
-    assert logged["settled"]["film"]["loggedAt"] is not None
-    film = uuid.UUID(logged["settled"]["film"]["movieId"])
-    viewers = await db.scalars(select(WatchLog.user_id).where(WatchLog.movie_id == film))
-    assert set(viewers) == {craig.id, mark.id}
-    refused = await _post(db, craig, night, "settle", {"suggestionId": None})
-    assert (refused.status_code, refused.json()["detail"]) == (
-        409,
-        "That film has been logged as watched",
-    )
 
 
 async def test_a_night_that_is_over_keeps_every_film_it_agreed_on(

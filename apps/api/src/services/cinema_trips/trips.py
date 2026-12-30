@@ -520,13 +520,9 @@ async def trips_of(db: AsyncSession, user: Profile, now: datetime) -> CinemaTrip
 async def one(
     db: AsyncSession, trip_id: uuid.UUID, user: Profile, now: datetime
 ) -> CinemaTripResponse:
-    """One trip, read alone: with AN2's "Did you watch it?" (#430), which a list leaves out."""
-    # Here, not at the top: the diary is built on this module.
-    from src.services.cinema_trips.diary import watched_block
-
+    """One trip, read alone."""
     trip = await _trip_for(db, trip_id, user, lock=False)
     [described] = await describe(db, [trip], user, now)
-    described.watched = await watched_block(db, trip, user, now)
     return described
 
 

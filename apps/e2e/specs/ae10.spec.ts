@@ -57,7 +57,7 @@ test('AE10 a night started for Mark reaches a match that says the shelf, and is 
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-progress-mark-light-375.png') })
 
     // D: the match says where the disc is and how long. Since AL4 (#422) it asks which film it is
-    // to be, and since AL5 nothing is logged on the night.
+    // to be, and nothing is logged on the night.
     await mark.page.getByRole('button', { name: `Pick ${film.title}` }).click()
     const card = mark.page.getByRole('status').filter({ hasText: "It's a match" })
     await expect(card).toBeVisible()
@@ -72,25 +72,22 @@ test('AE10 a night started for Mark reaches a match that says the shelf, and is 
     expect(viewings()).toBe('0')
     await mark.page.screenshot({ path: testInfo.outputPath('ae10-settled-mark-light-375.png') })
 
-    // The morning after, one yes logs it for both, once.
+    // The morning after, nothing is asked and nothing is logged (AT1, #474).
     db.sql(`UPDATE movie_night_sessions SET created_at = created_at - interval '30 hours', settled_at_utc = settled_at_utc - interval '30 hours' WHERE id = ${sql(nightId)}`)
     await mark.page.goto(`/movie-night/${String(nightId)}`)
-    await expect(mark.page.getByRole('heading', { level: 2, name: new RegExp(`^Did you watch ${film.title} (last night|on \\w{3} \\d{1,2} \\w{3}( \\d{4})?)\\?$`) })).toBeVisible()
-    await mark.page.getByRole('button', { name: 'Yes, log it for us both' }).click()
-    await expect(mark.page.getByText('Logged for you and Craig')).toBeVisible()
-    expect(viewings()).toBe('2')
+    await expect(mark.page.getByRole('heading', { level: 2, name: film.title })).toBeVisible()
+    await expect(mark.page.getByRole('heading', { name: /^Did you watch / })).toHaveCount(0)
+    expect(viewings()).toBe('0')
     expect(await noSidewaysScroll(mark.page)).toBe(true)
-    await mark.page.screenshot({ path: testInfo.outputPath('ae10-logged-mark-light-375.png') })
 
-    // The same night in the dark theme, from Craig's side: the film remembered, already logged.
+    // The same night in the dark theme, from Craig's side: the film remembered.
     const dark = await signedIn('Craig')
     await dark.page.setViewportSize({ width: 375, height: 812 })
     await dark.context.addInitScript(value => localStorage.setItem('mcu-theme', value), 'dark')
     await dark.page.goto(`/movie-night/${String(nightId)}`)
     await expect(dark.page.getByRole('heading', { level: 2, name: film.title })).toBeVisible()
-    await expect(dark.page.getByText('Logged for you and Mark')).toBeVisible()
     expect(await noSidewaysScroll(dark.page)).toBe(true)
-    await dark.page.screenshot({ path: testInfo.outputPath('ae10-logged-craig-dark-375.png') })
+    await dark.page.screenshot({ path: testInfo.outputPath('ae10-over-craig-dark-375.png') })
     await dark.page.goto('/movie-night')
     await expect(dark.page.getByRole('checkbox', { name: 'Mark' })).toBeVisible()
     await dark.page.screenshot({ path: testInfo.outputPath('ae10-start-craig-dark-375.png'), fullPage: true })

@@ -42,11 +42,6 @@ class Progress:
     started: bool = False
     done_at: datetime | None = None
     cant_make_it_at: datetime | None = None
-    #: The day after (AL5): whether they watched it, whose answer that was, and the viewing it
-    #: wrote (`diary.py`).
-    watched: bool | None = None
-    watched_said_by: uuid.UUID | None = None
-    viewing_id: uuid.UUID | None = None
 
     @property
     def is_in(self) -> bool:
@@ -103,9 +98,6 @@ async def progress(db: AsyncSession, session: MovieNightSession) -> dict[uuid.UU
                 MovieNightParticipant.last_seen_utc,
                 MovieNightParticipant.done_at_utc,
                 MovieNightParticipant.cant_make_it_at_utc,
-                MovieNightParticipant.watched,
-                MovieNightParticipant.watched_said_by,
-                MovieNightParticipant.viewing_id,
             )
             .where(MovieNightParticipant.session_id == session.id)
             .order_by(MovieNightParticipant.joined_at_utc, MovieNightParticipant.user_id)
@@ -118,9 +110,6 @@ async def progress(db: AsyncSession, session: MovieNightSession) -> dict[uuid.UU
             started=user_id == session.created_by,
             done_at=done_at,
             cant_make_it_at=cant_make_it_at,
-            watched=watched,
-            watched_said_by=said_by,
-            viewing_id=viewing_id,
         )
-        for user_id, last_seen, done_at, cant_make_it_at, watched, said_by, viewing_id in people
+        for user_id, last_seen, done_at, cant_make_it_at in people
     }

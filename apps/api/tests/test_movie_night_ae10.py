@@ -34,14 +34,12 @@ from src.services.letterboxd.diary import DiaryEntry
 from src.services.letterboxd.importer import run_import
 from src.services.movie_night import sessions as night_sessions
 from src.services.movie_night.deal import DEAL_SIZE, REWATCH_SLOTS, dealt_films
-from src.services.movie_night.deciding import settle
-from src.services.movie_night.diary import london_day
-from src.services.movie_night.sessions import add_suggestion, record_vote, the_evening
+from src.services.movie_night.reminding import london_day
+from src.services.movie_night.sessions import add_suggestion, record_vote
 from tests.test_movie_night_send import RecordingSender, _as, _invites, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
 from tests.test_movie_night_send import pushes as pushes
-from tests.unique_ids import unique_id
 
 
 def _genre() -> str:
@@ -446,94 +444,7 @@ async def test_the_match_says_which_shelf_and_how_long(db: AsyncSession) -> None
         assert match["loggedAt"] is None
 
 
-async def test_log_it_for_both_writes_one_viewing_each_dated_the_evening_once(
-    db: AsyncSession,
-) -> None:
-    """Since AL5 (#422) it is for the film settled on, not for a match as it happens."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    film = await _film(db, "The Exorcist", tmdb_id=unique_id())
-    await _watch(db, craig, film, day=date(2020, 10, 31))
-    night = await _night(db, craig, mark)
-    pick = await _match(db, night, film, craig, mark)
-    await settle(db, session=night, user=craig, suggestion_id=pick.id)
-
-    async with _as(db, mark) as client:
-        first = await client.post(f"/api/v1/movie-night/{night.id}/log")
-        second = await client.post(f"/api/v1/movie-night/{night.id}/log")
-    assert first.status_code == 200, first.text
-    assert second.status_code == 200, second.text
-    assert first.json()["match"]["loggedAt"] is not None
-
-    evening = the_evening(await _reload(db, night))
-    assert evening is not None
-    viewings = list(
-        await db.scalars(
-            select(WatchLog).where(WatchLog.movie_id == film.id, WatchLog.watched_at == evening[0])
-        )
-    )
-    assert sorted(viewing.user_id for viewing in viewings) == sorted([craig.id, mark.id])
-    by_person = {viewing.user_id: viewing for viewing in viewings}
-    assert by_person[craig.id].is_rewatch is True, "Craig had seen it in 2020"
-    assert by_person[mark.id].is_rewatch is False
-    assert {viewing.letterboxd_viewing_id for viewing in viewings} == {None}
-    assert {viewing.tmdb_id for viewing in viewings} == {film.tmdb_id}
-
-
-async def test_nothing_can_be_logged_before_a_match(db: AsyncSession) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _night(db, craig, mark)
-
-    async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/log")
-    assert response.status_code == 409, response.text
-
-
-async def test_a_film_nobody_owns_gets_its_row_without_a_copy_when_logged(
-    db: AsyncSession,
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    tmdb_id = unique_id()
-    night = await _night(db, craig, mark)
-    pick = await add_suggestion(
-        db, session=night, user=craig, tmdb_id=tmdb_id, title="Rented Film", year=1999
-    )
-    for person in (craig, mark):
-        await record_vote(db, session=night, user=person, suggestion=pick, liked=True)
-    await settle(db, session=night, user=craig, suggestion_id=pick.id)
-
-    async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/log")
-    assert response.status_code == 200, response.text
-    film = await db.scalar(select(Movie).where(Movie.tmdb_id == tmdb_id))
-    assert film is not None and film.title == "Rented Film"
-    copies = await db.scalar(
-        select(func.count(CollectionItem.id)).where(CollectionItem.movie_id == film.id)
-    )
-    assert copies == 0
-    viewers = await db.scalars(select(WatchLog.user_id).where(WatchLog.movie_id == film.id))
-    assert sorted(viewers) == sorted([craig.id, mark.id])
-
-
-async def test_a_film_in_the_trash_is_not_brought_back_by_logging(db: AsyncSession) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    tmdb_id = unique_id()
-    trashed = await _film(db, "Binned", tmdb_id=tmdb_id, owned=False)
-    trashed.deleted_at = utcnow()
-    night = await _night(db, craig, mark)
-    pick = await add_suggestion(
-        db, session=night, user=craig, tmdb_id=tmdb_id, title="Binned", year=2001
-    )
-    for person in (craig, mark):
-        await record_vote(db, session=night, user=person, suggestion=pick, liked=True)
-    await settle(db, session=night, user=craig, suggestion_id=pick.id)
-
-    async with _as(db, craig) as client:
-        response = await client.post(f"/api/v1/movie-night/{night.id}/log")
-    assert response.status_code == 409, response.text
-    assert trashed.deleted_at is not None
-
-
-def test_a_viewing_is_dated_by_the_evening_in_london() -> None:
+def test_the_day_is_the_one_it_is_in_london() -> None:
     assert london_day(datetime(2026, 7, 10, 23, 30)) == date(2026, 7, 11)  # BST
     assert london_day(datetime(2026, 11, 11, 23, 30)) == date(2026, 11, 11)  # GMT
 

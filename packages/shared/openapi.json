@@ -3498,16 +3498,6 @@
       "title": "Tickets",
       "type": "array"
      },
-     "watched": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/WatchedResponse"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
      "yourReply": {
       "anyOf": [
        {
@@ -6397,93 +6387,6 @@
      "problem"
     ],
     "title": "DiaryImportResponse",
-    "type": "object"
-   },
-   "DidYouWatch": {
-    "description": "A settled night whose evening has gone, for the reader to say whether they watched the film\n(AL5, #422). Only ever the reader's own.",
-    "properties": {
-     "choices": {
-      "items": {
-       "$ref": "#/components/schemas/WatchChoice"
-      },
-      "title": "Choices",
-      "type": "array"
-     },
-     "day": {
-      "format": "date",
-      "title": "Day",
-      "type": "string"
-     },
-     "justYou": {
-      "default": false,
-      "title": "Justyou",
-      "type": "boolean"
-     },
-     "movieId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Movieid"
-     },
-     "plannedStart": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Plannedstart"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "sessionId": {
-      "format": "uuid",
-      "title": "Sessionid",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "watchedNames": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Watchednames",
-      "type": "array"
-     },
-     "withNames": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Withnames",
-      "type": "array"
-     }
-    },
-    "required": [
-     "sessionId",
-     "title",
-     "day",
-     "withNames"
-    ],
-    "title": "DidYouWatch",
     "type": "object"
    },
    "DoneRequest": {
@@ -10363,16 +10266,6 @@
       ],
       "title": "Status",
       "type": "string"
-     },
-     "watched": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/WatchedResponse"
-       },
-       {
-        "type": "null"
-       }
-      ]
      }
     },
     "required": [
@@ -10640,13 +10533,6 @@
    },
    "NeedsYouResponse": {
     "properties": {
-     "didYouWatch": {
-      "items": {
-       "$ref": "#/components/schemas/DidYouWatch"
-      },
-      "title": "Didyouwatch",
-      "type": "array"
-     },
      "items": {
       "items": {
        "$ref": "#/components/schemas/NeedsYouLoanItem"
@@ -10696,13 +10582,6 @@
        "$ref": "#/components/schemas/AssignedReviewResponse"
       },
       "title": "Reviews",
-      "type": "array"
-     },
-     "tripDidYouWatch": {
-      "items": {
-       "$ref": "#/components/schemas/TripDidYouWatch"
-      },
-      "title": "Tripdidyouwatch",
       "type": "array"
      },
      "trips": {
@@ -11703,34 +11582,6 @@
      }
     },
     "title": "OwnAttentionResponse",
-    "type": "object"
-   },
-   "OwnViewingResponse": {
-    "description": "The reader's own viewing of a night's film, for their stars (AL5, #422).",
-    "properties": {
-     "id": {
-      "format": "uuid",
-      "title": "Id",
-      "type": "string"
-     },
-     "rating": {
-      "anyOf": [
-       {
-        "maximum": 5.0,
-        "minimum": 0.5,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Rating"
-     }
-    },
-    "required": [
-     "id"
-    ],
-    "title": "OwnViewingResponse",
     "type": "object"
    },
    "ParticipantResponse": {
@@ -14788,32 +14639,6 @@
      "byPerson"
     ],
     "title": "RewatchedFilmResponse",
-    "type": "object"
-   },
-   "SayTripWatched": {
-    "description": "AN2 (#430): \"Did you watch it?\" after a trip, answered as a night's is (#427). A null\n``watched`` takes back the answer the caller gave, or the one given for them.",
-    "properties": {
-     "everyone": {
-      "default": true,
-      "title": "Everyone",
-      "type": "boolean"
-     },
-     "watched": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Watched"
-     }
-    },
-    "required": [
-     "watched"
-    ],
-    "title": "SayTripWatched",
     "type": "object"
    },
    "ScrapeOutcomeResponse": {
@@ -18593,85 +18418,6 @@
     "title": "TripCounts",
     "type": "object"
    },
-   "TripDidYouWatch": {
-    "description": "AN2 (#430): a cinema trip whose showing has gone, for the reader to say whether they watched\nthe film, as a night's is asked (#427). Only ever the reader's own. The same words as a night's\nwhere they mean the same, so one row on Home can ask either.",
-    "properties": {
-     "day": {
-      "format": "date",
-      "title": "Day",
-      "type": "string"
-     },
-     "justYou": {
-      "default": false,
-      "title": "Justyou",
-      "type": "boolean"
-     },
-     "movieId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Movieid"
-     },
-     "plannedStart": {
-      "title": "Plannedstart",
-      "type": "string"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "tripId": {
-      "format": "uuid",
-      "title": "Tripid",
-      "type": "string"
-     },
-     "venueName": {
-      "title": "Venuename",
-      "type": "string"
-     },
-     "watchedNames": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Watchednames",
-      "type": "array"
-     },
-     "withNames": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Withnames",
-      "type": "array"
-     }
-    },
-    "required": [
-     "tripId",
-     "title",
-     "day",
-     "plannedStart",
-     "venueName",
-     "withNames"
-    ],
-    "title": "TripDidYouWatch",
-    "type": "object"
-   },
    "TripInvitee": {
     "properties": {
      "displayName": {
@@ -20117,49 +19863,6 @@
     "title": "WantedUpdateRequest",
     "type": "object"
    },
-   "WatchChoice": {
-    "description": "A film a night nobody settled asks about, the morning after (AO1, #434).",
-    "properties": {
-     "movieId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Movieid"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "suggestionId": {
-      "format": "uuid",
-      "title": "Suggestionid",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "suggestionId",
-     "title"
-    ],
-    "title": "WatchChoice",
-    "type": "object"
-   },
    "WatchHistoryStatusResponse": {
     "description": "Everything the panel shows before anybody presses anything.",
     "properties": {
@@ -20464,112 +20167,6 @@
      "lastWatched"
     ],
     "title": "WatchedFilm",
-    "type": "object"
-   },
-   "WatchedRequest": {
-    "description": "\"Did you watch it?\", answered (AL5, #422). Null takes back the answer the caller gave.",
-    "properties": {
-     "everyone": {
-      "default": true,
-      "title": "Everyone",
-      "type": "boolean"
-     },
-     "suggestionId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Suggestionid"
-     },
-     "watched": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "default": true,
-      "title": "Watched"
-     }
-    },
-    "title": "WatchedRequest",
-    "type": "object"
-   },
-   "WatchedResponse": {
-    "description": "The day after a settled night: whether they watched it (AL5, #422). Since AO1 (#434), of a\nnight nobody settled too: which film it was, if any.",
-    "properties": {
-     "asked": {
-      "title": "Asked",
-      "type": "boolean"
-     },
-     "by": {
-      "items": {
-       "$ref": "#/components/schemas/PersonResponse"
-      },
-      "title": "By",
-      "type": "array"
-     },
-     "byRule": {
-      "default": false,
-      "title": "Byrule",
-      "type": "boolean"
-     },
-     "canUndo": {
-      "default": false,
-      "title": "Canundo",
-      "type": "boolean"
-     },
-     "choices": {
-      "items": {
-       "$ref": "#/components/schemas/WatchChoice"
-      },
-      "title": "Choices",
-      "type": "array"
-     },
-     "day": {
-      "format": "date",
-      "title": "Day",
-      "type": "string"
-     },
-     "justYou": {
-      "default": false,
-      "title": "Justyou",
-      "type": "boolean"
-     },
-     "viewing": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/OwnViewingResponse"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "you": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "You"
-     }
-    },
-    "required": [
-     "day",
-     "asked"
-    ],
-    "title": "WatchedResponse",
     "type": "object"
    },
    "src__schemas__movie_night__CandidateListResponse": {
@@ -23883,65 +23480,6 @@
      }
     ],
     "summary": "Undo Tickets",
-    "tags": [
-     "cinema-trips"
-    ]
-   }
-  },
-  "/api/v1/cinema-trips/{trip_id}/watched": {
-   "post": {
-    "description": "AN2 (#430): \"Did you watch it?\", from the morning after the showing, answered as a night's\nis (#427): for everyone going who has not said, for the caller alone, or neither. A null\n``watched`` takes back the caller's answer. Nobody is told.",
-    "operationId": "say_whether_watched_api_v1_cinema_trips__trip_id__watched_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "trip_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Trip Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SayTripWatched"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/CinemaTripResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "Say Whether Watched",
     "tags": [
      "cinema-trips"
     ]
@@ -27903,72 +27441,6 @@
      }
     ],
     "summary": "Session Events",
-    "tags": [
-     "movie-night"
-    ]
-   }
-  },
-  "/api/v1/movie-night/{session_id}/log": {
-   "post": {
-    "description": "AL5 (#422) — \"Did you watch it?\", asked the morning after a settled night: for everyone who\nwas in, for the caller alone, or neither. With a null ``watched``, the caller takes it back.\n\nAE10 (#355) logged the match, for everyone, as soon as there was one. Now only a film settled\non can be, and each viewing is dated the evening it was for. With no body it is \"yes, for\neveryone\", as a build from before AL5 asks it. A film nobody owns gets its row from the\nsuggestion's snapshot, with no copy.",
-    "operationId": "say_whether_watched_api_v1_movie_night__session_id__log_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "session_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Session Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "anyOf": [
-         {
-          "$ref": "#/components/schemas/WatchedRequest"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "title": "Payload"
-       }
-      }
-     }
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/MovieNightSessionResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "Say Whether Watched",
     "tags": [
      "movie-night"
     ]
@@ -32688,7 +32160,7 @@
     ]
    },
    "patch": {
-    "description": "AL5 (#422) — stars for one of the caller's own entries, after it was logged: \"What did you\nthink?\", once \"Did you watch it?\" has put a movie night's film in their diary.",
+    "description": "AL5 (#422) — stars for one of the caller's own entries, after it was logged.",
     "operationId": "rate_watch_api_v1_watch_log__entry_id__patch",
     "parameters": [
      {

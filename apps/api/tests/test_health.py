@@ -120,8 +120,6 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         # AN1 (#430): tickets booked, the same members only.
         "/api/v1/cinema-trips/{trip_id}/tickets",
         "/api/v1/cinema-trips/{trip_id}/tickets/undo",
-        # AN2 (#430): "Did you watch it?" after a trip.
-        "/api/v1/cinema-trips/{trip_id}/watched",
         "/api/v1/health/ready",
         "/api/v1/auth/login",
         "/api/v1/auth/refresh",
@@ -316,9 +314,6 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         # where one person may not name a film is not one (`DECISIONS.md` #157).
         "/api/v1/movie-night/{session_id}/suggestions",
         "/api/v1/movie-night/{session_id}/votes",
-        # AE10 (#355). "Log it for both of us": the match, one viewing for each person in the
-        # night. Anyone in it, as with votes; logged once.
-        "/api/v1/movie-night/{session_id}/log",
         # AL4 (#422). "I'm done", "Can't make it" and "Watch this tonight", each undone the same
         # way. Anyone on the night.
         "/api/v1/movie-night/{session_id}/done",

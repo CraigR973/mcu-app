@@ -31,7 +31,7 @@ row only reads; every action is Loans' own, so there is no second write path.
 
 Since AC2 the same read carries the reader's next planned screening, so Home's top slot is one
 request. Since AL3 (#422) it carries the movie nights they were asked to and the one they have in
-progress, and since AL5 the ones to say "Did you watch it?" of (`services/movie_night/home.py`),
+progress (`services/movie_night/home.py`),
 which are only ever the reader's own.
 """
 
@@ -54,10 +54,8 @@ from src.schemas.needs_you import (
 )
 from src.services.assigned_reviews import list_reviews
 from src.services.audiences import keeps_the_shelves, shelf_keepers
-from src.services.cinema_trips import diary as trip_diary
 from src.services.cinema_trips import trips
 from src.services.movie_night.home import (
-    did_you_watch,
     night_in_progress,
     night_invites,
     night_match,
@@ -133,6 +131,4 @@ async def needs_you(user: CurrentUser, db: Database) -> NeedsYouResponse:
         nextTrip=await trips.next_trip(db, user, now),
         nightInvites=await night_invites(db, user, now),
         nightInProgress=await night_in_progress(db, user, now),
-        didYouWatch=await did_you_watch(db, user, now),
-        tripDidYouWatch=await trip_diary.did_you_watch(db, user, now),
     )

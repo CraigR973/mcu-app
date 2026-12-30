@@ -146,8 +146,7 @@ async def _own_entry(db: Database, entry_id: uuid.UUID, user: Profile) -> WatchL
 async def rate_watch(
     entry_id: uuid.UUID, payload: WatchLogUpdateRequest, user: SignedInUser, db: Database
 ) -> WatchLogResponse:
-    """AL5 (#422) — stars for one of the caller's own entries, after it was logged: "What did you
-    think?", once "Did you watch it?" has put a movie night's film in their diary."""
+    """AL5 (#422) — stars for one of the caller's own entries, after it was logged."""
     entry = await _own_entry(db, entry_id, user)
     entry.personal_rating = (
         Decimal(str(payload.personalRating)) if payload.personalRating is not None else None

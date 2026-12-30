@@ -227,22 +227,18 @@ async def test_a_movie_night_invitation_counts_until_it_is_opened(db: AsyncSessi
     assert await _tasks(db, house.mark) == []
 
 
-async def test_did_you_watch_and_whats_next_are_never_read(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """ "Did you watch it?" (both), the next screening, the next trip and a night in progress
+async def test_whats_next_is_never_read(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The next screening, the next trip and a night in progress
     are not tasks (the owner's choice 1): the push never asks for them."""
     from src.routers import needs_you as needs_you_router
-    from src.services.cinema_trips import diary, trips
+    from src.services.cinema_trips import trips
     from src.services.movie_night import home
 
     def never(*_args: object, **_kwargs: object) -> None:
         raise AssertionError("the daily push read something that is not a task")
 
     for module, name in (
-        (home, "did_you_watch"),
         (home, "night_in_progress"),
-        (diary, "did_you_watch"),
         (trips, "next_trip"),
         (needs_you_router, "next_screening"),
     ):

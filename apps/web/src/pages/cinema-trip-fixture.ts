@@ -38,7 +38,6 @@ export function tripFixture({ asCraig = false, ...changes }: Partial<CinemaTrip>
     movedAtUtc: null,
     cancelledAtUtc: null,
     tickets: [],
-    watched: null,
     ...changes,
   }
 }

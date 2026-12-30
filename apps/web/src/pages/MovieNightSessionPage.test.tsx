@@ -4,9 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError } from '@/lib/api'
 import { fieldTime } from '@/lib/planned-time'
-import { londonDate } from '@/lib/utils'
 import MovieNightSessionPage from './MovieNightSessionPage'
 
 const CRAIG = '11111111-1111-4111-8111-111111111111'
@@ -58,7 +56,6 @@ const SUGGESTION_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f04'
 const PICKED_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f05'
 const NEW_ID = '9f1d2a6c-4c1e-4f6a-9d3b-8a2c7e5b1f06'
 
-const yesterday = () => new Date(Date.parse(londonDate()) - 86_400_000).toISOString().slice(0, 10)
 
 /** A live stream that stays open and says nothing, as a quiet night's does. */
 async function* quiet() {
@@ -599,10 +596,6 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
   const EXORCIST = { ...MATCH, suggestionId: 'exorcist' }
   const HEAT = { ...MATCH, suggestionId: 'heat', movieId: 'heat', title: 'Heat', year: 1995 }
   const SETTLED = { ...OPEN, match: EXORCIST, matches: [], settled: { film: EXORCIST, at: DONE_AT, by: { id: CRAIG, displayName: 'Craig' } } }
-  const BOTH = [{ id: CRAIG, displayName: 'Craig' }, { id: MARK, displayName: 'Mark' }]
-  /** The morning after, before anybody has said (AL5). */
-  const UNANSWERED = { day: yesterday(), asked: true, justYou: false, you: null as boolean | null, canUndo: false, by: [] as object[], viewing: null as object | null }
-  const OVER = { ...SETTLED, status: 'ended', endedAt: new Date().toISOString(), people: [YOU_IN, MARK_HERE], watched: UNANSWERED as object }
   const focused = () => document.activeElement?.textContent
   const button = (name: string | RegExp) => screen.getByRole('button', { name })
   /** The live stream, and a way to say that something happened. */
@@ -772,7 +765,7 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
     expect(await screen.findByRole('heading', { level: 1, name: 'Tonight’s film' })).not.toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(focused()).toBe('Tonight’s film')
-    expect(screen.getByText('Mark settled on it. Picking is closed, and tomorrow the app asks if you watched it.')).not.toBeNull()
+    expect(screen.getByText('Mark settled on it. Picking is closed.')).not.toBeNull()
   })
 
   it('says what is on, who is in and who does not know, and can be undone', async () => {
@@ -787,26 +780,13 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
     expect(who.getAllByRole('listitem').map((row) => row.textContent?.replace(/^./, ''))).toEqual(['YouIn', 'MarkIn', 'SamNot told yet'])
     expect(who.getByText(/^Sam has no phone set up for notifications/)).not.toBeNull()
     expect(who.getByRole('button', { name: 'Share the link' })).not.toBeNull()
-    expect(who.getByText('Mark has been told. Picking is closed, and tomorrow the app asks if you watched it.')).not.toBeNull()
+    expect(who.getByText('Mark has been told. Picking is closed.')).not.toBeNull()
     // Nothing is logged from here: it has not been watched yet (AL5).
     expect(screen.queryByRole('button', { name: /[Ll]og it/ })).toBeNull()
 
     fireEvent.click(button('Choose another film'))
     expect(await screen.findByText("It's a match")).not.toBeNull()
     expect(mocks.settleMovieNight).toHaveBeenCalledWith(SESSION_ID, null)
-  })
-
-  it('says a film an older version of the app logged that evening, which can be taken back (AL5)', async () => {
-    const logged = { ...SETTLED, settled: { ...SETTLED.settled, film: { ...EXORCIST, loggedAt: '2026-11-11T22:10:00Z' } }, watched: { ...UNANSWERED, asked: false, you: true, canUndo: true, by: BOTH, viewing: { id: 'v', rating: null } } }
-    mocks.fetchMovieNight.mockResolvedValue(logged)
-    mocks.sayWatched.mockResolvedValue(SETTLED)
-    renderPage()
-    expect(await screen.findByText('Logged for you and Mark')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Choose another film' })).toBeNull()
-
-    fireEvent.click(button('Undo'))
-    expect(await screen.findByRole('button', { name: 'Choose another film' })).not.toBeNull()
-    expect(mocks.sayWatched).toHaveBeenCalledWith(SESSION_ID, null, true, null)
   })
 
   it('shows what came closest once everyone is done, with who picked each, and settles on one', async () => {
@@ -861,106 +841,6 @@ describe('MovieNightSessionPage — finishing, dropping out and settling (AL4, #
     mocks.fetchMovieNight.mockResolvedValue({ ...OPEN, ...planned })
     renderPage()
     expect(await screen.findByRole('button', { name: /^Watch this on \w{3} \d{1,2} \w{3}/ })).not.toBeNull()
-  })
-
-  describe('a night nobody settled, the morning after (AO1, #434)', () => {
-    const choice = (film: typeof HEAT) => ({ suggestionId: film.suggestionId, movieId: film.movieId, title: film.title, posterPath: film.posterPath })
-    const UNSETTLED = { ...OVER, match: EXORCIST, settled: null, watched: { ...UNANSWERED, choices: [choice(EXORCIST), choice(HEAT)], byRule: false } }
-
-    it('asks which film it was above the list, and says which', async () => {
-      mocks.fetchMovieNight.mockResolvedValue(UNSETTLED)
-      mocks.sayWatched.mockResolvedValue({ ...OVER, match: HEAT, settled: { film: HEAT, at: DONE_AT, by: { id: CRAIG, displayName: 'Craig' } }, watched: { ...UNANSWERED, asked: false, you: true, canUndo: true, by: BOTH } })
-      renderPage()
-      expect((await screen.findByText('Did you watch one of these last night?')).tagName).toBe('H2')
-      fireEvent.click(button('Heat'))
-      fireEvent.click(button('Yes, log it for us both'))
-
-      expect(await screen.findByText('Logged for you and Mark')).not.toBeNull()
-      expect(mocks.sayWatched).toHaveBeenCalledWith(SESSION_ID, true, true, 'heat')
-      expect(screen.getByRole('heading', { level: 2, name: 'Heat' })).not.toBeNull()
-    })
-
-    it('says a lone match was taken as the film by itself', async () => {
-      mocks.fetchMovieNight.mockResolvedValue({ ...UNSETTLED, watched: { ...UNANSWERED, choices: [choice(EXORCIST)], byRule: true } })
-      renderPage()
-      expect((await screen.findByText('Did you watch The Exorcist last night?')).tagName).toBe('H2')
-      expect(screen.getByText('Settled by itself: everyone picked The Exorcist.')).not.toBeNull()
-    })
-  })
-
-  describe('the morning after (AL5, #422)', () => {
-    it('asks whether you watched it, logs it for everyone who was in, and takes your stars', async () => {
-      mocks.fetchMovieNight.mockResolvedValue(OVER)
-      mocks.sayWatched.mockResolvedValue({ ...OVER, watched: { ...UNANSWERED, asked: false, you: true, canUndo: true, by: BOTH, viewing: { id: 'viewing', rating: null } } })
-      mocks.rateViewing.mockResolvedValue({ personalRating: 4 })
-      renderPage()
-      expect((await screen.findByText('Did you watch The Exorcist last night?')).tagName).toBe('H2')
-      expect(screen.getByText('With Mark')).not.toBeNull()
-      expect(button('Just me')).not.toBeNull()
-      fireEvent.click(button('Yes, log it for us both'))
-
-      expect(await screen.findByText('Logged for you and Mark')).not.toBeNull()
-      expect(mocks.sayWatched).toHaveBeenCalledWith(SESSION_ID, true, true, null)
-      expect(focused()).toBe('Logged for you and Mark')
-      expect(screen.getByRole('heading', { level: 2, name: 'The Exorcist' })).not.toBeNull()
-      const stars = within(screen.getByRole('group', { name: 'Your rating for The Exorcist' }))
-      fireEvent.click(stars.getByRole('button', { name: '4 stars' }))
-      expect(stars.getByRole('button', { name: '4 stars' }).getAttribute('aria-pressed')).toBe('true')
-      await waitFor(() => expect(mocks.rateViewing).toHaveBeenCalledWith('viewing', 4))
-    })
-
-    it('puts the stars back when they were not saved', async () => {
-      mocks.fetchMovieNight.mockResolvedValue({ ...OVER, watched: { ...UNANSWERED, asked: false, you: true, canUndo: true, by: BOTH, viewing: { id: 'viewing', rating: 2 } } })
-      mocks.rateViewing.mockRejectedValue(new Error('No signal'))
-      renderPage()
-      const stars = within(await screen.findByRole('group', { name: 'Your rating for The Exorcist' }))
-      fireEvent.click(stars.getByRole('button', { name: '5 stars' }))
-      expect((await screen.findByRole('alert')).textContent).toBe('No signal')
-      expect(stars.getAllByRole('button').map((star) => star.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false'])
-    })
-
-    it('logs it for you alone, and takes a no back', async () => {
-      mocks.fetchMovieNight.mockResolvedValue(OVER)
-      mocks.sayWatched
-        .mockResolvedValueOnce({ ...OVER, watched: { ...UNANSWERED, asked: false, you: false, canUndo: true } })
-        .mockResolvedValueOnce(OVER)
-        .mockResolvedValueOnce({ ...OVER, watched: { ...UNANSWERED, asked: false, you: true, canUndo: true, by: [BOTH[0]] } })
-      renderPage()
-      fireEvent.click(await screen.findByRole('button', { name: 'We didn’t' }))
-      expect(await screen.findByText('No problem. The Exorcist is back on the list for next time.')).not.toBeNull()
-      expect(mocks.sayWatched).toHaveBeenLastCalledWith(SESSION_ID, false, true, null)
-
-      fireEvent.click(button('Undo'))
-      fireEvent.click(await screen.findByRole('button', { name: 'Just me' }))
-      expect(await screen.findByText('Logged in your diary')).not.toBeNull()
-      expect(mocks.sayWatched).toHaveBeenLastCalledWith(SESSION_ID, true, false, null)
-    })
-
-    it('answers only for you once somebody has answered for themselves', async () => {
-      mocks.fetchMovieNight.mockResolvedValue({ ...OVER, watched: { ...UNANSWERED, justYou: true, by: [BOTH[1]] } })
-      mocks.sayWatched.mockResolvedValue({ ...OVER, watched: { ...UNANSWERED, asked: false, you: false, canUndo: true, by: [BOTH[1]] } })
-      renderPage()
-      expect(await screen.findByText('Mark watched The Exorcist last night. Did you?')).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'Just me' })).toBeNull()
-      fireEvent.click(button('I didn’t'))
-      await waitFor(() => expect(mocks.sayWatched).toHaveBeenCalledWith(SESSION_ID, false, false, null))
-    })
-
-    it('says who spoke first, and what they said, when an answer comes too late', async () => {
-      mocks.fetchMovieNight.mockResolvedValueOnce(OVER).mockResolvedValue({ ...OVER, watched: { ...UNANSWERED, asked: false, you: true, by: BOTH, canUndo: true } })
-      mocks.sayWatched.mockRejectedValue(new ApiError('Mark has already logged it for you', 409))
-      renderPage()
-      fireEvent.click(await screen.findByRole('button', { name: 'We didn’t' }))
-      expect(await screen.findByText('Logged for you and Mark')).not.toBeNull()
-      expect((await screen.findByRole('alert')).textContent).toBe('Mark has already logged it for you')
-    })
-
-    it('tells somebody who was not there who watched it, and asks them nothing', async () => {
-      mocks.fetchMovieNight.mockResolvedValue({ ...OVER, people: [{ ...YOU_IN, isIn: false }, MARK_HERE, { ...SAM_ASKED, isIn: true }], watched: { ...UNANSWERED, asked: false, by: [BOTH[1], { id: SAM, displayName: 'Sam' }] } })
-      renderPage()
-      expect(await screen.findByText('Mark and Sam watched it.')).not.toBeNull()
-      expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
-    })
   })
 
   describe('another time, and ending it (AL5, #422)', () => {

@@ -10,7 +10,6 @@ import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { answerReview, closeReview, fetchAssignedReviews, fetchAttention, fetchNeedsYou, reopenReview } from '@/lib/api'
 import { attentionRows } from '@/lib/attention'
-import { useDidYouWatch } from '@/lib/did-you-watch'
 import { byWhose, needsYouRows } from '@/lib/needs-you'
 import { useNightInvites } from '@/lib/night-invites'
 import { listState, queryErrorMessage } from '@/lib/query-state'
@@ -156,8 +155,7 @@ function EverythingWaiting() {
   const attention = useQuery({ queryKey: ['attention'], queryFn: fetchAttention, enabled: admin })
   const app = admin && attention.data ? attentionRows(attention.data, profile?.id) : []
   const { invites, answered } = useNightInvites(query.data?.nightInvites)
-  const { watches, onWatched, onTripWatched } = useDidYouWatch(query.data?.didYouWatch, profile?.id, query.data?.tripDidYouWatch)
-  const rows = query.data ? needsYouRows({ ...query.data, nightInvites: invites, didYouWatch: watches }, profile, app) : []
+  const rows = query.data ? needsYouRows({ ...query.data, nightInvites: invites }, profile, app) : []
   const { yours, others } = byWhose(rows)
   const state = listState(query, rows.length === 0)
   return (
@@ -167,12 +165,12 @@ function EverythingWaiting() {
         <>
           <h3 id="needs-you-yours" className="mt-3 text-sm font-semibold text-muted-foreground">Yours</h3>
           {yours.length > 0
-            ? <NeedsYouList rows={yours} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-1" />
+            ? <NeedsYouList rows={yours} onNightAnswered={answered} className="mt-1" />
             : <p className="mt-1 text-sm text-muted-foreground">Nothing is waiting on you.</p>}
           {others.length > 0 ? (
             <>
               <h3 id="needs-you-others" className="mt-4 text-sm font-semibold text-muted-foreground">Waiting on others</h3>
-              <NeedsYouList rows={others} onNightAnswered={answered} onWatched={onWatched} onTripWatched={onTripWatched} className="mt-1" />
+              <NeedsYouList rows={others} onNightAnswered={answered} className="mt-1" />
             </>
           ) : null}
         </>

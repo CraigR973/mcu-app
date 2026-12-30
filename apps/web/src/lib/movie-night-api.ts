@@ -1,4 +1,3 @@
-import { cinemaTripSchema, watchLogEntrySchema, type CinemaTrip, type WatchLogEntry } from '@mcu/shared'
 import {
   movieNightCandidateListSchema,
   movieNightSessionListSchema,
@@ -56,32 +55,6 @@ export async function createMovieNight(
   return parseOrThrowApiError(
     await authFetch('/movie-night', { method: 'POST', body: JSON.stringify({ filters, plannedStart, userIds, film }) }),
     movieNightSessionSchema,
-  )
-}
-
-/** AL5 (#422): "Did you watch it?", answered for everyone who was in and has not said, or for
- *  yourself alone; with null, taken back. */
-export async function sayWatched(id: string, watched: boolean | null, everyone = true, suggestionId: string | null = null): Promise<MovieNightSession> {
-  return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/log`, { method: 'POST', body: JSON.stringify({ watched, everyone, suggestionId }) }),
-    movieNightSessionSchema,
-  )
-}
-
-/** AN2 (#430): "Did you watch it?" after a cinema trip, answered as a night's is: here, beside it,
- *  for the one component that asks both. Null takes back the caller's answer. */
-export async function sayTripWatched(id: string, watched: boolean | null, everyone = true): Promise<CinemaTrip> {
-  return parseOrThrowApiError(
-    await authFetch(`/cinema-trips/${id}/watched`, { method: 'POST', body: JSON.stringify({ watched, everyone }) }),
-    cinemaTripSchema,
-  )
-}
-
-/** AL5: stars for a viewing already in your diary; null takes them off. */
-export async function rateViewing(viewingId: string, personalRating: number | null): Promise<WatchLogEntry> {
-  return parseOrThrowApiError(
-    await authFetch(`/watch-log/${viewingId}`, { method: 'PATCH', body: JSON.stringify({ personalRating }) }),
-    watchLogEntrySchema,
   )
 }
 

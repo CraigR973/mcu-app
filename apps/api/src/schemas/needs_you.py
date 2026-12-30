@@ -10,7 +10,6 @@ from pydantic import BaseModel, Field
 
 from src.schemas.assigned_reviews import AssignedReviewResponse
 from src.schemas.cinema_trips import ShowingFlag
-from src.schemas.movie_night import WatchChoice
 from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime
 
@@ -151,48 +150,6 @@ class NightInProgress(BaseModel):
     others: int = Field(default=0, ge=0)
 
 
-class DidYouWatch(BaseModel):
-    """A settled night whose evening has gone, for the reader to say whether they watched the film
-    (AL5, #422). Only ever the reader's own."""
-
-    sessionId: uuid.UUID
-    #: Null for a film nobody owns.
-    movieId: uuid.UUID | None = None
-    title: str
-    posterPath: str | None = None
-    #: The evening it was for, in London, and the time it was planned for, if it was.
-    day: date
-    plannedStart: UtcDatetime | None = None
-    #: Everyone else who was in, by name, in the order they joined, and which of them watched it.
-    withNames: list[str]
-    watchedNames: list[str] = Field(default_factory=list)
-    #: Whether the reader answers only for themselves: nobody else was in, or somebody has already
-    #: answered for themselves alone.
-    justYou: bool = False
-    #: AO1 (#434), a night nobody settled: the films to say which of. ``title`` names them all.
-    choices: list[WatchChoice] = Field(default_factory=list)
-
-
-class TripDidYouWatch(BaseModel):
-    """AN2 (#430): a cinema trip whose showing has gone, for the reader to say whether they watched
-    the film, as a night's is asked (#427). Only ever the reader's own. The same words as a night's
-    where they mean the same, so one row on Home can ask either."""
-
-    tripId: uuid.UUID
-    #: Null for a film the archive has no row for yet.
-    movieId: uuid.UUID | None = None
-    title: str
-    posterPath: str | None = None
-    #: The showing's date, by the cinema's own clock, and when it started.
-    day: date
-    plannedStart: UtcDatetime
-    venueName: str
-    #: Everyone else going, by name, and which of them watched it.
-    withNames: list[str]
-    watchedNames: list[str] = Field(default_factory=list)
-    justYou: bool = False
-
-
 class NeedsYouResponse(BaseModel):
     #: AE8 (#355): for the people who keep the shelves, every keeper's open reviews, the
     #: reader's own first; only the assignee can answer (``canAnswer``).
@@ -211,10 +168,3 @@ class NeedsYouResponse(BaseModel):
     #: then the soonest planned.
     nightInvites: list[NightInvite] = Field(default_factory=list)
     nightInProgress: NightInProgress | None = None
-    #: AL5 (#422): settled nights to say "Did you watch it?" of, the newest first: from the morning
-    #: after, for a week, until the reader or somebody answering for everyone has said.
-    didYouWatch: list[DidYouWatch] = Field(default_factory=list)
-    #: AN2 (#430): trips to say "Did you watch it?" of, the latest showing first: from six the
-    #: morning after, for a week, until the reader or somebody answering for everyone has said. A
-    #: field of its own, so a build from before AN2 never takes a trip for a night.
-    tripDidYouWatch: list[TripDidYouWatch] = Field(default_factory=list)

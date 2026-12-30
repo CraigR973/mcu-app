@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { toldSchema, watchedSchema, whyNotToldSchema } from './schemas'
+import { toldSchema, whyNotToldSchema } from './schemas'
 
 /**
  * Movie nights — Batch 35 (§8.3, §8.4), in a module of their own since AL3 (#422).
@@ -56,10 +56,6 @@ export const movieNightClosestSchema = z.object({
   pickedBy: z.array(movieNightPersonSchema),
 })
 
-/** AL5 (#422): the day after a settled night, whether they watched it. Since AN2 (#430) a trip's
- *  page says the same, so it lives with the trip's schema. */
-export const movieNightWatchedSchema = watchedSchema
-
 /** AE10 (#355), proposal C: someone in the night — how many films they have added, never
  *  which, and whether they have it open now. Defaulted for an answer cached before AE10. */
 export const movieNightParticipantSchema = movieNightPersonSchema.extend({
@@ -113,7 +109,6 @@ export const movieNightSessionSchema = z.object({
   notToldBecause: whyNotToldSchema.nullable().default(null),
   /** AL5 (#422): null until the evening it was for has gone, and for a night that settled on
    *  nothing or was called off. */
-  watched: movieNightWatchedSchema.nullable().default(null),
 })
 
 export const movieNightSessionListSchema = z.object({
@@ -201,4 +196,3 @@ export type MovieNightPlace = z.infer<typeof movieNightPlaceSchema>
 export type MovieNightVoteResult = z.infer<typeof movieNightVoteResultSchema>
 export type MovieNightSettled = z.infer<typeof movieNightSettledSchema>
 export type MovieNightClosest = z.infer<typeof movieNightClosestSchema>
-export type MovieNightWatched = z.infer<typeof movieNightWatchedSchema>
