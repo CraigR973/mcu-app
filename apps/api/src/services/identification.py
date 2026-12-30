@@ -374,6 +374,7 @@ async def move_references(db: AsyncSession, source_id: uuid.UUID, target_id: uui
             .where(MovieListVote.film_id == mine.id, MovieListVote.user_id.not_in(voted))
             .values(film_id=theirs_card.id)
         )
+        theirs_card.carried_over = theirs_card.carried_over or mine.carried_over
         dropped_cards.append({"id": str(mine.id), "title": mine.title})
         await db.execute(delete(MovieListFilm).where(MovieListFilm.id == mine.id))
     if dropped_cards:

@@ -31,7 +31,7 @@ from src.models.movie_night import (
 from src.models.notification import Notification
 from src.models.profile import Profile
 from src.schemas.needs_you import NightInProgress, NightInvite
-from src.services.movie_list import OnList, standing_votes
+from src.services.movie_list import OnList, standing_votes, unvoted
 from src.services.movie_night.closing import is_due
 from src.services.movie_night.sessions import (
     asked_by,
@@ -89,10 +89,14 @@ async def _on_the_list(db: AsyncSession, night_id: uuid.UUID) -> tuple[int, list
     films: dict[uuid.UUID, str | None] = {}
     votes: Counter[uuid.UUID] = Counter()
     latest: dict[uuid.UUID, datetime] = {}
-    for film, _, _, voted_at in await standing_votes(db, OnList(night_id=night_id)):
+    on = OnList(night_id=night_id)
+    for film, _, _, voted_at in await standing_votes(db, on):
         films[film.id] = film.poster_path
         votes[film.id] += 1
         latest[film.id] = max(latest.get(film.id, voted_at), voted_at)
+    for film in await unvoted(db, on):
+        films[film.id] = film.poster_path
+        latest[film.id] = film.created_at_utc
     # As the list itself orders them: most upvoted, then the newest upvote.
     ranked = sorted(films, key=lambda film_id: (votes[film_id], latest[film_id]), reverse=True)
     posters = [poster for film_id in ranked if (poster := films[film_id])]

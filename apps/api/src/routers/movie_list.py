@@ -28,9 +28,11 @@ from src.services.movie_list import (
     ListRefused,
     OnList,
     add_film,
+    films_on,
     remove_film,
     set_upvote,
     standing_votes,
+    unvoted,
 )
 from src.services.movie_night.closing import close_due
 from src.services.movie_night.deal import dealt_films
@@ -88,6 +90,10 @@ async def _list(db: Database, reader: Profile, on: OnList) -> MovieListResponse:
         films[film.id] = film
         voters.setdefault(film.id, []).append((voter, name))
         latest[film.id] = max(latest.get(film.id, 0), voted_at.timestamp())
+    for film in await unvoted(db, on):
+        films[film.id] = film
+        voters[film.id] = []
+        latest[film.id] = film.created_at_utc.timestamp()
     movie_ids = [film.movie_id for film in films.values() if film.movie_id]
     movies = {
         movie.id: movie for movie in await db.scalars(select(Movie).where(Movie.id.in_(movie_ids)))
@@ -225,7 +231,7 @@ async def read_ideas(
     """Ten from the shelf for whoever is stuck, the same all day and different tomorrow."""
     on = _named(nightId, watchlistId)
     await _open_to(db, user, on)
-    listed = {film.movie_id for film, _, _, _ in await standing_votes(db, on)}
+    listed = {film.movie_id for film in (await films_on(db, on)).values()}
     people = list(
         await db.scalars(select(Profile.id).where(Profile.is_active, Profile.deleted_at.is_(None)))
     )

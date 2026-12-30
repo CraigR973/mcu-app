@@ -162,7 +162,7 @@ export function MovieList({ on, choose, readOnly = false }: {
                     <div className="min-w-0 flex-1">
                       {film.movieId ? <Link to={`/movies/${film.movieId}`} className="list-link block hover:underline">{name}</Link> : name}
                       <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{[facts, where(film)].filter(Boolean).join(' · ')}</span>
-                      <span className="mt-0.5 block text-xs font-semibold text-accent">{upvotedBy(film)}</span>
+                      <span className="mt-0.5 block text-xs font-semibold text-accent">{upvotedBy(film) || 'No upvotes yet'}</span>
                     </div>
                     {readOnly ? null : <button
                       type="button"

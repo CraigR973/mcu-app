@@ -22,7 +22,7 @@ class ListFilmResponse(BaseModel):
     #: Where each owned copy is; empty for a film not on the shelf.
     places: list[CopyPlaceResponse] = []
     owned: bool = False
-    #: Who has upvoted it, the caller first, then by name. Never empty on the list.
+    #: Who has upvoted it, the caller first, then by name. Empty for one that came with a copy.
     upvotes: list[PersonResponse]
     mine: bool
     #: With a night named: how many of the upvotes are from people coming to it.

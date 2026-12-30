@@ -466,7 +466,7 @@ async def create_session(
 async def copy_session(
     session_id: uuid.UUID, payload: SessionCopyRequest, user: SignedInUser, db: Database
 ) -> MovieNightSessionResponse:
-    """A new night with another's people, films and upvotes (AU2, #475). The people are asked
+    """A new night with another's people and films, and no upvotes (#476). The people are asked
     again, as for any new night; whoever can no longer sign in is left out."""
     await close_due(db)
     old = await _session_for(db, session_id, user)
