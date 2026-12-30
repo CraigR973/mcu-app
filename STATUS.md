@@ -12,7 +12,7 @@ web at `052a6b9`, database ok, migration 096; the shared list became the watchli
 watchlist adds and removes films, its maker chooses the people, renames and deletes it; upvotes copy with a night;
 a night's invitation says no film count, as its list is empty when sent.
 **Since the same day (#476, AU3 PR 253 `1bfad4c`, live):** a copied night brings its films and nobody's upvotes
-(migration 097); this replaces "upvotes copy" above. **Unverified:** neither release on a real
+(migration 097); this replaces "upvotes copy" above. Which films come is chosen (#477, AU4 PR 254 `b8446f9`, live). **Unverified:** neither release on a real
 phone. **Next:** nothing is queued to build.
 
 **29 Dec: Deals' shop pictures were blocked on the live site, fixed (#473).** The security header allowed
@@ -984,6 +984,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **30 Dec — Copying a past night, the films are chosen (#477): AU4 (PR 254, `b8446f9`).**
 - **30 Dec — A copied night starts with no upvotes (#476): AU3 (PR 253, `1bfad4c`, migration 097).**
 - **30 Dec — A list per movie night, and watchlists (#475): AU1 (PR 251, `96ab75b`) closes every night by its date; AU2 (PR 252, `052a6b9`) gives each night its own list, adds watchlists and copying a past night (migration 096: the shared list became a watchlist). Unverified on a real phone.**
 - **30 Dec — Movie night is one list (#474): AT1 (PR 249, `46c913c`) keeps a film's page open on adding and removes "Did you watch it?"; AT2 (PR 250, `fff7182`) replaces matching with one shared list with upvotes (migration 095). Unverified on a real phone.**

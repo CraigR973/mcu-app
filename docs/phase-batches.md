@@ -7838,7 +7838,7 @@ The owner asked for it in chat after using the one shared list. Two releases, in
 - A film watched since the old night does not come across.
 - The full gate and the end-to-end job pass.
 
-### AU4 — choose which films a copied night brings (#477)
+### ~~AU4 — choose which films a copied night brings~~ **shipped 30 Dec (`b8446f9`, [PR 254](https://github.com/CraigR973/mcu-app/pull/254), #477)**
 
 - "Copy to a new date" lists the films that can come, all ticked, with "Select none" and "Select all".
 - Only the ticked films are on the new night.
