@@ -5,16 +5,15 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 
 /** A sheet over a movie night: its heading and Close stay put, the rest scrolls — AL2 (#422).
- *  `tall` is for one with a search in it, whose results need the room. */
-export function NightSheet({ title, detail, tall = false, onClose, children }: {
+ */
+export function NightSheet({ title, detail, onClose, children }: {
   title: string
   detail: string
-  tall?: boolean
   onClose: () => void
   children: ReactNode
 }) {
   return (
-    <Dialog open onClose={onClose} label={title} className={`flex flex-col overflow-hidden ${tall ? 'h-[92dvh] sm:h-[80dvh]' : ''}`}>
+    <Dialog open onClose={onClose} label={title} className="flex flex-col overflow-hidden">
       <div className="flex shrink-0 items-start justify-between gap-3 px-4 pb-3 pt-4 sm:px-6">
         <div className="min-w-0">
           <h2 className="section-heading">{title}</h2>

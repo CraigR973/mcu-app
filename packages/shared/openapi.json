@@ -2562,6 +2562,114 @@
     "title": "CalendarSubscriptionResponse",
     "type": "object"
    },
+   "CandidateListResponse": {
+    "properties": {
+     "candidates": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateResponse"
+      },
+      "title": "Candidates",
+      "type": "array"
+     },
+     "movieId": {
+      "format": "uuid",
+      "title": "Movieid",
+      "type": "string"
+     },
+     "query": {
+      "title": "Query",
+      "type": "string"
+     },
+     "seriesCandidates": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateResponse"
+      },
+      "title": "Seriescandidates",
+      "type": "array"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "movieId",
+     "title",
+     "query",
+     "candidates"
+    ],
+    "title": "CandidateListResponse",
+    "type": "object"
+   },
+   "CandidateResponse": {
+    "properties": {
+     "confidence": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+     },
+     "mediaType": {
+      "default": "film",
+      "enum": [
+       "film",
+       "tv"
+      ],
+      "title": "Mediatype",
+      "type": "string"
+     },
+     "overview": {
+      "title": "Overview",
+      "type": "string"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "titleSimilarity": {
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Titlesimilarity",
+      "type": "number"
+     },
+     "tmdbId": {
+      "exclusiveMinimum": 0.0,
+      "title": "Tmdbid",
+      "type": "integer"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "tmdbId",
+     "title",
+     "overview",
+     "confidence",
+     "titleSimilarity"
+    ],
+    "title": "CandidateResponse",
+    "type": "object"
+   },
    "CantMakeItRequest": {
     "properties": {
      "cantMakeIt": {
@@ -3548,27 +3656,6 @@
      "revision"
     ],
     "title": "CloseReview",
-    "type": "object"
-   },
-   "ClosestFilmResponse": {
-    "description": "A film that came closest, and who picked it (AL4, #422).",
-    "properties": {
-     "film": {
-      "$ref": "#/components/schemas/MatchResponse"
-     },
-     "pickedBy": {
-      "items": {
-       "$ref": "#/components/schemas/PersonResponse"
-      },
-      "title": "Pickedby",
-      "type": "array"
-     }
-    },
-    "required": [
-     "film",
-     "pickedBy"
-    ],
-    "title": "ClosestFilmResponse",
     "type": "object"
    },
    "CollectionCopyResponse": {
@@ -6389,32 +6476,6 @@
     "title": "DiaryImportResponse",
     "type": "object"
    },
-   "DoneRequest": {
-    "description": "\"I'm done\", or \"Pick more\" (AL4, #422).",
-    "properties": {
-     "done": {
-      "title": "Done",
-      "type": "boolean"
-     },
-     "userId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Userid"
-     }
-    },
-    "required": [
-     "done"
-    ],
-    "title": "DoneRequest",
-    "type": "object"
-   },
    "DuplicateCheckResponse": {
     "description": "Whether this film is already on a shelf, and what the prompt should offer.\n\n``isUpgrade`` is what makes §3.5's acceptance criterion — \"adding a 4K when Blu-ray\nexists triggers the **upgrade** prompt\" — answerable without the web app\nre-implementing the format ranking that the database already enforces.",
     "properties": {
@@ -7744,6 +7805,90 @@
     "title": "HighlightsResponse",
     "type": "object"
    },
+   "IdeaListResponse": {
+    "description": "Films to consider \"if you're stuck\": none is on the list until somebody adds it.",
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/IdeaResponse"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "IdeaListResponse",
+    "type": "object"
+   },
+   "IdeaResponse": {
+    "properties": {
+     "movieId": {
+      "format": "uuid",
+      "title": "Movieid",
+      "type": "string"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "reason": {
+      "enum": [
+       "worthARewatch",
+       "inNeitherDiary"
+      ],
+      "title": "Reason",
+      "type": "string"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tmdbId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tmdbid"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "movieId",
+     "title",
+     "reason"
+    ],
+    "title": "IdeaResponse",
+    "type": "object"
+   },
    "IdentificationDoubtResponse": {
     "description": "What the film page says while a doubt is open, and since Batch Y4 what either person\nneeds to settle it there.",
     "properties": {
@@ -8589,6 +8734,119 @@
     "title": "KeepTime",
     "type": "object"
    },
+   "ListFilmResponse": {
+    "properties": {
+     "goingUpvotes": {
+      "anyOf": [
+       {
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goingupvotes"
+     },
+     "id": {
+      "format": "uuid",
+      "title": "Id",
+      "type": "string"
+     },
+     "mine": {
+      "title": "Mine",
+      "type": "boolean"
+     },
+     "movieId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Movieid"
+     },
+     "owned": {
+      "default": false,
+      "title": "Owned",
+      "type": "boolean"
+     },
+     "places": {
+      "default": [],
+      "items": {
+       "$ref": "#/components/schemas/CopyPlaceResponse"
+      },
+      "title": "Places",
+      "type": "array"
+     },
+     "posterPath": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Posterpath"
+     },
+     "runtimeMinutes": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Runtimeminutes"
+     },
+     "title": {
+      "title": "Title",
+      "type": "string"
+     },
+     "tmdbId": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tmdbid"
+     },
+     "upvotes": {
+      "items": {
+       "$ref": "#/components/schemas/PersonResponse"
+      },
+      "title": "Upvotes",
+      "type": "array"
+     },
+     "year": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Year"
+     }
+    },
+    "required": [
+     "id",
+     "title",
+     "upvotes",
+     "mine"
+    ],
+    "title": "ListFilmResponse",
+    "type": "object"
+   },
    "ListingTargetRequest": {
     "properties": {
      "address": {
@@ -9264,18 +9522,6 @@
       "maxItems": 10000,
       "title": "Excludedids",
       "type": "array"
-     },
-     "sessionId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Sessionid"
      },
      "unwatchedOnly": {
       "default": false,
@@ -10092,6 +10338,46 @@
     "title": "MovieListItemResponse",
     "type": "object"
    },
+   "MovieListResponse": {
+    "description": "The list, in the order it is shown.",
+    "properties": {
+     "addedId": {
+      "anyOf": [
+       {
+        "format": "uuid",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Addedid"
+     },
+     "alreadyThere": {
+      "default": false,
+      "title": "Alreadythere",
+      "type": "boolean"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ListFilmResponse"
+      },
+      "title": "Items",
+      "type": "array"
+     },
+     "total": {
+      "minimum": 0.0,
+      "title": "Total",
+      "type": "integer"
+     }
+    },
+    "required": [
+     "items",
+     "total"
+    ],
+    "title": "MovieListResponse",
+    "type": "object"
+   },
    "MovieNightSessionListResponse": {
     "properties": {
      "items": {
@@ -10124,20 +10410,6 @@
    "MovieNightSessionResponse": {
     "description": "One sitting.\n\n`inviteToken` is returned **only to people already in the session**. It is the whole\ncredential for joining — the same reasoning as Batch 27's gift slug — so an endpoint\nthat leaked it would be an open door with extra steps.",
     "properties": {
-     "closest": {
-      "anyOf": [
-       {
-        "items": {
-         "$ref": "#/components/schemas/ClosestFilmResponse"
-        },
-        "type": "array"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Closest"
-     },
      "createdAt": {
       "title": "Createdat",
       "type": "string"
@@ -10178,13 +10450,6 @@
       "title": "Invitetoken",
       "type": "string"
      },
-     "lapsed": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Lapsed",
-      "type": "array"
-     },
      "match": {
       "anyOf": [
        {
@@ -10194,32 +10459,6 @@
         "type": "null"
        }
       ]
-     },
-     "matches": {
-      "items": {
-       "$ref": "#/components/schemas/MatchResponse"
-      },
-      "title": "Matches",
-      "type": "array"
-     },
-     "notToldBecause": {
-      "anyOf": [
-       {
-        "enum": [
-         "quietHours",
-         "dailyRoundUp",
-         "noPhone",
-         "switchedOff",
-         "cannotReach",
-         "waiting"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Nottoldbecause"
      },
      "participantCount": {
       "minimum": 1.0,
@@ -10958,9 +11197,6 @@
       "default": "choosing",
       "enum": [
        "choosing",
-       "done",
-       "match",
-       "closest",
        "settled"
       ],
       "title": "State",
@@ -10972,18 +11208,12 @@
       },
       "title": "Withnames",
       "type": "array"
-     },
-     "yourPicks": {
-      "minimum": 0.0,
-      "title": "Yourpicks",
-      "type": "integer"
      }
     },
     "required": [
      "sessionId",
      "withNames",
      "films",
-     "yourPicks",
      "createdAt"
     ],
     "title": "NightInProgress",
@@ -11586,36 +11816,14 @@
    },
    "ParticipantResponse": {
     "properties": {
-     "added": {
-      "default": 0,
-      "minimum": 0.0,
-      "title": "Added",
-      "type": "integer"
-     },
      "cantMakeIt": {
       "default": false,
       "title": "Cantmakeit",
       "type": "boolean"
      },
-     "choosingNow": {
-      "default": false,
-      "title": "Choosingnow",
-      "type": "boolean"
-     },
      "displayName": {
       "title": "Displayname",
       "type": "string"
-     },
-     "doneAt": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Doneat"
      },
      "id": {
       "format": "uuid",
@@ -11625,11 +11833,6 @@
      "invited": {
       "default": false,
       "title": "Invited",
-      "type": "boolean"
-     },
-     "isIn": {
-      "default": false,
-      "title": "Isin",
       "type": "boolean"
      },
      "lastSeen": {
@@ -11869,50 +12072,6 @@
      "posterPath"
     ],
     "title": "PersonFilm",
-    "type": "object"
-   },
-   "PersonFilmResponse": {
-    "properties": {
-     "lastWatchedAt": {
-      "anyOf": [
-       {
-        "format": "date",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Lastwatchedat"
-     },
-     "personId": {
-      "format": "uuid",
-      "title": "Personid",
-      "type": "string"
-     },
-     "personName": {
-      "title": "Personname",
-      "type": "string"
-     },
-     "personalRating": {
-      "anyOf": [
-       {
-        "maximum": 5.0,
-        "minimum": 0.5,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Personalrating"
-     }
-    },
-    "required": [
-     "personId",
-     "personName"
-    ],
-    "title": "PersonFilmResponse",
     "type": "object"
    },
    "PersonLoan": {
@@ -15261,18 +15420,8 @@
     "type": "object"
    },
    "SessionCreateRequest": {
-    "description": "§8.3's \"session creation with filters\", in Batch 12's smart-collection shape.\n\nAE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``\n(booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are\nwho is watching, sent the night as it starts. Omitted, nobody is sent it, as before.\nAL5 (#422): ``film`` is the first idea, and the starter's pick, on a night started from a\nfilm's own page.",
+    "description": "§8.3's \"session creation with filters\", in Batch 12's smart-collection shape.\n\nAE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``\n(booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are\nwho is watching, sent the night as it starts. Omitted, nobody is sent it, as before.",
     "properties": {
-     "film": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/SuggestionRequest"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
      "filters": {
       "additionalProperties": true,
       "title": "Filters",
@@ -15327,9 +15476,9 @@
     "type": "object"
    },
    "SettleRequest": {
-    "description": "\"Watch this tonight\", or, with null, \"Choose another film\" (AL4, #422).",
+    "description": "\"Watch this\" on a film from the list, or, with null, \"Choose another film\" (AT2).",
     "properties": {
-     "suggestionId": {
+     "filmId": {
       "anyOf": [
        {
         "format": "uuid",
@@ -15339,11 +15488,11 @@
         "type": "null"
        }
       ],
-      "title": "Suggestionid"
+      "title": "Filmid"
      }
     },
     "required": [
-     "suggestionId"
+     "filmId"
     ],
     "title": "SettleRequest",
     "type": "object"
@@ -18793,6 +18942,19 @@
     "title": "UndoTickets",
     "type": "object"
    },
+   "UpvoteRequest": {
+    "properties": {
+     "on": {
+      "title": "On",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "on"
+    ],
+    "title": "UpvoteRequest",
+    "type": "object"
+   },
    "UsageResponse": {
     "description": "§9.7's counters, as the settings page and the chat header show them.",
     "properties": {
@@ -19414,49 +19576,6 @@
      "configured"
     ],
     "title": "VapidKeyResponse",
-    "type": "object"
-   },
-   "VoteRequest": {
-    "properties": {
-     "liked": {
-      "title": "Liked",
-      "type": "boolean"
-     },
-     "suggestionId": {
-      "format": "uuid",
-      "title": "Suggestionid",
-      "type": "string"
-     }
-    },
-    "required": [
-     "suggestionId",
-     "liked"
-    ],
-    "title": "VoteRequest",
-    "type": "object"
-   },
-   "VoteResponse": {
-    "description": "The result of one swipe.\n\n`match` is non-null only on the swipe that *completes* one, so the browser can show it\nimmediately without waiting for the event stream to come back round.",
-    "properties": {
-     "match": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/MatchResponse"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "recorded": {
-      "title": "Recorded",
-      "type": "boolean"
-     }
-    },
-    "required": [
-     "recorded"
-    ],
-    "title": "VoteResponse",
     "type": "object"
    },
    "WantProposal": {
@@ -20101,25 +20220,6 @@
     "title": "WatchLogUpdateRequest",
     "type": "object"
    },
-   "WatchedByResponse": {
-    "description": "One other participant who has seen this film, and when — Batch S7.\n\n`DECISIONS.md` #157's fourth point. **Everyone except the person asking**: \"have I\nseen it\" is on the film's own page; what a card needs to say is whether the people you\nare choosing with have.",
-    "properties": {
-     "personName": {
-      "title": "Personname",
-      "type": "string"
-     },
-     "watchedAt": {
-      "title": "Watchedat",
-      "type": "string"
-     }
-    },
-    "required": [
-     "personName",
-     "watchedAt"
-    ],
-    "title": "WatchedByResponse",
-    "type": "object"
-   },
    "WatchedFilm": {
     "properties": {
      "lastWatched": {
@@ -20167,395 +20267,6 @@
      "lastWatched"
     ],
     "title": "WatchedFilm",
-    "type": "object"
-   },
-   "src__schemas__movie_night__CandidateListResponse": {
-    "properties": {
-     "addedId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Addedid"
-     },
-     "items": {
-      "items": {
-       "$ref": "#/components/schemas/src__schemas__movie_night__CandidateResponse"
-      },
-      "title": "Items",
-      "type": "array"
-     },
-     "total": {
-      "minimum": 0.0,
-      "title": "Total",
-      "type": "integer"
-     }
-    },
-    "required": [
-     "items",
-     "total"
-    ],
-    "title": "CandidateListResponse",
-    "type": "object"
-   },
-   "src__schemas__movie_night__CandidateResponse": {
-    "description": "A film on tonight's list.\n\n**Batch S7 made this a suggestion rather than a deal from the deck.** `movieId` is null\nfor a film outside the Archive — those can be suggested now, and carry their own title\nand poster because there is no `movies` row to read them from.",
-    "properties": {
-     "cast": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Cast",
-      "type": "array"
-     },
-     "dealtAs": {
-      "anyOf": [
-       {
-        "enum": [
-         "worthARewatch",
-         "inNeitherDiary"
-        ],
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Dealtas"
-     },
-     "genres": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Genres",
-      "type": "array"
-     },
-     "imdbCheckedAt": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Imdbcheckedat"
-     },
-     "imdbId": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Imdbid"
-     },
-     "imdbRating": {
-      "anyOf": [
-       {
-        "maximum": 10.0,
-        "minimum": 0.0,
-        "type": "number"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Imdbrating"
-     },
-     "imdbVotes": {
-      "anyOf": [
-       {
-        "minimum": 0.0,
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Imdbvotes"
-     },
-     "locations": {
-      "items": {
-       "$ref": "#/components/schemas/CopyPlaceResponse"
-      },
-      "title": "Locations",
-      "type": "array"
-     },
-     "movieId": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Movieid"
-     },
-     "myVote": {
-      "anyOf": [
-       {
-        "type": "boolean"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Myvote"
-     },
-     "overview": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Overview"
-     },
-     "people": {
-      "items": {
-       "$ref": "#/components/schemas/PersonFilmResponse"
-      },
-      "title": "People",
-      "type": "array"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "runtimeMinutes": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Runtimeminutes"
-     },
-     "streamingLink": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Streaminglink"
-     },
-     "streamingOn": {
-      "items": {
-       "type": "string"
-      },
-      "title": "Streamingon",
-      "type": "array"
-     },
-     "suggestedAt": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Suggestedat"
-     },
-     "suggestedBy": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Suggestedby"
-     },
-     "suggestedById": {
-      "anyOf": [
-       {
-        "format": "uuid",
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Suggestedbyid"
-     },
-     "suggestionId": {
-      "format": "uuid",
-      "title": "Suggestionid",
-      "type": "string"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "tmdbId": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Tmdbid"
-     },
-     "watchedBy": {
-      "items": {
-       "$ref": "#/components/schemas/WatchedByResponse"
-      },
-      "title": "Watchedby",
-      "type": "array"
-     },
-     "year": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Year"
-     }
-    },
-    "required": [
-     "suggestionId",
-     "title"
-    ],
-    "title": "CandidateResponse",
-    "type": "object"
-   },
-   "src__schemas__movies__CandidateListResponse": {
-    "properties": {
-     "candidates": {
-      "items": {
-       "$ref": "#/components/schemas/src__schemas__movies__CandidateResponse"
-      },
-      "title": "Candidates",
-      "type": "array"
-     },
-     "movieId": {
-      "format": "uuid",
-      "title": "Movieid",
-      "type": "string"
-     },
-     "query": {
-      "title": "Query",
-      "type": "string"
-     },
-     "seriesCandidates": {
-      "items": {
-       "$ref": "#/components/schemas/src__schemas__movies__CandidateResponse"
-      },
-      "title": "Seriescandidates",
-      "type": "array"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     }
-    },
-    "required": [
-     "movieId",
-     "title",
-     "query",
-     "candidates"
-    ],
-    "title": "CandidateListResponse",
-    "type": "object"
-   },
-   "src__schemas__movies__CandidateResponse": {
-    "properties": {
-     "confidence": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Confidence",
-      "type": "number"
-     },
-     "mediaType": {
-      "default": "film",
-      "enum": [
-       "film",
-       "tv"
-      ],
-      "title": "Mediatype",
-      "type": "string"
-     },
-     "overview": {
-      "title": "Overview",
-      "type": "string"
-     },
-     "posterPath": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Posterpath"
-     },
-     "title": {
-      "title": "Title",
-      "type": "string"
-     },
-     "titleSimilarity": {
-      "maximum": 1.0,
-      "minimum": 0.0,
-      "title": "Titlesimilarity",
-      "type": "number"
-     },
-     "tmdbId": {
-      "exclusiveMinimum": 0.0,
-      "title": "Tmdbid",
-      "type": "integer"
-     },
-     "year": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Year"
-     }
-    },
-    "required": [
-     "tmdbId",
-     "title",
-     "overview",
-     "confidence",
-     "titleSimilarity"
-    ],
-    "title": "CandidateResponse",
     "type": "object"
    }
   },
@@ -27014,6 +26725,191 @@
     ]
    }
   },
+  "/api/v1/movie-list": {
+   "get": {
+    "operationId": "read_list_api_v1_movie_list_get",
+    "parameters": [
+     {
+      "in": "query",
+      "name": "nightId",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "format": "uuid",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Nightid"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Read List",
+    "tags": [
+     "movie-list"
+    ]
+   },
+   "post": {
+    "description": "Anybody, any film, owned or not. One already there is upvoted instead.",
+    "operationId": "add_to_list_api_v1_movie_list_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SuggestionRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Add To List",
+    "tags": [
+     "movie-list"
+    ]
+   }
+  },
+  "/api/v1/movie-list/ideas": {
+   "get": {
+    "description": "Ten from the shelf for whoever is stuck, the same all day and different tomorrow.",
+    "operationId": "read_ideas_api_v1_movie_list_ideas_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IdeaListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Read Ideas",
+    "tags": [
+     "movie-list"
+    ]
+   }
+  },
+  "/api/v1/movie-list/{film_id}/upvote": {
+   "put": {
+    "operationId": "upvote_api_v1_movie_list__film_id__upvote_put",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "film_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Film Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/UpvoteRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MovieListResponse"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Upvote",
+    "tags": [
+     "movie-list"
+    ]
+   }
+  },
   "/api/v1/movie-night": {
    "get": {
     "description": "The caller's sessions, newest first, and who a new one can be sent to.\n\nNights that are due to close by themselves are closed first (`closing.py`): the list is where\na forgotten night is noticed, so it is where it closes.",
@@ -27183,55 +27079,6 @@
     ]
    }
   },
-  "/api/v1/movie-night/{session_id}/candidates": {
-   "get": {
-    "description": "Tonight's list — **Batch S7 rebuilt this from a deck into a shortlist.**\n\nBatch 35 dealt each person a random hand of films from the collection and hid what\nthey had swiped. `DECISIONS.md` #157 replaced the input side: anyone suggests, everyone\nsees the same list, and a film outside the Archive can be on it.\n\n**The card answers \"what is this and have they seen it\"** before a swipe — cast,\nruntime, genres, where it streams if nobody owns it, and which of the *other*\nparticipants have watched it and when. Since AE10 a film the night dealt also says why\nit is there (``dealtAs``), and reading the list says the caller has the night open.",
-    "operationId": "list_candidates_api_v1_movie_night__session_id__candidates_get",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "session_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Session Id",
-       "type": "string"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/src__schemas__movie_night__CandidateListResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "List Candidates",
-    "tags": [
-     "movie-night"
-    ]
-   }
-  },
   "/api/v1/movie-night/{session_id}/cant-make-it": {
    "post": {
     "description": "AL4 (#422) — \"Can't make it\", and taking it back. A match no longer needs this person, and\nwhoever started the night is told. Said from Home it does not count as opening the night.",
@@ -27286,65 +27133,6 @@
      }
     ],
     "summary": "Say Cant Make It",
-    "tags": [
-     "movie-night"
-    ]
-   }
-  },
-  "/api/v1/movie-night/{session_id}/done": {
-   "post": {
-    "description": "AL4 (#422) — \"I'm done\", and \"Pick more\", which takes it back.\n\nOnce everyone who is in has finished with nothing agreed, the films that came closest are\ntold, with who picked them, and whoever finished earlier is sent a push. With ``userId``, a\nperson who has finished stops waiting for somebody who opened the night and went quiet.",
-    "operationId": "say_done_api_v1_movie_night__session_id__done_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "session_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Session Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/DoneRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/MovieNightSessionResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "Say Done",
     "tags": [
      "movie-night"
     ]
@@ -27566,7 +27354,7 @@
   },
   "/api/v1/movie-night/{session_id}/settle": {
    "post": {
-    "description": "AL4 (#422) — \"Watch this tonight\": picking closes and everyone else who is in is told,\nonce. With a null ``suggestionId``, \"Choose another film\", which opens picking again.",
+    "description": "\"Watch this\" on a film from the list (AT2, #474): everyone else who is coming is told,\nonce. With a null ``filmId``, \"Choose another film\".",
     "operationId": "settle_on_api_v1_movie_night__session_id__settle_post",
     "parameters": [
      {
@@ -27618,124 +27406,6 @@
      }
     ],
     "summary": "Settle On",
-    "tags": [
-     "movie-night"
-    ]
-   }
-  },
-  "/api/v1/movie-night/{session_id}/suggestions": {
-   "post": {
-    "description": "Put a film forward — `DECISIONS.md` #157's first and second points.\n\n**Anyone in the session, and any film.** Not admin-gated and not restricted to the\nArchive: a movie night where one person may not name a film is not one, and the point\nof allowing films nobody owns is that \"shall we rent something\" is a real answer.\n\n**It is their pick as well** (AL2, #422), so it can complete a match, which is then told\nto everyone as any other is. Not once a film is settled on (AL4).",
-    "operationId": "suggest_film_api_v1_movie_night__session_id__suggestions_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "session_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Session Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SuggestionRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "201": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/src__schemas__movie_night__CandidateListResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "Suggest Film",
-    "tags": [
-     "movie-night"
-    ]
-   }
-  },
-  "/api/v1/movie-night/{session_id}/votes": {
-   "post": {
-    "description": "§8.4 — one swipe, and the match if it completed one.\n\n**Cast on a suggestion since Batch S7**, not on a film: that is what lets everyone vote\non anyone's suggestion and what lets a film with no `movies` row be voted on at all.",
-    "operationId": "cast_vote_api_v1_movie_night__session_id__votes_post",
-    "parameters": [
-     {
-      "in": "path",
-      "name": "session_id",
-      "required": true,
-      "schema": {
-       "format": "uuid",
-       "title": "Session Id",
-       "type": "string"
-      }
-     }
-    ],
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/VoteRequest"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/VoteResponse"
-        }
-       }
-      },
-      "description": "Successful Response"
-     },
-     "422": {
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      },
-      "description": "Validation Error"
-     }
-    },
-    "security": [
-     {
-      "HTTPBearer": []
-     }
-    ],
-    "summary": "Cast Vote",
     "tags": [
      "movie-night"
     ]
@@ -28231,7 +27901,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/src__schemas__movies__CandidateListResponse"
+         "$ref": "#/components/schemas/CandidateListResponse"
         }
        }
       },

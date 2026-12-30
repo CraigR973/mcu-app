@@ -31,7 +31,7 @@ test('AL3 a night says who has been told, Home holds it until they open it, and 
   let nightId: string | null = null
   try {
     const craigApi = await api('Craig')
-    const night = await craigApi.post<{ id: string; invitePath: string }>('/movie-night', { filters: {}, userIds: [markId, samId] })
+    const night = await craigApi.post<{ id: string; invitePath: string }>('/movie-night', { userIds: [markId, samId] })
     nightId = night.id
     const path = `/movie-night/${nightId}`
 
@@ -57,7 +57,7 @@ test('AL3 a night says who has been told, Home holds it until they open it, and 
     const door = await stranger.newPage()
     await door.goto(night.invitePath)
     await expect(door.getByRole('heading', { level: 1 })).toHaveText('You’re invited to a movie night')
-    await expect(door.getByText('you’ll land on it, ready to pick films.')).toBeVisible()
+    await expect(door.getByText('you’ll land on it, ready to choose a film.')).toBeVisible()
     await expect(door.locator('form')).toBeVisible()
     expect(await door.locator('main').innerText()).not.toMatch(/Craig|Mark|Sam/)
     await door.screenshot({ path: testInfo.outputPath('al3-signed-out-390.png') })
@@ -69,23 +69,20 @@ test('AL3 a night says who has been told, Home holds it until they open it, and 
     await samPage.goto('/')
     const needs = samPage.getByRole('region', { name: /Needs you/ })
     const invite = needs.getByRole('listitem').filter({ hasText: 'Craig asked you to a movie night' })
-    await expect(invite).toContainText(/Tonight, with Mark\. \d+ films to pick from\./)
+    await expect(invite).toContainText(/Tonight, with Mark\./)
     await samPage.screenshot({ path: testInfo.outputPath('al3-home-invited-390.png') })
-    await invite.getByRole('link', { name: 'Pick films' }).click()
+    await invite.getByRole('link', { name: 'See the list' }).click()
     await expect(samPage).toHaveURL(new RegExp(`${path}$`))
-    const films = samPage.getByRole('list', { name: 'Films to pick from' })
-    await films.getByRole('button', { name: /^Pick / }).first().click()
-    await expect(person(samPage, 'You')).toContainText('1 picked')
+    await expect(person(samPage, 'You')).toContainText('In')
 
     // Opened, so it is no longer an invitation: the night in progress, until it ends.
     await samPage.getByRole('navigation', { name: 'Primary mobile navigation' }).getByRole('link', { name: 'Home' }).click()
     const going = samPage.getByRole('link', { name: /Movie night in progress/ })
     await expect(going).toContainText('Tonight with Craig and Mark')
-    await expect(going).toContainText('you’ve picked 1')
     await expect(invite).toHaveCount(0)
     await samPage.screenshot({ path: testInfo.outputPath('al3-home-progress-390.png') })
     await craig.goto(path)
-    await expect(person(craig, 'Sam')).toContainText('1 picked')
+    await expect(person(craig, 'Sam')).toContainText('In')
 
     // Over: gone from Home, and to somebody who was never on it the link says so.
     await craigApi.post(`${path}/end`)

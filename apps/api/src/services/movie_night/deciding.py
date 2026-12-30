@@ -1,12 +1,8 @@
-"""Opening a night, finishing, not making it, settling on the film (AL4, #422), giving it a new
-time, and ending it (AL5).
+"""Opening a night, not making it, choosing the film (AL4, #422; from the list since AT2, #474),
+giving it a new time, and ending it (AL5).
 
-Each of these can change what everyone who is in agrees on, so each takes the night's row first
-(`sessions.hold`) and works it out again after (`sessions.take_stock`), as picking does. The caller
-commits, then delivers what was written for people's phones.
-
-**Settling is the only thing that closes the picking.** A match used to be the end of it: "That's
-tonight sorted", with four films agreed on and nobody having said which.
+Each change takes the night's row first (`sessions.hold`). The caller commits, then delivers what
+was written for people's phones.
 """
 
 from __future__ import annotations
@@ -14,28 +10,25 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select, update
+from sqlalchemy import ColumnElement, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
+from src.models.movie_list import MovieListFilm
 from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
 from src.models.notification import SUPPRESSED_WITHDRAWN, Notification, NotificationStatus
 from src.models.profile import Profile
-from src.services.movie_night.agreement import agreed_films, closest_films
 from src.services.movie_night.inviting import about_the_films, with_the_time
 from src.services.movie_night.presence import progress, stamp_seen
 from src.services.movie_night.sessions import (
     NightRefused,
     clock,
     day_words,
-    everyone_done,
     film_face,
     hold,
     invite_key,
     publish,
     refuse_if_over,
-    refuse_if_settled,
-    take_stock,
     tell,
 )
 
@@ -49,8 +42,8 @@ CALLED_OFF = "movie-night-called-off"
 async def opened(
     db: AsyncSession, *, session: MovieNightSession, user: Profile, now: datetime | None = None
 ) -> None:
-    """This person has the night open. The first time, they are in: a match needs them from then
-    on, so it is worked out again, and the others' pages are told. The caller commits.
+    """This person has the night open. The first time, the others' pages are told. The caller
+    commits.
 
     A caller that goes on to change the night holds it before this: the night's row always comes
     before anybody's own.
@@ -62,14 +55,12 @@ async def opened(
             MovieNightParticipant.user_id == user.id,
         )
     )
-    if looked_before is not None or session.status != "open":
-        await stamp_seen(db, session_id=session.id, user_id=user.id, now=now)
-        return
-    await hold(db, session)
+    first = looked_before is None and session.status == "open"
+    if first:
+        await hold(db, session)
     await stamp_seen(db, session_id=session.id, user_id=user.id, now=now)
-    await publish(db, session.id, "people", {})
-    if session.status == "open":
-        await take_stock(db, session=session, now=now, actor=user.id)
+    if first:
+        await publish(db, session.id, "people", {})
 
 
 async def _say(
@@ -84,45 +75,6 @@ async def _say(
         .values(**said)
         .execution_options(synchronize_session="fetch")
     )
-
-
-async def finish(
-    db: AsyncSession,
-    *,
-    session: MovieNightSession,
-    user: Profile,
-    done: bool,
-    waiting_for: uuid.UUID | None = None,
-    now: datetime | None = None,
-) -> None:
-    """ "I'm done", and "Pick more", which takes it back. Finishing is taking part, so somebody who
-    could not make it can.
-
-    ``waiting_for``: somebody who opened the night and went quiet, whom this person has finished
-    and is waiting for (the review's "carry on without someone"). Saying so finishes for them, so
-    one person who wandered off does not hold up the rest; their picks count as they stand, and
-    they can pick more whenever they come back. Never while they have it open.
-    """
-    now = now or utcnow()
-    await hold(db, session)
-    refuse_if_settled(session)
-    people = await progress(db, session)
-    whose = user.id
-    if waiting_for is not None and waiting_for != user.id:
-        other = people.get(waiting_for)
-        if other is None or not other.is_in:
-            raise NightRefused("They are not in this movie night")
-        if not done or not people[user.id].is_done:
-            raise NightRefused("Finish picking yourself first")
-        if other.choosing_now(now):
-            raise NightRefused("They are choosing now")
-        whose = waiting_for
-    part = people[whose]
-    if part.is_in and (part.done_at is not None) == done:
-        return
-    await _say(db, session, whose, done_at_utc=now if done else None, cant_make_it_at_utc=None)
-    await publish(db, session.id, "people", {})
-    await take_stock(db, session=session, now=now, actor=user.id)
 
 
 def _names(people: list[str]) -> str:
@@ -141,12 +93,12 @@ async def cant_make_it(
     can: bool,
     now: datetime | None = None,
 ) -> None:
-    """ "Can't make it", and taking it back. Their picks are kept, and count again if they can.
+    """ "Can't make it", and taking it back. Their upvotes stop ranking the night's list, and do
+    again if they can.
 
     Whoever started the night is told: they asked. When that is who can't, or they can't either,
-    everyone else who is in is. One push says what it came to: if the rest now agree on a film, or
-    have all finished, that is the push they get. Taking it back is told to whoever heard the first
-    thing; one still waiting for their quiet hours to end is withdrawn instead.
+    everyone else who is coming is. Taking it back is told to whoever heard the first thing; one
+    still waiting for their quiet hours to end is withdrawn instead.
     """
     now = now or utcnow()
     await hold(db, session)
@@ -156,9 +108,6 @@ async def cant_make_it(
         return
     await _say(db, session, user.id, cant_make_it_at_utc=None if can else now)
     await publish(db, session.id, "people", {})
-    stock = await take_stock(
-        db, session=session, now=now, actor=user.id, left=None if can else user.display_name
-    )
     about = f"{CANT_MAKE_IT}:{session.id}:{user.id}:"
     key = f"{about}{'can' if can else 'cant'}:{now.timestamp():.3f}"
     if can:
@@ -181,8 +130,7 @@ async def cant_make_it(
         return
 
     people = await progress(db, session)
-    others = {person: part for person, part in people.items() if person != user.id}
-    who = [person for person, part in others.items() if part.is_in]
+    who = [person for person, part in people.items() if person != user.id and part.is_in]
     whom = [session.created_by] if session.created_by in who else who
     names = {
         person: name
@@ -191,19 +139,9 @@ async def cant_make_it(
         ).tuples()
     }
     for person in whom:
-        if person in stock.told:
-            continue
         still = [names[other] for other in who if other != person]
-        waiting_on = [
-            names[other]
-            for other, part in others.items()
-            if other != person and not part.is_in and part.cant_make_it_at is None
-        ]
         if still:
             body = f"{_names(still)} {'is' if len(still) == 1 else 'are'} still in."
-        elif waiting_on:
-            opened_it = "hasn't" if len(waiting_on) == 1 else "haven't"
-            body = f"{_names(waiting_on)} {opened_it} opened it yet."
         else:
             body = "It's just you now. Tap to ask someone else."
         await tell(
@@ -260,45 +198,77 @@ def settled_key(session_id: uuid.UUID, suggestion_id: uuid.UUID) -> str:
     return f"{SETTLED}:{session_id}:{suggestion_id}:"
 
 
+async def _find_card(
+    db: AsyncSession, session: MovieNightSession, film: MovieListFilm
+) -> uuid.UUID | None:
+    """The night's own card for a film on the list, if it has one."""
+    named: list[ColumnElement[bool]] = []
+    if film.movie_id is not None:
+        named.append(MovieNightSuggestion.movie_id == film.movie_id)
+    if film.tmdb_id is not None:
+        named.append(MovieNightSuggestion.tmdb_id == film.tmdb_id)
+    found: uuid.UUID | None = await db.scalar(
+        select(MovieNightSuggestion.id)
+        .where(MovieNightSuggestion.session_id == session.id, or_(*named))
+        .order_by(MovieNightSuggestion.created_at_utc, MovieNightSuggestion.id)
+        .limit(1)
+    )
+    return found
+
+
+async def _card_for(db: AsyncSession, session: MovieNightSession, film: MovieListFilm) -> uuid.UUID:
+    """A night keeps what it chose on a card of its own, so it reads the same after the list
+    has moved on."""
+    if (found := await _find_card(db, session, film)) is not None:
+        return found
+    card = MovieNightSuggestion(
+        id=uuid.uuid4(),
+        session_id=session.id,
+        suggested_by=film.added_by,
+        movie_id=film.movie_id,
+        tmdb_id=None if film.movie_id is not None else film.tmdb_id,
+        title=film.title,
+        year=film.year,
+        poster_path=film.poster_path,
+        created_at_utc=utcnow(),
+    )
+    db.add(card)
+    await db.flush()
+    return card.id
+
+
 async def settle(
     db: AsyncSession,
     *,
     session: MovieNightSession,
     user: Profile,
-    suggestion_id: uuid.UUID,
+    film_id: uuid.UUID,
     now: datetime | None = None,
 ) -> None:
-    """ "Watch this tonight": this is the film. Picking closes, and everyone else who is in is
-    told, once.
-
-    Only a film everyone who is in has picked, or, once they have all finished with none, one of
-    the closest: the films the page offers. Read with the night held, so a pick taken back at the
-    same moment, or somebody else settling first, gives one answer.
+    """ "Watch this": this is the film. Everyone else who is coming is told, once. Any film on
+    the list, chosen by anybody coming (AT2, #474). Read with the night held, so somebody else
+    choosing at the same moment gives one answer.
     """
     now = now or utcnow()
     await hold(db, session)
     refuse_if_over(session)
-    if session.settled_suggestion_id == suggestion_id:
+    film = await db.get(MovieListFilm, film_id)
+    if film is None:
+        raise NightRefused("That film is not on the list")
+    suggestion_id = await _find_card(db, session, film)
+    if suggestion_id is not None and session.settled_suggestion_id == suggestion_id:
         # A second tap, or two people on the same film.
         return
     if session.settled_suggestion_id is not None:
-        film = await db.get(MovieNightSuggestion, session.settled_suggestion_id)
-        title = (await film_face(db, film))[0] if film is not None else "another film"
+        chosen = await db.get(MovieNightSuggestion, session.settled_suggestion_id)
+        title = (await film_face(db, chosen))[0] if chosen is not None else "another film"
         raise NightRefused(f"Somebody has just settled on {title}")
+    if suggestion_id is None:
+        suggestion_id = await _card_for(db, session, film)
     people = await progress(db, session)
     if not people[user.id].is_in:
         raise NightRefused("Say you can make it first")
     who = [person for person, part in people.items() if part.is_in]
-    offered = {
-        found.film.id: found.film
-        for found in await agreed_films(db, session_id=session.id, who=who)
-    }
-    if not offered and everyone_done(people):
-        offered = {
-            film.id: film for film, _ in await closest_films(db, session_id=session.id, who=who)
-        }
-    if suggestion_id not in offered:
-        raise NightRefused("Somebody has changed their picks, so that film is not agreed any more")
 
     session.settled_suggestion_id = suggestion_id
     session.settled_at_utc = now
@@ -307,7 +277,8 @@ async def settle(
     await db.flush()
     await publish(db, session.id, "settled", {})
 
-    title = (await film_face(db, offered[suggestion_id]))[0]
+    card = await db.get_one(MovieNightSuggestion, suggestion_id)
+    title = (await film_face(db, card))[0]
     day = day_words(session, now)
     # The last film each person was told of: settled on again after a change of mind, it is not
     # told twice, and one settled on in between is put right.
@@ -325,7 +296,7 @@ async def settle(
             session=session,
             user_id=person,
             title=f"Tonight's film: {title}" if day == "tonight" else f"Film for {day}: {title}",
-            body=f"{user.display_name} settled on it, so picking is closed.",
+            body=f"{user.display_name} chose it.",
             key=f"{settled_key(session.id, suggestion_id)}{now.timestamp():.3f}:{person}",
             now=now,
         )
@@ -334,9 +305,9 @@ async def settle(
 async def choose_another(
     db: AsyncSession, *, session: MovieNightSession, user: Profile, now: datetime | None = None
 ) -> None:
-    """ "Choose another film": picking opens again, with everyone's picks as they were. Nobody is
-    told until a film is settled on again, and what is still waiting to tell them of this one is
-    withdrawn. Not once it has been logged as watched."""
+    """ "Choose another film": back to the list. Nobody is told until a film is chosen again,
+    and what is still waiting to tell them of this one is withdrawn. Not once it has been logged as
+    watched, on a night from before the app stopped asking."""
     now = now or utcnow()
     await hold(db, session)
     refuse_if_over(session)
@@ -347,9 +318,9 @@ async def choose_another(
     session.settled_suggestion_id = None
     session.settled_at_utc = None
     session.settled_by = None
+    session.matched_suggestion_id = None
     await withdraw(db, session.id, f"{SETTLED}:{session.id}:")
     await publish(db, session.id, "settled", {})
-    await take_stock(db, session=session, now=now, actor=user.id)
 
 
 def moved_key(session_id: uuid.UUID) -> str:
@@ -401,7 +372,6 @@ async def move(
     # What is still waiting to be said of the old time no longer holds. The film is said again.
     for outdated in (MOVED, SETTLED, CANT_MAKE_IT, REMINDER):
         await withdraw(db, session.id, f"{outdated}:{session.id}:")
-    await take_stock(db, session=session, now=now, actor=user.id)
 
     settled = (
         await db.get(MovieNightSuggestion, session.settled_suggestion_id)

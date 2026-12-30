@@ -4,13 +4,12 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), fetchMovieNightCandidates: vi.fn(), streamMovieNightEvents: vi.fn() }))
+const api = vi.hoisted(() => ({ fetchMovieNight: vi.fn(), streamMovieNightEvents: vi.fn() }))
 vi.mock('./movie-night-api', () => api)
 
 import { useNight } from './night-live'
 
 const NIGHT = { id: 'n', status: 'open', people: [], match: null }
-const LIST = { items: [], total: 0, addedId: null }
 
 async function* quiet() {
   await new Promise(() => undefined)
@@ -24,7 +23,6 @@ function setup(client = new QueryClient({ defaultOptions: { queries: { retry: fa
 
 beforeEach(() => {
   api.fetchMovieNight.mockReset().mockResolvedValue(NIGHT)
-  api.fetchMovieNightCandidates.mockReset().mockResolvedValue(LIST)
   api.streamMovieNightEvents.mockReset().mockImplementation(() => quiet())
 })
 afterEach(() => {
@@ -43,16 +41,15 @@ it('shows the night already on the phone, and reads it again as it opens however
   const { result } = setup(client)
   expect(result.current.session.data).toEqual(NIGHT)
   await waitFor(() => expect(result.current.session.data?.match).toEqual({ title: 'Heat' }))
-  expect(api.fetchMovieNightCandidates).toHaveBeenCalledTimes(2)
+  expect(api.fetchMovieNight).toHaveBeenCalledTimes(2)
 })
 
-it('reads the night and its films again when it comes back into view', async () => {
+it('reads the night again when it comes back into view', async () => {
   setup()
-  await waitFor(() => expect(api.fetchMovieNightCandidates).toHaveBeenCalledTimes(1))
+  await waitFor(() => expect(api.fetchMovieNight).toHaveBeenCalledTimes(1))
   act(() => focusManager.setFocused(false))
   act(() => focusManager.setFocused(true))
   await waitFor(() => expect(api.fetchMovieNight).toHaveBeenCalledTimes(2))
-  expect(api.fetchMovieNightCandidates).toHaveBeenCalledTimes(2)
 })
 
 it('opens a dropped stream again, waiting longer each time nothing is heard, and reads what was missed', async () => {
@@ -70,13 +67,12 @@ it('opens a dropped stream again, waiting longer each time nothing is heard, and
   await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
   expect(api.streamMovieNightEvents).toHaveBeenCalledTimes(2)
   expect(api.fetchMovieNight).toHaveBeenCalledTimes(2)
-  expect(api.fetchMovieNightCandidates).toHaveBeenCalledTimes(2)
   await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
   expect(api.streamMovieNightEvents).toHaveBeenCalledTimes(2)
 
   // This time it stays open, and the first thing heard says it is back.
   api.streamMovieNightEvents.mockImplementation(async function* () {
-    yield { kind: 'vote', sessionId: 'n' }
+    yield { kind: 'people', sessionId: 'n' }
     yield* quiet()
   })
   await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
@@ -88,14 +84,14 @@ it('opens a dropped stream again, waiting longer each time nothing is heard, and
   expect(api.streamMovieNightEvents).toHaveBeenCalledTimes(3)
 })
 
-it('keeps the list it has, and says so, when reading it again fails', async () => {
+it('keeps the night it has, and says so, when reading it again fails', async () => {
   const { client, result } = setup()
-  await waitFor(() => expect(result.current.films.data).toEqual(LIST))
+  await waitFor(() => expect(result.current.session.data).toEqual(NIGHT))
   expect(result.current.outOfTouch).toBe(false)
-  api.fetchMovieNightCandidates.mockRejectedValue(new Error('Bad gateway'))
-  await act(async () => { await client.invalidateQueries({ queryKey: ['movie-night-candidates', 'n'] }) })
+  api.fetchMovieNight.mockRejectedValue(new Error('Bad gateway'))
+  await act(async () => { await client.invalidateQueries({ queryKey: ['movie-night', 'n'] }) })
   await waitFor(() => expect(result.current.outOfTouch).toBe(true))
-  expect(result.current.films.data).toEqual(LIST)
+  expect(result.current.session.data).toEqual(NIGHT)
 })
 
 it('has Home read again once the page is left: the invitation has been opened (AL3, #422)', async () => {

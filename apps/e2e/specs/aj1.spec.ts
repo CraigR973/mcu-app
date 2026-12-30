@@ -63,6 +63,7 @@ test('AJ1 a member starts a movie night and proposes a cinema trip, is offered n
 
   // A movie night, started by the member.
   await page.goto('/movie-night')
+  await page.getByRole('button', { name: 'Plan a night' }).click()
   await page.getByRole('checkbox', { name: 'Craig' }).check()
   await page.getByRole('button', { name: 'Start and ask Craig' }).click()
   await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)

@@ -156,8 +156,8 @@ describe('NeedsYouRow', () => {
     const row = await screen.findByRole('region', { name: /Needs you/ })
     const [invite, disc] = within(row).getAllByRole('listitem')
     expect(within(invite).getByText('Craig asked you to a movie night')).toBeTruthy()
-    expect(within(invite).getByText('Tonight, with Sam. 13 films to pick from.')).toBeTruthy()
-    expect(within(invite).getByRole('link', { name: 'Pick films' }).getAttribute('href')).toBe('/movie-night/n1')
+    expect(within(invite).getByText('Tonight, with Sam. 13 films on the list.')).toBeTruthy()
+    expect(within(invite).getByRole('link', { name: 'See the list' }).getAttribute('href')).toBe('/movie-night/n1')
     // The posters are decoration: nothing for a screen reader to read three times over.
     expect(within(invite).queryAllByRole('img')).toEqual([])
     expect(invite.querySelectorAll('img')).toHaveLength(3)
@@ -183,12 +183,12 @@ describe('NeedsYouRow', () => {
       await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
       const undo = screen.getByRole('button', { name: 'Undo' })
       expect(document.activeElement).toBe(undo)
-      expect(screen.queryByRole('link', { name: 'Pick films' })).toBeNull()
+      expect(screen.queryByRole('link', { name: 'See the list' })).toBeNull()
       // It is in the list, and no longer needs them.
       expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you')
 
       fireEvent.click(undo)
-      expect(await screen.findByRole('link', { name: 'Pick films' })).toBeTruthy()
+      expect(await screen.findByRole('link', { name: 'See the list' })).toBeTruthy()
       expect(nights.sayCantMakeIt).toHaveBeenLastCalledWith('n1', false)
       expect(screen.getByRole('heading', { name: 'Needs you' }).textContent).toBe('Needs you1')
     })
@@ -215,7 +215,7 @@ describe('NeedsYouRow', () => {
       renderRow()
       fireEvent.click(await cantMakeIt())
       expect((await screen.findByRole('alert')).textContent).toBe('That movie night has ended')
-      expect(screen.getByRole('link', { name: 'Pick films' })).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'See the list' })).toBeTruthy()
     })
 
     it('opens a night whose film is settled on the film, not on picking', async () => {
@@ -230,13 +230,13 @@ describe('NeedsYouRow', () => {
     api.fetchNeedsYou.mockResolvedValue({
       items: [],
       nextScreening: { sessionId: 'n3', plannedStart: '2027-01-09T20:00:00Z', withNames: ['Mark'], matchTitle: null },
-      nightInProgress: { sessionId: 'n1', withNames: ['Craig'], films: 13, yourPicks: 3, matchTitle: null, plannedStart: null, createdAt: new Date().toISOString(), others: 1 },
+      nightInProgress: { sessionId: 'n1', withNames: ['Craig'], films: 13, matchTitle: null, plannedStart: null, createdAt: new Date().toISOString(), others: 1 },
     })
     renderRow()
     const night = await screen.findByRole('link', { name: /Movie night in progress/ })
     expect(night.getAttribute('href')).toBe('/movie-night/n1')
     expect(night.textContent).toContain('Tonight with Craig')
-    expect(night.textContent).toContain('13 films · you’ve picked 3')
+    expect(night.textContent).toContain('13 films on the list')
     expect(screen.getByRole('link', { name: 'One more is in progress' }).getAttribute('href')).toBe('/movie-night')
     const next = screen.getAllByRole('link').find((link) => link.getAttribute('href') === '/movie-night/n3')
     expect(next && night.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -292,7 +292,7 @@ describe('Next movie night beside Needs you — AC2 (#337)', () => {
     const link = await screen.findByRole('link', { name: /Next movie night/ })
     expect(link.getAttribute('href')).toBe(`/movie-night/${SCREENING.sessionId}`)
     expect(link.textContent).toContain('7 Nov, 20:00')
-    expect(link.textContent).toContain("with Craig · it's a match: The Thing")
+    expect(link.textContent).toContain("with Craig · the film is The Thing")
     expect(screen.queryByRole('region', { name: /Needs you/ })).toBeNull()
     expect(api.fetchNeedsYou).toHaveBeenCalledTimes(1)
   })

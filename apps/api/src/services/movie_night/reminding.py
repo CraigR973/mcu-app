@@ -43,8 +43,8 @@ def _to_do(film: str | None, part: Progress, started_it: bool) -> str:
     if film is not None:
         return f"The film is {film}."
     if part.last_seen is None and not started_it:
-        return "Tap to pick films, or to say you can't make it."
-    return "No film settled on yet. Tap to pick."
+        return "Tap to see the list, or to say you can't make it."
+    return "No film chosen yet. Tap to choose."
 
 
 async def remind_planned(db: AsyncSession, now: datetime) -> tuple[int, int]:

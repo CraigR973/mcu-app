@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.collection_item import CollectionItem
 from src.models.movie import Movie
+from src.models.movie_list import MovieListFilm
 from src.models.movie_night import MovieNightSuggestion
 from src.models.wanted import WantedItem
 from src.models.watch_log import WatchLog
@@ -61,6 +62,7 @@ def _is_leftover() -> list[ColumnElement[bool]]:
         ~exists(select(WatchLog.id).where(WatchLog.movie_id == Movie.id)),
         ~exists(select(WantedItem.id).where(WantedItem.movie_id == Movie.id)),
         ~exists(select(MovieNightSuggestion.id).where(MovieNightSuggestion.movie_id == Movie.id)),
+        ~exists(select(MovieListFilm.id).where(MovieListFilm.movie_id == Movie.id)),
     ]
 
 

@@ -27,7 +27,7 @@ import { SalePanel } from '@/components/collection/SalePanel'
 import { StoredValue } from '@/components/collection/StoredValue'
 import { UpgradePrompt } from '@/components/collection/UpgradePrompt'
 import { ValuePanel } from '@/components/collection/ValuePanel'
-import { AddToMovieNight } from '@/components/movies/AddToMovieNight'
+import { AddToMovieList } from '@/components/movies/AddToMovieList'
 import { RecommendationsPanel } from '@/components/movies/RecommendationsPanel'
 import { StreamingPanel } from '@/components/movies/StreamingPanel'
 import { FormatBadge } from '@/components/movies/FormatBadge'
@@ -793,7 +793,7 @@ export default function MovieDetailPage() {
 
         {!series ? (
           <div className="mt-2 sm:ml-[9.5rem] lg:ml-[10.5rem]">
-            <AddToMovieNight film={{ movieId: movie.id }} title={movie.title} />
+            <AddToMovieList film={{ movieId: movie.id }} />
           </div>
         ) : null}
 

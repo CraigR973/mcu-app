@@ -55,6 +55,7 @@ from src.models.deal import Deal
 from src.models.ebay_watch import EbayTarget
 from src.models.identify import IdentifyDoubt, IdentifyLookup, MovieTitleAlias
 from src.models.movie import Movie, MovieCredit
+from src.models.movie_list import MovieListFilm, MovieListVote
 from src.models.movie_night import MovieNightSession, MovieNightSuggestion, MovieNightVote
 from src.models.release_calendar import ReleaseCalendarEntry
 from src.models.wanted import WantedItem
@@ -219,6 +220,7 @@ MOVED_ON_MERGE: dict[str, Any] = {
     "watch_log": WatchLog,
     "wanted_list": WantedItem,
     "movie_night_votes": MovieNightVote,
+    "movie_list_films": MovieListFilm,
     "movie_night_suggestions": MovieNightSuggestion,
     "release_calendar": ReleaseCalendarEntry,
     "barcode_lookups": BarcodeLookup,
@@ -351,6 +353,21 @@ async def move_references(db: AsyncSession, source_id: uuid.UUID, target_id: uui
     merge.dropped["movie_night_suggestions"] = dropped_suggestions
     merge.moved["votes_repointed"] = repointed
     merge.moved["movie_night_suggestions"] = await move(MovieNightSuggestion)
+
+    # The movie list: one card a film (AT2). If the target is on it already, the upvotes join its
+    # card and the merged-away card goes.
+    mine = await db.scalar(select(MovieListFilm).where(MovieListFilm.movie_id == source_id))
+    theirs_card = await db.scalar(select(MovieListFilm).where(MovieListFilm.movie_id == target_id))
+    if mine is not None and theirs_card is not None:
+        voted = select(MovieListVote.user_id).where(MovieListVote.film_id == theirs_card.id)
+        await db.execute(
+            update(MovieListVote)
+            .where(MovieListVote.film_id == mine.id, MovieListVote.user_id.not_in(voted))
+            .values(film_id=theirs_card.id)
+        )
+        merge.dropped["movie_list_films"] = [{"id": str(mine.id), "title": mine.title}]
+        await db.execute(delete(MovieListFilm).where(MovieListFilm.id == mine.id))
+    merge.moved["movie_list_films"] = await move(MovieListFilm)
 
     merge.moved["release_calendar"] = await move(ReleaseCalendarEntry)
     merge.moved["barcode_lookups"] = await move(BarcodeLookup)

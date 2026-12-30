@@ -165,80 +165,11 @@ async def test_unwatched_means_callers_own_live_history(db: AsyncSession) -> Non
         assert r.json()["film"]["id"] == str(a.id)
 
 
-async def test_night_filters_existing_picks_and_seed_promotion_pool(db: AsyncSession) -> None:
-    p = await person(db)
-    n = await night_for(db, p)
-    seed = await film(db, tmdb_rating=8)
-    already = await film(db, tmdb_rating=8, tmdb_id=998877)
-    low = await film(db, tmdb_rating=6)
-    old = await film(db, tmdb_rating=8)
-    old.year = 1989
-    future = await film(db, tmdb_rating=8)
-    future.year = 2000
-    absent = await film(db, owned=False, tmdb_rating=8)
-    db.add_all(
-        [
-            MovieNightSuggestion(
-                id=uuid.uuid4(), session_id=n.id, movie_id=seed.id, title=seed.title
-            ),
-            MovieNightSuggestion(
-                id=uuid.uuid4(),
-                session_id=n.id,
-                tmdb_id=already.tmdb_id,
-                title=already.title,
-                suggested_by=p.id,
-            ),
-        ]
-    )
-    await db.flush()
-    # Keep only this scenario's films eligible: every exclusion above must work in SQL.
-    relevant = [seed.id, already.id, low.id, old.id, future.id, absent.id]
-    excluded = [str(x) for x in await db.scalars(select(Movie.id).where(Movie.id.not_in(relevant)))]
-    async with client_for(db, p) as c:
-        r = await c.post(
-            "/api/v1/feeling-lucky", json={"sessionId": str(n.id), "excludedIds": excluded}
-        )
-        assert r.status_code == 200, r.text
-        assert r.json()["film"]["id"] == str(seed.id)
-        assert (
-            await db.scalar(
-                select(func.count())
-                .select_from(MovieNightSuggestion)
-                .where(MovieNightSuggestion.session_id == n.id)
-            )
-            == 2
-        )
-        r = await c.post(
-            "/api/v1/feeling-lucky",
-            json={"sessionId": str(n.id), "excludedIds": [*excluded, str(seed.id)]},
-        )
-        assert r.json() == {"film": None}
-
-
-async def test_night_is_private_and_must_be_open(db: AsyncSession) -> None:
-    p, other = await person(db), await person(db)
-    n = await night_for(db, p)
-    async with client_for(db, other) as c:
-        assert (
-            await c.post("/api/v1/feeling-lucky", json={"sessionId": str(n.id)})
-        ).status_code == 404
-        assert (
-            await c.post("/api/v1/feeling-lucky", json={"sessionId": str(uuid.uuid4())})
-        ).status_code == 404
-    n.status = "ended"
-    await db.flush()
-    async with client_for(db, p) as c:
-        assert (
-            await c.post("/api/v1/feeling-lucky", json={"sessionId": str(n.id)})
-        ).status_code == 409
-
-
 @pytest.mark.parametrize(
     "body",
     [
         {"excludedIds": ["bad-id"]},
         {"excludedIds": [str(uuid.uuid4())] * 10001},
-        {"sessionId": "bad-id"},
     ],
 )
 async def test_invalid_draw_request_is_refused(db: AsyncSession, body: dict[str, object]) -> None:

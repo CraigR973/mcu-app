@@ -2378,7 +2378,6 @@ export async function runDealsScrape(dryRun = true): Promise<DealsRun> {
 export async function dealLuckyFilm(input: {
   excludedIds: string[]
   unwatchedOnly: boolean
-  sessionId?: string
 }) {
   return parseResponse(
     await authFetch('/feeling-lucky', { method: 'POST', body: JSON.stringify(input) }),

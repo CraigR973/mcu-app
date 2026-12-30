@@ -143,12 +143,10 @@ MEMBER_READS: dict[str, tuple[str, int] | Skip] = {
     "/api/v1/loans": ("/api/v1/loans", 200),
     "/api/v1/memories/on-this-day": ("/api/v1/memories/on-this-day", 200),
     "/api/v1/memories/rewatch-suggestions": ("/api/v1/memories/rewatch-suggestions", 200),
+    "/api/v1/movie-list": ("/api/v1/movie-list", 200),
+    "/api/v1/movie-list/ideas": ("/api/v1/movie-list/ideas", 200),
     "/api/v1/movie-night": ("/api/v1/movie-night", 200),
     "/api/v1/movie-night/{session_id}": ("/api/v1/movie-night/{nobody}", 404),
-    "/api/v1/movie-night/{session_id}/candidates": (
-        "/api/v1/movie-night/{nobody}/candidates",
-        404,
-    ),
     "/api/v1/movie-night/{session_id}/events": STREAM,
     "/api/v1/movies": ("/api/v1/movies", 200),
     "/api/v1/movies/{movie_id}": ("/api/v1/movies/{movie}", 200),
@@ -321,7 +319,8 @@ def test_every_read_route_is_mapped() -> None:
     )
     assert public == set(PUBLIC_READS)
     assert full == FULL_ACCESS_READS
-    assert (len(member), len(public), len(full)) == (65, 4, 11)
+    # AT2: the list and its ideas, less a night's own list of candidates.
+    assert (len(member), len(public), len(full)) == (66, 4, 11)
 
 
 def test_only_the_member_price_views_name_collection_money() -> None:
@@ -368,7 +367,8 @@ def test_no_answer_to_a_members_write_names_money() -> None:
     # AJ1's 39 signed-in writes, its 4 public ones, AJ3's 2 setup calls, AJ4's 3 import calls,
     # AL4's 3 answers to a movie night, AL5's new time for one and stars for a viewing, and AN1's
     # 2 ticket calls on a cinema trip.
-    assert checked == 54  # 56 until AT1 (#474) removed the two "Did you watch it?" writes
+    # AT2 (#474) swapped a night's three picking writes for the list's two.
+    assert checked == 53
 
 
 def test_a_hidden_field_keeps_the_shape_the_web_parses() -> None:

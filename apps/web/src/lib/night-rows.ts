@@ -1,6 +1,6 @@
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
-import { askedFor, hasFinished, wasCalledOff } from './night-stage'
+import { askedFor, wasCalledOff } from './night-stage'
 import { filmOf, nightDay, nightTitle, othersIn } from './night-words'
 import { listNames } from './people'
 import { notToldLine } from './told'
@@ -12,7 +12,7 @@ import { formatDayMonth, formatLondonClock, formatShortDate, londonDate } from '
  * said nothing of what was watched.
  */
 export interface NightRow {
-  /** The film settled on, or agreed on; null until there is one. */
+  /** The film chosen; null until there is one. */
   film: { title: string; posterPath: string | null } | null
   title: string
   line: string
@@ -48,15 +48,7 @@ export function pastNights(nights: MovieNightSession[], now = Date.now()): { wit
 /** How far an open night has got, to the person reading it. */
 function progress(night: MovieNightSession, you: string | undefined): string {
   const me = night.people.find((person) => person.id === you)
-  if (me?.cantMakeIt) return 'You said you can’t make it'
-  if (me && !(me.isIn ?? true)) return 'You haven’t opened it yet'
-  if (night.match) return `It’s a match: ${night.match.title}`
-  if (hasFinished(me)) {
-    const waiting = othersIn(night, you).some((person) => (person.isIn ?? true) && !hasFinished(person))
-    return waiting ? 'You’re done, waiting for the others' : 'No match yet'
-  }
-  const picks = me?.added ?? 0
-  return picks > 0 ? `You’ve picked ${String(picks)}` : 'Nothing picked yet'
+  return me?.cantMakeIt ? 'You said you can’t make it' : 'No film chosen yet'
 }
 
 export function openRow(night: MovieNightSession, you: string | undefined, now = Date.now()): NightRow {
@@ -69,7 +61,7 @@ export function openRow(night: MovieNightSession, you: string | undefined, now =
     const company = others.length > 0 ? `with ${listNames(others.map((person) => person.displayName))}` : 'just you so far'
     return { film: night.settled.film, title: night.settled.film.title, line: `${day} · ${me?.cantMakeIt ? 'you can’t make it' : company}`, warning }
   }
-  const unopened = me && !(me.isIn ?? true) && !me.cantMakeIt
+  const unopened = me && me.lastSeen === null && !me.cantMakeIt
   return {
     film: night.match,
     title: (unopened ? askedFor(night, you, now) : null) ?? nightTitle(night, you, now),
@@ -84,8 +76,8 @@ export function pastRow(night: MovieNightSession, you: string | undefined, now =
   const me = night.people.find((person) => person.id === you)
   const day = londonDate(nightTime(night))
   const date = day.slice(0, 4) === londonDate(now).slice(0, 4) ? formatDayMonth(day) : formatShortDate(day)
-  const others = othersIn(night, you).filter((person) => person.isIn ?? true).map((person) => person.displayName)
-  const company = me && !(me.isIn ?? true) ? ' · without you' : others.length > 0 ? `, with ${listNames(others)}` : ', just you'
+  const others = othersIn(night, you).filter((person) => !person.cantMakeIt).map((person) => person.displayName)
+  const company = me?.cantMakeIt ? ' · without you' : others.length > 0 ? `, with ${listNames(others)}` : ', just you'
   const became = wasCalledOff(night) ? ' · called off' : ''
   return {
     film,

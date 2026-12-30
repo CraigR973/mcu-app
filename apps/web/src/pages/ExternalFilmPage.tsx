@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Bookmark, Check, ExternalLink, HelpCircle, Loader2 } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 
-import { AddToMovieNight } from '@/components/movies/AddToMovieNight'
+import { AddToMovieList } from '@/components/movies/AddToMovieList'
 import { Poster } from '@/components/movies/Poster'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
@@ -168,12 +168,8 @@ export default function ExternalFilmPage() {
               </Button>
             ) : null}
 
-            {/* On a line of its own, so it is still there when the list of nights arrives beside it. */}
             <div className="w-full min-w-0">
-              <AddToMovieNight
-                film={film.movieId ? { movieId: film.movieId } : { tmdbId: film.tmdbId, title: film.title, year: film.year, posterPath: film.posterPath }}
-                title={film.title}
-              />
+              <AddToMovieList film={film.movieId ? { movieId: film.movieId } : { tmdbId: film.tmdbId, title: film.title, year: film.year, posterPath: film.posterPath }} />
             </div>
           </section>
 

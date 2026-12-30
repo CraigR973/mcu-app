@@ -120,13 +120,12 @@ SIGNED_IN_WRITES = frozenset(
         ("POST", "/api/v1/cinema-trips/{trip_id}/tickets"),
         ("POST", "/api/v1/cinema-trips/{trip_id}/tickets/undo"),
         ("POST", "/api/v1/feeling-lucky"),
+        ("POST", "/api/v1/movie-list"),
+        ("PUT", "/api/v1/movie-list/{film_id}/upvote"),
         ("POST", "/api/v1/movie-night"),
         ("POST", "/api/v1/movie-night/join/{invite_token}"),
         ("POST", "/api/v1/movie-night/{session_id}/end"),
         ("POST", "/api/v1/movie-night/{session_id}/send"),
-        ("POST", "/api/v1/movie-night/{session_id}/suggestions"),
-        ("POST", "/api/v1/movie-night/{session_id}/votes"),
-        ("POST", "/api/v1/movie-night/{session_id}/done"),
         ("POST", "/api/v1/movie-night/{session_id}/cant-make-it"),
         ("POST", "/api/v1/movie-night/{session_id}/settle"),
         ("POST", "/api/v1/movie-night/{session_id}/move"),
@@ -214,7 +213,8 @@ def test_the_member_gates_are_exactly_the_pinned_ones() -> None:
     )
     # AJ4 (#417) opened its 3 import calls, AL4 (#422) a night's 3 answers, AN1 (#430) a
     # trip's 2 ticket calls. AT1 (#474) removed "Did you watch it?", a night's and a trip's.
-    assert (len(full), len(signed_in)) == (28, 48)
+    # AT2: a night's picking, adding and finishing became the list's adding and upvoting.
+    assert (len(full), len(signed_in)) == (28, 47)
 
 
 async def test_mark_keeps_every_write_he_had() -> None:

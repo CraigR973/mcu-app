@@ -17,8 +17,8 @@ rather than closed: opening Home is not a reason to write.
 from __future__ import annotations
 
 import uuid
+from collections import Counter
 from datetime import datetime
-from typing import Literal
 
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,14 +31,12 @@ from src.models.movie_night import (
 from src.models.notification import Notification
 from src.models.profile import Profile
 from src.schemas.needs_you import NightInProgress, NightInvite
+from src.services.movie_list import standing_votes
 from src.services.movie_night.closing import is_due
-from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.sessions import (
     asked_by,
-    everyone_done,
     film_face,
     invite_key,
-    session_suggestions,
 )
 
 #: How many posters an invitation shows.
@@ -86,6 +84,17 @@ async def others_on(db: AsyncSession, session_id: uuid.UUID, person: Profile) ->
     )
 
 
+async def _on_the_list(db: AsyncSession) -> tuple[int, list[str]]:
+    """How many films are on the list, and the posters of the most upvoted."""
+    films: dict[uuid.UUID, str | None] = {}
+    votes: Counter[uuid.UUID] = Counter()
+    for film, _, _, _ in await standing_votes(db):
+        films[film.id] = film.poster_path
+        votes[film.id] += 1
+    ranked = (films[film_id] for film_id, _ in votes.most_common())
+    return len(films), [poster for poster in ranked if poster][:POSTERS]
+
+
 async def night_match(db: AsyncSession, night: MovieNightSession) -> str | None:
     """The film a night has settled on, or else matched on, by its title."""
     if night.matched_suggestion_id is None:
@@ -114,21 +123,17 @@ async def night_invites(db: AsyncSession, person: Profile, now: datetime) -> lis
         )
         starter = await db.get(Profile, night.created_by)
         asker = (asked_by(ask) if ask else None) or (starter.display_name if starter else "Someone")
-        films = await session_suggestions(db, session=night)
-        settled = [film for film in films if film.id == night.settled_suggestion_id]
-        posters = []
-        for film in settled or films:
-            poster = (await film_face(db, film))[2]
-            if poster:
-                posters.append(poster)
-            if len(posters) == POSTERS:
-                break
+        films, posters = await _on_the_list(db)
+        if night.settled_suggestion_id is not None:
+            chosen = await db.get_one(MovieNightSuggestion, night.settled_suggestion_id)
+            poster = (await film_face(db, chosen))[2]
+            posters = [poster] if poster else []
         invites.append(
             NightInvite(
                 sessionId=night.id,
                 fromName=asker,
                 withNames=[name for name in await others_on(db, night.id, person) if name != asker],
-                films=len(films),
+                films=films,
                 posters=posters,
                 plannedStart=night.planned_start_utc,
                 createdAt=night.created_at,
@@ -141,18 +146,6 @@ async def night_invites(db: AsyncSession, person: Profile, now: datetime) -> lis
             )
         )
     return invites
-
-
-def _state(
-    night: MovieNightSession, people: dict[uuid.UUID, Progress], person: Profile
-) -> Literal["choosing", "done", "match", "closest", "settled"]:
-    if night.settled_suggestion_id is not None:
-        return "settled"
-    if night.matched_suggestion_id is not None:
-        return "match"
-    if everyone_done(people):
-        return "closest"
-    return "done" if people[person.id].is_done else "choosing"
 
 
 async def night_in_progress(
@@ -181,18 +174,12 @@ async def night_in_progress(
     if not nights:
         return None
     night = nights[0]
-    films = await db.scalar(
-        select(func.count(MovieNightSuggestion.id)).where(
-            MovieNightSuggestion.session_id == night.id
-        )
-    )
-    people = await progress(db, night)
+    films, _ = await _on_the_list(db)
     return NightInProgress(
         sessionId=night.id,
         withNames=await others_on(db, night.id, person),
-        films=films or 0,
-        yourPicks=people[person.id].added,
-        state=_state(night, people, person),
+        films=films,
+        state="settled" if night.settled_suggestion_id is not None else "choosing",
         matchTitle=await night_match(db, night),
         plannedStart=night.planned_start_utc,
         createdAt=night.created_at,

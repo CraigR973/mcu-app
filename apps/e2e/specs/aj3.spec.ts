@@ -70,6 +70,7 @@ test('AJ3 Craig adds Alex, who chooses a PIN through the one-time link; its seco
 
     // Alex starts a movie night.
     await alex.goto('/movie-night')
+    await alex.getByRole('button', { name: 'Plan a night' }).click()
     await alex.getByRole('checkbox', { name: 'Craig' }).check()
     await alex.getByRole('button', { name: 'Start and ask Craig' }).click()
     await expect(alex).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)

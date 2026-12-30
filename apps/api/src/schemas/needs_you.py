@@ -120,13 +120,13 @@ class NightInvite(BaseModel):
     fromName: str
     #: Everyone else on it, by name, in the order they joined.
     withNames: list[str]
-    #: How many films there are to pick from, and the posters of the first three that have one.
+    #: How many films are on the list, and the posters of the first three that have one.
     films: int = Field(ge=0)
     posters: list[str] = Field(default_factory=list, max_length=3)
     #: When it is planned for; null for one started for that day.
     plannedStart: UtcDatetime | None = None
     createdAt: UtcDatetime
-    #: AL4 (#422): the film, once one is settled on: there is nothing left to pick.
+    #: AL4 (#422): the film, once one is chosen.
     settledOn: str | None = None
 
 
@@ -137,12 +137,8 @@ class NightInProgress(BaseModel):
     sessionId: uuid.UUID
     withNames: list[str]
     films: int = Field(ge=0)
-    #: How many of them the reader has picked.
-    yourPicks: int = Field(ge=0)
-    #: AL4 (#422): where it has got to. ``done``: the reader has finished picking and somebody
-    #: else has not. ``match``: everyone who is in has picked ``matchTitle``, and ``settled``: it
-    #: is the film. ``closest``: everyone has finished, with nothing agreed.
-    state: Literal["choosing", "done", "match", "closest", "settled"] = "choosing"
+    #: ``settled``: the film is ``matchTitle``. Until then there is one to choose (AT2, #474).
+    state: Literal["choosing", "settled"] = "choosing"
     matchTitle: str | None = None
     plannedStart: UtcDatetime | None = None
     createdAt: UtcDatetime

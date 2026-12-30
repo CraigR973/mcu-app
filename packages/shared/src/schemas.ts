@@ -2595,9 +2595,8 @@ export const nightInProgressSchema = z.object({
   sessionId: z.string().uuid(),
   withNames: z.array(z.string().min(1)),
   films: z.number().int().nonnegative(),
-  yourPicks: z.number().int().nonnegative(),
   /** AL4: where it has got to. */
-  state: z.enum(['choosing', 'done', 'match', 'closest', 'settled']).default('choosing'),
+  state: z.enum(['choosing', 'settled']).default('choosing'),
   matchTitle: z.string().min(1).nullable().default(null),
   plannedStart: tripUtcSchema.nullable().default(null),
   createdAt: tripUtcSchema,

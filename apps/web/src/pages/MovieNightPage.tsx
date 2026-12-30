@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Clapperboard, Sofa } from 'lucide-react'
+import { Clapperboard, Popcorn, Sofa } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
 import { AtTheCinema } from '@/components/cinemas/AtTheCinema'
 import { PastTrips, useCinemaTrips } from '@/components/cinemas/CinemaTrips'
 import { TripCard } from '@/components/cinemas/TripCard'
+import { MovieList } from '@/components/movie-list/MovieList'
 import { NightCard } from '@/components/movie-night/NightCard'
 import { StartNight } from '@/components/movie-night/StartNight'
 import { Button } from '@/components/ui/button'
@@ -47,7 +48,7 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
         title="Movie night"
         description={view === 'cinema'
           ? 'What is on at your cinemas, film by film, with every showing a tap away.'
-          : 'Everyone picks from the same films. When you all pick the same one, that is the night’s film.'}
+          : 'One list for everybody. Add any film, and upvote the ones you fancy.'}
       />
       <Views />
       {view === 'cinema' ? <CinemaView /> : <AtHome />}
@@ -85,36 +86,30 @@ function CinemaView() {
 const PAST_SHOWN = 5
 
 /**
- * **What is coming up leads** — AL5 (#422): the open nights; then starting one; then past nights
- * by their film. It used to open on the form, with a night already made below it, off the screen.
- * Sharing a night's link and ending it are on the night itself. Since AR1 (#449) the trips are
- * on the cinema view, so this view waits only for the nights.
+ * The list is the page (AT2, #474): nights coming up above it, a way to plan one, and past nights
+ * below. The list reads for itself, so a failed read of the nights does not take it away.
  */
 function AtHome() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const you = profile?.id
+  const [planning, setPlanning] = useState(false)
   const sessions = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
 
   const state = listState(sessions, false)
-  if (state === 'loading') return <StatePanel compact tone="loading" title="Loading your movie nights" />
-  if (state === 'offline') return <StatePanel compact tone="offline" title="Your movie nights need the network" description="Reconnect to see them." />
-  if (state === 'error' && !sessions.data) {
-    return (
-      <StatePanel
-        compact
-        tone="error"
-        title="Your movie nights could not be loaded"
-        description={queryErrorMessage(sessions.error, 'Try again in a moment.')}
-        action={<Button type="button" size="sm" variant="outline" onClick={() => void sessions.refetch()}>Try again</Button>}
-      />
-    )
-  }
-
   const nights = sessions.data?.items ?? []
   const upcoming = comingUp(nights)
   return (
     <>
+      {state === 'error' && !sessions.data ? (
+        <StatePanel
+          compact
+          tone="error"
+          title="Your movie nights could not be loaded"
+          description={queryErrorMessage(sessions.error, 'Try again in a moment.')}
+          action={<Button type="button" size="sm" variant="outline" onClick={() => void sessions.refetch()}>Try again</Button>}
+        />
+      ) : null}
       {upcoming.length > 0 ? (
         <section aria-labelledby="coming-up" className="space-y-2">
           <h2 id="coming-up" className="section-heading">Coming up</h2>
@@ -124,12 +119,14 @@ function AtHome() {
         </section>
       ) : null}
 
-      <section aria-labelledby="start-a-night" className="space-y-2">
-        <h2 id="start-a-night" className="section-heading">Start a movie night</h2>
-        {/* On a phone the page's description is not shown, and somebody's first night says how it goes. */}
-        {nights.length === 0 ? <p className="text-sm text-muted-foreground lg:hidden">Everyone picks from the same films. When you all pick the same one, that’s the film.</p> : null}
-        <div className="archive-panel p-4"><StartNight people={sessions.data?.people ?? []} onStarted={(night) => navigate(`/movie-night/${night.id}`)} /></div>
-      </section>
+      <div className="space-y-2">
+        <Button type="button" variant="outline" className="w-full" aria-expanded={planning} onClick={() => setPlanning(!planning)}>
+          <Popcorn aria-hidden /> Plan a night
+        </Button>
+        {planning ? <div className="archive-panel p-4"><StartNight people={sessions.data?.people} onStarted={(night) => navigate(`/movie-night/${night.id}`)} /></div> : null}
+      </div>
+
+      <MovieList />
 
       <PastNights nights={nights} you={you} />
     </>

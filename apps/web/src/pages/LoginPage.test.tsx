@@ -106,7 +106,7 @@ describe('what the link is for, before signing in — AL3 (#422)', () => {
   }
 
   it.each([
-    [INVITE, 'You’re invited to a movie night', 'Sign in with the name and PIN assigned to you and you’ll land on it, ready to pick films.'],
+    [INVITE, 'You’re invited to a movie night', 'Sign in with the name and PIN assigned to you and you’ll land on it, ready to choose a film.'],
     [`/movie-night/${NIGHT}`, 'This link is for a movie night', 'Sign in with the name and PIN assigned to you and you’ll land on it.'],
     [`/movie-night/trips/${NIGHT}`, 'This link is for a cinema trip', 'Sign in with the name and PIN assigned to you and you’ll land on it.'],
   ])('says what %s is', (from, title, detail) => {
