@@ -10,7 +10,9 @@ date with people, films and upvotes; nights from before 30 Dec have no list. **R
 web at `052a6b9`, database ok, migration 096; the shared list became the watchlist "Movie night ideas" (3 people,
 32 films, 32 upvotes), and no night is open. **Choices made while building, the owner's to overrule:** anyone on a
 watchlist adds and removes films, its maker chooses the people, renames and deletes it; upvotes copy with a night;
-a night's invitation says no film count, as its list is empty when sent. **Unverified:** neither release on a real
+a night's invitation says no film count, as its list is empty when sent.
+**Since the same day (#476, AU3 PR 253 `1bfad4c`, live):** a copied night brings its films and nobody's upvotes
+(migration 097); this replaces "upvotes copy" above. **Unverified:** neither release on a real
 phone. **Next:** nothing is queued to build.
 
 **29 Dec: Deals' shop pictures were blocked on the live site, fixed (#473).** The security header allowed
@@ -982,6 +984,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **30 Dec — A copied night starts with no upvotes (#476): AU3 (PR 253, `1bfad4c`, migration 097).**
 - **30 Dec — A list per movie night, and watchlists (#475): AU1 (PR 251, `96ab75b`) closes every night by its date; AU2 (PR 252, `052a6b9`) gives each night its own list, adds watchlists and copying a past night (migration 096: the shared list became a watchlist). Unverified on a real phone.**
 - **30 Dec — Movie night is one list (#474): AT1 (PR 249, `46c913c`) keeps a film's page open on adding and removes "Did you watch it?"; AT2 (PR 250, `fff7182`) replaces matching with one shared list with upvotes (migration 095). Unverified on a real phone.**
 - **29 Dec — Cloud sessions use Node 24, and the records describe this Mac (#472, PR 247): the startup hook puts `/opt/node24/bin` first on `PATH` where it exists (not seen in a cloud session yet). WebKit's and `cryptography`'s notes no longer describe the old Mac. Now's entries from 9 Nov to 21 Dec moved, word for word, to `docs/status-archive.md`. The sets' refresh and the 25 Dec 08:00 job are closed. CI's browser harness no longer waits for a page already left.**

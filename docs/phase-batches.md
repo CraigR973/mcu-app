@@ -7831,7 +7831,7 @@ The owner asked for it in chat after using the one shared list. Two releases, in
 - The films on the shared list become a watchlist for the people on it. Nothing is dropped.
 - Phone screens at 390 × 844, light and dark, read before close-out; the full gate passes.
 
-### AU3 — a copied night starts with no upvotes (#476)
+### ~~AU3 — a copied night starts with no upvotes~~ **shipped 30 Dec (`1bfad4c`, [PR 253](https://github.com/CraigR973/mcu-app/pull/253), #476)**
 
 - Copying a past night brings its people and films, and nobody's upvotes.
 - A copied film stays on the list with no upvote on it, and can be upvoted, taken back and chosen.
