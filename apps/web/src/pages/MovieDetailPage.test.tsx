@@ -25,7 +25,7 @@ vi.mock('@/components/collection/PhotoGallery', () => ({
 }))
 
 vi.mock('@/lib/movie-night-api', () => ({
-  fetchMovieNights: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+  addToMovieList: vi.fn(),
 }))
 
 vi.mock('@/lib/api', async (importOriginal) => {

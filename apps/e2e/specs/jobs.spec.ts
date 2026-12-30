@@ -141,7 +141,7 @@ test.describe('the cron jobs, run as Railway runs them', () => {
       expect(second.status, second.output).toBe(0)
       const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit' }).format(starts)
       const title = `Movie night ${Number(clock.slice(0, 2)) >= 17 ? 'tonight' : 'today'}`
-      expect(reminders()).toBe(`Craig|${title}|${clock}, with Mark. No film settled on yet. Tap to pick.;Mark|${title}|${clock}, with Craig. Tap to pick films, or to say you can't make it.`)
+      expect(reminders()).toBe(`Craig|${title}|${clock}, with Mark. No film chosen yet. Tap to choose.;Mark|${title}|${clock}, with Craig. Tap to pick films, or to say you can't make it.`)
     } finally {
       db.sql(`DELETE FROM movie_night_sessions WHERE id = '${night.id}'`)
     }

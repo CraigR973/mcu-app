@@ -7816,6 +7816,7 @@
       "type": "array"
      },
      "total": {
+      "minimum": 0.0,
       "title": "Total",
       "type": "integer"
      }
@@ -8738,6 +8739,7 @@
      "goingUpvotes": {
       "anyOf": [
        {
+        "minimum": 0.0,
         "type": "integer"
        },
        {
@@ -10364,6 +10366,7 @@
       "type": "array"
      },
      "total": {
+      "minimum": 0.0,
       "title": "Total",
       "type": "integer"
      }

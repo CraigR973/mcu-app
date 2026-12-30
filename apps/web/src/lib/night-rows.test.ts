@@ -5,11 +5,10 @@ import { openRow, pastNights, pastRow } from './night-rows'
 
 const now = Date.parse('2026-12-19T20:30:00Z')
 const NOT_TOLD = { told: { state: 'notTold', at: null, why: 'noPhone' } }
-const person = (id: string, displayName: string, changes: object = {}) => ({ id, displayName, isIn: true, added: 0, doneAt: null, cantMakeIt: false, told: null, ...changes })
+const person = (id: string, displayName: string, changes: object = {}) => ({ id, displayName, lastSeen: '2026-12-19T19:00:00Z', cantMakeIt: false, told: null, ...changes })
 const YOU = person('craig', 'Craig')
 const MARK = person('mark', 'Mark')
-const SAM = person('sam', 'Sam', { isIn: false })
-const DONE = { doneAt: '2026-12-19T20:20:00Z' }
+const SAM = person('sam', 'Sam', { lastSeen: null })
 const HEAT = { title: 'Heat', posterPath: '/heat.jpg' }
 const night = (changes: object = {}) => ({
   id: 'n', status: 'open', startedById: 'craig', plannedStart: null, createdAt: '2026-12-19T19:00:00Z', endedAt: null, people: [YOU, MARK], match: null, settled: null, watched: null, ...changes,
@@ -19,34 +18,30 @@ const SATURDAY = { plannedStart: '2026-12-26T20:00:00Z' }
 describe('an open night’s row (AL5, #422)', () => {
   const line = (changes: object, you = 'craig') => { const row = openRow(night(changes), you, now); return [row.title, row.line] }
 
-  it('says when, who with and how far you have got', () => {
-    expect(line({})).toEqual(['Tonight with Mark', 'Nothing picked yet'])
-    expect(line({ people: [{ ...YOU, added: 3 }, MARK] })).toEqual(['Tonight with Mark', 'You’ve picked 3'])
-    expect(line({ ...SATURDAY, people: [{ ...YOU, added: 3 }, MARK] })).toEqual(['Sat 26 Dec with Mark', '20:00 · You’ve picked 3'])
-    expect(line({ people: [{ ...YOU, ...DONE }, MARK] })[1]).toBe('You’re done, waiting for the others')
-    expect(line({ people: [{ ...YOU, ...DONE }, { ...MARK, ...DONE }, SAM] })[1]).toBe('No match yet')
-    expect(line({ match: HEAT })[1]).toBe('It’s a match: Heat')
+  it('says when, who with, and that no film is chosen', () => {
+    expect(line({})).toEqual(['Tonight with Mark', 'No film chosen yet'])
+    expect(line(SATURDAY)).toEqual(['Sat 26 Dec with Mark', '20:00 · No film chosen yet'])
   })
 
   it('is who wants a film until you have opened it, and says when you can’t make it', () => {
-    const asked = { people: [YOU, { ...MARK, isIn: false }, SAM] }
-    expect(line(asked, 'mark')).toEqual(['Craig wants a film for tonight', 'You haven’t opened it yet'])
-    expect(line({ ...SATURDAY, ...asked }, 'mark')).toEqual(['Craig wants a film for Sat 26 Dec', '20:00 · You haven’t opened it yet'])
-    expect(line({ people: [YOU, { ...MARK, isIn: false, cantMakeIt: true }] }, 'mark')).toEqual(['Tonight with Craig', 'You said you can’t make it'])
+    const asked = { people: [YOU, { ...MARK, lastSeen: null }, SAM] }
+    expect(line(asked, 'mark')).toEqual(['Craig wants a film for tonight', 'No film chosen yet'])
+    expect(line({ ...SATURDAY, ...asked }, 'mark')).toEqual(['Craig wants a film for Sat 26 Dec', '20:00 · No film chosen yet'])
+    expect(line({ people: [YOU, { ...MARK, lastSeen: null, cantMakeIt: true }] }, 'mark')).toEqual(['Tonight with Craig', 'You said you can’t make it'])
   })
 
   it('is the film once one is settled on', () => {
     const settled = { settled: { film: HEAT }, match: HEAT }
     expect(openRow(night({ ...settled, ...SATURDAY }), 'craig', now)).toMatchObject({ title: 'Heat', line: 'Sat 26 Dec, 20:00 · with Mark', film: HEAT })
     expect(line(settled)).toEqual(['Heat', 'Tonight · with Mark'])
-    expect(line({ ...settled, people: [YOU, { ...MARK, isIn: false, cantMakeIt: true }] }, 'mark')[1]).toBe('Tonight · you can’t make it')
+    expect(line({ ...settled, people: [YOU, { ...MARK, cantMakeIt: true }] }, 'mark')[1]).toBe('Tonight · you can’t make it')
   })
 
   it('names anybody who has not been told, unless they can’t make it', () => {
     const warning = (people: object[]) => openRow(night({ people }), 'craig', now).warning
     expect(warning([YOU, MARK])).toBeNull()
     expect(warning([YOU, MARK, { ...SAM, ...NOT_TOLD }])).toBe('Sam not told yet')
-    expect(warning([YOU, { ...MARK, isIn: false, ...NOT_TOLD }, { ...SAM, ...NOT_TOLD }])).toBe('Mark and Sam not told yet')
+    expect(warning([YOU, { ...MARK, ...NOT_TOLD }, { ...SAM, ...NOT_TOLD }])).toBe('Mark and Sam not told yet')
     expect(warning([YOU, MARK, { ...SAM, ...NOT_TOLD, cantMakeIt: true }])).toBeNull()
   })
 })
@@ -57,10 +52,10 @@ describe('a past night’s row (AL5, #422)', () => {
 
   it('is the film, the day and who was in', () => {
     expect(row({})).toMatchObject({ film: HEAT, title: 'Heat', line: '11 Oct, with Mark' })
-    expect(row({ people: [YOU, MARK, SAM] }).line).toBe('11 Oct, with Mark')
-    expect(row({ people: [YOU, SAM] }).line).toBe('11 Oct, just you')
-    expect(row({}, 'sam').line).toBe('11 Oct, with Craig and Mark')
-    expect(row({ people: [YOU, MARK, SAM] }, 'sam').line).toBe('11 Oct · without you')
+    expect(row({ people: [YOU, MARK, { ...SAM, cantMakeIt: true }] }).line).toBe('11 Oct, with Mark')
+    expect(row({ people: [YOU, { ...SAM, cantMakeIt: true }] }).line).toBe('11 Oct, just you')
+    expect(row({ people: [YOU, MARK, SAM] }, 'sam').line).toBe('11 Oct, with Craig and Mark')
+    expect(row({ people: [YOU, MARK, { ...SAM, cantMakeIt: true }] }, 'sam').line).toBe('11 Oct · without you')
     expect(row({ createdAt: '2025-10-11T19:00:00Z' }).line).toBe('11 Oct 2025, with Mark')
   })
 

@@ -18,7 +18,7 @@ const TONES = { in: 'font-semibold text-success', warn: 'font-semibold text-warn
 
 /**
  * The film is settled — AL4 (#422): what is on, which shelf it is on, who is in, and whether they
- * know. Picking is closed, and anybody who is in can open it again. Nothing is logged from here:
+ * know. Anybody on the night can choose another. Nothing is logged from here:
  * viewings are logged on Letterboxd (AT1, #474).
  */
 export function SettledFilm({ night, settled, you, busy, headingRef, onChooseAnother, onAsk, onCantMakeIt, onMove, onEnd }: {
@@ -38,7 +38,7 @@ export function SettledFilm({ night, settled, you, busy, headingRef, onChooseAno
   const me = night.people.find((person) => person.id === you)
   const out = Boolean(me?.cantMakeIt)
   // You first, then whoever is in, then who has yet to say.
-  const rank = (person: MovieNightParticipant) => (person.cantMakeIt ? 2 : (person.isIn ?? true) ? 0 : 1)
+  const rank = (person: MovieNightParticipant) => (person.cantMakeIt ? 2 : person.lastSeen ? 0 : 1)
   const people = [...(me ? [me] : []), ...othersIn(night, you).sort((a, b) => rank(a) - rank(b))]
   const missed = othersIn(night, you).flatMap((person) => (!person.cantMakeIt && untold(person.told) ? [{ person, told: person.told }] : []))
   return (

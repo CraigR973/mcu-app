@@ -37,7 +37,7 @@ describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
 
     expect(rows.map((row) => row.key)).toEqual(['night:n1', 'night:n2', 'review:r'])
     expect(rows[0]).toMatchObject({
-      kind: 'night', title: 'Craig asked you to a movie night', detail: 'Tonight. 10 films to pick from.',
+      kind: 'night', title: 'Craig asked you to a movie night', detail: 'Tonight. 10 films on the list.',
       to: '/movie-night/n1', posters: ['/a.jpg', '/b.jpg'], own: true, label: 'You', ownerId: 'mark',
     })
   })

@@ -52,7 +52,7 @@ export function NightInviteRow({ row, night, onAnswered }: {
             </span>
           </div>
           <div className="mt-3 space-y-2">
-            <Button asChild className="w-full"><Link to={row.to ?? '/movie-night'}>{night.settled ? 'See the film' : 'Pick films'}</Link></Button>
+            <Button asChild className="w-full"><Link to={row.to ?? '/movie-night'}>{night.settled ? 'See the film' : 'See the list'}</Link></Button>
             <Button type="button" variant="outline" className="w-full" disabled={answer.isPending} onClick={() => answer.mutate(true)}>Can’t make it</Button>
           </div>
         </>

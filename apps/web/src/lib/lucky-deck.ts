@@ -10,14 +10,14 @@ import { dealLuckyFilm, type MovieListItem } from './api'
  * #422). `alsoExclude` keeps a film already on screen out of the first deal, so "Deal another"
  * means another.
  */
-export function useLuckyDeck({ sessionId, alsoExclude = [] }: { sessionId?: string; alsoExclude?: readonly string[] }) {
+export function useLuckyDeck({ alsoExclude = [] }: { alsoExclude?: readonly string[] }) {
   const [unwatchedOnly, setUnwatchedOnly] = useState(false)
   const [started, setStarted] = useState(false)
   const [seen, setSeen] = useState<string[]>([])
   const [film, setFilm] = useState<MovieListItem | null>(null)
   const [exhausted, setExhausted] = useState(false)
   const draw = useMutation({
-    mutationFn: (excludedIds: string[]) => dealLuckyFilm({ excludedIds, unwatchedOnly, sessionId }),
+    mutationFn: (excludedIds: string[]) => dealLuckyFilm({ excludedIds, unwatchedOnly }),
     onSuccess: ({ film: next }) => {
       setFilm(next)
       setExhausted(next === null)

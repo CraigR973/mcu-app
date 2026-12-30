@@ -1,12 +1,11 @@
 import {
-  movieNightCandidateListSchema,
+  movieListIdeasSchema,
+  movieListSchema,
   movieNightSessionListSchema,
   movieNightSessionSchema,
-  movieNightVoteResultSchema,
-  type MovieNightCandidateList,
+  type MovieList,
   type MovieNightSession,
   type MovieNightSessionList,
-  type MovieNightVoteResult,
 } from '@mcu/shared/movie-night'
 
 import { parseOrThrowApiError, parseResponse } from '@/lib/api'
@@ -24,16 +23,7 @@ export async function fetchMovieNights(): Promise<MovieNightSessionList> {
   return parseResponse(await authFetch('/movie-night'), movieNightSessionListSchema)
 }
 
-/** The filters a night starts with — AE10 (#355), in place of the year box. */
-export interface MovieNightFilters {
-  underTwoHours?: boolean
-  inNeitherDiary?: boolean
-  fourK?: boolean
-  /** A TMDB genre name. */
-  genre?: string
-}
-
-/** A film as a night takes it. **Exactly one of `movieId` and `tmdbId`.** A film on the shelf reads
+/** A film as the list takes it. **Exactly one of `movieId` and `tmdbId`.** A film on the shelf reads
  *  its own metadata; one outside the Archive needs a title, because there is no row to read it
  *  from (Batch S7, `DECISIONS.md` #157). */
 export interface FilmForNight {
@@ -44,16 +34,10 @@ export interface FilmForNight {
   posterPath?: string | null
 }
 
-/** Start a night. AE10 (#355): `userIds` are who is watching, sent it as it starts. AL5 (#422):
- *  `film` is its first idea, and your pick, on a night started from a film's own page. */
-export async function createMovieNight(
-  filters: MovieNightFilters = {},
-  plannedStart?: string,
-  userIds: string[] = [],
-  film?: FilmForNight,
-): Promise<MovieNightSession> {
+/** Start a night. `userIds` are who is watching, sent it as it starts. */
+export async function createMovieNight(plannedStart?: string, userIds: string[] = []): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch('/movie-night', { method: 'POST', body: JSON.stringify({ filters, plannedStart, userIds, film }) }),
+    await authFetch('/movie-night', { method: 'POST', body: JSON.stringify({ plannedStart, userIds }) }),
     movieNightSessionSchema,
   )
 }
@@ -98,16 +82,6 @@ export async function moveMovieNight(id: string, plannedStart: string): Promise<
   )
 }
 
-/** AL4 (#422): "I'm done", or with `false` "Pick more". `waitingFor` is somebody who opened the
- *  night and went quiet, whom you have finished and no longer want to wait for. */
-export async function finishPicking(id: string, done: boolean, waitingFor?: string): Promise<MovieNightSession> {
-  return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/done`, { method: 'POST', body: JSON.stringify({ done, userId: waitingFor }) }),
-    movieNightSessionSchema,
-  )
-}
-
-/** AL4: "Can't make it", and taking it back. */
 export async function sayCantMakeIt(id: string, cantMakeIt: boolean): Promise<MovieNightSession> {
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/cant-make-it`, { method: 'POST', body: JSON.stringify({ cantMakeIt }) }),
@@ -116,54 +90,41 @@ export async function sayCantMakeIt(id: string, cantMakeIt: boolean): Promise<Mo
 }
 
 /** AL4: "Watch this tonight", which closes the picking; with null, "Choose another film". */
-export async function settleMovieNight(id: string, suggestionId: string | null): Promise<MovieNightSession> {
+export async function settleMovieNight(id: string, filmId: string | null): Promise<MovieNightSession> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/settle`, { method: 'POST', body: JSON.stringify({ suggestionId }) }),
+    await authFetch(`/movie-night/${id}/settle`, { method: 'POST', body: JSON.stringify({ filmId }) }),
     movieNightSessionSchema,
   )
 }
 
-export async function fetchMovieNightCandidates(id: string): Promise<MovieNightCandidateList> {
-  return parseResponse(
-    await authFetch(`/movie-night/${id}/candidates`),
-    movieNightCandidateListSchema,
-  )
+/** The one shared list, ranked for a night when one is named (AT2, #474). */
+export async function fetchMovieList(nightId?: string): Promise<MovieList> {
+  return parseResponse(await authFetch(`/movie-list${nightId ? `?nightId=${encodeURIComponent(nightId)}` : ''}`), movieListSchema)
 }
 
-export async function castMovieNightVote(
-  id: string,
-  suggestionId: string,
-  liked: boolean,
-): Promise<MovieNightVoteResult> {
+/** Add any film; one already on the list is upvoted. */
+export async function addToMovieList(film: FilmForNight): Promise<MovieList> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/votes`, {
-      method: 'POST',
-      body: JSON.stringify({ suggestionId, liked }),
-    }),
-    movieNightVoteResultSchema,
+    await authFetch('/movie-list', { method: 'POST', body: JSON.stringify(film) }),
+    movieListSchema,
   )
 }
 
-/** Put a film forward — Batch S7, `DECISIONS.md` #157. */
-export async function suggestMovieNightFilm(
-  id: string,
-  input: FilmForNight,
-): Promise<MovieNightCandidateList> {
+export async function upvoteListFilm(id: string, on: boolean): Promise<MovieList> {
   return parseOrThrowApiError(
-    await authFetch(`/movie-night/${id}/suggestions`, {
-      method: 'POST',
-      body: JSON.stringify(input),
-    }),
-    movieNightCandidateListSchema,
+    await authFetch(`/movie-list/${id}/upvote`, { method: 'PUT', body: JSON.stringify({ on }) }),
+    movieListSchema,
   )
 }
 
-/** Something happened on the night. **None names a film or says who** (AE10, #355; a match too
- *  since AL4, #422): each phone reads the night again, as its reader may see it. `people`:
- *  somebody opened it, finished, or can or can't make it. `moved`, `logged`: a new time, and what
- *  was said of "Did you watch it?" (AL5). */
+export async function fetchMovieIdeas() {
+  return parseResponse(await authFetch('/movie-list/ideas'), movieListIdeasSchema)
+}
+
+/** Something happened on the night. None names a film or says who: each phone reads the night
+ *  again. */
 export interface MovieNightEvent {
-  kind: 'vote' | 'match' | 'joined' | 'ended' | 'suggestion' | 'logged' | 'people' | 'settled' | 'moved'
+  kind: 'joined' | 'ended' | 'people' | 'settled' | 'moved'
   sessionId: string
 }
 

@@ -12,7 +12,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 /** What the link that led here is for — AL3 (#422). Read from its address alone: somebody not
  *  signed in is told nobody's name, and asks the API nothing. */
 function linkedTo(from: string): { title: string; then: string } | null {
-  if (from.startsWith('/movie-night/join/')) return { title: 'You’re invited to a movie night', then: 'you’ll land on it, ready to pick films' }
+  if (from.startsWith('/movie-night/join/')) return { title: 'You’re invited to a movie night', then: 'you’ll land on it, ready to choose a film' }
   if (from.startsWith('/movie-night/trips/')) return { title: 'This link is for a cinema trip', then: 'you’ll land on it' }
   if (/^\/movie-night\/[0-9a-f-]{36}$/.test(from)) return { title: 'This link is for a movie night', then: 'you’ll land on it' }
   return null

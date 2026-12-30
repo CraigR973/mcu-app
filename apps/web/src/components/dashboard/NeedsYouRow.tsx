@@ -44,7 +44,7 @@ function NextScreeningCard({ screening }: { screening: NextScreening }) {
         <span className="metadata-label block">Next movie night</span>
         <span className="mt-0.5 block font-display text-base font-semibold">{formatLondonDateTime(screening.plannedStart)}</span>
         <span className="block text-xs text-muted-foreground">
-          {company}{screening.matchTitle ? ` · ${screening.settled ? 'the film is' : "it's a match:"} ${screening.matchTitle}` : ''}
+          {company}{screening.matchTitle ? ` · the film is ${screening.matchTitle}` : ''}
         </span>
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />

@@ -542,12 +542,12 @@ async def test_a_planned_night_is_mentioned_on_its_morning(
     craigs = f"20:00, with {mark.display_name} and {sam.display_name}. "
     assert (await _said_to(db, craig))[-1] == (
         "Movie night tonight",
-        f"{craigs}No film settled on yet. Tap to pick.",
+        f"{craigs}No film chosen yet. Tap to choose.",
     )
     sams = f"20:00, with {craig.display_name} and {mark.display_name}. "
     assert (await _said_to(db, sam))[-1] == (
         "Movie night tonight",
-        f"{sams}Tap to pick films, or to say you can't make it.",
+        f"{sams}Tap to see the list, or to say you can't make it.",
     )
     assert [title for title, _ in await _said_to(db, robin)] == [], "Robin can't make it"
 

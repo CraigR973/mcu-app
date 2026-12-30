@@ -1,18 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
-import type { MovieNightCandidateList, MovieNightSession, MovieNightSessionList } from '@mcu/shared/movie-night'
+import type { MovieList, MovieNightSession, MovieNightSessionList } from '@mcu/shared/movie-night'
 
-import { fetchMovieNights, suggestMovieNightFilm, type FilmForNight } from './movie-night-api'
 import { shareLink } from './share'
 
-/**
- * Add a film to a night, from the night or from the film's own page. It is your pick too (AL2,
- * #422), so it can have made a match: the night is read again, not only its list.
- */
-export async function addFilmToNight(queryClient: QueryClient, night: string, film: FilmForNight): Promise<MovieNightCandidateList> {
-  const list = await suggestMovieNightFilm(night, film)
-  queryClient.setQueryData(['movie-night-candidates', night], list)
-  void queryClient.invalidateQueries({ queryKey: ['movie-night', night] })
-  return list
+/** The list as a write left it. The one for no night is answered; any ranked for a night is read
+ *  again, and so are the ideas, which leave out what is on the list. */
+export function putList(queryClient: QueryClient, list: MovieList): void {
+  queryClient.setQueryData(['movie-list', null], list)
+  void queryClient.invalidateQueries({ queryKey: ['movie-list'], predicate: (query) => query.queryKey[1] !== null })
+  void queryClient.invalidateQueries({ queryKey: ['movie-list-ideas'] })
 }
 
 /** The whole night as a change left it, in place of the one on the phone. A read already on its way
@@ -23,29 +19,6 @@ export async function putNight(queryClient: QueryClient, night: MovieNightSessio
   await queryClient.cancelQueries(only)
   queryClient.setQueryData(only.queryKey, night)
   if (onItsWay) void queryClient.invalidateQueries(only)
-}
-
-/** Whether ``you`` can still add a film to a night: it is open, its film is not settled, and you
- *  have not said you can't make it (AL4, #422). */
-export function takesFilms(night: MovieNightSession, you: string | undefined): boolean {
-  const me = night.people.find((person) => person.id === you)
-  return night.status === 'open' && !night.settled && !me?.cantMakeIt
-}
-
-/**
- * The night a film page adds a film to: the one the person picked, or else the newest open
- * night, read from the API as they tap rather than from the list already on the phone. Null when
- * there is none by then, and the film page offers to start one instead (AL5, #422).
- *
- * That list can predate the newest night. On 13 Nov a film page opened seconds after "Start
- * movie night" still held the list read before the night existed, so "Add to movie night" put
- * the film on an older open night and opened that night instead (the end-to-end case that
- * failed twice on `main`). Reading the list again costs one small request on a tap.
- */
-export async function nightForFilm(queryClient: QueryClient, picked: string, you: string | undefined): Promise<string | null> {
-  if (picked) return picked
-  const list = await queryClient.fetchQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, staleTime: 0 })
-  return list.items.find((night) => takesFilms(night, you))?.id ?? null
 }
 
 /** A night just started goes at the top of the list on the phone at once, as the API orders

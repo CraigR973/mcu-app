@@ -101,10 +101,9 @@ import {
   calendarSubscriptionSchema,
 } from './schemas'
 import {
-  movieNightCandidateSchema,
+  movieListSchema,
   movieNightSessionListSchema,
   movieNightSessionSchema,
-  movieNightVoteResultSchema,
 } from './movie-night'
 
 describe('healthResponseSchema', () => {
@@ -1444,28 +1443,17 @@ describe('movie night schemas', () => {
     )
   })
 
-  it('treats "no match" as a value rather than an absent field', () => {
-    // `match` is non-null only on the swipe that completes one; a missing key would make
-    // "not yet" and "malformed response" the same thing.
-    expect(movieNightVoteResultSchema.parse({ recorded: true, match: null }).match).toBeNull()
-  })
-
-  it('reads a night cached before AE10 as nobody choosing, nothing added and nothing logged', () => {
+  it('reads a night cached before the shared list, ignoring what it no longer shows (AT2, #474)', () => {
     const before = {
       ...session,
-      people: [{ id: UUID_A, displayName: 'Craig', invited: false }],
+      people: [{ id: UUID_A, displayName: 'Craig', invited: false, added: 3, choosingNow: true, doneAt: null }],
       match: { movieId: null, title: 'The Exorcist', year: 1973, posterPath: null },
+      closest: [],
     }
     const parsed = movieNightSessionSchema.parse(before)
-    expect(parsed.people[0]).toMatchObject({ added: 0, lastSeen: null, choosingNow: false })
+    expect(parsed.people[0]).toMatchObject({ lastSeen: null, cantMakeIt: false })
     expect(parsed.match).toMatchObject({ runtimeMinutes: null, places: [], loggedAt: null })
     expect(movieNightSessionListSchema.parse({ items: [], total: 0 }).people).toEqual([])
-  })
-
-  it('reads how far the other person has got, and refuses a negative count — AE10', () => {
-    const mark = { id: UUID_A, displayName: 'Mark', invited: true, added: 3, lastSeen: '2026-11-11T20:00:00Z', choosingNow: true }
-    expect(movieNightSessionSchema.parse({ ...session, people: [mark] }).people[0]?.added).toBe(3)
-    expect(movieNightSessionSchema.safeParse({ ...session, people: [{ ...mark, added: -1 }] }).success).toBe(false)
   })
 
   it('reads whether somebody has been told, and an API from before AL3 as not knowing (#422)', () => {
@@ -1477,21 +1465,15 @@ describe('movie night schemas', () => {
     expect(movieNightSessionSchema.safeParse({ ...session, people: [{ ...mark, told: { state: 'sent' } }] }).success).toBe(false)
   })
 
-  it('reads why you would not hear of a match, and an answer without it as that you would (#429)', () => {
-    expect(movieNightSessionSchema.parse(session).notToldBecause).toBeNull()
-    expect(movieNightSessionSchema.parse({ ...session, notToldBecause: 'quietHours' }).notToldBecause).toBe('quietHours')
-    expect(movieNightSessionSchema.safeParse({ ...session, notToldBecause: 'asleep' }).success).toBe(false)
-  })
-
-  it('reads why a dealt film is on the list, and refuses a reason it does not know — AE10', () => {
-    const card = {
-      suggestionId: UUID_A, movieId: UUID_A, tmdbId: null, title: 'Alien', year: 1979, posterPath: null,
-      overview: null, runtimeMinutes: 117, genres: [], cast: [], suggestedBy: null, streamingOn: [],
-      watchedBy: [], myVote: null,
+  it('reads the shared list, and refuses a card with no upvote count to show (AT2, #474)', () => {
+    const film = {
+      id: UUID_A, movieId: null, tmdbId: 1201, title: 'Rooftop Opera', year: 2014, posterPath: null,
+      runtimeMinutes: null, places: [], owned: false, upvotes: [{ id: UUID_A, displayName: 'Mark' }], mine: false,
+      goingUpvotes: null,
     }
-    expect(movieNightCandidateSchema.parse(card).dealtAs).toBeNull()
-    expect(movieNightCandidateSchema.parse({ ...card, dealtAs: 'inNeitherDiary' }).dealtAs).toBe('inNeitherDiary')
-    expect(movieNightCandidateSchema.safeParse({ ...card, dealtAs: 'random' }).success).toBe(false)
+    const list = { items: [film], total: 1, addedId: null, alreadyThere: false }
+    expect(movieListSchema.parse(list).items[0]?.upvotes).toHaveLength(1)
+    expect(movieListSchema.safeParse({ ...list, items: [{ ...film, upvotes: undefined }] }).success).toBe(false)
   })
 })
 
@@ -2840,11 +2822,11 @@ describe('needsYouSchema — AC1 (#335)', () => {
     const parsed = needsYouSchema.parse({
       items: [],
       nightInvites: [{ sessionId: UUID_A, fromName: 'Craig', withNames: ['Sam'], films: 13, posters: ['/a.jpg'], ...at }],
-      nightInProgress: { sessionId: UUID_B, withNames: ['Mark'], films: 10, yourPicks: 3, ...at },
+      nightInProgress: { sessionId: UUID_B, withNames: ['Mark'], films: 10, ...at },
     })
     expect(parsed.nightInvites[0]).toMatchObject({ fromName: 'Craig', films: 13 })
-    expect(parsed.nightInProgress).toMatchObject({ yourPicks: 3, matchTitle: null, others: 0 })
-    expect(needsYouSchema.safeParse({ items: [], nightInProgress: { sessionId: UUID_B, withNames: [], films: 10, yourPicks: -1, ...at } }).success).toBe(false)
+    expect(parsed.nightInProgress).toMatchObject({ state: 'choosing', matchTitle: null, others: 0 })
+    expect(needsYouSchema.safeParse({ items: [], nightInProgress: { sessionId: UUID_B, withNames: [], films: -1, ...at } }).success).toBe(false)
   })
 
   it('refuses a kind or a date it cannot honestly show', () => {

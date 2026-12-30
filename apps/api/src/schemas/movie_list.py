@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.schemas.movie_night import CopyPlaceResponse, PersonResponse
 
@@ -26,14 +26,14 @@ class ListFilmResponse(BaseModel):
     upvotes: list[PersonResponse]
     mine: bool
     #: With a night named: how many of the upvotes are from people coming to it.
-    goingUpvotes: int | None = None
+    goingUpvotes: int | None = Field(default=None, ge=0)
 
 
 class MovieListResponse(BaseModel):
     """The list, in the order it is shown."""
 
     items: list[ListFilmResponse]
-    total: int
+    total: int = Field(ge=0)
     #: The film just added or upvoted by that write, so the page can say where it went.
     addedId: uuid.UUID | None = None
     #: Somebody's upvote already stood on it, so adding it was an upvote.
@@ -57,4 +57,4 @@ class IdeaListResponse(BaseModel):
     """Films to consider "if you're stuck": none is on the list until somebody adds it."""
 
     items: list[IdeaResponse]
-    total: int
+    total: int = Field(ge=0)
