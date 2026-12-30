@@ -7813,14 +7813,14 @@ on Letterboxd. Two releases, in order.
 
 The owner asked for it in chat after using the one shared list. Two releases, in order.
 
-### AU1 — a night ends by its date, and Add says what it adds
+### ~~AU1 — a night ends by its date, and Add says what it adds~~ **shipped 30 Dec (`96ab75b`, [PR 251](https://github.com/CraigR973/mcu-app/pull/251), #475)**
 
 - Every open night closes at six the morning after its planned day, or after the day it was started
   when it has none, or after it was settled on if that came later.
 - The movie night list opens its search from a button reading "Add a film", focused and ready.
 - The full gate and the end-to-end job pass.
 
-### AU2 — a list per night, past nights and watchlists
+### ~~AU2 — a list per night, past nights and watchlists~~ **shipped 30 Dec (`052a6b9`, [PR 252](https://github.com/CraigR973/mcu-app/pull/252), #475); phone check is the owner's**
 
 - Each night has its own films and upvotes; nothing is shared between nights unless copied.
 - A film's page names the night it adds to; with several coming up it asks which; with none it

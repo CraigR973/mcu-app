@@ -2,18 +2,16 @@
 
 ## Now
 
-**30 Dec: movie night is one list, both releases live (#474; AT1 PR 249 `46c913c`, AT2 PR 250 `fff7182`).**
-The tab is one list everybody shares: any film, on the shelf or not; adding a listed one upvotes it;
-upvotes show who. "Plan a night" is optional and ranks the list by whoever is coming; anyone going chooses.
-A film's page says "Add to the list" and stays. Nothing asks "Did you watch it?": logging is on
-Letterboxd (manual diary entry elsewhere remains), and an upvote is spent once the film is next in that
-person's diary. Migration 095 added two tables and seeded past suggestions with the suggester's upvote
-only; nothing was dropped. **Read on live, 30 Dec 02:33:** health and web at `fff7182`, migration 095, 31 films and 31 upvotes seeded, one night still open. **Gone, with their tests:** matching, "I'm done", the closest films, the
-night's filters (under 2 h, 4K, genre) and Feeling lucky on the night page; a film's page no longer
-starts a night. **Choices made while building, the owner's to overrule:** somebody asked is coming until
-they say they can't; a night with no film closes two days after its start; "Stuck for ideas?" shows the
-same ten all day, from the whole shelf. **Unverified:** neither release on a real phone. **Next:** the
-read-backs under Next.
+**30 Dec: every movie night has its own list, and there are watchlists (#475; AU1 PR 251 `96ab75b`, AU2 PR 252
+`052a6b9`), both live.** A night ends at six the morning after its date. Films are added to one night's list or
+to a watchlist shared with one or more people, seen only by them; a film's page adds to either and names it.
+A night shows the reader's watchlists as expandable sections. Past nights show their list and copy to a new
+date with people, films and upvotes; nights from before 30 Dec have no list. **Read on live, 30 Dec:** health and
+web at `052a6b9`, database ok, migration 096; the shared list became the watchlist "Movie night ideas" (3 people,
+32 films, 32 upvotes), and no night is open. **Choices made while building, the owner's to overrule:** anyone on a
+watchlist adds and removes films, its maker chooses the people, renames and deletes it; upvotes copy with a night;
+a night's invitation says no film count, as its list is empty when sent. **Unverified:** neither release on a real
+phone. **Next:** nothing is queued to build.
 
 **29 Dec: Deals' shop pictures were blocked on the live site, fixed (#473).** The security header allowed
 images from the app and TMDB only; it now names Arrow's and 101 Films' picture hosts. Not yet seen on a
@@ -984,6 +982,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **30 Dec — A list per movie night, and watchlists (#475): AU1 (PR 251, `96ab75b`) closes every night by its date; AU2 (PR 252, `052a6b9`) gives each night its own list, adds watchlists and copying a past night (migration 096: the shared list became a watchlist). Unverified on a real phone.**
 - **30 Dec — Movie night is one list (#474): AT1 (PR 249, `46c913c`) keeps a film's page open on adding and removes "Did you watch it?"; AT2 (PR 250, `fff7182`) replaces matching with one shared list with upvotes (migration 095). Unverified on a real phone.**
 - **29 Dec — Cloud sessions use Node 24, and the records describe this Mac (#472, PR 247): the startup hook puts `/opt/node24/bin` first on `PATH` where it exists (not seen in a cloud session yet). WebKit's and `cryptography`'s notes no longer describe the old Mac. Now's entries from 9 Nov to 21 Dec moved, word for word, to `docs/status-archive.md`. The sets' refresh and the 25 Dec 08:00 job are closed. CI's browser harness no longer waits for a page already left.**
 - **29 Dec — Two cinema labels no longer hide a film (#470, PR 245, `155d04e`): "Preview:" before a title and "Open Caption(s|ed)" after one are read as labels, only when set off by a colon, a dash or brackets, and the time itself says "Open captions". Of all 383 live titles the two known ones change and nothing else. No live write; the 08:00 job of 30 Dec applies it.**
