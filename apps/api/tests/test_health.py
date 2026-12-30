@@ -303,20 +303,15 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         # `/join/{token}` is authenticated, unlike Batch 17's feed — that is a read-only
         # surface for a person with no account, and this one casts votes, which have to
         # belong to somebody.
+        "/api/v1/movie-list",
+        "/api/v1/movie-list/{film_id}/upvote",
+        "/api/v1/movie-list/ideas",
         "/api/v1/movie-night",
         "/api/v1/movie-night/join/{invite_token}",
         "/api/v1/movie-night/{session_id}",
         "/api/v1/movie-night/{session_id}/end",
         # Batch T4. One tap sends tonight to the other person, as a push that opens it.
         "/api/v1/movie-night/{session_id}/send",
-        "/api/v1/movie-night/{session_id}/candidates",
-        # Batch S7. Anyone in the session, not just the creator or an admin: a movie night
-        # where one person may not name a film is not one (`DECISIONS.md` #157).
-        "/api/v1/movie-night/{session_id}/suggestions",
-        "/api/v1/movie-night/{session_id}/votes",
-        # AL4 (#422). "I'm done", "Can't make it" and "Watch this tonight", each undone the same
-        # way. Anyone on the night.
-        "/api/v1/movie-night/{session_id}/done",
         "/api/v1/movie-night/{session_id}/cant-make-it",
         "/api/v1/movie-night/{session_id}/settle",
         # AL5 (#422). A new time for a night, from whoever started it.

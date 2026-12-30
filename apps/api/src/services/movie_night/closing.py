@@ -1,20 +1,13 @@
-"""Nights that close themselves — AE10's proposal E (#355), since AL5 (#422) the settled ones, and
-since AO1 (#434) every other night somebody picked on.
+"""Nights that close themselves — AE10's proposal E (#355), and since AL5 (#422) the settled ones.
 
-Seven of the 11 nights since 10 Sep never had a vote, and the open 6 Nov one had never been
-opened: a night left open is a night in everybody's list, and a link that still works. The other
-four were picked on, never settled, and ended by hand 3 to 14 days later.
+A night left open is a night in everybody's list, and a link that still works.
 
-**The rule:** an open night with no votes closes ``UNTOUCHED_FOR`` after it started, or after
-its planned start when it has one. **One whose film is settled closes at six the next morning**:
-there was nothing left to do on it but watch the film. **One somebody voted on, with no film
-settled, closes at six the morning after its evening** (AO1): the morning after its planned start,
-or its last vote if that came later. Its ``ended_at_utc`` is when it became due, not
-when it was noticed, and its suggestions stay: a closed night keeps its history.
+**The rule:** a night whose film is chosen closes at six the next morning; any other closes
+``UNTOUCHED_FOR`` after its planned start, or after it was started when it has none. Its
+``ended_at_utc`` is when it became due, not when it was noticed, and it keeps its history.
 
-**Computed when nights are read, not by a job.** The sketch asked for no new scheduled job;
-the list, a night's page, an invite and anything that changes a night run this first, so a
-night that is due is closed before anybody can act on it.
+**Computed when nights are read, not by a job.** The list, a night's page, an invite and anything
+that changes a night run this first, so a night that is due is closed before anybody can act on it.
 """
 
 from __future__ import annotations
@@ -22,11 +15,11 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import ColumnElement, and_, case, exists, func, select, update
+from sqlalchemy import ColumnElement, and_, case, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
-from src.models.movie_night import MovieNightSession, MovieNightVote
+from src.models.movie_night import MovieNightSession
 from src.services.movie_night.sessions import publish
 
 UNTOUCHED_FOR = timedelta(days=2)
@@ -50,28 +43,10 @@ evening_gone_at = _morning_after(
     func.greatest(MovieNightSession.settled_at_utc, MovieNightSession.planned_start_utc)
 )
 
-#: When anybody last voted on a night, picking or passing; null for a night nobody touched.
-last_vote_at = (
-    select(func.max(MovieNightVote.created_at_utc))
-    .where(MovieNightVote.session_id == MovieNightSession.id)
-    .correlate(MovieNightSession)
-    .scalar_subquery()
-)
-
-#: AO1 (#434): the morning after a night somebody voted on, with no film settled: of the time
-#: planned, or of the last vote if that came later. Null for a night nobody touched.
-picked_evening_gone_at = _morning_after(
-    func.greatest(last_vote_at, MovieNightSession.planned_start_utc)
-)
-
-_touched = exists(
-    select(MovieNightVote.id).where(MovieNightVote.session_id == MovieNightSession.id)
-)
-
-#: When a night closes by itself.
+#: When a night closes by itself: the morning after once its film is chosen, and otherwise two
+#: days after its planned time, or after it was started.
 _closes_at = case(
     (_settled, evening_gone_at),
-    (_touched, picked_evening_gone_at),
     (
         MovieNightSession.planned_start_utc.is_not(None),
         MovieNightSession.planned_start_utc + UNTOUCHED_FOR,

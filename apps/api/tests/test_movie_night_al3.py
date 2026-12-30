@@ -22,8 +22,8 @@ from src.clock import utcnow
 from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
+from src.services.movie_list import add_film
 from src.services.movie_night.sessions import (
-    add_suggestion,
     asked_by,
     invite_key,
     invite_title,
@@ -35,7 +35,6 @@ from src.services.notifications import (
 )
 from src.services.push_transport import set_push_sender
 from tests.test_movie_night_ae10 import _film, _night, _reload
-from tests.test_movie_night_al2 import _tmdb as _tmdb
 from tests.test_movie_night_send import RecordingSender, _as, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
@@ -218,18 +217,6 @@ async def test_a_paused_account_is_not_the_others_business(
     }
 
 
-async def test_once_they_have_opened_it_their_picks_say_more(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _start(db, craig, mark)
-    assert _told(await _open(db, craig, night["id"]), mark) is not None
-
-    await _open(db, mark, night["id"])
-
-    assert _told(await _open(db, craig, night["id"]), mark) is None
-
-
 async def test_somebody_who_came_by_the_link_was_asked_by_nobody(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
@@ -352,10 +339,9 @@ async def test_a_night_you_were_asked_to_is_on_home_until_you_open_it(
     for n in range(4):
         film = await _film(db, f"Idea {n}")
         film.poster_path = f"/idea-{n}.jpg" if n != 2 else None
-        await add_suggestion(db, session=row, user=craig, movie_id=film.id)
+        await add_film(db, user=craig, movie_id=film.id)
     await db.flush()
-    async with _as(db, craig) as client:
-        films = (await client.get(f"/api/v1/movie-night/{night['id']}/candidates")).json()["total"]
+    films = 4
 
     home = await _home(db, mark)
 
@@ -410,38 +396,26 @@ async def test_an_invitation_is_only_ever_the_readers_own(
     assert len((await _home(db, mark))["nightInvites"]) == 1
 
 
-async def test_a_night_in_progress_says_how_far_you_have_got_until_it_ends(
+async def test_a_night_in_progress_counts_the_list_until_it_ends(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
     night = await _start(db, craig, mark)
     heat = await _film(db, "Heat")
-    async with _as(db, craig) as client:
-        added = await client.post(
-            f"/api/v1/movie-night/{night['id']}/suggestions", json={"movieId": str(heat.id)}
-        )
-    films = added.json()["total"]
+    await add_film(db, user=craig, movie_id=heat.id)
+    await db.flush()
 
     progress = (await _home(db, craig))["nightInProgress"]
     assert progress == {
         "sessionId": night["id"],
         "withNames": [mark.display_name],
-        "films": films,
-        "yourPicks": 1,
+        "films": 1,
         "state": "choosing",
         "matchTitle": None,
         "plannedStart": None,
         "createdAt": night["createdAt"],
         "others": 0,
     }
-
-    async with _as(db, mark) as client:
-        voted = await client.post(
-            f"/api/v1/movie-night/{night['id']}/votes",
-            json={"suggestionId": added.json()["addedId"], "liked": True},
-        )
-    assert voted.json()["match"]["title"] == heat.title
-    assert (await _home(db, craig))["nightInProgress"]["matchTitle"] == heat.title
 
     async with _as(db, craig) as client:
         await client.post(f"/api/v1/movie-night/{night['id']}/end")

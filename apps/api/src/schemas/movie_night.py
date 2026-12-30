@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from src.schemas.told import Told, WhyNotTold
+from src.schemas.told import Told
 from src.schemas.wire import UtcDatetime, UtcDatetimeIn
 
 
@@ -31,14 +30,11 @@ class SessionCreateRequest(BaseModel):
     AE10 (#355): the filters are ``underTwoHours``, ``inNeitherDiary`` and ``fourK``
     (booleans) and ``genre`` (a TMDB genre name), in place of the year box; ``userIds`` are
     who is watching, sent the night as it starts. Omitted, nobody is sent it, as before.
-    AL5 (#422): ``film`` is the first idea, and the starter's pick, on a night started from a
-    film's own page.
     """
 
     filters: dict[str, Any] = Field(default_factory=dict)
     plannedStart: UtcDatetimeIn | None = None
     userIds: list[uuid.UUID] = Field(default_factory=list)
-    film: SuggestionRequest | None = None
 
 
 class PersonResponse(BaseModel):
@@ -55,17 +51,7 @@ class ParticipantResponse(PersonResponse):
     #: film is settled on (AL4), what became of telling somebody who is in about that; null for
     #: whoever settled on it.
     told: Told | None = None
-    #: AE10 (#355), proposal C: how many films this person has added, never which, and
-    #: whether they have the night open now ("choosing now": seen in the last five minutes).
-    added: int = Field(default=0, ge=0)
     lastSeen: UtcDatetime | None = None
-    choosingNow: bool = False
-    #: AL4 (#422): whether a match needs them: they started the night, opened it or picked, and
-    #: have not said they can't make it.
-    isIn: bool = False
-    #: When they finished picking, if they have: a film put forward since is one they have not
-    #: seen.
-    doneAt: UtcDatetime | None = None
     cantMakeIt: bool = False
 
 
@@ -110,13 +96,6 @@ class SettledResponse(BaseModel):
     by: PersonResponse | None = None
 
 
-class ClosestFilmResponse(BaseModel):
-    """A film that came closest, and who picked it (AL4, #422)."""
-
-    film: MatchResponse
-    pickedBy: list[PersonResponse]
-
-
 class MovieNightSessionResponse(BaseModel):
     """One sitting.
 
@@ -142,19 +121,7 @@ class MovieNightSessionResponse(BaseModel):
     #: who is in agrees on. Null while there is neither, and, on an open night, for a reader who
     #: is not in and so has a say to come (AL4, #422).
     match: MatchResponse | None = None
-    #: AL4 (#422): every film everyone who is in has picked, the latest first. Only on the
-    #: night's own page, and only for a reader who is in.
-    matches: list[MatchResponse] = Field(default_factory=list)
-    #: The films that came closest, and who picked them, **only once everyone who is in has
-    #: finished with nothing agreed**. Null until then: nobody's picks are told while anyone is
-    #: choosing (#186). Empty when nobody picked anything.
-    closest: list[ClosestFilmResponse] | None = None
     settled: SettledResponse | None = None
-    #: The titles of films this reader picked and was told were a match, which no longer are.
-    lapsed: list[str] = Field(default_factory=list)
-    #: Only to somebody who has finished picking, on the night's own page: why word of a match would
-    #: not reach their phone as it happens (#429). Null when it would.
-    notToldBecause: WhyNotTold | None = None
 
 
 class MovieNightSessionListResponse(BaseModel):
@@ -165,115 +132,17 @@ class MovieNightSessionListResponse(BaseModel):
     people: list[PersonResponse] = Field(default_factory=list)
 
 
-class WatchedByResponse(BaseModel):
-    """One other participant who has seen this film, and when — Batch S7.
-
-    `DECISIONS.md` #157's fourth point. **Everyone except the person asking**: "have I
-    seen it" is on the film's own page; what a card needs to say is whether the people you
-    are choosing with have.
-    """
-
-    personName: str
-    watchedAt: str
-
-
-class PersonFilmResponse(BaseModel):
-    personId: uuid.UUID
-    personName: str
-    lastWatchedAt: date | None = None
-    personalRating: float | None = Field(default=None, ge=0.5, le=5)
-
-
-class CandidateResponse(BaseModel):
-    """A film on tonight's list.
-
-    **Batch S7 made this a suggestion rather than a deal from the deck.** `movieId` is null
-    for a film outside the Archive — those can be suggested now, and carry their own title
-    and poster because there is no `movies` row to read them from.
-    """
-
-    suggestionId: uuid.UUID
-    movieId: uuid.UUID | None = None
-    tmdbId: int | None = None
-    title: str
-    year: int | None = None
-    posterPath: str | None = None
-    overview: str | None = None
-    runtimeMinutes: int | None = None
-    genres: list[str] = Field(default_factory=list)
-    #: Top billing, for the "what is this" question a card has to answer before a swipe.
-    cast: list[str] = Field(default_factory=list)
-    #: Who put it forward. Null for the films the session was seeded with — nobody
-    #: suggested those.
-    suggestedBy: str | None = None
-    #: AL2 (#422): and who that is, so the list can say "Your idea" to the person whose it is.
-    suggestedById: uuid.UUID | None = None
-    suggestedAt: UtcDatetime | None = None
-    #: Where it can be streamed, for a film nobody owns. #157: `get_watch_providers`
-    #: already exists, so the streaming half needed no new integration.
-    streamingOn: list[str] = Field(default_factory=list)
-    #: Which *other* participants have seen it, and when.
-    watchedBy: list[WatchedByResponse] = Field(default_factory=list)
-    #: This person's own swipe, if they have made one. The deck no longer hides what you
-    #: have voted on, because a shortlist everyone is adding to is a list you re-read.
-    myVote: bool | None = None
-    people: list[PersonFilmResponse] = Field(default_factory=list)
-    locations: list[CopyPlaceResponse] = Field(default_factory=list)
-    imdbId: str | None = None
-    imdbRating: float | None = Field(default=None, ge=0, le=10)
-    imdbVotes: int | None = Field(default=None, ge=0)
-    imdbCheckedAt: UtcDatetime | None = None
-    streamingLink: str | None = None
-    #: AE10 (#355), proposal B: why a film the night dealt is on it, read now: someone in the
-    #: night rated it 4½ or 5, or it is in nobody's diary. Null for a film somebody put
-    #: forward, and for one dealt before AE10 that is neither any more.
-    dealtAs: Literal["worthARewatch", "inNeitherDiary"] | None = None
-
-
-class CandidateListResponse(BaseModel):
-    items: list[CandidateResponse]
-    total: int = Field(ge=0)
-    #: AL2 (#422): the card of the film just added, for the page to show where it went. It may
-    #: have been somebody's idea already. Null when the list is only read.
-    addedId: uuid.UUID | None = None
-
-
-class DoneRequest(BaseModel):
-    """ "I'm done", or "Pick more" (AL4, #422)."""
-
-    done: bool
-    #: Somebody who opened the night and went quiet, for a person who has finished to stop
-    #: waiting for. Omitted, it is about the caller.
-    userId: uuid.UUID | None = None
-
-
 class CantMakeItRequest(BaseModel):
     cantMakeIt: bool
 
 
 class SettleRequest(BaseModel):
-    """ "Watch this tonight", or, with null, "Choose another film" (AL4, #422)."""
+    """ "Watch this" on a film from the list, or, with null, "Choose another film" (AT2)."""
 
-    suggestionId: uuid.UUID | None
+    filmId: uuid.UUID | None
 
 
 class MoveRequest(BaseModel):
     """A new time for a night, or a first one for a night that had none (AL5, #422)."""
 
     plannedStart: UtcDatetimeIn
-
-
-class VoteRequest(BaseModel):
-    suggestionId: uuid.UUID
-    liked: bool
-
-
-class VoteResponse(BaseModel):
-    """The result of one swipe.
-
-    `match` is non-null only on the swipe that *completes* one, so the browser can show it
-    immediately without waiting for the event stream to come back round.
-    """
-
-    recorded: bool
-    match: MatchResponse | None = None

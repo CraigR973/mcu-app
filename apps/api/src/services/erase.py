@@ -115,6 +115,7 @@ LABELS: dict[tuple[str, Effect], tuple[str, str]] = {
     ("movie_night_participants", "deleted"): ("place in a movie night", "places in movie nights"),
     ("movie_night_suggestions", "deleted"): ("movie night suggestion", "movie night suggestions"),
     ("movie_night_votes", "deleted"): ("movie night vote", "movie night votes"),
+    ("movie_list_votes", "deleted"): ("upvote on the movie list", "upvotes on the movie list"),
     ("profile_photos", "deleted"): ("photo", "photos"),
     ("refresh_tokens", "deleted"): ("sign-in session", "sign-in sessions"),
     ("setup_links", "deleted"): ("setup link", "setup links"),
@@ -148,6 +149,10 @@ LABELS: dict[tuple[str, Effect], tuple[str, str]] = {
     ("movie_night_suggestions", "unlinked"): (
         "film they suggested for a night",
         "films they suggested for nights",
+    ),
+    ("movie_list_films", "unlinked"): (
+        "film they added to the movie list",
+        "films they added to the movie list",
     ),
     ("retailers", "unlinked"): ("shop they added", "shops they added"),
     ("setup_links", "unlinked"): ("setup link they made", "setup links they made"),

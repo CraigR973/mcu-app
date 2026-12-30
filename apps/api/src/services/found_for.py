@@ -148,6 +148,7 @@ FILM_LINKS: tuple[FilmLink, ...] = (
     FilmLink("wanted_list", "moved", "a person's want"),
     FilmLink("movie_night_suggestions", "moved", "a person's suggestion"),
     FilmLink("movie_night_votes", "moved", "a person's vote"),
+    FilmLink("movie_list_films", "moved", "a film on the movie list"),
     FilmLink("release_calendar", "moved", "a release date, which carries its own TMDB id"),
     FilmLink("barcode_lookups", "moved", "a barcode scanned, which carries its own TMDB id"),
     FilmLink("deals", "moved", "a deal found, which carries its own TMDB id"),

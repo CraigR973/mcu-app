@@ -24,15 +24,14 @@ from src.auth import get_current_user
 from src.clock import utcnow
 from src.database import get_db
 from src.main import app
-from src.models.movie import Movie
 from src.models.movie_night import (
     MovieNightParticipant,
     MovieNightSession,
-    MovieNightSuggestion,
     new_invite_token,
 )
 from src.models.notification import Notification, PushSubscription
 from src.models.profile import Profile, UserRole
+from src.services.movie_list import add_film
 from src.services.movie_night.inviting import invite_body
 from src.services.movie_night.sessions import invite_key
 from src.services.notifications import (
@@ -176,23 +175,15 @@ async def test_one_tap_puts_them_in_the_night_and_pushes_it_now(
     assert str(night.id) in {session["id"] for session in listed["items"]}
 
 
-async def test_the_invite_names_the_shortlist_not_a_deck_to_swipe(
+async def test_the_invite_counts_the_films_on_the_list(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
-    """Batch V3: a night is its shortlist now (#228), so the push says so — and counts right."""
+    """The push counts the films on the one list (AT2, #474)."""
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
     await _phone(db, mark)
     night = await _night(db, craig)
     for tmdb_id, title in ((11050, "The Card Player"), (8321, "In Bruges")):
-        db.add(
-            MovieNightSuggestion(
-                id=uuid.uuid4(),
-                session_id=night.id,
-                suggested_by=craig.id,
-                tmdb_id=tmdb_id,
-                title=title,
-            )
-        )
+        await add_film(db, user=craig, tmdb_id=tmdb_id, title=title)
     await db.flush()
 
     async with _as(db, craig) as client:
@@ -202,12 +193,12 @@ async def test_the_invite_names_the_shortlist_not_a_deck_to_swipe(
 
     assert response.status_code == 200, response.text
     (invite,) = await _invites(db, night, mark)
-    assert invite.body == "2 films to pick from. Tap to open it."
+    assert invite.body == "2 films on the list. Tap to open it."
     assert "swipe" not in invite.body
 
 
 async def test_the_invite_says_one_film_not_one_films() -> None:
-    assert invite_body(1) == "1 film to pick from. Tap to open it."
+    assert invite_body(1) == "1 film on the list. Tap to open it."
     assert invite_body(0) == "Tap to open it."
 
 
@@ -287,158 +278,6 @@ async def test_only_people_in_the_night_can_send_it(
     assert pushes.sent == []
 
 
-async def test_a_match_is_pushed_to_both_at_once(db: AsyncSession, pushes: RecordingSender) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    craigs_phone, marks_phone = await _phone(db, craig), await _phone(db, mark)
-    night = await _night(db, craig, mark)
-    film = Movie(
-        id=uuid.uuid4(),
-        tmdb_id=None,
-        title="Sofa Test",
-        original_title="Sofa Test",
-        media_type="film",
-    )
-    db.add(film)
-    await db.flush()
-    suggestion = MovieNightSuggestion(
-        id=uuid.uuid4(),
-        session_id=night.id,
-        suggested_by=craig.id,
-        movie_id=film.id,
-        title="Sofa Test",
-    )
-    db.add(suggestion)
-    await db.flush()
-
-    async with _as(db, craig) as client:
-        first = await client.post(
-            f"/api/v1/movie-night/{night.id}/votes",
-            json={"suggestionId": str(suggestion.id), "liked": True},
-        )
-    assert first.json()["match"] is None
-    assert pushes.sent == []
-
-    async with _as(db, mark) as client:
-        second = await client.post(
-            f"/api/v1/movie-night/{night.id}/votes",
-            json={"suggestionId": str(suggestion.id), "liked": True},
-        )
-
-    assert second.json()["match"]["title"] == "Sofa Test"
-    assert sorted(pushes.sent) == sorted([craigs_phone, marks_phone])
-
-
-async def _suggest_exorcist(
-    db: AsyncSession, night: MovieNightSession, by: Profile
-) -> tuple[Movie, MovieNightSuggestion]:
-    """A film identified since it was suggested: the suggestion keeps the old spreadsheet
-    title with no year or poster, the film has the real ones (the review's walk, 11 Oct)."""
-    film = Movie(
-        id=uuid.uuid4(),
-        tmdb_id=None,
-        title="The Exorcist",
-        original_title="The Exorcist",
-        media_type="film",
-        year=1973,
-        poster_path="/exorcist.jpg",
-    )
-    db.add(film)
-    await db.flush()
-    suggestion = MovieNightSuggestion(
-        id=uuid.uuid4(),
-        session_id=night.id,
-        suggested_by=by.id,
-        movie_id=film.id,
-        title="Exorcist, the",
-    )
-    db.add(suggestion)
-    await db.flush()
-    return film, suggestion
-
-
-async def test_the_shortlist_reads_title_year_and_poster_from_the_film(
-    db: AsyncSession,
-) -> None:
-    """Batch X12a (UX48-05): it read the snapshot, "Exorcist, the", with no year or poster."""
-    from src.routers.movies import get_tmdb_client
-
-    class NoTmdb:
-        pass
-
-    async def override_tmdb() -> AsyncIterator[NoTmdb]:
-        yield NoTmdb()
-
-    craig = await _person(db, "Craig")
-    night = await _night(db, craig)
-    await _suggest_exorcist(db, night, craig)
-
-    async with _as(db, craig) as client:
-        app.dependency_overrides[get_tmdb_client] = override_tmdb
-        response = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-
-    card = next(item for item in response.json()["items"] if item["movieId"])
-    assert (card["title"], card["year"], card["posterPath"]) == (
-        "The Exorcist",
-        1973,
-        "/exorcist.jpg",
-    )
-
-
-async def test_a_match_is_stored_on_the_session_and_shown_on_the_night(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _night(db, craig, mark)
-    film, suggestion = await _suggest_exorcist(db, night, craig)
-
-    async with _as(db, craig) as client:
-        before = (await client.get(f"/api/v1/movie-night/{night.id}")).json()
-        await client.post(
-            f"/api/v1/movie-night/{night.id}/votes",
-            json={"suggestionId": str(suggestion.id), "liked": True},
-        )
-    assert before["match"] is None
-
-    async with _as(db, mark) as client:
-        voted = (
-            await client.post(
-                f"/api/v1/movie-night/{night.id}/votes",
-                json={"suggestionId": str(suggestion.id), "liked": True},
-            )
-        ).json()
-    # The push and the answer name the film, not the snapshot.
-    assert voted["match"]["title"] == "The Exorcist" and voted["match"]["year"] == 1973
-    sent = (
-        (await db.execute(select(Notification).where(Notification.user_id == craig.id)))
-        .scalars()
-        .all()
-    )
-    titles = [n.title for n in sent]
-    assert "It's a match — The Exorcist" in titles
-    # AJ2 (#411): "everyone", whatever the number, never "you both".
-    match = next(n for n in sent if n.title == "It's a match — The Exorcist")
-    # AL4 (#422): whoever is in, and it settles nothing until somebody says so.
-    assert match.body == "Everyone who's in picked it. Tap to settle on it."
-
-    # Opened later from the push: the night remembers it.
-    async with _as(db, craig) as client:
-        after = (await client.get(f"/api/v1/movie-night/{night.id}")).json()
-    assert after["match"] == {
-        "suggestionId": str(suggestion.id),
-        "movieId": str(film.id),
-        "title": "The Exorcist",
-        "year": 1973,
-        "posterPath": "/exorcist.jpg",
-        # AE10 (#355): where the disc is and how long it runs; this film has no copy and no
-        # runtime, and nothing has been logged.
-        "runtimeMinutes": None,
-        "places": [],
-        "loggedAt": None,
-    }
-    stored = await db.get(MovieNightSession, night.id)
-    assert stored is not None and stored.matched_suggestion_id == suggestion.id
-
-
 async def test_the_invite_key_names_the_night_and_the_person() -> None:
     night, person = uuid.uuid4(), uuid.uuid4()
     assert invite_key(night, person) == f"movie-night-invite:{night}:{person}"
@@ -506,208 +345,6 @@ async def test_unplanned_nights_remain_valid(db: AsyncSession) -> None:
         response = await client.post("/api/v1/movie-night", json={})
     assert response.status_code == 201, response.text
     assert response.json()["plannedStart"] is None
-
-
-async def test_night_details_show_each_person_history_rating_and_the_live_copy_place(
-    db: AsyncSession,
-) -> None:
-    from datetime import date
-    from decimal import Decimal
-
-    from src.models.collection_item import CollectionItem
-    from src.models.watch_log import WatchLog
-    from src.routers.movies import get_tmdb_client
-
-    class NoTmdb:
-        calls = 0
-
-        async def get_watch_providers(self, tmdb_id: int):
-            self.calls += 1
-            raise AssertionError("The shelf copy takes precedence over streaming")
-
-    tmdb = NoTmdb()
-
-    async def override_tmdb():
-        yield tmdb
-
-    craig, mark, outsider = (
-        await _person(db, "Craig"),
-        await _person(db, "Mark"),
-        await _person(db, "Other"),
-    )
-    night = await _night(db, craig, mark)
-    film, suggestion = await _suggest_exorcist(db, night, craig)
-    film.tmdb_id = 9552
-    film.imdb_id = "tt0070047"
-    film.imdb_ratings_id = "tt0070047"
-    film.imdb_rating = Decimal("8.1")
-    film.imdb_vote_count = 12345
-    film.imdb_ratings_checked_utc = datetime(2026, 10, 25, 2)
-    film.runtime_minutes = 122
-    db.add(
-        CollectionItem(
-            id=uuid.uuid4(), movie_id=film.id, formats=["blu_ray"], location="Front 2nd shelf"
-        )
-    )
-    db.add(
-        CollectionItem(
-            id=uuid.uuid4(),
-            movie_id=film.id,
-            formats=["dvd"],
-            location="Sold place",
-            listing_status="sold",
-        )
-    )
-    for person, when, rating, deleted, tmdb_id in [
-        (craig, date(2026, 10, 20), None, None, 9552),
-        (craig, date(2026, 9, 1), Decimal("4.5"), None, 9552),
-        (craig, date(2026, 10, 21), Decimal("1"), utcnow(), 9552),
-        (mark, date(2026, 10, 22), Decimal("2"), None, 9999),
-        (outsider, date(2026, 10, 23), Decimal("5"), None, 9552),
-    ]:
-        db.add(
-            WatchLog(
-                id=uuid.uuid4(),
-                movie_id=film.id,
-                user_id=person.id,
-                watched_at=when,
-                personal_rating=rating,
-                deleted_at=deleted,
-                tmdb_id=tmdb_id,
-            )
-        )
-    await db.flush()
-    async with _as(db, craig) as client:
-        app.dependency_overrides[get_tmdb_client] = override_tmdb
-        response = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-    assert response.status_code == 200, response.text
-    card = next(c for c in response.json()["items"] if c["suggestionId"] == str(suggestion.id))
-    assert card["people"] == [
-        {
-            "personId": str(craig.id),
-            "personName": craig.display_name,
-            "lastWatchedAt": "2026-10-20",
-            "personalRating": 4.5,
-        },
-        {
-            "personId": str(mark.id),
-            "personName": mark.display_name,
-            "lastWatchedAt": None,
-            "personalRating": None,
-        },
-    ]
-    assert card["locations"] == [{"location": "Front 2nd shelf", "section": None, "shelf": None}]
-    assert (
-        card["runtimeMinutes"],
-        card["imdbRating"],
-        card["imdbVotes"],
-        card["imdbCheckedAt"],
-    ) == (122, 8.1, 12345, "2026-10-25T02:00:00Z")
-    assert card["streamingOn"] == []
-    assert tmdb.calls == 0
-    film.imdb_id = "tt9999999"
-    await db.flush()
-    async with _as(db, craig) as client:
-        app.dependency_overrides[get_tmdb_client] = override_tmdb
-        changed = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-    changed_card = next(
-        c for c in changed.json()["items"] if c["suggestionId"] == str(suggestion.id)
-    )
-    assert changed_card["imdbId"] == "tt9999999"
-    assert changed_card["imdbRating"] is None and changed_card["imdbCheckedAt"] is None
-    film.deleted_at = utcnow()
-    await db.flush()
-    async with _as(db, craig) as client:
-        app.dependency_overrides[get_tmdb_client] = override_tmdb
-        historical = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-    historical_card = next(
-        c for c in historical.json()["items"] if c["suggestionId"] == str(suggestion.id)
-    )
-    assert (
-        next(p for p in historical_card["people"] if p["personId"] == str(craig.id))[
-            "lastWatchedAt"
-        ]
-        == "2026-10-20"
-    )
-
-
-async def test_unowned_night_metadata_is_cached_without_catalogue_or_copy_rows(
-    db: AsyncSession,
-) -> None:
-    from sqlalchemy import func
-
-    from src.models.collection_item import CollectionItem
-    from src.routers.movies import get_tmdb_client
-    from src.tmdb.models import Movie as TmdbMovie
-    from src.tmdb.models import WatchProviders
-
-    class Tmdb:
-        calls = 0
-
-        async def get_movie_full(self, tmdb_id: int):
-            assert not db.in_transaction()
-            self.calls += 1
-            return TmdbMovie(
-                id=tmdb_id,
-                title="Unowned",
-                original_title="Unowned",
-                overview="",
-                runtime=99,
-                imdb_id="tt0123456",
-            )
-
-        async def get_watch_providers(self, tmdb_id: int):
-            assert not db.in_transaction()
-            return WatchProviders.model_validate(
-                {
-                    "id": tmdb_id,
-                    "results": {
-                        "GB": {
-                            "link": "https://www.themoviedb.org/watch",
-                            "flatrate": [
-                                {
-                                    "provider_id": 8,
-                                    "provider_name": "A stream",
-                                    "logo_path": "/stream.jpg",
-                                }
-                            ],
-                        }
-                    },
-                }
-            )
-
-    tmdb = Tmdb()
-
-    async def override_tmdb():
-        yield tmdb
-
-    craig = await _person(db, "Craig")
-    night = await _night(db, craig)
-    suggestion = MovieNightSuggestion(
-        id=uuid.uuid4(), session_id=night.id, tmdb_id=98765, title="Unowned", suggested_by=craig.id
-    )
-    db.add(suggestion)
-    await db.flush()
-    before = (
-        await db.scalar(select(func.count()).select_from(Movie)),
-        await db.scalar(select(func.count()).select_from(CollectionItem)),
-    )
-    async with _as(db, craig) as client:
-        app.dependency_overrides[get_tmdb_client] = override_tmdb
-        first = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-        again = await client.get(f"/api/v1/movie-night/{night.id}/candidates")
-    assert first.status_code == 200, first.text
-    assert again.status_code == 200, again.text
-    card = first.json()["items"][0]
-    assert (card["runtimeMinutes"], card["imdbId"], card["movieId"]) == (99, "tt0123456", None)
-    assert card["streamingOn"] == ["A stream"]
-    assert card["streamingLink"] == "https://www.themoviedb.org/watch"
-    assert tmdb.calls == 1
-    after = (
-        await db.scalar(select(func.count()).select_from(Movie)),
-        await db.scalar(select(func.count()).select_from(CollectionItem)),
-    )
-    assert after == before
 
 
 async def test_a_night_is_sent_only_to_the_people_ticked(

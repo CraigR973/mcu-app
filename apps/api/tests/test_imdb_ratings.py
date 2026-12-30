@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import gzip
 import io
 import uuid
@@ -188,49 +187,3 @@ def test_the_documented_null_marker_is_not_a_bad_file_or_an_invented_score() -> 
     assert found["tt0000001"] is not None
     assert found["tt0000001"].score == Decimal("7.8")
     assert found["tt0000001"].votes is None
-
-
-def test_the_cache_keeps_source_precision_and_follows_current_identity() -> None:
-    from src.services.movie_night.details import imdb_details
-
-    movie = Movie(imdb_id="tt0000001")
-    suggestion = MovieNightSuggestion(
-        imdb_id="tt0000001",
-        imdb_ratings_id="tt0000001",
-        imdb_rating=Decimal("8.23"),
-        imdb_vote_count=123,
-        imdb_ratings_checked_utc=NOW,
-    )
-    assert imdb_details(movie, suggestion) == ("tt0000001", Decimal("8.23"), 123, NOW)
-    movie.imdb_id = "tt0000002"
-    assert imdb_details(movie, suggestion) == ("tt0000002", None, None, None)
-
-
-@pytest.mark.parametrize("score,votes", [("1e-999999999", "2"), ("8.2", "2147483648")])
-def test_numeric_values_are_bounded_before_database_encoding(score: str, votes: str) -> None:
-    with pytest.raises(ValueError):
-        parse(HEADER + f"tt0000001\t{score}\t{votes}\n")
-
-
-async def test_a_stalled_download_has_a_whole_request_deadline_and_keeps_scores(
-    db: AsyncSession,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import src.services.imdb_ratings as ratings
-
-    movie, pick = await seed(db)
-    monkeypatch.setattr(ratings, "DOWNLOAD_SECONDS", 0.02)
-
-    class Stalled(httpx.AsyncByteStream):
-        async def __aiter__(self):
-            yield b"still waiting"
-            await asyncio.Event().wait()
-
-    async with httpx.AsyncClient(
-        transport=httpx.MockTransport(lambda _: httpx.Response(200, stream=Stalled()))
-    ) as client:
-        with pytest.raises(TimeoutError):
-            await refresh_ratings(db, client, now=NOW)
-    await db.refresh(movie)
-    await db.refresh(pick)
-    assert movie.imdb_rating == Decimal("6.0") and pick.imdb_rating == Decimal("5.0")

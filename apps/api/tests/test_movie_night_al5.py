@@ -18,7 +18,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
-from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
+from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.notification import Notification
 from src.models.profile import Profile
 from src.models.watch_log import WatchLog
@@ -28,10 +28,8 @@ from src.services.movie_night.deciding import end, move, settle
 from src.services.movie_night.reminding import remind_planned
 from src.services.movie_night.sessions import morning_after, the_evening
 from src.services.reminders import run_reminders
-from tests.test_movie_night_ae10 import _film, _night, _reload, _watch
-from tests.test_movie_night_al2 import _list, _read
-from tests.test_movie_night_al2 import _tmdb as _tmdb
-from tests.test_movie_night_al3 import _home, _start, _told
+from tests.test_movie_night_ae10 import _night, _reload
+from tests.test_movie_night_al3 import _home, _told
 from tests.test_movie_night_al4 import (
     _agreed,
     _cards,
@@ -39,6 +37,7 @@ from tests.test_movie_night_al4 import (
     _person_on,
     _post,
     _quiet,
+    _read,
     _said_to,
     _say,
     _settle,
@@ -48,7 +47,6 @@ from tests.test_movie_night_send import RecordingSender, _as, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
 from tests.test_movie_night_send import pushes as pushes
-from tests.unique_ids import unique_id
 
 LONDON = ZoneInfo("Europe/London")
 
@@ -150,7 +148,7 @@ async def test_a_settled_night_closes_by_itself_the_next_morning(
         db,
         session=night,
         user=craig,
-        suggestion_id=uuid.UUID(heat),
+        film_id=uuid.UUID(heat),
         now=datetime(2031, 1, 15, 21, 0),
     )
     monkeypatch.setattr(closing, "publish", publish)
@@ -161,19 +159,6 @@ async def test_a_settled_night_closes_by_itself_the_next_morning(
     night = await _reload(db, night)
     assert (night.status, night.ended_at_utc) == ("ended", datetime(2031, 1, 16, 6, 0))
     assert told == ["ended"]
-
-
-async def test_a_night_with_picks_and_no_film_settled_closes_the_morning_after(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """AO1 (#434) changed this on purpose: such a night stayed open until somebody ended it. Now it
-    closes at six the morning after its last vote, and asks which film it was
-    (`test_movie_night_ao1.py`)."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, _ = await _agreed(db, craig, mark)
-
-    assert night.id not in await close_due(db, now=utcnow())
-    assert night.id in await close_due(db, now=utcnow() + timedelta(days=2))
 
 
 async def test_a_night_that_has_closed_itself_is_off_home(
@@ -206,103 +191,6 @@ async def test_a_night_that_has_closed_itself_is_off_home(
 # ---------------------------------------------------------------------------
 # A night that starts with a film
 # ---------------------------------------------------------------------------
-
-
-async def test_a_night_can_start_with_a_film_on_it(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    await _phone(db, mark)
-    for number in range(3):
-        await _film(db, f"Dealt {number}")
-    heat = await _film(db, "Heat")
-    heat.title = "Heat"
-    await db.flush()
-
-    night = await _start(db, craig, mark, film={"movieId": str(heat.id)})
-
-    row = await db.get(MovieNightSession, uuid.UUID(night["id"]))
-    assert row is not None
-    (first, *rest) = await _list(db, mark, row)
-    assert (first["title"], first["suggestedById"], first["myVote"]) == (
-        "Heat",
-        str(craig.id),
-        None,
-    )
-    assert len(rest) >= 3, "and the films the night was dealt, to pick from"
-    craigs = await _list(db, craig, row)
-    assert [film["myVote"] for film in craigs if film["title"] == "Heat"] == [True], "his pick"
-    assert pushes.sent != []
-    asked = await db.scalar(
-        select(Notification.body).where(Notification.user_id == mark.id).limit(1)
-    )
-    assert asked == f"{len(rest) + 1} films to pick from. Tap to open it."
-
-
-async def test_a_night_can_start_with_a_film_nobody_owns(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig = await _person(db, "Craig")
-    tmdb_id = unique_id()
-
-    night = await _start(db, craig, film={"tmdbId": tmdb_id, "title": "Rented Film", "year": 1999})
-
-    card = await db.scalar(
-        select(MovieNightSuggestion).where(
-            MovieNightSuggestion.session_id == uuid.UUID(night["id"]),
-            MovieNightSuggestion.tmdb_id == tmdb_id,
-        )
-    )
-    assert card is not None and (card.title, card.suggested_by) == ("Rented Film", craig.id)
-
-
-async def test_the_films_dealt_with_it_mind_everyone_asked(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """ "In nobody's diary" reads Mark's too, though he is asked after the films are dealt."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    genre = f"Genre {uuid.uuid4().hex[:8]}"
-    seen, fresh = await _film(db, "Seen", genre=genre), await _film(db, "Fresh", genre=genre)
-    heat = await _film(db, "Heat")
-    await _watch(db, mark, seen)
-
-    night = await _start(
-        db,
-        craig,
-        mark,
-        film={"movieId": str(heat.id)},
-        filters={"genre": genre, "inNeitherDiary": True},
-    )
-
-    on_it = set(
-        await db.scalars(
-            select(MovieNightSuggestion.movie_id).where(
-                MovieNightSuggestion.session_id == uuid.UUID(night["id"])
-            )
-        )
-    )
-    assert on_it == {heat.id, fresh.id}
-
-
-async def test_a_film_that_cannot_go_on_starts_nothing(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    trashed = await _film(db, "Binned")
-    trashed.deleted_at = utcnow()
-    await db.flush()
-    before = await db.scalar(select(func.count(MovieNightSession.id)))
-
-    async with _as(db, craig) as client:
-        answer = await client.post(
-            "/api/v1/movie-night",
-            json={"userIds": [str(mark.id)], "film": {"movieId": str(trashed.id)}},
-        )
-    assert answer.status_code in (404, 409, 422), answer.text
-    await db.rollback()
-
-    assert await db.scalar(select(func.count(MovieNightSession.id))) == before
-    assert pushes.sent == []
 
 
 async def test_a_night_cannot_be_planned_for_a_time_gone_by(
@@ -349,7 +237,7 @@ async def test_whoever_started_it_moves_it_and_everyone_else_hears_once(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, (heat, alien) = await _agreed(db, craig, mark, planned=_soon(3))
+    night, _ = await _agreed(db, craig, mark, planned=_soon(3))
     await _phone(db, mark)
     later = _soon(4)
 
@@ -367,8 +255,6 @@ async def test_whoever_started_it_moves_it_and_everyone_else_hears_once(
     moves = [title for title, _ in await _said_to(db, mark) if title.startswith("Movie night m")]
     assert len(moves) == 1
     assert not [t for t, _ in await _said_to(db, craig) if t.startswith("Movie night m")]
-    # What they had agreed on is as it was.
-    assert [film["suggestionId"] for film in moved.json()["matches"]] == [alien, heat]
 
 
 async def test_only_whoever_started_it_can_move_it(
@@ -473,7 +359,7 @@ async def test_an_invitation_still_waiting_to_go_says_the_new_time_instead(
         )
     )
     assert [(row.status, row.body) for row in rows] == [
-        ("queued", "Planned for 19 Jan 2031 at 19:00 GMT. 2 films to pick from. Tap to open it.")
+        ("queued", "Planned for 19 Jan 2031 at 19:00 GMT. 2 films on the list. Tap to open it.")
     ]
 
 
@@ -486,7 +372,7 @@ async def test_what_was_waiting_to_be_said_of_the_old_time_is_not(
         db, craig, mark, sam, films=("Heat",), planned=late + timedelta(days=3)
     )
     await _quiet(db, mark)
-    await settle(db, session=night, user=craig, suggestion_id=uuid.UUID(heat), now=late)
+    await settle(db, session=night, user=craig, film_id=uuid.UUID(heat), now=late)
     for number, day in enumerate((19, 20)):
         await move(
             db,
@@ -678,7 +564,7 @@ async def test_the_reminder_names_the_film_once_one_is_settled_on(
         db,
         session=night,
         user=craig,
-        suggestion_id=uuid.UUID(heat),
+        film_id=uuid.UUID(heat),
         now=datetime(2031, 1, 15, 20),
     )
 

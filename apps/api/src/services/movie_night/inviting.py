@@ -16,17 +16,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.movie_night import MovieNightSession, MovieNightSuggestion
 from src.models.notification import NotificationPreference
-from src.services.movie_night.sessions import film_face, session_suggestions
+from src.services.movie_list import standing_votes
+from src.services.movie_night.sessions import film_face
 
 
 def invite_body(films: int, settled_on: str | None = None) -> str:
-    """How many films there are to pick from; once one is settled on there is nothing to pick, and
+    """How many films are on the list; once one is settled on there is nothing to pick, and
     it names it (AL4)."""
     if settled_on is not None:
         return f"The film is {settled_on}. Tap to open it."
     if films == 0:
         return "Tap to open it."
-    return f"{films} film{'' if films == 1 else 's'} to pick from. Tap to open it."
+    return f"{films} film{'' if films == 1 else 's'} on the list. Tap to open it."
 
 
 async def about_the_films(db: AsyncSession, session: MovieNightSession) -> str:
@@ -37,7 +38,7 @@ async def about_the_films(db: AsyncSession, session: MovieNightSession) -> str:
         else None
     )
     return invite_body(
-        len(await session_suggestions(db, session=session)),
+        len({film.id for film, _, _, _ in await standing_votes(db)}),
         (await film_face(db, settled))[0] if settled is not None else None,
     )
 

@@ -43,10 +43,7 @@ from src.services.notifications import (
 )
 from src.services.own_phone import why_not_at_once
 from src.services.push_transport import set_push_sender
-from tests.test_movie_night_ae10 import _night
-from tests.test_movie_night_al2 import _read
 from tests.test_movie_night_al3 import _start
-from tests.test_movie_night_al4 import _cards, _finish, _pick, _settle
 from tests.test_movie_night_send import RecordingSender, _as, _person, _phone
 from tests.test_movie_night_send import _clear_overrides as _clear_overrides
 from tests.test_movie_night_send import db as db
@@ -279,36 +276,3 @@ async def test_a_phone_nothing_reaches_comes_before_any_setting(db: AsyncSession
     await db.flush()
 
     assert await why_not_at_once(db, sam, NIGHTS, utcnow()) == "cannotReach"
-
-
-async def test_only_somebody_who_has_finished_is_told_whether_they_will_hear_of_a_match(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    await _had_it(db, craig, timedelta(days=30))
-    night = await _night(db, craig, mark)
-    (heat,) = await _cards(db, night, craig, "Heat")
-
-    # Mark has no phone set up, which is his own business until he is waiting to hear.
-    await _pick(db, mark, night, heat)
-    assert (await _read(db, mark, night))["notToldBecause"] is None
-
-    assert (await _finish(db, mark, night))["notToldBecause"] == "noPhone"
-    assert (await _read(db, mark, night))["notToldBecause"] == "noPhone"
-    # It is each reader's own, and never said of anybody else.
-    assert (await _read(db, craig, night))["notToldBecause"] is None
-    async with _as(db, mark) as client:
-        listed = (await client.get("/api/v1/movie-night")).json()["items"]
-    assert [item["notToldBecause"] for item in listed] == [None]
-
-    await _turn_on(db, mark)
-    assert (await _read(db, mark, night))["notToldBecause"] is None
-
-    (await get_or_create_preferences(db, mark.id)).movie_night_enabled = False
-    await db.flush()
-    assert (await _read(db, mark, night))["notToldBecause"] == "switchedOff"
-
-    # Settled, so there is no match left to hear of.
-    await _pick(db, craig, night, heat)
-    await _settle(db, craig, night, heat)
-    assert (await _read(db, mark, night))["notToldBecause"] is None
