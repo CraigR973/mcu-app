@@ -486,8 +486,6 @@ async def test_nothing_to_do_is_an_empty_row_for_anyone(
         "reviews": [],
         "nightInvites": [],
         "nightInProgress": None,
-        "didYouWatch": [],
-        "tripDidYouWatch": [],
     }
 
 
@@ -554,8 +552,6 @@ async def test_no_planned_screening_reads_as_null_not_a_guess_ac2(
         "reviews": [],
         "nightInvites": [],
         "nightInProgress": None,
-        "didYouWatch": [],
-        "tripDidYouWatch": [],
     }
 
 

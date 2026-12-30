@@ -7,10 +7,9 @@ four were picked on, never settled, and ended by hand 3 to 14 days later.
 
 **The rule:** an open night with no votes closes ``UNTOUCHED_FOR`` after it started, or after
 its planned start when it has one. **One whose film is settled closes at six the next morning**:
-there was nothing left to do on it but watch the film, and from then Home asks whether they did
-(`diary.py`). **One somebody voted on, with no film settled, closes at six the morning after its
-evening** (AO1): the morning after its planned start, or its last vote if that came later; then
-Home asks which film it was, if any (`diary.py`). Its ``ended_at_utc`` is when it became due, not
+there was nothing left to do on it but watch the film. **One somebody voted on, with no film
+settled, closes at six the morning after its evening** (AO1): the morning after its planned start,
+or its last vote if that came later. Its ``ended_at_utc`` is when it became due, not
 when it was noticed, and its suggestions stay: a closed night keeps its history.
 
 **Computed when nights are read, not by a job.** The sketch asked for no new scheduled job;

@@ -7,7 +7,7 @@ to watch; there is no version of it where one of them may not vote. Every read h
 **Who is in, and what they agree on** (AL4, #422) is `services/movie_night/agreement.py`; what
 changes it is `sessions.py` (picking) and `deciding.py` (opening, finishing, not making it,
 settling, and a new time). Each write holds the night first, and delivers what it had to say after
-the commit. The morning after is `diary.py` (AL5).
+the commit.
 
 **Realtime is Postgres `LISTEN`/`NOTIFY` with SSE** (`DECISIONS.md` #113), not Supabase
 Realtime — §8.4 names a product this app has never had. The listener's connection
@@ -21,7 +21,6 @@ import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
-from datetime import datetime
 from decimal import Decimal
 
 import structlog
@@ -53,7 +52,6 @@ from src.schemas.movie_night import (
     MoveRequest,
     MovieNightSessionListResponse,
     MovieNightSessionResponse,
-    OwnViewingResponse,
     ParticipantResponse,
     PersonFilmResponse,
     PersonResponse,
@@ -65,8 +63,6 @@ from src.schemas.movie_night import (
     VoteRequest,
     VoteResponse,
     WatchedByResponse,
-    WatchedRequest,
-    WatchedResponse,
 )
 from src.schemas.told import Told
 from src.services.movie_night.agreement import agreed_films, closest_films, lapsed_for
@@ -92,19 +88,6 @@ from src.services.movie_night.details import (
     imdb_details,
     people_history,
 )
-from src.services.movie_night.diary import (
-    FilmInTrash,
-    afterwards,
-    for_themselves,
-    london_day,
-    say_watched,
-    spoke_for_everyone,
-    still_to_choose,
-    still_to_say,
-    take_it_back,
-    viewings_that_evening,
-)
-from src.services.movie_night.home import watch_choices
 from src.services.movie_night.inviting import about_the_films, with_the_time
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.realtime import broadcaster
@@ -125,7 +108,6 @@ from src.services.movie_night.sessions import (
     record_vote,
     refuse_if_over,
     session_suggestions,
-    the_evening,
 )
 from src.services.notifications import queue_notification
 from src.services.own_phone import why_not_at_once
@@ -321,90 +303,6 @@ async def _response(
             and how_far.get(reader.id, Progress()).is_done
             else None
         ),
-        watched=await _watched(
-            db,
-            session,
-            reader,
-            how_far,
-            {person_id: name for person_id, name in people},
-            now,
-            whole=whole,
-        ),
-    )
-
-
-async def _watched(
-    db: Database,
-    session: MovieNightSession,
-    reader: Profile,
-    how_far: dict[uuid.UUID, Progress],
-    names: dict[uuid.UUID, str],
-    now: datetime,
-    *,
-    whole: bool,
-) -> WatchedResponse | None:
-    """AL5 (#422): from the morning after a settled night, whether they watched it. Also of a night
-    logged before then, by the button that spoke for everyone who was in. Since AO1 (#434), from
-    the morning after a night nobody settled, which film it was, if any."""
-    if session.settled_suggestion_id is None and session.logged_at_utc is None:
-        return await _which_was_it(db, session, reader, how_far, now)
-    evening = the_evening(session)
-    gone = evening is not None and evening[1] <= now
-    film_id = session.settled_suggestion_id or session.logged_suggestion_id
-    film = await db.get(MovieNightSuggestion, film_id) if film_id is not None else None
-    if film is None or not (gone or session.logged_at_utc is not None):
-        return None
-    day = evening[0] if evening is not None else london_day(session.logged_at_utc or now)
-    seen = await viewings_that_evening(db, film, how_far, day)
-    for_everyone = spoke_for_everyone(session, how_far)
-    watched = [
-        person
-        for person, part in how_far.items()
-        if part.watched or (part.is_in and (for_everyone or person in seen))
-    ]
-    mine = how_far.get(reader.id, Progress())
-    own = seen.get(reader.id)
-    return WatchedResponse(
-        day=day,
-        asked=still_to_say(session, how_far, reader.id, seen, now),
-        justYou=for_themselves(how_far, reader.id, seen),
-        you=True if reader.id in watched else mine.watched,
-        canUndo=mine.watched is not None,
-        by=[PersonResponse(id=person, displayName=names[person]) for person in watched],
-        viewing=(
-            OwnViewingResponse(
-                id=own.id,
-                rating=float(own.personal_rating) if own.personal_rating is not None else None,
-            )
-            if whole and own is not None
-            else None
-        ),
-        byRule=session.settled_late_at_utc is not None and session.settled_by is None,
-    )
-
-
-async def _which_was_it(
-    db: Database,
-    session: MovieNightSession,
-    reader: Profile,
-    how_far: dict[uuid.UUID, Progress],
-    now: datetime,
-) -> WatchedResponse | None:
-    """AO1 (#434): the morning after a night nobody settled, which of its films it was, if any:
-    asked of whoever was in until somebody says a film, and then the night is settled on it. "None
-    of these" stays said here, with its Undo."""
-    after = await afterwards(db, session, how_far)
-    if after is None or after.gone > now:
-        return None
-    mine = how_far.get(reader.id, Progress())
-    return WatchedResponse(
-        day=after.day,
-        asked=still_to_choose(after, how_far, reader.id, now),
-        justYou=for_themselves(how_far, reader.id, after.diary),
-        you=mine.watched,
-        canUndo=mine.watched is not None,
-        choices=await watch_choices(db, after.films),
-        byRule=after.by_rule,
     )
 
 
@@ -1115,43 +1013,6 @@ async def cast_vote(
     # AE10's card says where the disc is (proposal D).
     cards = await _film_cards(db, session, [suggestion]) if match is not None else []
     return VoteResponse(recorded=True, match=cards[0] if cards else None)
-
-
-@router.post("/movie-night/{session_id}/log", response_model=MovieNightSessionResponse)
-async def say_whether_watched(
-    session_id: uuid.UUID,
-    user: SignedInUser,
-    db: Database,
-    payload: WatchedRequest | None = None,
-) -> MovieNightSessionResponse:
-    """AL5 (#422) — "Did you watch it?", asked the morning after a settled night: for everyone who
-    was in, for the caller alone, or neither. With a null ``watched``, the caller takes it back.
-
-    AE10 (#355) logged the match, for everyone, as soon as there was one. Now only a film settled
-    on can be, and each viewing is dated the evening it was for. With no body it is "yes, for
-    everyone", as a build from before AL5 asks it. A film nobody owns gets its row from the
-    suggestion's snapshot, with no copy.
-    """
-    await close_due(db)
-    session = await _session_for(db, session_id, user)
-    said = payload or WatchedRequest()
-    try:
-        if said.watched is None:
-            await take_it_back(db, session=session, user=user)
-        else:
-            await say_watched(
-                db,
-                session=session,
-                user=user,
-                watched=said.watched,
-                everyone=said.everyone,
-                suggestion_id=said.suggestionId,
-            )
-    except (NightRefused, FilmInTrash) as exc:
-        raise _refused(exc) from exc
-    await db.commit()
-    await db.refresh(session)
-    return await _response(db, session, user)
 
 
 async def _events(session_id: uuid.UUID) -> AsyncIterator[str]:

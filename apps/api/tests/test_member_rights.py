@@ -119,8 +119,6 @@ SIGNED_IN_WRITES = frozenset(
         # AN1 (#430): saying tickets are booked, and taking it back.
         ("POST", "/api/v1/cinema-trips/{trip_id}/tickets"),
         ("POST", "/api/v1/cinema-trips/{trip_id}/tickets/undo"),
-        # AN2 (#430): "Did you watch it?" after a trip, and taking it back.
-        ("POST", "/api/v1/cinema-trips/{trip_id}/watched"),
         ("POST", "/api/v1/feeling-lucky"),
         ("POST", "/api/v1/movie-night"),
         ("POST", "/api/v1/movie-night/join/{invite_token}"),
@@ -128,7 +126,6 @@ SIGNED_IN_WRITES = frozenset(
         ("POST", "/api/v1/movie-night/{session_id}/send"),
         ("POST", "/api/v1/movie-night/{session_id}/suggestions"),
         ("POST", "/api/v1/movie-night/{session_id}/votes"),
-        ("POST", "/api/v1/movie-night/{session_id}/log"),
         ("POST", "/api/v1/movie-night/{session_id}/done"),
         ("POST", "/api/v1/movie-night/{session_id}/cant-make-it"),
         ("POST", "/api/v1/movie-night/{session_id}/settle"),
@@ -216,8 +213,8 @@ def test_the_member_gates_are_exactly_the_pinned_ones() -> None:
         f"opened to members: {sorted(signed_in - SIGNED_IN_WRITES)}"
     )
     # AJ4 (#417) opened its 3 import calls, AL4 (#422) a night's 3 answers, AN1 (#430) a
-    # trip's 2 ticket calls, and AN2 its "Did you watch it?".
-    assert (len(full), len(signed_in)) == (28, 50)
+    # trip's 2 ticket calls. AT1 (#474) removed "Did you watch it?", a night's and a trip's.
+    assert (len(full), len(signed_in)) == (28, 48)
 
 
 async def test_mark_keeps_every_write_he_had() -> None:

@@ -17,7 +17,6 @@ export function NightCard({ id, row }: { id: string; row: NightRow }) {
         <span className="block break-words font-display text-base font-semibold leading-tight">{row.title}</span>
         <span className="block text-sm text-muted-foreground">{row.line}</span>
         {row.warning ? <span className="block text-xs font-semibold text-warning">{row.warning}</span> : null}
-        {row.asks ? <span className="block text-xs font-semibold text-primary">{row.asks}</span> : null}
       </span>
       <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </Link>

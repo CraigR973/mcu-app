@@ -7,7 +7,6 @@ import type { MovieNightCandidate, MovieNightCandidateList, MovieNightMatch, Mov
 import { AddFilmSheet, type FilmToAdd } from '@/components/movie-night/AddFilmSheet'
 import { EndSheet, MoveSheet, NightFoot, PlannedLine } from '@/components/movie-night/ChangeNight'
 import { EndedFilm } from '@/components/movie-night/EndedFilm'
-import { WhichFilm } from '@/components/movie-night/WhichFilm'
 import { AddedSince, ClosestFilms, WaitingFor, YourPicks } from '@/components/movie-night/FinishedPicking'
 import { MatchCard } from '@/components/movie-night/MatchCard'
 import { NightFilms } from '@/components/movie-night/NightFilms'
@@ -334,7 +333,6 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
       </div>
     )
     const unopened = notOpened(night, you)
-    const watched = (updated: MovieNightSession) => void putNight(queryClient, updated)
     const since = addedSince(night, cards, me)
 
     if (stage === 'settled' && night.settled) {
@@ -345,7 +343,6 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           you={you}
           busy={busy}
           headingRef={heading}
-          onWatched={watched}
           onChooseAnother={() => change.mutate(() => settleMovieNight(id, null))}
           onAsk={() => setSheet('ask')}
           onCantMakeIt={cantMakeIt}
@@ -436,14 +433,9 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
     }
     if (stage === 'over') {
       const film = filmOf(night)
-      // AO1 (#434): nobody settled, and it could have been more than one film, or none matched.
-      const choices = night.watched?.choices ?? []
-      const choosing = choices.length > 1 || (choices.length === 1 && !film)
       return (
         <>
-          {choosing ? (
-            <div className="mb-4"><WhichFilm night={night} you={you} onWatched={watched} /></div>
-          ) : film ? <div className="mb-4"><EndedFilm night={night} film={film} you={you} onWatched={watched} /></div> : null}
+          {film ? <div className="mb-4"><EndedFilm night={night} film={film} you={you} /></div> : null}
           <header>
             {title(nightTitle(night, you))}
             <PlannedLine night={night} className="mt-0.5" />

@@ -18,7 +18,6 @@ export interface NightRow {
   line: string
   /** What wants looking at: somebody who has not been told, or a question still open. */
   warning?: string | null
-  asks?: string
 }
 
 /** When it is for: its planned time, or when it was started. */
@@ -79,19 +78,18 @@ export function openRow(night: MovieNightSession, you: string | undefined, now =
   }
 }
 
-/** "11 Oct, with Mark", and whether there is still something to say of it. */
+/** "11 Oct, with Mark" */
 export function pastRow(night: MovieNightSession, you: string | undefined, now = Date.now()): NightRow {
   const film = filmOf(night)
   const me = night.people.find((person) => person.id === you)
-  const day = night.watched?.day ?? londonDate(nightTime(night))
+  const day = londonDate(nightTime(night))
   const date = day.slice(0, 4) === londonDate(now).slice(0, 4) ? formatDayMonth(day) : formatShortDate(day)
   const others = othersIn(night, you).filter((person) => person.isIn ?? true).map((person) => person.displayName)
   const company = me && !(me.isIn ?? true) ? ' · without you' : others.length > 0 ? `, with ${listNames(others)}` : ', just you'
-  const became = wasCalledOff(night) ? ' · called off' : night.watched?.you === false ? ' · not watched' : ''
+  const became = wasCalledOff(night) ? ' · called off' : ''
   return {
     film,
     title: film?.title ?? nightTitle(night, you, now),
     line: film ? `${date}${company}${became}` : wasCalledOff(night) ? 'Called off' : 'No film settled on',
-    asks: night.watched?.asked ? 'Did you watch it?' : undefined,
   }
 }

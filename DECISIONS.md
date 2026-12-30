@@ -11374,3 +11374,18 @@ contemporaneous.
      secure site. A member's phone now loads those pictures from the two shops, without a referrer.
      Second Sight, Powerhouse and Zavvi are not allowed; `test_shop_picture_hosts.py` lists them, so a new
      sale shop needs a choice, and `shop-pictures.spec.ts` draws Deals under the header's image rule.
+
+474. **Films are logged on Letterboxd, so the app stops asking, and movie night becomes one list
+     (30 Dec).** The owner's choices, in chat. Two releases, Group AT.
+     - **The morning-after "Did you watch it?" goes** (AT1), for movie nights and cinema trips:
+       the question, its answers, and the diary entries and stars it wrote. Viewings already logged
+       stay, as do the columns and tables behind them: nothing is dropped. Manual logging from a
+       film's page is untouched. Supersedes the asking in #427, #430 and #434. A settled night
+       still closes itself at six the next morning.
+     - **Adding a film to a night stays on the film's page** (AT1), saying which night took it,
+       with a link there.
+     - **Next, one big list** (AT2): everybody adds any film to it, adding one already there is an
+       upvote, and the ten dealt films are only for inspiration. Matching, "I'm done" and the
+       closest films go; anyone going can make the final pick; upvotes are shown by name; and a
+       person's upvote clears when the film next appears in their diary. *Rejected:* keeping
+       matching as an optional tie-break.

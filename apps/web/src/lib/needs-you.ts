@@ -1,7 +1,6 @@
 import type { AssignedReview, NeedsYou, NeedsYouItem } from '@mcu/shared'
 
 import { othersTripCopy, tripNeedsYouCopy } from './cinema-trips'
-import { questionWords, watchKey, type ShownWatch } from './did-you-watch'
 import type { ShownInvite } from './night-invites'
 import { inviteWords, turnedDownWords } from './night-words'
 import { formatDayMonth } from './utils'
@@ -87,8 +86,6 @@ export interface NeedsYouRowData {
   /** AL4: the night itself: whether its film is settled, and whether the reader has just said they
    *  can't make it. */
   night?: { sessionId: string; settled: boolean; turnedDown: boolean }
-  /** AL5 (#422): a settled night whose evening has gone, for them to say whether they watched it. */
-  watch?: ShownWatch
 }
 
 type Review = Pick<AssignedReview, 'id' | 'title' | 'question' | 'status'> & Partial<Pick<AssignedReview, 'assignedTo' | 'assigneeName'>>
@@ -104,12 +101,9 @@ type Reader = { id: string; displayName?: string; role?: string }
  *
  * AL3 (#422): a movie night somebody is waiting on them for is first. It is only ever their own.
  * AL4: one they have just turned down keeps its place, with the way to take that back.
- *
- * AL5 (#422): then "Did you watch it?", the morning after a settled night, or since AN2 (#430) a
- * cinema trip.
  */
 export function needsYouRows(
-  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[]; didYouWatch?: ShownWatch[] },
+  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[] },
   reader: Reader | null | undefined,
   app: NeedsYouRowData[] = [],
 ): NeedsYouRowData[] {
@@ -121,13 +115,6 @@ export function needsYouRows(
       poster: null, film: '', posters: invite.posters, label: 'You', own: true, ownerId: reader?.id ?? null,
       night: { sessionId: invite.sessionId, settled: Boolean(invite.settledOn), turnedDown: Boolean(invite.turnedDown) },
     })),
-    ...(data.didYouWatch ?? []).map((watch) => {
-      const { title, detail } = questionWords(watch)
-      return {
-        key: `watch:${watchKey(watch)}`, kind: watch.tripId ? 'trip' as const : 'night' as const, title, detail, to: null, poster: watch.posterPath,
-        film: watch.title, label: 'You', own: true, ownerId: reader?.id ?? null, watch,
-      }
-    }),
     ...(data.trips ?? []).map((trip) => {
       const own = mine(trip.owner?.profileId)
       const copy = own || !trip.owner ? tripNeedsYouCopy(trip) : othersTripCopy(trip, trip.owner.name, reader?.displayName)

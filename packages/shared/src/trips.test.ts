@@ -47,7 +47,6 @@ const trip = {
       venueName: 'ODEON Glasgow Quay' },
   ],
   // AN2 (#430): the API sends null until the morning after.
-  watched: null,
 }
 
 describe('a cinema trip', () => {
@@ -59,16 +58,6 @@ describe('a cinema trip', () => {
   it('reads a trip from before AN1 as nobody having said they booked (#430)', () => {
     const { tickets: _tickets, ...before } = trip
     expect(cinemaTripSchema.parse(before).tickets).toEqual([])
-  })
-
-  it('reads a trip from before AN2 as asking nothing, and a trip after its showing as a night does (#430)', () => {
-    const { watched: _watched, ...before } = trip
-    expect(cinemaTripSchema.parse(before).watched).toBeNull()
-    const watched = { day: '2026-11-09', asked: false, justYou: false, you: true, canUndo: true,
-      by: [{ id, displayName: 'Craig' }], viewing: { id: other, rating: null } }
-    // AO1's two fields (#434) are a night's alone: a trip's are always empty.
-    expect(cinemaTripSchema.parse({ ...trip, watched }).watched).toEqual({ ...watched, choices: [], byRule: false })
-    expect(cinemaTripSchema.safeParse({ ...trip, watched: { ...watched, day: '9 Nov' } }).success).toBe(false)
   })
 
   it('refuses a ticket with no answer to take back', () => {

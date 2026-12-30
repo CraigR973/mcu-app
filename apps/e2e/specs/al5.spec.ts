@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
+import { phoneShots } from '../support/phone.ts'
 import { pushesTo, registerDevice } from '../support/push.ts'
 import { expect, test } from '../support/test.ts'
 
@@ -39,7 +40,7 @@ test.describe('AL5 before and after (#422)', () => {
     expect(db.scalar(`SELECT count(*) FROM movies WHERE id = ${sql(FILM.id)}`)).toBe('0')
   })
 
-  test('a film’s page starts a night with it on first, and the morning after Home asks, once, whether it was watched', async ({ signedIn, db }, testInfo) => {
+  test('a film’s page starts a night with it on first, stays put, and nothing asks about it the morning after', async ({ signedIn, db }, testInfo) => {
     // With no night open, a film's page starts one, and says what becomes of the film.
     const craig = (await signedIn('Craig')).page
     await craig.setViewportSize(MOBILE)
@@ -50,6 +51,17 @@ test.describe('AL5 before and after (#422)', () => {
     await sheet.getByRole('checkbox', { name: 'Mark' }).check()
     await craig.screenshot({ path: testInfo.outputPath('al5-from-a-film-390.png') })
     await sheet.getByRole('button', { name: 'Start and ask Mark' }).click()
+    // The film's page stays, says so, and links to the night (AT1).
+    await expect(craig.getByRole('status').filter({ hasText: 'Added to ' })).toBeVisible()
+    await expect(craig).toHaveURL(new RegExp(`/movies/${FILM.id}$`))
+    // As a phone shows it, light and dark: added again, to the night now open, it says the same.
+    await phoneShots(signedIn, 'Craig', 'at1-added', `/movies/${FILM.id}`, {
+      ready: async (page) => {
+        await page.getByRole('button', { name: 'Add to movie night' }).click()
+        await expect(page.getByRole('link', { name: 'View the night' })).toBeVisible()
+      },
+    }, testInfo)
+    await craig.getByRole('link', { name: 'View the night' }).click()
     await expect(craig).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
     nightId = idOf(craig)
     const path = `/movie-night/${nightId}`
@@ -76,40 +88,15 @@ test.describe('AL5 before and after (#422)', () => {
     expect(await frame(mark)).toEqual(STILL)
     await mark.screenshot({ path: testInfo.outputPath('al5-coming-up-390.png') })
 
-    // Nothing is logged by agreeing on a film. The next day, Home asks.
-    const diaries = () => db.scalar(`SELECT coalesce(string_agg(p.display_name || ' ' || coalesce(w.personal_rating::text, 'unrated'), ', ' ORDER BY p.display_name), '')
-      FROM watch_log w JOIN profiles p ON p.id = w.user_id WHERE w.movie_id = ${sql(FILM.id)} AND w.deleted_at IS NULL`)
-    expect(diaries()).toBe('')
+    // Nothing is logged by agreeing on a film, and nothing asks the next day (AT1, #474).
+    const diaries = () => db.scalar(`SELECT count(*) FROM watch_log WHERE movie_id = ${sql(FILM.id)}`)
     db.sql(`UPDATE movie_night_sessions SET created_at = created_at - interval '30 hours', settled_at_utc = settled_at_utc - interval '30 hours' WHERE id = ${sql(nightId)}`)
-    await craig.goto('/')
-    const asked = craig.getByRole('region', { name: /Needs you/ }).getByRole('listitem').filter({ hasText: FILM.title })
-    // "Last night", or its day when this runs in the small hours.
-    await expect(asked.getByText(new RegExp(`^Did you watch ${FILM.title} (last night|on \\w{3} \\d{1,2} \\w{3}( \\d{4})?)\\?$`))).toBeVisible()
-    await craig.screenshot({ path: testInfo.outputPath('al5-did-you-watch-390.png') })
-    const yes = craig.getByRole('button', { name: 'Yes, log it for us both' })
-    await yes.click()
-    await expect(craig.getByText('Logged for you and Mark')).toBeFocused()
-    expect(diaries()).toBe('Craig unrated, Mark unrated')
-
-    // Undo takes back all of it, and asks again.
-    await craig.getByRole('button', { name: 'Undo' }).click()
-    await expect(yes).toBeFocused()
-    expect(diaries()).toBe('')
-    await yes.click()
-    await craig.getByRole('group', { name: `Your rating for ${FILM.title}` }).getByRole('button', { name: '4 stars' }).click()
-    await expect.poll(diaries).toBe('Craig 4.0, Mark unrated')
-    expect(await frame(craig)).toEqual(STILL)
-    await craig.screenshot({ path: testInfo.outputPath('al5-logged-390.png') })
-
-    // Asked once: not of Mark, who was spoken for, nor of Craig again. Mark can still take it back.
     for (const page of [mark, craig]) {
       await page.goto('/')
       await expect(page.getByRole('region', { name: 'Featured film' }).or(page.getByRole('group', { name: 'Feeling lucky' })).first()).toBeVisible()
       await expect(page.getByText(/^Did you watch /)).toHaveCount(0)
     }
-    await mark.goto(path)
-    await expect(mark.getByText('Logged for you and Craig')).toBeVisible()
-    await expect(mark.getByRole('button', { name: 'Undo' })).toBeVisible()
+    expect(diaries()).toBe('0')
 
     // And the night is remembered by its film.
     await craig.goto('/movie-night')

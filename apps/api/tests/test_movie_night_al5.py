@@ -1,21 +1,15 @@
-"""AL5 (#422): before and after. A night from a film, a new time, the day's reminder, and "Did you
-watch it?" the morning after.
+"""AL5 (#422): before and after. A night from a film, a new time and the day's reminder.
 
-**What this proves:** everyone who was in is asked once, from six the next morning, and nothing is
-logged unless somebody says so; an answer is for everyone or for one person, dated the evening it
-was for, never a second viewing, and taken back exactly; a settled night closes itself; a night can
-start with a film on it; whoever started it can give it a new time and everyone else hears; a
-planned night is mentioned again on its day; and one that is called off says so.
-
-Two people answering in the same instant need two transactions, so that case is in
-`test_movie_night_concurrency.py`.
+**What this proves:** a settled night closes itself and nothing asks about it the morning after
+(AT1, #474); a night can start with a film on it; whoever started it can give it a new time and
+everyone else hears; a planned night is mentioned again on its day; and one that is called off
+says so.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime, timedelta
-from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -24,7 +18,6 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.clock import utcnow
-from src.models.movie import Movie
 from src.models.movie_night import MovieNightParticipant, MovieNightSession, MovieNightSuggestion
 from src.models.notification import Notification
 from src.models.profile import Profile
@@ -32,8 +25,6 @@ from src.models.watch_log import WatchLog
 from src.services.movie_night import sessions as night_sessions
 from src.services.movie_night.closing import close_due, evening_gone_at
 from src.services.movie_night.deciding import end, move, settle
-from src.services.movie_night.diary import film_row, say_watched, take_it_back
-from src.services.movie_night.home import did_you_watch
 from src.services.movie_night.reminding import remind_planned
 from src.services.movie_night.sessions import morning_after, the_evening
 from src.services.reminders import run_reminders
@@ -62,233 +53,9 @@ from tests.unique_ids import unique_id
 LONDON = ZoneInfo("Europe/London")
 
 
-async def _last_night(
-    db: AsyncSession,
-    *people: Profile,
-    ago: timedelta = timedelta(hours=26),
-    cant: tuple[Profile, ...] = (),
-) -> MovieNightSession:
-    """Everyone picked it and settled on it, that long ago: its evening has gone. ``cant`` were
-    on it too, and then couldn't make it."""
-    night, (card,) = await _agreed(db, *people, *cant, films=("Heat",))
-    for person in cant:
-        await _leave(db, person, night)
-    await _settle(db, people[0], night, card)
-    await db.execute(
-        update(MovieNightSession)
-        .where(MovieNightSession.id == night.id)
-        .values(settled_at_utc=utcnow() - ago, created_at=utcnow() - ago - timedelta(hours=1))
-    )
-    return await _reload(db, night)
-
-
-async def _film_of(db: AsyncSession, night: MovieNightSession) -> Movie:
-    card = await db.get(MovieNightSuggestion, night.settled_suggestion_id)
-    assert card is not None
-    movie = await film_row(db, card)
-    assert movie is not None
-    return movie
-
-
-async def _diaries(db: AsyncSession, film: Movie) -> dict[uuid.UUID, list[WatchLog]]:
-    """Every viewing of ``film`` not in the Trash, by whose it is."""
-    rows = await db.scalars(
-        select(WatchLog)
-        .where(WatchLog.movie_id == film.id, WatchLog.deleted_at.is_(None))
-        .order_by(WatchLog.watched_at)
-        .execution_options(populate_existing=True)
-    )
-    diaries: dict[uuid.UUID, list[WatchLog]] = {}
-    for row in rows:
-        diaries.setdefault(row.user_id, []).append(row)
-    return diaries
-
-
-async def _answer(
-    db: AsyncSession,
-    who: Profile,
-    night: MovieNightSession,
-    watched: bool | None,
-    *,
-    everyone: bool = True,
-) -> dict:
-    return await _say(db, who, night, "log", {"watched": watched, "everyone": everyone})
-
-
-async def _refused(
-    db: AsyncSession, who: Profile, night: MovieNightSession, what: str, body: dict
-) -> tuple[int, str]:
-    answer: Response = await _post(db, who, night, what, body)
-    return answer.status_code, answer.json()["detail"]
-
-
-async def _asked(db: AsyncSession, who: Profile) -> list[dict]:
-    return list((await _home(db, who))["didYouWatch"])
-
-
-def _who(people: list[dict]) -> set[uuid.UUID]:
-    return {uuid.UUID(person["id"]) for person in people}
-
-
 # ---------------------------------------------------------------------------
 # Who is asked, and when
 # ---------------------------------------------------------------------------
-
-
-async def test_everyone_who_was_in_is_asked_the_morning_after(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark, sam = await _three(db)
-    robin = await _person(db, "Robin")
-    night = await _last_night(db, craig, mark, cant=(sam,))
-    day = the_evening(night)
-    film = await _film_of(db, night)
-    assert day is not None
-
-    (asked,) = await _asked(db, craig)
-
-    assert asked == {
-        "sessionId": str(night.id),
-        "movieId": str(film.id),
-        "title": "Heat",
-        "posterPath": None,
-        "day": day[0].isoformat(),
-        "plannedStart": None,
-        "withNames": [mark.display_name],
-        "watchedNames": [],
-        "justYou": False,
-        # AO1 (#434): only a night nobody settled has films to choose from.
-        "choices": [],
-    }
-    assert [ask["withNames"] for ask in await _asked(db, mark)] == [[craig.display_name]]
-    assert await _asked(db, sam) == [], "Sam couldn't make it"
-    assert await _asked(db, robin) == [], "Robin was never on it"
-    # It is a question, not something to buzz a phone about.
-    said = [title for who in (craig, mark) for title, _ in await _said_to(db, who)]
-    assert not [title for title in said if "watch" in title]
-
-
-async def test_nobody_is_asked_before_six_or_after_a_week(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, (heat,) = await _agreed(db, craig, mark, films=("Heat",))
-    # Settled at nine one July evening. Six in London is five in UTC.
-    await settle(
-        db,
-        session=night,
-        user=craig,
-        suggestion_id=uuid.UUID(heat),
-        now=datetime(2031, 7, 15, 20, 0),
-    )
-
-    async def asked_at(now: datetime) -> int:
-        return len(await did_you_watch(db, mark, now))
-
-    assert await asked_at(datetime(2031, 7, 15, 23, 0)) == 0, "the film may still be on"
-    assert await asked_at(datetime(2031, 7, 16, 4, 59)) == 0
-    assert await asked_at(datetime(2031, 7, 16, 5, 0)) == 1
-    assert await asked_at(datetime(2031, 7, 23, 5, 0)) == 1
-    assert await asked_at(datetime(2031, 7, 23, 5, 1)) == 0, "Home stops asking after a week"
-
-
-async def test_a_planned_night_is_asked_about_after_its_own_evening(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Settled on Monday for Saturday: nobody has watched it on Tuesday."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    saturday = datetime(2031, 1, 18, 20, 0)
-    night, (heat,) = await _agreed(db, craig, mark, films=("Heat",), planned=saturday)
-    await settle(
-        db,
-        session=night,
-        user=craig,
-        suggestion_id=uuid.UUID(heat),
-        now=datetime(2031, 1, 13, 21, 0),
-    )
-
-    assert await did_you_watch(db, mark, datetime(2031, 1, 14, 9, 0)) == []
-    (ask,) = await did_you_watch(db, mark, datetime(2031, 1, 19, 6, 0))
-    assert (ask.day, ask.plannedStart) == (date(2031, 1, 18), saturday)
-
-
-async def test_the_nights_own_page_goes_on_asking(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark, ago=timedelta(days=30))
-
-    assert await _asked(db, craig) == []
-    craigs = await _read(db, craig, night)
-
-    assert craigs["status"] == "ended"
-    assert craigs["watched"] == {
-        "day": the_evening(night)[0].isoformat(),  # type: ignore[index]
-        "asked": True,
-        "justYou": False,
-        "you": None,
-        "canUndo": False,
-        "by": [],
-        "viewing": None,
-        # AO1 (#434): only a night nobody settled has films to choose from, or a film by rule.
-        "choices": [],
-        "byRule": False,
-    }
-
-
-async def test_a_night_with_nothing_settled_asks_nobody(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """A match is not an answer to which film it was: two were agreed on, and their evening has
-    not gone, as the picks were made just now. Once it has, AO1 (#434) asks which."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, _ = await _agreed(db, craig, mark)
-    night.created_at = utcnow() - timedelta(days=3)
-    await db.flush()
-
-    assert await _asked(db, craig) == []
-    assert (await _read(db, craig, night))["watched"] is None
-    assert await _refused(db, craig, night, "log", {}) == (
-        409,
-        "Nobody settled on a film for that night",
-    )
-
-
-async def test_a_night_called_off_before_its_time_asks_nobody(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark, ago=timedelta(days=4))
-    night.planned_start_utc = utcnow() - timedelta(days=2)
-    night.status, night.ended_at_utc = "ended", utcnow() - timedelta(days=3)
-    await db.flush()
-
-    assert await _asked(db, craig) == []
-    assert (await _read(db, craig, night))["watched"] is None
-    assert await _refused(db, craig, night, "log", {}) == (409, "That movie night was called off")
-
-    # Ended once it had started is only somebody tidying up: they may well have watched it.
-    night.ended_at_utc = utcnow() - timedelta(days=2) + timedelta(minutes=10)
-    await db.flush()
-    assert len(await _asked(db, craig)) == 1
-
-
-async def test_somebody_whose_diary_already_has_it_is_not_asked(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Letterboxd is read each morning: it may have answered for them (#407)."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    day = the_evening(night)[0]  # type: ignore[index]
-    await _watch(db, mark, film, day=day, viewing_id="910000001")
-
-    assert await _asked(db, mark) == []
-    (craigs,) = await _asked(db, craig)
-    assert (craigs["watchedNames"], craigs["justYou"]) == ([mark.display_name], True)
-    marks = (await _read(db, mark, night))["watched"]
-    assert (marks["asked"], marks["you"], marks["canUndo"]) == (False, True, False)
-    assert _who(marks["by"]) == {mark.id}
 
 
 # ---------------------------------------------------------------------------
@@ -296,430 +63,14 @@ async def test_somebody_whose_diary_already_has_it_is_not_asked(
 # ---------------------------------------------------------------------------
 
 
-async def test_yes_for_everyone_is_one_viewing_each_dated_the_evening(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark, sam = await _three(db)
-    night = await _last_night(db, craig, mark, ago=timedelta(days=3), cant=(sam,))
-    film = await _film_of(db, night)
-    day = the_evening(night)[0]  # type: ignore[index]
-    await _watch(db, craig, film, day=date(2020, 10, 31))
-
-    said = await _answer(db, craig, night, True)
-
-    diaries = await _diaries(db, film)
-    assert [seen.watched_at for seen in diaries[craig.id]] == [date(2020, 10, 31), day]
-    assert [(seen.watched_at, seen.is_rewatch) for seen in diaries[mark.id]] == [(day, False)]
-    assert diaries[craig.id][1].is_rewatch is True, "Craig had seen it in 2020"
-    assert sam.id not in diaries
-    assert day < (utcnow() - timedelta(days=2)).date(), "the evening, not the day it was answered"
-
-    watched = said["watched"]
-    assert (watched["asked"], watched["you"], watched["canUndo"]) == (False, True, True)
-    assert _who(watched["by"]) == {craig.id, mark.id}
-    assert watched["viewing"] == {"id": str(diaries[craig.id][1].id), "rating": None}
-    assert await _asked(db, craig) == [] == await _asked(db, mark)
-
-
-async def test_just_me_leaves_the_others_to_be_asked_for_themselves(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark, sam = await _three(db)
-    night = await _last_night(db, craig, mark, sam)
-    film = await _film_of(db, night)
-
-    await _answer(db, mark, night, True, everyone=False)
-
-    assert set(await _diaries(db, film)) == {mark.id}
-    assert await _asked(db, mark) == []
-    (craigs,) = await _asked(db, craig)
-    assert set(craigs["withNames"]) == {mark.display_name, sam.display_name}
-    assert (craigs["watchedNames"], craigs["justYou"]) == ([mark.display_name], True)
-
-    # Craig fell asleep. Sam is asked still.
-    said = await _answer(db, craig, night, False, everyone=False)
-    assert (said["watched"]["you"], said["watched"]["asked"]) == (False, False)
-    assert set(await _diaries(db, film)) == {mark.id}
-    assert len(await _asked(db, sam)) == 1
-
-
-async def test_we_didnt_logs_nothing_and_asks_nobody_again(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-
-    said = await _answer(db, craig, night, False)
-
-    assert (said["watched"]["you"], said["watched"]["by"]) == (False, [])
-    assert said["match"]["loggedAt"] is None
-    assert await _diaries(db, film) == {}
-    assert await _asked(db, craig) == [] == await _asked(db, mark)
-    assert (await _read(db, mark, night))["watched"]["you"] is False
-
-
-async def test_we_didnt_is_not_said_of_somebody_whose_diary_says_they_did(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    await _watch(db, mark, film, day=the_evening(night)[0])  # type: ignore[index]
-
-    await _answer(db, craig, night, False)
-
-    marks = (await _read(db, mark, night))["watched"]
-    assert (marks["you"], marks["canUndo"]) == (True, False)
-    assert set(await _diaries(db, film)) == {mark.id}
-
-
-@pytest.mark.parametrize("apart", [-1, 0, 1])
-async def test_nobody_gets_a_second_viewing_of_the_same_evening(
-    db: AsyncSession, pushes: RecordingSender, apart: int
-) -> None:
-    """Logged on Letterboxd past midnight, or on a phone a day out: it is the same one."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark, ago=timedelta(days=3))
-    film = await _film_of(db, night)
-    day = the_evening(night)[0]  # type: ignore[index]
-    marks = await _watch(
-        db, mark, film, day=day + timedelta(days=apart), rating="4.0", viewing_id="910000002"
-    )
-
-    said = await _answer(db, craig, night, True)
-
-    diaries = await _diaries(db, film)
-    assert [seen.id for seen in diaries[mark.id]] == [marks.id]
-    assert len(diaries[craig.id]) == 1
-    assert _who(said["watched"]["by"]) == {craig.id, mark.id}
-    marks_night = (await _read(db, mark, night))["watched"]
-    assert marks_night["viewing"] == {"id": str(marks.id), "rating": 4.0}
-
-
-async def test_seen_two_days_before_is_another_viewing(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    day = the_evening(night)[0]  # type: ignore[index]
-    await _watch(db, mark, film, day=day - timedelta(days=2))
-
-    assert len(await _asked(db, mark)) == 1
-    await _answer(db, craig, night, True)
-
-    assert [(seen.watched_at, seen.is_rewatch) for seen in (await _diaries(db, film))[mark.id]] == [
-        (day - timedelta(days=2), False),
-        (day, True),
-    ]
-
-
-async def test_the_first_answer_stands_and_the_same_one_again_changes_nothing(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    await _answer(db, craig, night, True)
-
-    again = await _answer(db, mark, night, True)
-
-    assert again["watched"]["you"] is True
-    assert {who: len(seen) for who, seen in (await _diaries(db, film)).items()} == {
-        craig.id: 1,
-        mark.id: 1,
-    }
-    no = {"watched": False, "everyone": True}
-    assert await _refused(db, mark, night, "log", no) == (
-        409,
-        f"{craig.display_name} has already logged it for you",
-    )
-    assert await _refused(db, craig, night, "log", no) == (
-        409,
-        "You have already said. Undo that first",
-    )
-
-
-async def test_somebody_who_said_they_didnt_is_not_overruled(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark, sam = await _three(db)
-    night = await _last_night(db, craig, mark, sam)
-    film = await _film_of(db, night)
-    await _answer(db, mark, night, False, everyone=False)
-
-    said = await _answer(db, craig, night, True)
-
-    assert set(await _diaries(db, film)) == {craig.id, sam.id}
-    assert _who(said["watched"]["by"]) == {craig.id, sam.id}
-    await _answer(db, sam, night, None)
-    assert await _refused(db, mark, night, "log", {"watched": True}) == (
-        409,
-        "You have already said. Undo that first",
-    )
-
-
-async def test_whoever_was_not_in_cannot_say(db: AsyncSession, pushes: RecordingSender) -> None:
-    craig, mark, sam = await _three(db)
-    robin = await _person(db, "Robin")
-    night = await _last_night(db, craig, mark, cant=(sam,))
-
-    assert await _refused(db, sam, night, "log", {"watched": True}) == (
-        409,
-        "Only whoever was in can say",
-    )
-    assert (await _post(db, robin, night, "log", {"watched": True})).status_code == 404
-    sams = (await _read(db, sam, night))["watched"]
-    assert (sams["asked"], sams["you"]) == (False, None)
-
-
-async def test_nothing_is_logged_for_a_night_still_to_come(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, (heat,) = await _agreed(
-        db, craig, mark, films=("Heat",), planned=utcnow() + timedelta(days=2)
-    )
-    await _settle(db, craig, night, heat)
-
-    assert await _refused(db, craig, night, "log", {}) == (
-        409,
-        "That movie night hasn't happened yet",
-    )
-
-
-async def test_a_build_from_before_al5_still_logs_for_everyone(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Its button posts nothing at all, on the evening itself."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night, (heat,) = await _agreed(db, craig, mark, films=("Heat",))
-    await _settle(db, craig, night, heat)
-    film = await _film_of(db, await _reload(db, night))
-
-    async with _as(db, craig) as client:
-        answer = await client.post(f"/api/v1/movie-night/{night.id}/log")
-
-    assert answer.status_code == 200, answer.text
-    assert answer.json()["settled"]["film"]["loggedAt"] is not None
-    assert set(await _diaries(db, film)) == {craig.id, mark.id}
-
-
-async def test_a_night_logged_before_al5_is_not_asked_about(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Its button spoke for everyone who was in, and kept only the film and the moment."""
-    craig, mark, sam = await _three(db)
-    night = await _last_night(db, craig, mark, cant=(sam,))
-    night.logged_suggestion_id, night.logged_at_utc = night.settled_suggestion_id, utcnow()
-    await db.flush()
-
-    assert await _asked(db, craig) == [] == await _asked(db, mark)
-    craigs = (await _read(db, craig, night))["watched"]
-    assert (craigs["asked"], craigs["you"], craigs["canUndo"]) == (False, True, False)
-    assert _who(craigs["by"]) == {craig.id, mark.id}
-    # A second tap there did nothing, and still does.
-    await _answer(db, mark, night, True)
-    assert await _diaries(db, await _film_of(db, night)) == {}
-
-
-async def test_a_film_in_the_trash_is_not_logged_but_can_be_said_no_to(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    film.deleted_at = utcnow()
-    await db.flush()
-
-    assert await _refused(db, craig, night, "log", {}) == (409, "That film is in the Trash")
-    assert len(await _asked(db, craig)) == 1
-    assert (await _answer(db, craig, night, False))["watched"]["you"] is False
-
-
 # ---------------------------------------------------------------------------
 # Taking it back
 # ---------------------------------------------------------------------------
 
 
-async def test_undo_takes_back_exactly_what_was_said(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    old = await _watch(db, craig, film, day=date(2020, 10, 31))
-    await _answer(db, craig, night, True)
-
-    said = await _answer(db, craig, night, None)
-
-    diaries = await _diaries(db, film)
-    assert {who: [seen.id for seen in rows] for who, rows in diaries.items()} == {
-        craig.id: [old.id]
-    }
-    assert (said["watched"]["asked"], said["watched"]["you"], said["match"]["loggedAt"]) == (
-        True,
-        None,
-        None,
-    )
-    assert len(await _asked(db, craig)) == len(await _asked(db, mark)) == 1
-    # Asked again, and answered again: one viewing, not two.
-    await _answer(db, mark, night, True)
-    assert len((await _diaries(db, film))[mark.id]) == 1
-
-
-async def test_undoing_just_me_leaves_everybody_elses(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    await _answer(db, mark, night, True, everyone=False)
-    await _answer(db, craig, night, True, everyone=False)
-
-    said = await _answer(db, craig, night, None)
-
-    assert set(await _diaries(db, film)) == {mark.id}
-    assert _who(said["watched"]["by"]) == {mark.id}
-    assert said["match"]["loggedAt"] is not None, "Mark watched it"
-
-
-async def test_whoever_was_spoken_for_can_take_back_what_was_said_of_them(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Craig logged it for both. Mark had gone to bed."""
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    await _answer(db, craig, night, True)
-    assert (await _read(db, mark, night))["watched"]["canUndo"] is True
-
-    await _answer(db, mark, night, None)
-
-    assert set(await _diaries(db, film)) == {craig.id}
-    (marks,) = await _asked(db, mark)
-    assert (marks["watchedNames"], marks["justYou"]) == ([craig.display_name], True)
-    assert await _asked(db, craig) == []
-    said = await _answer(db, mark, night, False, everyone=False)
-    assert _who(said["watched"]["by"]) == {craig.id}
-
-
-async def test_undo_leaves_a_viewing_somebody_else_has_made_their_own(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    """Craig logged it for all three; Mark has rated his since, and Sam's is on Letterboxd."""
-    craig, mark, sam = await _three(db)
-    night = await _last_night(db, craig, mark, sam)
-    film = await _film_of(db, night)
-    await _answer(db, craig, night, True)
-    diaries = await _diaries(db, film)
-    diaries[mark.id][0].personal_rating = Decimal("4.5")
-    diaries[sam.id][0].letterboxd_viewing_id = "910000003"
-    await db.flush()
-
-    said = await _answer(db, craig, night, None)
-
-    assert set(await _diaries(db, film)) == {mark.id, sam.id}
-    assert _who(said["watched"]["by"]) == {mark.id, sam.id}
-    assert (said["watched"]["asked"], said["watched"]["justYou"]) == (True, True)
-    assert await _asked(db, mark) == []
-
-
-async def test_undo_leaves_your_own_once_letterboxd_has_it(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    film = await _film_of(db, night)
-    await _answer(db, craig, night, True, everyone=False)
-    (await _diaries(db, film))[craig.id][0].letterboxd_viewing_id = "910000004"
-    await db.flush()
-
-    said = await _answer(db, craig, night, None)
-
-    assert set(await _diaries(db, film)) == {craig.id}
-    watched = said["watched"]
-    assert (watched["asked"], watched["you"], watched["canUndo"]) == (False, True, False)
-
-
-async def test_undoing_we_didnt_asks_again(db: AsyncSession, pushes: RecordingSender) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    await _answer(db, craig, night, False)
-
-    said = await _answer(db, craig, night, None)
-
-    assert said["watched"]["asked"] is True
-    assert len(await _asked(db, mark)) == 1
-
-
-async def test_everyone_watching_the_night_hears_an_answer_once(
-    db: AsyncSession, pushes: RecordingSender, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from src.services.movie_night import diary
-
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    heard: list[tuple[str, dict]] = []
-
-    async def publish(_: AsyncSession, __: uuid.UUID, kind: str, data: dict) -> None:
-        heard.append((kind, data))
-
-    monkeypatch.setattr(diary, "publish", publish)
-    await say_watched(db, session=night, user=craig, watched=True, everyone=True)
-    await say_watched(db, session=night, user=craig, watched=True, everyone=True)
-    await take_it_back(db, session=night, user=craig)
-    await take_it_back(db, session=night, user=craig)
-
-    assert heard == [("logged", {}), ("logged", {})]
-
-
 # ---------------------------------------------------------------------------
 # "What did you think?"
 # ---------------------------------------------------------------------------
-
-
-async def test_stars_go_on_your_own_viewing(db: AsyncSession, pushes: RecordingSender) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    entry = (await _answer(db, craig, night, True))["watched"]["viewing"]["id"]
-
-    async with _as(db, craig) as client:
-        rated = await client.patch(f"/api/v1/watch-log/{entry}", json={"personalRating": 4.5})
-        assert rated.status_code == 200, rated.text
-        assert (rated.json()["personalRating"], rated.json()["movieTitle"]) == (4.5, "Heat")
-        for wrong in ({"personalRating": 4.2}, {"personalRating": 5.5}, {}):
-            refused = await client.patch(f"/api/v1/watch-log/{entry}", json=wrong)
-            assert refused.status_code == 422, wrong
-    craigs = (await _read(db, craig, night))["watched"]["viewing"]
-    assert craigs == {"id": entry, "rating": 4.5}
-    assert (await _read(db, mark, night))["watched"]["viewing"]["rating"] is None, "Mark's own"
-
-    async with _as(db, mark) as client:
-        refused = await client.patch(f"/api/v1/watch-log/{entry}", json={"personalRating": 1})
-    assert refused.status_code == 404
-
-    async with _as(db, craig) as client:
-        cleared = await client.patch(f"/api/v1/watch-log/{entry}", json={"personalRating": None})
-        assert cleared.json()["personalRating"] is None
-        await client.delete(f"/api/v1/watch-log/{entry}")
-        gone = await client.patch(f"/api/v1/watch-log/{entry}", json={"personalRating": 3})
-    assert gone.status_code == 404
-
-
-async def test_the_list_of_nights_carries_the_answer_but_nobodys_stars(
-    db: AsyncSession, pushes: RecordingSender
-) -> None:
-    craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
-    await _answer(db, craig, night, True)
-
-    async with _as(db, craig) as client:
-        listed = (await client.get("/api/v1/movie-night")).json()["items"]
-
-    (row,) = [item for item in listed if item["id"] == str(night.id)]
-    assert (row["watched"]["you"], row["watched"]["viewing"]) == (True, None)
 
 
 # ---------------------------------------------------------------------------
@@ -825,11 +176,18 @@ async def test_a_night_with_picks_and_no_film_settled_closes_the_morning_after(
     assert night.id in await close_due(db, now=utcnow() + timedelta(days=2))
 
 
-async def test_a_night_that_has_closed_itself_is_on_home_only_as_a_question(
+async def test_a_night_that_has_closed_itself_is_off_home(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
+    """AT1 (#474): nothing asks the morning after. Home, the night and the old answering route."""
     craig, mark = await _person(db, "Craig"), await _person(db, "Mark")
-    night = await _last_night(db, craig, mark)
+    night, (card,) = await _agreed(db, craig, mark, films=("Heat",))
+    await _settle(db, craig, night, card)
+    await db.execute(
+        update(MovieNightSession)
+        .where(MovieNightSession.id == night.id)
+        .values(settled_at_utc=utcnow() - timedelta(hours=26))
+    )
 
     home = await _home(db, craig)
 
@@ -838,8 +196,11 @@ async def test_a_night_that_has_closed_itself_is_on_home_only_as_a_question(
         None,
         [],
     )
-    assert [ask["sessionId"] for ask in home["didYouWatch"]] == [str(night.id)]
+    assert "didYouWatch" not in home and "tripDidYouWatch" not in home
     assert (await _reload(db, night)).status == "open", "opening Home writes nothing"
+    assert "watched" not in await _read(db, craig, night)
+    assert (await _post(db, craig, night, "log", {"watched": True})).status_code == 404
+    assert await db.scalar(select(func.count(WatchLog.id))) == 0
 
 
 # ---------------------------------------------------------------------------

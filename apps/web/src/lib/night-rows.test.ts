@@ -57,7 +57,6 @@ describe('a past night’s row (AL5, #422)', () => {
 
   it('is the film, the day and who was in', () => {
     expect(row({})).toMatchObject({ film: HEAT, title: 'Heat', line: '11 Oct, with Mark' })
-    expect(row({}).asks).toBeUndefined()
     expect(row({ people: [YOU, MARK, SAM] }).line).toBe('11 Oct, with Mark')
     expect(row({ people: [YOU, SAM] }).line).toBe('11 Oct, just you')
     expect(row({}, 'sam').line).toBe('11 Oct, with Craig and Mark')
@@ -65,11 +64,7 @@ describe('a past night’s row (AL5, #422)', () => {
     expect(row({ createdAt: '2025-10-11T19:00:00Z' }).line).toBe('11 Oct 2025, with Mark')
   })
 
-  it('still asks whether you watched it, or says what became of it', () => {
-    const watched = (changes: object) => ({ settled: { film: HEAT }, watched: { day: '2026-12-18', asked: false, you: null, ...changes } })
-    // The evening it was for, though it was settled after midnight.
-    expect(row({ createdAt: '2026-12-19T00:30:00Z', ...watched({ asked: true }) })).toMatchObject({ line: '18 Dec, with Mark', asks: 'Did you watch it?' })
-    expect(row(watched({ you: false })).line).toBe('18 Dec, with Mark · not watched')
+  it('says a night was called off', () => {
     expect(row({ ...SATURDAY, endedAt: '2026-12-19T10:00:00Z' }).line).toBe('26 Dec, with Mark · called off')
   })
 

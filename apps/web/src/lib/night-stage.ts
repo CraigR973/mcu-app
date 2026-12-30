@@ -156,16 +156,14 @@ export function inLine(person: MovieNightParticipant, you: string | undefined, n
   return { words: told ? toldLine(told, now) : 'Not opened yet', tone: 'quiet' }
 }
 
-/** Under the film: whose choice it was, who knows, that there is nothing left to pick, and what
- *  happens next (AL5, #422). Somebody who can't make it is not asked whether they watched it. */
-export function settledLine(night: MovieNightSession, you: string | undefined, now = Date.now()): string {
+/** Under the film: whose choice it was, who knows, that there is nothing left to pick, */
+export function settledLine(night: MovieNightSession, you: string | undefined): string {
   const by = night.settled?.by
   const knows = othersIn(night, you).filter((person) => isIn(person) && person.told?.state === 'told' && person.id !== by?.id).map((person) => person.displayName)
-  const asks = isOnTheNight(night, you) && !night.watched
   return [
     by && by.id !== you ? `${by.displayName} settled on it.` : null,
     knows.length > 0 ? `${listNames(knows)} ${knows.length === 1 ? 'has' : 'have'} been told.` : null,
-    asks ? `Picking is closed, and ${nightDay(night, now) === 'Tonight' ? 'tomorrow the app asks' : 'the app asks the morning after'} if you watched it.` : 'Picking is closed.',
+    'Picking is closed.',
   ].filter(Boolean).join(' ')
 }
 

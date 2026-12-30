@@ -165,24 +165,6 @@ it('says nothing is waiting on you, and still lists what waits on others', async
   expect(within(all).getByText(/Craig to hand over The Thing/)).toBeTruthy()
 })
 
-it('asks whether you watched a settled film, as Home does, and keeps what you said until you leave (AL5, #422)', async () => {
-  const film = { suggestionId: 's', movieId: 'm', title: '1917', posterPath: null }
-  api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [{ sessionId: 'n1', movieId: 'm', title: '1917', posterPath: null, day: '2026-01-02', plannedStart: null, withNames: ['Craig'], watchedNames: [], justYou: false, choices: [] }] })
-  nights.sayWatched.mockImplementation(() => {
-    api.fetchNeedsYou.mockResolvedValue({ items: [], trips: [], reviews: [], didYouWatch: [] })
-    return Promise.resolve({
-      id: 'n1', plannedStart: null, people: [{ id: 'craig', displayName: 'Craig', isIn: true }, { id: 'mark', displayName: 'Mark', isIn: true }], match: film, settled: { film },
-      watched: { day: '2026-01-02', asked: false, justYou: false, you: true, canUndo: true, by: [{ id: 'mark', displayName: 'Mark' }, { id: 'craig', displayName: 'Craig' }], viewing: { id: 'v', rating: null } },
-    })
-  })
-  show(createQueryClient())
-  expect(await screen.findByText(/^Did you watch 1917 on Fri 2 Jan/)).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Yes, log it for us both' }))
-  expect(await screen.findByText('Logged for you and Craig')).toBeTruthy()
-  await vi.waitFor(() => expect(api.fetchNeedsYou.mock.calls.length).toBeGreaterThan(1))
-  expect(screen.getByRole('group', { name: 'Your rating for 1917' })).toBeTruthy()
-})
-
 describe('AG11 (#390): a want’s question clears once the want is the film its answer names', () => {
   const want: AssignedReview = {
     ...review, kind: 'wanted_identity', title: "Check Dead Man's Shoes on Wanted",

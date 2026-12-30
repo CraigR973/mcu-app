@@ -224,8 +224,8 @@ CINEMA_TRIP_WATCHES_TABLE = "cinema_trip_watches"
 
 
 class CinemaTripWatch(Base, UUIDPrimaryKeyMixin, UpdatedAtMixin):
-    """AN2 (#430): after the showing, whether one person going watched the film, as a night's
-    "Did you watch it?" is answered (#427). No row is "nobody has said".
+    """AN2 (#430): what one person said when the app asked after a showing. It no longer asks
+    (AT1, #474); the rows are kept.
 
     ``said_by`` is whose answer it was (themselves, or whoever answered for everyone going), so
     that person can take it back; ``viewing_id`` the diary entry it wrote, null when it wrote none,

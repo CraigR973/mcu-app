@@ -4,12 +4,10 @@ import type { MovieNightParticipant, MovieNightSession, MovieNightSettled } from
 
 import { NightFoot, PlannedLine } from '@/components/movie-night/ChangeNight'
 import { FilmFacts } from '@/components/movie-night/FilmParts'
-import { SayWatched } from '@/components/movie-night/SayWatched'
 import { Poster } from '@/components/movies/Poster'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { ShareTheLink } from '@/components/ShareTheLink'
 import { Button } from '@/components/ui/button'
-import { questionOn } from '@/lib/did-you-watch'
 import { shareNight } from '@/lib/movie-nights'
 import { filmHeading, inLine, settledLine, whenWords } from '@/lib/night-stage'
 import { othersIn } from '@/lib/night-words'
@@ -20,16 +18,15 @@ const TONES = { in: 'font-semibold text-success', warn: 'font-semibold text-warn
 
 /**
  * The film is settled — AL4 (#422): what is on, which shelf it is on, who is in, and whether they
- * know. Picking is closed, and anybody who is in can open it again. Since AL5 nothing is logged
- * from here: the app asks in the morning. A night logged by an older version says so.
+ * know. Picking is closed, and anybody who is in can open it again. Nothing is logged from here:
+ * viewings are logged on Letterboxd (AT1, #474).
  */
-export function SettledFilm({ night, settled, you, busy, headingRef, onWatched, onChooseAnother, onAsk, onCantMakeIt, onMove, onEnd }: {
+export function SettledFilm({ night, settled, you, busy, headingRef, onChooseAnother, onAsk, onCantMakeIt, onMove, onEnd }: {
   night: MovieNightSession
   settled: MovieNightSettled
   you: string | undefined
   busy: boolean
   headingRef: RefObject<HTMLHeadingElement>
-  onWatched: (night: MovieNightSession) => void
   onChooseAnother: () => void
   onAsk: () => void
   onCantMakeIt: (cant: boolean) => void
@@ -43,7 +40,6 @@ export function SettledFilm({ night, settled, you, busy, headingRef, onWatched, 
   // You first, then whoever is in, then who has yet to say.
   const rank = (person: MovieNightParticipant) => (person.cantMakeIt ? 2 : (person.isIn ?? true) ? 0 : 1)
   const people = [...(me ? [me] : []), ...othersIn(night, you).sort((a, b) => rank(a) - rank(b))]
-  const logged = questionOn(night, you)
   const missed = othersIn(night, you).flatMap((person) => (!person.cantMakeIt && untold(person.told) ? [{ person, told: person.told }] : []))
   return (
     <div className="space-y-5">
@@ -98,7 +94,6 @@ export function SettledFilm({ night, settled, you, busy, headingRef, onWatched, 
       </section>
 
       <div className="space-y-3 pb-4">
-        {logged && night.watched ? <SayWatched ask={{ ...logged, said: night.watched }} you={you} onWatched={onWatched} /> : null}
         <NightFoot busy={busy} onCantMakeIt={out ? undefined : () => onCantMakeIt(true)} onMove={night.plannedStart ? undefined : onMove} onEnd={onEnd}>
           {out || film.loggedAt ? null : <Button type="button" variant="ghost" className="px-3" onClick={onChooseAnother} disabled={busy}>Choose another film</Button>}
         </NightFoot>

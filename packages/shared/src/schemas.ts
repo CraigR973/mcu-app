@@ -2605,40 +2605,6 @@ export const nightInProgressSchema = z.object({
   others: z.number().int().nonnegative().default(0),
 })
 
-/** AL5 (#422): a settled night whose evening has gone, to say "Did you watch it?" of. */
-/** AO1 (#434): a film a night nobody settled asks about, the morning after. */
-export const watchChoiceSchema = z.object({
-  suggestionId: z.string().uuid(),
-  movieId: z.string().uuid().nullable().default(null),
-  title: z.string().min(1),
-  posterPath: z.string().nullable().default(null),
-})
-
-export const didYouWatchSchema = z.object({
-  sessionId: z.string().uuid(),
-  movieId: z.string().uuid().nullable().default(null),
-  title: z.string().min(1),
-  posterPath: z.string().nullable().default(null),
-  /** The evening it was for, in London. */
-  day: needsYouDateSchema,
-  plannedStart: tripUtcSchema.nullable().default(null),
-  /** Everyone else who was in, and which of them watched it. */
-  withNames: z.array(z.string().min(1)),
-  watchedNames: z.array(z.string().min(1)).default([]),
-  /** Whether the reader answers only for themselves. */
-  justYou: z.boolean().default(false),
-  /** AO1 (#434), a night nobody settled: the films to say which of. `title` names them all. */
-  choices: z.array(watchChoiceSchema).default([]),
-})
-
-/** AN2 (#430): a trip whose showing has gone, asked as a night is: the same words, with the trip's
- *  id, its venue, and the showing's date and time. */
-export const tripDidYouWatchSchema = didYouWatchSchema.omit({ sessionId: true }).extend({
-  tripId: z.string().uuid(),
-  plannedStart: tripUtcSchema,
-  venueName: z.string(),
-})
-
 export const needsYouSchema = z.object({
   reviews: assignedReviewListSchema.default([]),
   /** Most pressing first; empty when there is nothing to do. */
@@ -2654,10 +2620,6 @@ export const needsYouSchema = z.object({
   /** AL3 (#422): nights the reader was asked to, until they open them; then one in progress. */
   nightInvites: z.array(nightInviteSchema).default([]),
   nightInProgress: nightInProgressSchema.nullable().default(null),
-  /** AL5 (#422): settled nights to say whether they watched the film of, the newest first. */
-  didYouWatch: z.array(didYouWatchSchema).default([]),
-  /** AN2 (#430): trips to ask it of, the latest showing first. */
-  tripDidYouWatch: z.array(tripDidYouWatchSchema).default([]),
 })
 
 export type NeedsYouItem = z.infer<typeof needsYouItemSchema>
@@ -2670,9 +2632,6 @@ export type WhyNotTold = z.infer<typeof whyNotToldSchema>
 export type Told = z.infer<typeof toldSchema>
 export type NightInvite = z.infer<typeof nightInviteSchema>
 export type NightInProgress = z.infer<typeof nightInProgressSchema>
-export type DidYouWatch = z.infer<typeof didYouWatchSchema>
-export type WatchChoice = z.infer<typeof watchChoiceSchema>
-export type TripDidYouWatch = z.infer<typeof tripDidYouWatchSchema>
 export type TripShowingFlag = z.infer<typeof tripShowingFlagSchema>
 
 // AA6: one ephemeral Archive draw; null means that this run has exhausted its pool.
@@ -2869,31 +2828,6 @@ const tripPersonSchema = z.object({
   displayName: z.string(),
   isYou: z.boolean(),
 })
-/** AL5 (#422): the day after a settled night, whether they watched it; since AN2 (#430), the morning
- *  after a cinema trip too. `movieNightWatchedSchema` is this. */
-export const watchedSchema = z.object({
-  /** The evening it was for, in London; a trip's showing date, by the cinema's clock. */
-  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  /** Whether it is still the reader's to say, and whether only for themselves: nobody else was in,
-   *  or somebody has already answered for themselves alone. */
-  asked: z.boolean(),
-  justYou: z.boolean().default(false),
-  /** Whether the reader watched it; null while nobody has said, and for somebody who was not in. */
-  you: z.boolean().nullable().default(null),
-  canUndo: z.boolean().default(false),
-  /** Who watched it. */
-  by: z.array(z.object({ id: z.string().uuid(), displayName: z.string().min(1) })).default([]),
-  /** The reader's own viewing, for their stars: only on the night's own page. */
-  viewing: z.object({
-    id: z.string().uuid(),
-    rating: z.number().min(0.5).max(5).nullable().default(null),
-  }).nullable().default(null),
-  /** AO1 (#434), a night nobody settled: the films to say which of; empty once one is said. */
-  choices: z.array(watchChoiceSchema).default([]),
-  /** Whether the film is the night's only match, taken as its film by rule. */
-  byRule: z.boolean().default(false),
-})
-
 export const cinemaTripSchema = z.object({
   id: z.string().uuid(),
   /** The film page's address when proposed (a linked listing reads as its film). */
@@ -2961,8 +2895,6 @@ export const cinemaTripSchema = z.object({
     startsAtUtc: tripUtcSchema,
     venueName: z.string(),
   })).default([]),
-  /** AN2 (#430): from six the morning after, whether they watched it; only on one trip read alone. */
-  watched: watchedSchema.nullable().default(null),
 })
 export const cinemaTripListSchema = z.object({
   /** Soonest first. */

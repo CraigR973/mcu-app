@@ -2847,38 +2847,6 @@ describe('needsYouSchema — AC1 (#335)', () => {
     expect(needsYouSchema.safeParse({ items: [], nightInProgress: { sessionId: UUID_B, withNames: [], films: 10, yourPicks: -1, ...at } }).success).toBe(false)
   })
 
-  it('carries the settled nights to say whether you watched, and reads an API from before AL5 as none (#422)', () => {
-    expect(needsYouSchema.parse({ items: [] }).didYouWatch).toEqual([])
-    const ask = { sessionId: UUID_A, title: '1917', day: '2026-12-19', withNames: ['Mark'] }
-    expect(needsYouSchema.parse({ items: [], didYouWatch: [ask] }).didYouWatch).toEqual([
-      { ...ask, movieId: null, posterPath: null, plannedStart: null, watchedNames: [], justYou: false, choices: [] },
-    ])
-    expect(needsYouSchema.safeParse({ items: [], didYouWatch: [{ ...ask, day: '19 Dec' }] }).success).toBe(false)
-  })
-
-  it('reads AN2\'s trips to ask "Did you watch it?" of, and none from a build before it (#430)', () => {
-    expect(needsYouSchema.parse({ items: [] }).tripDidYouWatch).toEqual([])
-    const ask = { tripId: UUID_A, title: '1917', day: '2026-12-19', plannedStart: '2026-12-19T20:10:00Z',
-      venueName: 'ODEON Glasgow Quay', withNames: ['Mark'] }
-    expect(needsYouSchema.parse({ items: [], tripDidYouWatch: [ask] }).tripDidYouWatch).toEqual([
-      { ...ask, movieId: null, posterPath: null, watchedNames: [], justYou: false, choices: [] },
-    ])
-    // A trip always has a time and a venue, and is never taken for a night.
-    const { plannedStart: _start, ...noTime } = ask
-    expect(needsYouSchema.safeParse({ items: [], tripDidYouWatch: [noTime] }).success).toBe(false)
-    expect(needsYouSchema.safeParse({ items: [], tripDidYouWatch: [{ ...ask, tripId: undefined, sessionId: UUID_A }] }).success).toBe(false)
-  })
-
-  it('carries a night nobody settled with the films to say which of (AO1, #434)', () => {
-    const ask = { sessionId: UUID_A, title: 'Heat or Alien', day: '2026-12-19', withNames: ['Mark'],
-      choices: [{ suggestionId: UUID_B, title: 'Heat' }, { suggestionId: UUID_A, title: 'Alien', posterPath: '/a.jpg' }] }
-    expect(needsYouSchema.parse({ items: [], didYouWatch: [ask] }).didYouWatch[0].choices).toEqual([
-      { suggestionId: UUID_B, movieId: null, title: 'Heat', posterPath: null },
-      { suggestionId: UUID_A, movieId: null, title: 'Alien', posterPath: '/a.jpg' },
-    ])
-    expect(needsYouSchema.safeParse({ items: [], didYouWatch: [{ ...ask, choices: [{ suggestionId: 'heat', title: 'Heat' }] }] }).success).toBe(false)
-  })
-
   it('refuses a kind or a date it cannot honestly show', () => {
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, kind: 'tripReply' }] }).success).toBe(false)
     expect(needsYouSchema.safeParse({ items: [{ ...putBack, returnedDate: '28 Oct' }] }).success).toBe(false)

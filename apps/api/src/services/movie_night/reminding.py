@@ -11,7 +11,8 @@ who was asked, or told of a new time, today: they have just heard.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,9 +20,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.models.movie_night import MovieNightSession, MovieNightSuggestion
 from src.models.profile import Profile
 from src.services.movie_night.deciding import moved_key, pushes_about, reminder_key
-from src.services.movie_night.diary import LONDON, london_day
 from src.services.movie_night.presence import Progress, progress
 from src.services.movie_night.sessions import clock, film_face, invite_key, tell
+
+LONDON = ZoneInfo("Europe/London")
+
+
+def london_day(now: datetime) -> date:
+    """The day it is in London at ``now`` (naive UTC)."""
+    return now.replace(tzinfo=UTC).astimezone(LONDON).date()
+
 
 #: From five a night is "tonight"; a matinee is "today".
 EVENING_HOUR = 17
