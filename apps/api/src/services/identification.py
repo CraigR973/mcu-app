@@ -354,19 +354,30 @@ async def move_references(db: AsyncSession, source_id: uuid.UUID, target_id: uui
     merge.moved["votes_repointed"] = repointed
     merge.moved["movie_night_suggestions"] = await move(MovieNightSuggestion)
 
-    # The movie list: one card a film (AT2). If the target is on it already, the upvotes join its
-    # card and the merged-away card goes.
-    mine = await db.scalar(select(MovieListFilm).where(MovieListFilm.movie_id == source_id))
-    theirs_card = await db.scalar(select(MovieListFilm).where(MovieListFilm.movie_id == target_id))
-    if mine is not None and theirs_card is not None:
+    # Night lists and watchlists: one card a film on each. Where the target is on a list already,
+    # the upvotes join its card there and the merged-away card goes.
+    dropped_cards = []
+    for mine in await db.scalars(select(MovieListFilm).where(MovieListFilm.movie_id == source_id)):
+        same_list = (
+            MovieListFilm.night_id == mine.night_id
+            if mine.night_id is not None
+            else MovieListFilm.watchlist_id == mine.watchlist_id
+        )
+        theirs_card = await db.scalar(
+            select(MovieListFilm).where(MovieListFilm.movie_id == target_id, same_list)
+        )
+        if theirs_card is None:
+            continue
         voted = select(MovieListVote.user_id).where(MovieListVote.film_id == theirs_card.id)
         await db.execute(
             update(MovieListVote)
             .where(MovieListVote.film_id == mine.id, MovieListVote.user_id.not_in(voted))
             .values(film_id=theirs_card.id)
         )
-        merge.dropped["movie_list_films"] = [{"id": str(mine.id), "title": mine.title}]
+        dropped_cards.append({"id": str(mine.id), "title": mine.title})
         await db.execute(delete(MovieListFilm).where(MovieListFilm.id == mine.id))
+    if dropped_cards:
+        merge.dropped["movie_list_films"] = dropped_cards
     merge.moved["movie_list_films"] = await move(MovieListFilm)
 
     merge.moved["release_calendar"] = await move(ReleaseCalendarEntry)

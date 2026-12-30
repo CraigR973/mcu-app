@@ -1,14 +1,17 @@
-"""The one movie list (AT2, #474): everybody adds any film to it and upvotes what they want to see.
+"""A night's list of films, or a watchlist: people add any film to it and upvote what they want
+to see (AT2, #474; per night since AU2, #475).
 
-**A film is on the list while somebody's upvote on it stands.** An upvote is removed by taking it
+**A film is on a list while somebody's upvote on it stands.** An upvote is removed by taking it
 back. It is *spent*, without being removed, once the film next appears in that person's diary:
 an entry written after the upvote, for that day or later, however it got there (logged here or
 synced from Letterboxd). Worked out on every read, so undoing the entry brings the upvote back.
+A night that has ended is read as it stood, spent upvotes and all.
 """
 
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import ColumnElement, Date, and_, cast, delete, exists, func, or_, select
@@ -27,6 +30,19 @@ _LOCK = func.pg_advisory_xact_lock(func.hashtext("movie-list"))
 
 class ListRefused(Exception):
     """The film cannot be added or is not there. The message is for the person."""
+
+
+@dataclass(frozen=True)
+class OnList:
+    """Which list: one night's, or one watchlist. Exactly one of the two."""
+
+    night_id: uuid.UUID | None = None
+    watchlist_id: uuid.UUID | None = None
+
+    def holds(self) -> ColumnElement[bool]:
+        if self.night_id is not None:
+            return MovieListFilm.night_id == self.night_id
+        return MovieListFilm.watchlist_id == self.watchlist_id
 
 
 def _spent() -> ColumnElement[bool]:
@@ -63,15 +79,21 @@ def _spent() -> ColumnElement[bool]:
 
 
 async def standing_votes(
-    db: AsyncSession, film_ids: list[uuid.UUID] | None = None
+    db: AsyncSession,
+    on: OnList,
+    *,
+    film_ids: list[uuid.UUID] | None = None,
+    spent_too: bool = False,
 ) -> list[tuple[MovieListFilm, uuid.UUID, str, datetime]]:
-    """Every upvote that stands, with its film and who gave it."""
+    """Every upvote on a list that stands, with its film and who gave it."""
     query = (
         select(MovieListFilm, Profile.id, Profile.display_name, MovieListVote.voted_at_utc)
         .join(MovieListVote, MovieListVote.film_id == MovieListFilm.id)
         .join(Profile, Profile.id == MovieListVote.user_id)
-        .where(Profile.deleted_at.is_(None), ~_spent())
+        .where(Profile.deleted_at.is_(None), on.holds())
     )
+    if not spent_too:
+        query = query.where(~_spent())
     if film_ids is not None:
         query = query.where(MovieListFilm.id.in_(film_ids))
     return list((await db.execute(query)).tuples())
@@ -81,6 +103,7 @@ async def add_film(
     db: AsyncSession,
     *,
     user: Profile,
+    on: OnList,
     movie_id: uuid.UUID | None = None,
     tmdb_id: int | None = None,
     title: str | None = None,
@@ -114,12 +137,17 @@ async def add_film(
     if tmdb_id is not None:
         named.append(MovieListFilm.tmdb_id == tmdb_id)
     film = await db.scalar(
-        select(MovieListFilm).where(or_(*named)).order_by(MovieListFilm.created_at_utc).limit(1)
+        select(MovieListFilm)
+        .where(on.holds(), or_(*named))
+        .order_by(MovieListFilm.created_at_utc)
+        .limit(1)
     )
     now = now or utcnow()
     if film is None:
         film = MovieListFilm(
             id=uuid.uuid4(),
+            night_id=on.night_id,
+            watchlist_id=on.watchlist_id,
             movie_id=movie.id if movie else None,
             tmdb_id=tmdb_id,
             title=(movie.title if movie else title) or "Untitled",
@@ -132,13 +160,20 @@ async def add_film(
         await db.flush()
         already = False
     else:
-        already = bool(await standing_votes(db, [film.id]))
+        already = bool(await standing_votes(db, _of(film), film_ids=[film.id]))
     await _upvote(db, film=film, user=user, now=now)
     return film, already
 
 
+def _of(film: MovieListFilm) -> OnList:
+    return OnList(night_id=film.night_id, watchlist_id=film.watchlist_id)
+
+
 async def _upvote(db: AsyncSession, *, film: MovieListFilm, user: Profile, now: datetime) -> None:
-    if any(voter == user.id for _, voter, _, _ in await standing_votes(db, [film.id])):
+    if any(
+        voter == user.id
+        for _, voter, _, _ in await standing_votes(db, _of(film), film_ids=[film.id])
+    ):
         return
     vote = await db.scalar(
         select(MovieListVote).where(
@@ -169,3 +204,41 @@ async def set_upvote(
                 MovieListVote.film_id == film.id, MovieListVote.user_id == user.id
             )
         )
+
+
+async def remove_film(db: AsyncSession, *, film: MovieListFilm) -> None:
+    """Take a film off a watchlist, whoever wants it. The caller commits."""
+    await db.execute(select(_LOCK))
+    await db.execute(delete(MovieListFilm).where(MovieListFilm.id == film.id))
+
+
+async def copy_list(db: AsyncSession, *, from_night: uuid.UUID, to_night: uuid.UUID) -> None:
+    """A new night starts with another's films and upvotes, each dated as it was given, so one
+    spent since stays spent. The caller commits."""
+    cards: dict[uuid.UUID, uuid.UUID] = {}
+    for film in await db.scalars(select(MovieListFilm).where(MovieListFilm.night_id == from_night)):
+        cards[film.id] = uuid.uuid4()
+        db.add(
+            MovieListFilm(
+                id=cards[film.id],
+                night_id=to_night,
+                movie_id=film.movie_id,
+                tmdb_id=film.tmdb_id,
+                title=film.title,
+                year=film.year,
+                poster_path=film.poster_path,
+                added_by=film.added_by,
+                created_at_utc=film.created_at_utc,
+            )
+        )
+    await db.flush()
+    for vote in await db.scalars(select(MovieListVote).where(MovieListVote.film_id.in_(cards))):
+        db.add(
+            MovieListVote(
+                id=uuid.uuid4(),
+                film_id=cards[vote.film_id],
+                user_id=vote.user_id,
+                voted_at_utc=vote.voted_at_utc,
+            )
+        )
+    await db.flush()

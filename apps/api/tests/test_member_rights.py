@@ -122,6 +122,12 @@ SIGNED_IN_WRITES = frozenset(
         ("POST", "/api/v1/feeling-lucky"),
         ("POST", "/api/v1/movie-list"),
         ("PUT", "/api/v1/movie-list/{film_id}/upvote"),
+        # AU2 (#475): off a watchlist, a past night copied, and watchlists themselves.
+        ("DELETE", "/api/v1/movie-list/{film_id}"),
+        ("POST", "/api/v1/movie-night/{session_id}/copy"),
+        ("POST", "/api/v1/watchlists"),
+        ("PATCH", "/api/v1/watchlists/{watchlist_id}"),
+        ("DELETE", "/api/v1/watchlists/{watchlist_id}"),
         ("POST", "/api/v1/movie-night"),
         ("POST", "/api/v1/movie-night/join/{invite_token}"),
         ("POST", "/api/v1/movie-night/{session_id}/end"),
@@ -214,7 +220,8 @@ def test_the_member_gates_are_exactly_the_pinned_ones() -> None:
     # AJ4 (#417) opened its 3 import calls, AL4 (#422) a night's 3 answers, AN1 (#430) a
     # trip's 2 ticket calls. AT1 (#474) removed "Did you watch it?", a night's and a trip's.
     # AT2: a night's picking, adding and finishing became the list's adding and upvoting.
-    assert (len(full), len(signed_in)) == (28, 47)
+    # AU2: a film off a watchlist, a night copied, and a watchlist made, changed and deleted.
+    assert (len(full), len(signed_in)) == (28, 52)
 
 
 async def test_mark_keeps_every_write_he_had() -> None:

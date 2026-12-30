@@ -86,7 +86,7 @@ from src.models.item_photo import (
 from src.models.letterboxd_sync import LETTERBOXD_SYNCS_TABLE, LetterboxdSync
 from src.models.loan import LOANS_TABLE, Loan
 from src.models.movie import Movie, MovieCredit
-from src.models.movie_list import MovieListFilm, MovieListVote
+from src.models.movie_list import MovieListFilm, MovieListVote, Watchlist, WatchlistMember
 from src.models.movie_night import (
     SESSION_STATUSES,
     MovieNightParticipant,
@@ -224,6 +224,8 @@ __all__ = [
     "SESSION_STATUSES",
     "MovieListFilm",
     "MovieListVote",
+    "Watchlist",
+    "WatchlistMember",
     "MovieNightParticipant",
     "MovieNightSession",
     "MovieNightSuggestion",

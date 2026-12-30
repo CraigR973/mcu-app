@@ -17,7 +17,7 @@ from src.models.movie import Movie
 from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.notification import Notification
 from src.models.profile import Profile
-from src.services.movie_list import add_film
+from src.services.movie_list import OnList, add_film
 from src.services.movie_night.deciding import choose_another, settle
 from src.services.movie_night.sessions import day_words, worth_having_by
 from src.services.notifications import get_or_create_preferences
@@ -52,7 +52,7 @@ async def _cards(db: AsyncSession, night: MovieNightSession, who: Profile, *titl
         # As it is worded here: the helper makes each title its own.
         film.title = title
         await db.flush()
-        added, _ = await add_film(db, user=who, movie_id=film.id)
+        added, _ = await add_film(db, user=who, on=OnList(night_id=night.id), movie_id=film.id)
         cards.append(str(added.id))
     await db.flush()
     return cards

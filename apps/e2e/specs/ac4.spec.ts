@@ -113,7 +113,7 @@ test('Movie night leads with what is coming up, folds the nights that came to no
         await fold.getByText(/^Nights with no film/).click()
       }
       await expect(page.getByRole('button', { name: 'Plan a night' })).toBeVisible()
-      await expect(page.getByRole('heading', { level: 2, name: 'The list' })).toBeVisible()
+      await expect(page.getByRole('heading', { level: 2, name: 'Watchlists' })).toBeVisible()
       expect(await noSidewaysScroll(page)).toBe(true)
       await page.screenshot({ path: testInfo.outputPath(`ac4-movie-night-${person.toLowerCase()}-${theme}-375.png`) })
       await views.getByRole('link', { name: 'At the cinema' }).click()

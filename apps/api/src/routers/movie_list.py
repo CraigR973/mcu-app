@@ -1,4 +1,4 @@
-"""The one movie list everybody shares (AT2, #474). The rules are `services/movie_list`."""
+"""A night's list of films, and a watchlist's. The rules are `services/movie_list`."""
 
 from __future__ import annotations
 
@@ -12,48 +12,79 @@ from src.auth import CurrentUser, SignedInUser
 from src.clock import utcnow
 from src.models.movie import Movie
 from src.models.movie_list import MovieListFilm
-from src.models.movie_night import MovieNightParticipant
+from src.models.movie_night import MovieNightParticipant, MovieNightSession
 from src.models.profile import Profile
 from src.routers.movies import Database
 from src.schemas.movie_list import (
     IdeaListResponse,
     IdeaResponse,
+    ListAddRequest,
     ListFilmResponse,
     MovieListResponse,
     UpvoteRequest,
 )
-from src.schemas.movie_night import CopyPlaceResponse, PersonResponse, SuggestionRequest
-from src.services.movie_list import ListRefused, add_film, set_upvote, standing_votes
+from src.schemas.movie_night import CopyPlaceResponse, PersonResponse
+from src.services.movie_list import (
+    ListRefused,
+    OnList,
+    add_film,
+    remove_film,
+    set_upvote,
+    standing_votes,
+)
+from src.services.movie_night.closing import close_due
 from src.services.movie_night.deal import dealt_films
 from src.services.movie_night.details import copy_places
+from src.services.movie_night.sessions import publish
+from src.services.watchlists import watchlist_of
 
 router = APIRouter(prefix="/api/v1", tags=["movie-list"])
 
 
-async def _list(db: Database, reader: Profile, night_id: uuid.UUID | None) -> MovieListResponse:
+def _named(night_id: uuid.UUID | None, watchlist_id: uuid.UUID | None) -> OnList:
+    if (night_id is None) == (watchlist_id is None):
+        raise HTTPException(422, detail="Name a movie night or a watchlist")
+    return OnList(night_id=night_id, watchlist_id=watchlist_id)
+
+
+async def _open_to(db: Database, reader: Profile, on: OnList, *, write: bool = False) -> bool:
+    """Refuse anybody not on the list, and any change to a night that has ended. Returns whether
+    it is a night that has ended."""
+    if on.watchlist_id is not None:
+        if await watchlist_of(db, on.watchlist_id, reader.id) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Watchlist not found")
+        return False
+    if write:
+        await close_due(db)
+    night = await db.scalar(
+        select(MovieNightSession)
+        .join(MovieNightParticipant, MovieNightParticipant.session_id == MovieNightSession.id)
+        .where(MovieNightSession.id == on.night_id, MovieNightParticipant.user_id == reader.id)
+    )
+    if night is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Movie night not found")
+    ended = night.status != "open"
+    if write and ended:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="That movie night has ended")
+    return ended
+
+
+async def _list(db: Database, reader: Profile, on: OnList) -> MovieListResponse:
+    ended = await _open_to(db, reader, on)
     going: set[uuid.UUID] | None = None
-    if night_id is not None:
+    if on.night_id is not None:
         going = set(
             await db.scalars(
                 select(MovieNightParticipant.user_id).where(
-                    MovieNightParticipant.session_id == night_id,
+                    MovieNightParticipant.session_id == on.night_id,
                     MovieNightParticipant.cant_make_it_at_utc.is_(None),
                 )
             )
         )
-        # Only somebody on the night may ask how its people voted.
-        if reader.id not in set(
-            await db.scalars(
-                select(MovieNightParticipant.user_id).where(
-                    MovieNightParticipant.session_id == night_id
-                )
-            )
-        ):
-            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Movie night not found")
     films: dict[uuid.UUID, MovieListFilm] = {}
     voters: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
     latest: dict[uuid.UUID, float] = {}
-    for film, voter, name, voted_at in await standing_votes(db):
+    for film, voter, name, voted_at in await standing_votes(db, on, spent_too=ended):
         films[film.id] = film
         voters.setdefault(film.id, []).append((voter, name))
         latest[film.id] = max(latest.get(film.id, 0), voted_at.timestamp())
@@ -106,22 +137,44 @@ def _refused(exc: ListRefused) -> HTTPException:
     return HTTPException(code, detail=str(exc))
 
 
+async def _film(db: Database, reader: Profile, film_id: uuid.UUID) -> tuple[MovieListFilm, OnList]:
+    """A card on a list this person may change."""
+    film = await db.get(MovieListFilm, film_id)
+    if film is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="That film is not on the list")
+    on = OnList(night_id=film.night_id, watchlist_id=film.watchlist_id)
+    await _open_to(db, reader, on, write=True)
+    return film, on
+
+
+async def _say_changed(db: Database, on: OnList) -> None:
+    """Anybody with the night open sees it."""
+    if on.night_id is not None:
+        await publish(db, on.night_id, "list", {})
+
+
 @router.get("/movie-list", response_model=MovieListResponse)
 async def read_list(
-    user: CurrentUser, db: Database, nightId: uuid.UUID | None = None
+    user: CurrentUser,
+    db: Database,
+    nightId: uuid.UUID | None = None,
+    watchlistId: uuid.UUID | None = None,
 ) -> MovieListResponse:
-    return await _list(db, user, nightId)
+    return await _list(db, user, _named(nightId, watchlistId))
 
 
 @router.post("/movie-list", response_model=MovieListResponse, status_code=status.HTTP_201_CREATED)
 async def add_to_list(
-    payload: SuggestionRequest, user: SignedInUser, db: Database
+    payload: ListAddRequest, user: SignedInUser, db: Database
 ) -> MovieListResponse:
-    """Anybody, any film, owned or not. One already there is upvoted instead."""
+    """Anybody on the list, any film, owned or not. One already there is upvoted instead."""
+    on = _named(payload.nightId, payload.watchlistId)
+    await _open_to(db, user, on, write=True)
     try:
         film, already = await add_film(
             db,
             user=user,
+            on=on,
             movie_id=payload.movieId,
             tmdb_id=payload.tmdbId,
             title=payload.title,
@@ -130,8 +183,9 @@ async def add_to_list(
         )
     except ListRefused as exc:
         raise _refused(exc) from exc
+    await _say_changed(db, on)
     await db.commit()
-    answer = await _list(db, user, None)
+    answer = await _list(db, user, on)
     answer.addedId, answer.alreadyThere = film.id, already
     return answer
 
@@ -140,18 +194,38 @@ async def add_to_list(
 async def upvote(
     film_id: uuid.UUID, payload: UpvoteRequest, user: SignedInUser, db: Database
 ) -> MovieListResponse:
+    _, on = await _film(db, user, film_id)
     try:
         await set_upvote(db, film_id=film_id, user=user, on=payload.on)
     except ListRefused as exc:
         raise _refused(exc) from exc
+    await _say_changed(db, on)
     await db.commit()
-    return await _list(db, user, None)
+    return await _list(db, user, on)
+
+
+@router.delete("/movie-list/{film_id}", response_model=MovieListResponse)
+async def remove(film_id: uuid.UUID, user: SignedInUser, db: Database) -> MovieListResponse:
+    """Off a watchlist. A night's list changes by upvotes alone."""
+    film, on = await _film(db, user, film_id)
+    if on.watchlist_id is None:
+        raise HTTPException(422, detail="Take your upvote back instead")
+    await remove_film(db, film=film)
+    await db.commit()
+    return await _list(db, user, on)
 
 
 @router.get("/movie-list/ideas", response_model=IdeaListResponse)
-async def read_ideas(user: CurrentUser, db: Database) -> IdeaListResponse:
+async def read_ideas(
+    user: CurrentUser,
+    db: Database,
+    nightId: uuid.UUID | None = None,
+    watchlistId: uuid.UUID | None = None,
+) -> IdeaListResponse:
     """Ten from the shelf for whoever is stuck, the same all day and different tomorrow."""
-    listed = {film.movie_id for film, _, _, _ in await standing_votes(db)}
+    on = _named(nightId, watchlistId)
+    await _open_to(db, user, on)
+    listed = {film.movie_id for film, _, _, _ in await standing_votes(db, on)}
     people = list(
         await db.scalars(select(Profile.id).where(Profile.is_active, Profile.deleted_at.is_(None)))
     )

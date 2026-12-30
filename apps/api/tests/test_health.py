@@ -306,6 +306,11 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/movie-list",
         "/api/v1/movie-list/{film_id}/upvote",
         "/api/v1/movie-list/ideas",
+        # AU2 (#475): a list per night, watchlists, and a past night copied.
+        "/api/v1/movie-list/{film_id}",
+        "/api/v1/movie-night/{session_id}/copy",
+        "/api/v1/watchlists",
+        "/api/v1/watchlists/{watchlist_id}",
         "/api/v1/movie-night",
         "/api/v1/movie-night/join/{invite_token}",
         "/api/v1/movie-night/{session_id}",

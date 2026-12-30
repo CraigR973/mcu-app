@@ -22,10 +22,10 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from src.config import Settings
-from src.models.movie_list import MovieListFilm, MovieListVote
+from src.models.movie_list import MovieListFilm, MovieListVote, Watchlist
 from src.models.movie_night import MovieNightParticipant, MovieNightSession, new_invite_token
 from src.models.profile import Profile, UserRole
-from src.services.movie_list import add_film
+from src.services.movie_list import OnList, add_film
 from src.services.movie_night.deciding import settle
 from src.services.movie_night.sessions import NightRefused
 from tests.conftest import DATABASE_URL
@@ -58,16 +58,17 @@ async def people(engine: AsyncEngine) -> AsyncIterator[tuple[uuid.UUID, uuid.UUI
     finally:
         async with sessions() as db:
             await db.execute(delete(MovieListFilm).where(MovieListFilm.added_by.in_(ids)))
+            await db.execute(delete(Watchlist).where(Watchlist.created_by.in_(ids)))
             await db.execute(delete(Profile).where(Profile.id.in_(ids)))
             await db.commit()
 
 
 async def _add(
-    sessions: async_sessionmaker[AsyncSession], person: uuid.UUID, tmdb_id: int
+    sessions: async_sessionmaker[AsyncSession], person: uuid.UUID, tmdb_id: int, on: OnList
 ) -> uuid.UUID:
     async with sessions() as db:
         user = await db.get_one(Profile, person)
-        film, _ = await add_film(db, user=user, tmdb_id=tmdb_id, title="Rooftop Opera")
+        film, _ = await add_film(db, user=user, on=on, tmdb_id=tmdb_id, title="Rooftop Opera")
         await db.commit()
         return film.id
 
@@ -76,9 +77,13 @@ async def test_two_people_adding_one_film_at_once_make_one_card_with_two_upvotes
     engine: AsyncEngine, people: tuple[uuid.UUID, uuid.UUID]
 ) -> None:
     sessions = async_sessionmaker(engine, expire_on_commit=False)
+    on = OnList(watchlist_id=uuid.uuid4())
+    async with sessions() as db:
+        db.add(Watchlist(id=on.watchlist_id, name="z1", created_by=people[0]))
+        await db.commit()
     for _ in range(ROUNDS):
         tmdb_id = unique_id()
-        first, second = await asyncio.gather(*(_add(sessions, p, tmdb_id) for p in people))
+        first, second = await asyncio.gather(*(_add(sessions, p, tmdb_id, on) for p in people))
         assert first == second
         async with sessions() as db:
             voters = await db.scalars(
@@ -92,7 +97,6 @@ async def test_two_people_choosing_different_films_at_once_leave_one(
 ) -> None:
     sessions = async_sessionmaker(engine, expire_on_commit=False)
     for round_ in range(ROUNDS):
-        films = [await _add(sessions, people[0], unique_id()) for _ in range(2)]
         night_id = uuid.uuid4()
         async with sessions() as db:
             db.add(
@@ -107,6 +111,8 @@ async def test_two_people_choosing_different_films_at_once_leave_one(
             for person in people:
                 db.add(MovieNightParticipant(id=uuid.uuid4(), session_id=night_id, user_id=person))
             await db.commit()
+        on = OnList(night_id=night_id)
+        films = [await _add(sessions, people[0], unique_id(), on) for _ in range(2)]
 
         async def choose(person: uuid.UUID, film: uuid.UUID, night: uuid.UUID) -> bool:
             async with sessions() as db:

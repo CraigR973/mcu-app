@@ -15,12 +15,15 @@ const MOVIE_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3402'
 
 const mocks = vi.hoisted(() => ({
   addToMovieList: vi.fn(),
+  copyMovieNight: vi.fn(),
   endMovieNight: vi.fn(),
   fetchMovieIdeas: vi.fn(),
   fetchMovieList: vi.fn(),
   fetchMovieNight: vi.fn(),
   fetchSearch: vi.fn(),
   fetchSearchBeyond: vi.fn(),
+  fetchWatchlists: vi.fn(),
+  removeListFilm: vi.fn(),
   moveMovieNight: vi.fn(),
   sayCantMakeIt: vi.fn(),
   sendMovieNight: vi.fn(),
@@ -95,6 +98,7 @@ beforeEach(() => {
   for (const call of Object.values(mocks)) call.mockReset()
   mocks.fetchMovieNight.mockResolvedValue(OPEN)
   mocks.fetchMovieList.mockResolvedValue(LIST)
+  mocks.fetchWatchlists.mockResolvedValue({ items: [], total: 0, people: [] })
   mocks.fetchSearch.mockResolvedValue({ items: [], total: 0 })
   mocks.fetchSearchBeyond.mockResolvedValue({ query: '', items: [], unavailable: false })
   mocks.streamMovieNightEvents.mockImplementation(() => quiet())
@@ -105,12 +109,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('MovieNightSessionPage — the list, for this night (AT2, #474)', () => {
-  it('shows who is on it and the shared list ordered for it, with a film chosen by one tap', async () => {
+describe('MovieNightSessionPage — the night’s own list (AU2, #475)', () => {
+  it('shows who is on it and its list ordered for it, with a film chosen by one tap', async () => {
     mocks.settleMovieNight.mockResolvedValue(SETTLED)
     renderPage()
     const list = await theList()
-    expect(mocks.fetchMovieList).toHaveBeenCalledWith(SESSION_ID)
+    expect(mocks.fetchMovieList).toHaveBeenCalledWith({ nightId: SESSION_ID })
     expect(list.getByText('Upvoted by Mark')).not.toBeNull()
     expect(within(screen.getByRole('list', { name: 'Who’s in' })).getByText('Not opened yet')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /I’m done/ })).toBeNull()
@@ -160,12 +164,17 @@ describe('MovieNightSessionPage — the list, for this night (AT2, #474)', () =>
     expect((await screen.findByRole('alert')).textContent).toBe('Somebody has just chosen Heat')
   })
 
-  it('keeps the film of a night that is over, with no list to choose from', async () => {
+  it('keeps the film and the list of a night that is over, to read and to copy', async () => {
+    mocks.copyMovieNight.mockResolvedValue({ ...OPEN, id: 'again' })
     mocks.fetchMovieNight.mockResolvedValue({ ...SETTLED, status: 'ended', endedAt: '2026-11-12T11:00:00Z' })
     renderPage()
     expect((await screen.findByText('The Exorcist')).tagName).toBe('H2')
     expect(screen.getByText('Movie night · this one has ended')).not.toBeNull()
-    expect(screen.queryByRole('list', { name: 'The list' })).toBeNull()
+    expect((await theList()).getByText('Upvoted by Mark')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /^Upvote |Watch this|Add a film/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to a new date' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy and ask / }))
+    await waitFor(() => expect(mocks.copyMovieNight).toHaveBeenCalledWith(SESSION_ID, undefined))
   })
 
   it('renders a failed read as an error', async () => {

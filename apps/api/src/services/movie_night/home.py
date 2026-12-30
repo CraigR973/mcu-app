@@ -31,7 +31,7 @@ from src.models.movie_night import (
 from src.models.notification import Notification
 from src.models.profile import Profile
 from src.schemas.needs_you import NightInProgress, NightInvite
-from src.services.movie_list import standing_votes
+from src.services.movie_list import OnList, standing_votes
 from src.services.movie_night.closing import is_due
 from src.services.movie_night.sessions import (
     asked_by,
@@ -84,15 +84,19 @@ async def others_on(db: AsyncSession, session_id: uuid.UUID, person: Profile) ->
     )
 
 
-async def _on_the_list(db: AsyncSession) -> tuple[int, list[str]]:
-    """How many films are on the list, and the posters of the most upvoted."""
+async def _on_the_list(db: AsyncSession, night_id: uuid.UUID) -> tuple[int, list[str]]:
+    """How many films are on the night's list, and the posters of the most upvoted."""
     films: dict[uuid.UUID, str | None] = {}
     votes: Counter[uuid.UUID] = Counter()
-    for film, _, _, _ in await standing_votes(db):
+    latest: dict[uuid.UUID, datetime] = {}
+    for film, _, _, voted_at in await standing_votes(db, OnList(night_id=night_id)):
         films[film.id] = film.poster_path
         votes[film.id] += 1
-    ranked = (films[film_id] for film_id, _ in votes.most_common())
-    return len(films), [poster for poster in ranked if poster][:POSTERS]
+        latest[film.id] = max(latest.get(film.id, voted_at), voted_at)
+    # As the list itself orders them: most upvoted, then the newest upvote.
+    ranked = sorted(films, key=lambda film_id: (votes[film_id], latest[film_id]), reverse=True)
+    posters = [poster for film_id in ranked if (poster := films[film_id])]
+    return len(films), posters[:POSTERS]
 
 
 async def night_match(db: AsyncSession, night: MovieNightSession) -> str | None:
@@ -123,7 +127,7 @@ async def night_invites(db: AsyncSession, person: Profile, now: datetime) -> lis
         )
         starter = await db.get(Profile, night.created_by)
         asker = (asked_by(ask) if ask else None) or (starter.display_name if starter else "Someone")
-        films, posters = await _on_the_list(db)
+        films, posters = await _on_the_list(db, night.id)
         if night.settled_suggestion_id is not None:
             chosen = await db.get_one(MovieNightSuggestion, night.settled_suggestion_id)
             poster = (await film_face(db, chosen))[2]
@@ -174,7 +178,7 @@ async def night_in_progress(
     if not nights:
         return None
     night = nights[0]
-    films, _ = await _on_the_list(db)
+    films, _ = await _on_the_list(db, night.id)
     return NightInProgress(
         sessionId=night.id,
         withNames=await others_on(db, night.id, person),

@@ -253,7 +253,7 @@ async def settle(
     await hold(db, session)
     refuse_if_over(session)
     film = await db.get(MovieListFilm, film_id)
-    if film is None:
+    if film is None or film.night_id != session.id:
         raise NightRefused("That film is not on the list")
     suggestion_id = await _find_card(db, session, film)
     if suggestion_id is not None and session.settled_suggestion_id == suggestion_id:
