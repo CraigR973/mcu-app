@@ -11389,3 +11389,19 @@ contemporaneous.
        closest films go; anyone going can make the final pick; upvotes are shown by name; and a
        person's upvote clears when the film next appears in their diary. *Rejected:* keeping
        matching as an optional tie-break.
+
+475. **Every movie night has its own list, watchlists are separate, and a night ends by its date
+     (30 Dec).** The owner's choices, in chat, after using #474's one shared list. Two releases,
+     Group AU.
+     - **Every night closes at six the morning after its date** (AU1), or after the day it was
+       started when it was for that night. Supersedes the two days of #355 and #422 for a night
+       with no film chosen.
+     - **One list per movie night** (AU2). The list every night shared (#474) goes; its films become
+       a watchlist for the people on it. A film's page names the night it adds to, and asks which
+       when several are coming.
+     - **Past nights can be opened and copied to a new date** (AU2), with their people, films and
+       upvotes.
+     - **Watchlists** (AU2): one or more other people, seen only by those on them; anyone on one
+       adds and removes films, and whoever made it chooses the people. A night shows each as an
+       expandable section to add films from. *Rejected:* keeping one shared list and filtering it
+       by night, which is what was read as two lists.

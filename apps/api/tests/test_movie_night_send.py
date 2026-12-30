@@ -315,8 +315,8 @@ async def test_planned_start_is_stored_as_utc_and_invite_uses_recipient_timezone
     preference = await get_or_create_preferences(db, mark.id)
     preference.quiet_hours_timezone = "America/New_York"
     await db.flush()
-    # Next July, so the night is still to come: since AE10 a planned night nobody touched
-    # closes two days after its planned start, and a July 2026 night is long past (#355).
+    # Next July, so the night is still to come: a planned night closes the morning after its
+    # date (#475), and a July 2026 night is long past.
     year = utcnow().year + 1
     async with _as(db, craig) as client:
         created = await client.post(

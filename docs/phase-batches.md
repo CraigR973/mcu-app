@@ -7808,3 +7808,25 @@ on Letterboxd. Two releases, in order.
 - Past suggestions start the list with their suggester's upvote only; dealt films do not. Old picks
   stay private. Old nights and their data are kept.
 - Phone screens at 390 × 844, light and dark, read before close-out; the full gate passes.
+
+## Group AU — a list per night, and watchlists, approved 30 Dec (#475)
+
+The owner asked for it in chat after using the one shared list. Two releases, in order.
+
+### AU1 — a night ends by its date, and Add says what it adds
+
+- Every open night closes at six the morning after its planned day, or after the day it was started
+  when it has none, or after it was settled on if that came later.
+- The movie night list opens its search from a button reading "Add a film", focused and ready.
+- The full gate and the end-to-end job pass.
+
+### AU2 — a list per night, past nights and watchlists
+
+- Each night has its own films and upvotes; nothing is shared between nights unless copied.
+- A film's page names the night it adds to; with several coming up it asks which; with none it
+  offers a watchlist or planning a night. It stays on the page.
+- Past nights open, show their list, and copy to a new date with people, films and upvotes.
+- Watchlists: made with one or more other people, seen only by them; anyone on one adds and removes
+  films; its maker chooses the people. A night shows each as an expandable section to add from.
+- The films on the shared list become a watchlist for the people on it. Nothing is dropped.
+- Phone screens at 390 × 844, light and dark, read before close-out; the full gate passes.

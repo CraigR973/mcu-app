@@ -84,7 +84,7 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
 
     const coming = await screen.findByRole('list', { name: 'Coming up' })
     expect(within(coming).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([`/movie-night/${night(5).id}`])
-    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Coming up', 'Add any film', 'The list', 'Past nights'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Coming up', 'The list', 'Past nights'])
     // AR1: the trips are on the cinema view, upcoming and past; this view does not even ask.
     expect(screen.queryByText(/Past trips/)).toBeNull()
     expect(screen.queryByText('Tue 3 Nov · 21:00 · ODEON Kilmarnock')).toBeNull()
@@ -131,7 +131,9 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
   it('is the list itself with nothing planned, and a way to plan a night (AT2, #474)', async () => {
     renderPage()
     expect(await screen.findByText('Nothing on the list yet')).not.toBeNull()
-    expect(screen.getByRole('combobox', { name: 'Search for a film to add' })).not.toBeNull()
+    // The one button that says what it does opens the search, ready to type in (AU1, #475).
+    fireEvent.click(screen.getByRole('button', { name: 'Add a film' }))
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Search for a film to add' }))
     expect(screen.getByRole('button', { name: 'Plan a night' }).getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByText(/Coming up|Past nights|Past trips|Nights with no film/)).toBeNull()
   })

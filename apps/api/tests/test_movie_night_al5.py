@@ -171,7 +171,10 @@ async def test_a_night_that_has_closed_itself_is_off_home(
     await db.execute(
         update(MovieNightSession)
         .where(MovieNightSession.id == night.id)
-        .values(settled_at_utc=utcnow() - timedelta(hours=26))
+        .values(
+            created_at=utcnow() - timedelta(hours=27),
+            settled_at_utc=utcnow() - timedelta(hours=26),
+        )
     )
 
     home = await _home(db, craig)

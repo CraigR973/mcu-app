@@ -456,8 +456,9 @@ async def test_the_newest_night_in_progress_shows_and_the_rest_are_counted(
     db: AsyncSession, pushes: RecordingSender
 ) -> None:
     craig = await _person(db, "Craig")
-    older = await _night(db, craig, created=utcnow() - timedelta(hours=30))
-    newer = await _night(db, craig, created=utcnow() - timedelta(hours=1))
+    # Both planned for today: a night closes the morning after its date (#475).
+    older = await _night(db, craig, created=utcnow() - timedelta(hours=30), planned=utcnow())
+    newer = await _night(db, craig, created=utcnow() - timedelta(hours=1), planned=utcnow())
 
     progress = (await _home(db, craig))["nightInProgress"]
     assert (progress["sessionId"], progress["others"]) == (str(newer.id), 1)

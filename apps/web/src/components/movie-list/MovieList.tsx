@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronDown, Loader2, ThumbsUp } from 'lucide-react'
+import { ChevronDown, Loader2, Plus, ThumbsUp } from 'lucide-react'
 import { Link } from 'react-router'
 import type { MovieList as List, MovieListFilm, MovieListIdea } from '@mcu/shared/movie-night'
 
@@ -71,6 +72,15 @@ export function MovieList({ nightId, choose }: {
     onSuccess: (updated) => putList(queryClient, updated),
   })
 
+  // The search is behind a button that says what it does. Opened and focused in the tap itself,
+  // or a phone does not bring up its keyboard.
+  const [adding, setAdding] = useState(false)
+  const search = useRef<HTMLDivElement>(null)
+  function openSearch() {
+    flushSync(() => setAdding(true))
+    search.current?.querySelector('input')?.focus()
+  }
+
   const state = listState(list, false)
   const films = list.data?.items ?? []
   const problem = add.isError
@@ -79,16 +89,23 @@ export function MovieList({ nightId, choose }: {
 
   return (
     <div className="space-y-3">
-      <section aria-labelledby="add-a-film" className="space-y-1.5">
-        <h2 id="add-a-film" className="section-heading text-lg">Add any film</h2>
-        <p className="text-sm text-muted-foreground">On the shelf or not. One that’s already there gets your upvote.</p>
-        <SearchBar
-          global={false}
-          label="Search for a film to add"
-          placeholder="Search any film"
-          onPickOwned={(item) => add.mutate({ title: item.title, input: { movieId: item.id } })}
-          onPickBeyond={(item) => add.mutate(fromBeyond(item))}
-        />
+      <section aria-label="Add a film" className="space-y-1.5">
+        {adding ? (
+          <div ref={search} className="space-y-1.5">
+            <p className="text-sm text-muted-foreground">Any film, on the shelf or not. One that’s already there gets your upvote.</p>
+            <SearchBar
+              global={false}
+              label="Search for a film to add"
+              placeholder="Type a film’s name"
+              onPickOwned={(item) => add.mutate({ title: item.title, input: { movieId: item.id } })}
+              onPickBeyond={(item) => add.mutate(fromBeyond(item))}
+            />
+          </div>
+        ) : (
+          <Button type="button" className="min-h-12 w-full text-base" onClick={openSearch}>
+            <Plus aria-hidden /> Add a film
+          </Button>
+        )}
         {/* Always there, so a screen reader hears what arrives in it. */}
         <div role="status" className="text-sm">
           {add.isPending ? (
@@ -182,7 +199,7 @@ function Ideas({ busy, onAdd }: { busy: boolean; onAdd: (idea: MovieListIdea) =>
                   <span className="block text-xs text-muted-foreground">{[idea.year, idea.reason === 'worthARewatch' ? 'Worth a rewatch' : 'Not in anyone’s diary'].filter(Boolean).join(' · ')}</span>
                 </span>
                 <Button type="button" variant="outline" size="sm" className="min-h-11" disabled={busy} onClick={() => onAdd(idea)}>
-                  Add<span className="sr-only"> {idea.title}</span>
+                  Add film<span className="sr-only"> {idea.title}</span>
                 </Button>
               </li>
             ))}
