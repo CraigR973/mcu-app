@@ -131,6 +131,12 @@ export const movieListIdeasSchema = z.object({
 })
 
 /** A list two or more people share, with no date (AU2, #475). */
+/** A film a copy of a past night can bring (#477). */
+export const copyFilmListSchema = z.object({
+  items: z.array(z.object({ id: z.string(), title: z.string(), year: z.number().nullable(), posterPath: z.string().nullable() })),
+})
+export type CopyFilmList = z.infer<typeof copyFilmListSchema>
+
 export const watchlistSchema = z.object({
   id: z.string().uuid(),
   name: z.string().min(1),

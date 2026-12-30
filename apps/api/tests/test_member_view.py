@@ -149,6 +149,7 @@ MEMBER_READS: dict[str, tuple[str, int] | Skip] = {
     "/api/v1/watchlists/{watchlist_id}": ("/api/v1/watchlists/{nobody}", 404),
     "/api/v1/movie-night": ("/api/v1/movie-night", 200),
     "/api/v1/movie-night/{session_id}": ("/api/v1/movie-night/{nobody}", 404),
+    "/api/v1/movie-night/{session_id}/copy": ("/api/v1/movie-night/{nobody}/copy", 404),
     "/api/v1/movie-night/{session_id}/events": STREAM,
     "/api/v1/movies": ("/api/v1/movies", 200),
     "/api/v1/movies/{movie_id}": ("/api/v1/movies/{movie}", 200),
@@ -322,7 +323,7 @@ def test_every_read_route_is_mapped() -> None:
     assert public == set(PUBLIC_READS)
     assert full == FULL_ACCESS_READS
     # AT2: the list and its ideas, less a night's own list of candidates. AU2: watchlists.
-    assert (len(member), len(public), len(full)) == (68, 4, 11)
+    assert (len(member), len(public), len(full)) == (69, 4, 11)
 
 
 def test_only_the_member_price_views_name_collection_money() -> None:

@@ -7,6 +7,7 @@ import uuid
 from datetime import date, timedelta
 from importlib import util
 from pathlib import Path
+from typing import Any
 
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -358,6 +359,28 @@ async def test_each_night_has_its_own_list_and_a_past_one_copies_to_a_new_date(
     assert [film["upvotes"] for film in back["items"]] == [[]]
     next_one = await _call(db, craig, "POST", f"movie-night/{copied['id']}/copy", {})
     assert (await _call(db, craig, "GET", f"movie-list?nightId={next_one['id']}"))["total"] == 1
+
+
+async def test_a_copy_brings_only_the_films_chosen(db: AsyncSession) -> None:
+    craig = await _person(db, "Craig")
+    old = await _night(db, craig)
+    for title in ("Ronin", "Heat", "Alien"):
+        film = await _film(db, title)
+        await add_film(db, user=craig, on=OnList(night_id=old.id), movie_id=film.id)
+    old.status, old.ended_at_utc = "ended", utcnow()
+    await db.commit()
+
+    offered = (await _call(db, craig, "GET", f"movie-night/{old.id}/copy"))["items"]
+    assert [film["title"].split()[0] for film in offered] == ["Alien", "Heat", "Ronin"]
+
+    async def brought(body: dict[str, Any]) -> list[str]:
+        made = await _call(db, craig, "POST", f"movie-night/{old.id}/copy", body)
+        listed = await _call(db, craig, "GET", f"movie-list?nightId={made['id']}")
+        return sorted(film["title"].split()[0] for film in listed["items"])
+
+    assert await brought({"films": [offered[1]["id"]]}) == ["Heat"]
+    assert await brought({"films": []}) == []
+    assert await brought({}) == ["Alien", "Heat", "Ronin"]
 
 
 async def test_a_film_watched_since_does_not_come_with_a_copy(db: AsyncSession) -> None:

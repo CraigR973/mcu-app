@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   addToMovieList: vi.fn(),
   copyMovieNight: vi.fn(),
   endMovieNight: vi.fn(),
+  fetchCopyFilms: vi.fn(),
   fetchMovieIdeas: vi.fn(),
   fetchMovieList: vi.fn(),
   fetchMovieNight: vi.fn(),
@@ -92,11 +93,19 @@ function renderPage() {
 const theList = async () => within(await screen.findByRole('list', { name: 'The list' }))
 const button = (name: string) => screen.getByRole('button', { name })
 
+const COPYABLE = {
+  items: [
+    { id: 'card-alien', title: 'Alien', year: 1979, posterPath: null },
+    { id: 'card-heat', title: 'Heat', year: 1995, posterPath: null },
+  ],
+}
+
 beforeEach(() => {
   auth.id = CRAIG
   auth.displayName = 'Craig'
   for (const call of Object.values(mocks)) call.mockReset()
   mocks.fetchMovieNight.mockResolvedValue(OPEN)
+  mocks.fetchCopyFilms.mockResolvedValue(COPYABLE)
   mocks.fetchMovieList.mockResolvedValue(LIST)
   mocks.fetchWatchlists.mockResolvedValue({ items: [], total: 0, people: [] })
   mocks.fetchSearch.mockResolvedValue({ items: [], total: 0 })
@@ -173,8 +182,30 @@ describe('MovieNightSessionPage — the night’s own list (AU2, #475)', () => {
     expect((await theList()).getByText('Upvoted by Mark')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /^Upvote |Watch this|Add a film/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Copy to a new date' }))
+    expect(await screen.findByText('Films to bring: 2 of 2')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^Copy and ask / }))
-    await waitFor(() => expect(mocks.copyMovieNight).toHaveBeenCalledWith(SESSION_ID, undefined))
+    await waitFor(() => expect(mocks.copyMovieNight).toHaveBeenCalledWith(SESSION_ID, undefined, undefined))
+  })
+
+  it('brings only the films left ticked, or none of them (AU4, #477)', async () => {
+    mocks.copyMovieNight.mockReturnValue(new Promise(() => undefined))
+    mocks.fetchMovieNight.mockResolvedValue({ ...SETTLED, status: 'ended', endedAt: '2026-11-12T11:00:00Z' })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy to a new date' }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Alien (1979)' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Copy and ask / }))
+    await waitFor(() => expect(mocks.copyMovieNight).toHaveBeenLastCalledWith(SESSION_ID, undefined, ['card-heat']))
+  })
+
+  it('can bring no films at all', async () => {
+    mocks.copyMovieNight.mockResolvedValue({ ...OPEN, id: 'again' })
+    mocks.fetchMovieNight.mockResolvedValue({ ...SETTLED, status: 'ended', endedAt: '2026-11-12T11:00:00Z' })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy to a new date' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Select none' }))
+    expect(screen.getByText('Films to bring: 0 of 2')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Copy and ask / }))
+    await waitFor(() => expect(mocks.copyMovieNight).toHaveBeenCalledWith(SESSION_ID, undefined, []))
   })
 
   it('renders a failed read as an error', async () => {

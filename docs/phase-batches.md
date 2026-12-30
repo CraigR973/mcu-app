@@ -7837,3 +7837,9 @@ The owner asked for it in chat after using the one shared list. Two releases, in
 - A copied film stays on the list with no upvote on it, and can be upvoted, taken back and chosen.
 - A film watched since the old night does not come across.
 - The full gate and the end-to-end job pass.
+
+### AU4 — choose which films a copied night brings (#477)
+
+- "Copy to a new date" lists the films that can come, all ticked, with "Select none" and "Select all".
+- Only the ticked films are on the new night.
+- The full gate and the end-to-end job pass.
