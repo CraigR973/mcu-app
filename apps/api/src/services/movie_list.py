@@ -1,7 +1,8 @@
 """A night's list of films, or a watchlist: people add any film to it and upvote what they want
 to see (AT2, #474; per night since AU2, #475).
 
-**A film is on a list while somebody's upvote on it stands.** An upvote is removed by taking it
+**A film is on a list while somebody's upvote on it stands.** One that came with a copied night
+is also on it while nobody has upvoted it (#476). An upvote is removed by taking it
 back. It is *spent*, without being removed, once the film next appears in that person's diary:
 an entry written after the upvote, for that day or later, however it got there (logged here or
 synced from Letterboxd). Worked out on every read, so undoing the entry brings the upvote back.
@@ -97,6 +98,23 @@ async def standing_votes(
     if film_ids is not None:
         query = query.where(MovieListFilm.id.in_(film_ids))
     return list((await db.execute(query)).tuples())
+
+
+async def unvoted(db: AsyncSession, on: OnList) -> list[MovieListFilm]:
+    """Films on a list with no upvote at all: those that came with a copied night."""
+    voted = exists(select(MovieListVote.id).where(MovieListVote.film_id == MovieListFilm.id))
+    return list(
+        await db.scalars(
+            select(MovieListFilm).where(on.holds(), MovieListFilm.carried_over, ~voted)
+        )
+    )
+
+
+async def films_on(db: AsyncSession, on: OnList) -> dict[uuid.UUID, MovieListFilm]:
+    """Every film on a list as it is now."""
+    films = {film.id: film for film, _, _, _ in await standing_votes(db, on)}
+    films.update({film.id: film for film in await unvoted(db, on)})
+    return films
 
 
 async def add_film(
@@ -213,14 +231,12 @@ async def remove_film(db: AsyncSession, *, film: MovieListFilm) -> None:
 
 
 async def copy_list(db: AsyncSession, *, from_night: uuid.UUID, to_night: uuid.UUID) -> None:
-    """A new night starts with another's films and upvotes, each dated as it was given, so one
-    spent since stays spent. The caller commits."""
-    cards: dict[uuid.UUID, uuid.UUID] = {}
-    for film in await db.scalars(select(MovieListFilm).where(MovieListFilm.night_id == from_night)):
-        cards[film.id] = uuid.uuid4()
+    """A new night starts with another's films and nobody's upvotes (#476). One that has left the
+    list, being watched since, does not come. The caller commits."""
+    for film in (await films_on(db, OnList(night_id=from_night))).values():
         db.add(
             MovieListFilm(
-                id=cards[film.id],
+                id=uuid.uuid4(),
                 night_id=to_night,
                 movie_id=film.movie_id,
                 tmdb_id=film.tmdb_id,
@@ -229,16 +245,7 @@ async def copy_list(db: AsyncSession, *, from_night: uuid.UUID, to_night: uuid.U
                 poster_path=film.poster_path,
                 added_by=film.added_by,
                 created_at_utc=film.created_at_utc,
-            )
-        )
-    await db.flush()
-    for vote in await db.scalars(select(MovieListVote).where(MovieListVote.film_id.in_(cards))):
-        db.add(
-            MovieListVote(
-                id=uuid.uuid4(),
-                film_id=cards[vote.film_id],
-                user_id=vote.user_id,
-                voted_at_utc=vote.voted_at_utc,
+                carried_over=True,
             )
         )
     await db.flush()

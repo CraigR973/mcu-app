@@ -11405,3 +11405,10 @@ contemporaneous.
        adds and removes films, and whoever made it chooses the people. A night shows each as an
        expandable section to add films from. *Rejected:* keeping one shared list and filtering it
        by night, which is what was read as two lists.
+
+476. **A copied night brings its films, not its upvotes (30 Dec).** The owner's word, on seeing #475's
+     choice to keep them: who fancied a film last time says nothing about this time. A copied film
+     shows "No upvotes yet" and stays on the new night until someone upvotes and watches it; one
+     already watched since the old night does not come across. Migration 097 adds
+     `movie_list_films.carried_over`. *Rejected:* giving whoever copies an upvote on every film,
+     which needs no migration and says something they did not.

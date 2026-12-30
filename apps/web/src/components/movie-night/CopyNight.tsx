@@ -12,7 +12,7 @@ import { listNames } from '@/lib/people'
 import { stillToCome } from '@/lib/planned-time'
 import { queryErrorMessage } from '@/lib/query-state'
 
-/** A past night again, on a new date, with its people, films and upvotes (AU2, #475). */
+/** A past night again, on a new date, with its people and films; upvotes start again (#476). */
 export function CopyNight({ night, you }: { night: MovieNightSession; you: string | undefined }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -38,6 +38,7 @@ export function CopyNight({ night, you }: { night: MovieNightSession; you: strin
   return (
     <form className="archive-panel space-y-4 p-4" onSubmit={(event) => { event.preventDefault(); copy.mutate() }}>
       <WhenPicker planned={planned} onChange={setPlanned} disabled={copy.isPending} />
+      <p className="text-sm text-muted-foreground">The films come with it. Upvotes start again.</p>
       <Button type="submit" className="h-auto min-h-11 w-full whitespace-normal" disabled={copy.isPending || badTime}>
         {copy.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Copy aria-hidden />}
         {badTime ? 'Pick a date and time' : others.length > 0 ? `Copy and ask ${listNames(others)}` : 'Copy the night'}

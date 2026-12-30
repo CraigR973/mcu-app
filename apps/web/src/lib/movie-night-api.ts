@@ -134,7 +134,7 @@ export async function fetchMovieIdeas(list: ListOn) {
   return parseResponse(await authFetch(`/movie-list/ideas?${on(list)}`), movieListIdeasSchema)
 }
 
-/** A new night with another's people, films and upvotes. */
+/** A new night with another's people and films. */
 export async function copyMovieNight(id: string, plannedStart?: string): Promise<MovieNightSession> {
   return parseOrThrowApiError(
     await authFetch(`/movie-night/${id}/copy`, { method: 'POST', body: JSON.stringify({ plannedStart }) }),

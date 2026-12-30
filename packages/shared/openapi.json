@@ -27425,7 +27425,7 @@
   },
   "/api/v1/movie-night/{session_id}/copy": {
    "post": {
-    "description": "A new night with another's people, films and upvotes (AU2, #475). The people are asked\nagain, as for any new night; whoever can no longer sign in is left out.",
+    "description": "A new night with another's people and films, and no upvotes (#476). The people are asked\nagain, as for any new night; whoever can no longer sign in is left out.",
     "operationId": "copy_session_api_v1_movie_night__session_id__copy_post",
     "parameters": [
      {

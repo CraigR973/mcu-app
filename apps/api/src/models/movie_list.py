@@ -1,7 +1,8 @@
 """Lists of films to watch, and who has upvoted what (AT2, #474; per night since AU2, #475).
 
 A list belongs to one movie night or one watchlist, never both. A film is on it while somebody's
-upvote on it still stands (`services/movie_list`). Upvotes are removed by taking them back; one
+upvote on it still stands, or, for one that came with a copied night, while nobody has upvoted it
+(`services/movie_list`). Upvotes are removed by taking them back; one
 also stops counting, without being removed, once the film next appears in that person's diary,
 so undoing the diary entry brings it back.
 """
@@ -10,6 +11,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -18,6 +20,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     text,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -119,6 +122,8 @@ class MovieListFilm(Base, UUIDPrimaryKeyMixin):
     created_at_utc: Mapped[datetime] = mapped_column(
         DateTime(timezone=False), nullable=False, server_default=UTC_NOW
     )
+    #: Came with a copied night, so it stays with no upvote on it (#476).
+    carried_over: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
 
 
 class MovieListVote(Base, UUIDPrimaryKeyMixin):

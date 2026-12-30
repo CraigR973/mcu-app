@@ -7830,3 +7830,10 @@ The owner asked for it in chat after using the one shared list. Two releases, in
   films; its maker chooses the people. A night shows each as an expandable section to add from.
 - The films on the shared list become a watchlist for the people on it. Nothing is dropped.
 - Phone screens at 390 × 844, light and dark, read before close-out; the full gate passes.
+
+### AU3 — a copied night starts with no upvotes (#476)
+
+- Copying a past night brings its people and films, and nobody's upvotes.
+- A copied film stays on the list with no upvote on it, and can be upvoted, taken back and chosen.
+- A film watched since the old night does not come across.
+- The full gate and the end-to-end job pass.

@@ -91,6 +91,7 @@ test('AU2 a watchlist feeds a night’s own list, and the night is copied once i
   await page.getByRole('button', { name: 'Copy to a new date' }).click()
   await page.getByRole('button', { name: 'Copy and ask Mark' }).click()
   await expect(page).not.toHaveURL(new RegExp(night.id))
+  // The films came; nobody's upvote did.
   await expect(list.getByRole('listitem')).toHaveCount(3)
-  await expect(list.getByRole('listitem', { name: SALTMARSH.title })).toContainText('Upvoted by Mark')
+  await expect(list.getByText('No upvotes yet')).toHaveCount(3)
 })

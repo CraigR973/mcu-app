@@ -348,4 +348,32 @@ async def test_each_night_has_its_own_list_and_a_past_one_copies_to_a_new_date(
 
     assert copied["status"] == "open" and copied["participantCount"] == 2
     (again,) = (await _call(db, craig, "GET", f"movie-list?nightId={copied['id']}"))["items"]
-    assert [p["id"] for p in again["upvotes"]] == [str(mark.id)], "his own was spent"
+    assert again["upvotes"] == [], "upvotes start again"
+
+    # With nobody's upvote it stays, is upvoted and taken back, and comes with the next copy too.
+    path = f"movie-list/{again['id']}/upvote"
+    voted = await _call(db, mark, "PUT", path, {"on": True})
+    assert [p["id"] for p in voted["items"][0]["upvotes"]] == [str(mark.id)]
+    back = await _call(db, mark, "PUT", path, {"on": False})
+    assert [film["upvotes"] for film in back["items"]] == [[]]
+    next_one = await _call(db, craig, "POST", f"movie-night/{copied['id']}/copy", {})
+    assert (await _call(db, craig, "GET", f"movie-list?nightId={next_one['id']}"))["total"] == 1
+
+
+async def test_a_film_watched_since_does_not_come_with_a_copy(db: AsyncSession) -> None:
+    craig = await _person(db, "Craig")
+    old = await _night(db, craig)
+    heat = await _film(db, "Heat")
+    await add_film(
+        db,
+        user=craig,
+        on=OnList(night_id=old.id),
+        movie_id=heat.id,
+        now=utcnow() - timedelta(days=2),
+    )
+    old.status, old.ended_at_utc = "ended", utcnow() - timedelta(days=1)
+    await _diary(db, craig, heat.id, utcnow().date())
+
+    copied = await _call(db, craig, "POST", f"movie-night/{old.id}/copy", {})
+
+    assert (await _call(db, craig, "GET", f"movie-list?nightId={copied['id']}"))["items"] == []
