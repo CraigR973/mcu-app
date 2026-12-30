@@ -15,7 +15,7 @@ async function startForMark(page: Page) {
   await expect(page).toHaveURL(/\/movie-night\/[0-9a-f-]{36}$/)
 }
 
-/** Put a film on the shared list, shelf or not, from the list's own search. */
+/** Put a film on the night's list, shelf or not, from the list's own search. */
 async function addByName(page: Page, title: string) {
   const button = page.getByRole('button', { name: 'Add a film' })
   const search = page.getByRole('combobox', { name: 'Search for a film to add' })
@@ -26,16 +26,17 @@ async function addByName(page: Page, title: string) {
   await expect(page.getByRole('list', { name: 'The list' }).getByRole('listitem', { name: title })).toBeVisible()
 }
 
-/** The list is everybody's and outlives a case: each starts with it empty. */
+/** No night is coming as a case starts, and none is left behind it. */
+const NONE_COMING = "UPDATE movie_night_sessions SET status = 'ended', ended_at_utc = timezone('utc', now()) WHERE status = 'open'"
 test.beforeEach(({ db }) => {
-  db.sql('DELETE FROM movie_list_films')
+  db.sql(NONE_COMING)
 })
 test.afterEach(({ db }) => {
-  db.sql('DELETE FROM movie_list_films')
+  db.sql(NONE_COMING)
 })
 
 test.describe('movie night', () => {
-  test('Craig plans a night, the push opens it for Mark, and Mark chooses a film from the list', async ({ signedIn, api }) => {
+  test('Craig plans a night, the push opens it for Mark, and Mark chooses a film from its list', async ({ signedIn, api }) => {
     const craigPhone = await registerDevice(await api('Craig'), 'craig-phone')
     const markPhone = await registerDevice(await api('Mark'), 'mark-phone')
     // Next December, so the night is still to come, and December is GMT whatever the year.
@@ -43,7 +44,6 @@ test.describe('movie night', () => {
 
     const craig = await signedIn('Craig')
     await craig.page.goto('/movie-night')
-    await addByName(craig.page, 'Tidewater Almanac')
     await craig.page.getByRole('button', { name: 'Plan a night' }).click()
     await craig.page.getByRole('button', { name: 'Pick a date' }).click()
     await craig.page.getByLabel('Date and time').fill(`${String(year)}-12-01T20:30`)
@@ -60,7 +60,7 @@ test.describe('movie night', () => {
     expect(invite.title).toBe('Craig asked you to a movie night')
     expect(invite.url).toBe(nightUrl)
     expect(invite.body).toContain(`Planned for 1 Dec ${String(year)} at 20:30 GMT`)
-    expect(invite.body).toContain('1 film on the list.')
+    await addByName(craig.page, 'Tidewater Almanac')
 
     // Mark upvotes what Craig added, and puts it on.
     const mark = await signedIn('Mark')
@@ -100,25 +100,29 @@ test.describe('movie night', () => {
   })
 })
 
-test('a film page adds its film to the list and stays, and the next to add it upvotes it', async ({ signedIn, api }, testInfo) => {
+test('a film page adds its film to the night coming, names it and stays, and the next upvotes it', async ({ signedIn, api }, testInfo) => {
   const title = 'Filler Feature 031'
-  const id = await filmId(await api('Craig'), title)
-  for (const [who, said] of [['Craig', 'Added to the movie list.'], ['Mark', 'It was already on the movie list. It has your upvote.']] as const) {
+  const craig = await api('Craig')
+  const id = await filmId(craig, title)
+  const markId = (await (await api('Mark')).get<{ id: string }>('/auth/me')).id
+  const night = await craig.post<{ id: string }>('/movie-night', { userIds: [markId] })
+  for (const [who, said] of [['Craig', /^Added to the movie night: /], ['Mark', /^It was already on the movie night: .* It has your upvote\.$/]] as const) {
     const { page } = await signedIn(who)
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto(`/movies/${id}`)
-    await page.getByRole('button', { name: 'Add to the list' }).click()
+    await page.getByRole('button', { name: 'Add to movie night' }).click()
     await expect(page.getByText(said)).toBeVisible()
     await expect(page).toHaveURL(new RegExp(`/movies/${id}$`))
-    await page.screenshot({ path: testInfo.outputPath(`at2-film-page-${who}-375.png`) })
+    await page.screenshot({ path: testInfo.outputPath(`au2-film-page-${who}-375.png`) })
     if (who === 'Mark') {
-      await page.getByRole('link', { name: 'View the list' }).click()
+      await page.getByRole('link', { name: 'See that night' }).click()
+      await expect(page).toHaveURL(new RegExp(`/movie-night/${night.id}$`))
       await expect(page.getByRole('list', { name: 'The list' }).getByRole('listitem', { name: title })).toContainText('Upvoted by you and Craig')
     }
   }
 })
 
-test('a poster failure cannot move "Add to the list" during a click', async ({ signedIn, api }) => {
+test('a poster failure cannot move "Add to movie night" during a click', async ({ signedIn, api }) => {
   const craig = await signedIn('Craig')
   await craig.page.setViewportSize({ width: 375, height: 812 })
   const title = 'Filler Feature 031'
@@ -147,7 +151,7 @@ test('a poster failure cannot move "Add to the list" during a click', async ({ s
     await craig.page.goto(`/movies/${id}`)
     await posterRequested
     const poster = craig.page.getByRole('img', { name: `${title} poster` })
-    const add = craig.page.getByRole('button', { name: 'Add to the list' })
+    const add = craig.page.getByRole('button', { name: 'Add to movie night' })
     await expect(add).toBeVisible()
     const before = await poster.boundingBox()
     const actionBefore = await add.boundingBox()
@@ -156,7 +160,7 @@ test('a poster failure cannot move "Add to the list" during a click', async ({ s
     await craig.page.mouse.move(actionBefore!.x + actionBefore!.width / 2, actionBefore!.y + actionBefore!.height / 2)
     // Layout position excludes the button's intentional animated 1px press transform.
     const actionLayoutBefore = await add.evaluate((element) => {
-      if (!(element instanceof HTMLButtonElement)) throw new Error('The list action is not a button')
+      if (!(element instanceof HTMLButtonElement)) throw new Error('The movie night action is not a button')
       return element.offsetTop
     })
     await craig.page.mouse.down()
@@ -166,14 +170,14 @@ test('a poster failure cannot move "Add to the list" during a click', async ({ s
     await craig.page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
     const failed = await poster.boundingBox()
     const actionLayoutFailed = await add.evaluate((element) => {
-      if (!(element instanceof HTMLButtonElement)) throw new Error('The list action is not a button')
+      if (!(element instanceof HTMLButtonElement)) throw new Error('The movie night action is not a button')
       return element.offsetTop
     })
     expect(failed?.height).toBeCloseTo(before!.height, 0)
     expect(actionLayoutFailed).toBe(actionLayoutBefore)
     await craig.page.mouse.up()
     // The tap landed: the film's page says so, and stays.
-    await expect(craig.page.getByRole('link', { name: 'View the list' })).toHaveAttribute('href', '/movie-night')
+    await expect(craig.page.getByRole('link', { name: 'Plan a night' })).toHaveAttribute('href', '/movie-night')
     await expect(craig.page).toHaveURL(new RegExp(`/movies/${id}$`))
   } finally {
     failPoster()
