@@ -183,9 +183,7 @@ describe('ending a night (AL5, #422)', () => {
 
   it('says what is kept of one that is under way', () => {
     expect(endWords(night(), 'craig', now)).toBe('Nobody can pick any more after that. The films and everyone’s picks are kept, under Past nights.')
-    expect(endWords(night({ ...settled, plannedStart: '2026-12-19T19:30:00Z' }), 'craig', now)).toBe('It’s taken off what’s coming up. Tomorrow the app still asks if you watched Heat.')
-    // Whoever started it can end it though they can't make it themselves, and is not asked.
-    expect(endWords(night({ ...settled, people: [{ ...YOU, ...OUT }, MARK] }), 'craig', now)).toBe('It’s taken off what’s coming up. Tomorrow the app still asks whoever was in if they watched Heat.')
+    expect(endWords(night({ ...settled, plannedStart: '2026-12-19T19:30:00Z' }), 'craig', now)).toBe('It’s taken off what’s coming up. Heat is kept under Past nights.')
     expect([hasStarted(night(), now), hasStarted(night(later), now)]).toEqual([true, false])
   })
 

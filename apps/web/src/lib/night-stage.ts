@@ -190,6 +190,5 @@ export function endWords(night: MovieNightSession, you: string | undefined, now 
     return others.length > 0 ? `${listNames(others)} ${others.length === 1 ? 'is' : 'are'} told it’s off.` : 'It’s taken off what’s coming up.'
   }
   if (!night.settled) return 'Nobody can pick any more after that. The films and everyone’s picks are kept, under Past nights.'
-  const asked = isOnTheNight(night, you) ? 'if you watched' : 'whoever was in if they watched'
-  return `It’s taken off what’s coming up. Tomorrow the app still asks ${asked} ${night.settled.film.title}.`
+  return `It’s taken off what’s coming up. ${night.settled.film.title} is kept under Past nights.`
 }
