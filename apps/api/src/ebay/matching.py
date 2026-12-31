@@ -508,6 +508,28 @@ FORMAT_TOKENS = frozenset(
     {"4k", "uhd", "ultra", "hd", "hdr", "blu", "ray", "bluray", "bd", "dvd", "3d", "2d", "vhs"}
 )
 
+#: Words that make the year beside them the disc's rather than the film's (AV1).
+_EDITION_WORDS = frozenset(
+    {
+        "edition",
+        "steelbook",
+        "anniversary",
+        "release",
+        "released",
+        "reissue",
+        "remaster",
+        "remastered",
+        "restored",
+        "restoration",
+    }
+)
+#: "Limited to 2000 copies", "numbered 1 of 2000": the number beside these is a count.
+_COUNT_WORDS = frozenset({"to", "of", "copies"})
+
+#: The first year a disc of each format was sold in the UK. A year before it on a listing
+#: cannot be when the disc came out.
+_FIRST_DISCS: dict[str, int] = {"4k_uhd": 2016, "blu_ray": 2006, "dvd": 1998}
+
 #: What makes a listing a **collector** edition rather than the standard retail disc. These
 #: are not rejected — they are a real market and Batch 29 may want them — but they are
 #: segmented apart, because mixing them into one median is most of #129's 149%.
@@ -692,6 +714,40 @@ def _year_after(listing_tokens: list[str], start: int) -> int | None:
             return int(token)
         return None
     return None
+
+
+def _other_film_year(
+    listing_tokens: list[str], start: int, *, film_year: int, format_code: str | None
+) -> int | None:
+    """A year anywhere after the title that says this is another film's disc — AV1 (D63-01).
+
+    :func:`_year_after` stops at the first word that is not about the format, so "Mr. & Mrs.
+    Smith Blu-ray (15) Pitt Jolie 2005" went out on 30 Dec as Hitchcock's 1941 film: the rating
+    and two actors stood before the year. Here every year after the title counts, and the
+    listing is refused when none is within a year of the film's.
+
+    **A year beside a word about the edition or the disc's release is not read** ("Steelbook
+    2018", "2012 release", "40th Anniversary 2015"), as #258 has it: it may be when the disc
+    came out. Unless the format did not exist yet, when it can only be a film's.
+
+    What this costs, on the 234 captured listings the rules before it accepted (31 Dec): one
+    disc of the right film, "Jaws Blu-ray Roy Scheider (2014)", which is written exactly as the
+    wrong one was. It also refused a *Jaws 3-D* ("… SEALED - (1983)") those rules had passed.
+    """
+    first_disc = _FIRST_DISCS.get(format_code or "", 0)
+    others: list[int] = []
+    for index in range(start, len(listing_tokens)):
+        token = listing_tokens[index]
+        if not YEAR_PATTERN.match(token):
+            continue
+        year = int(token)
+        if abs(year - film_year) <= 1:
+            return None
+        beside = {listing_tokens[index - 1], *listing_tokens[index + 1 : index + 2]}
+        if beside & _COUNT_WORDS or (year >= first_disc and beside & _EDITION_WORDS):
+            continue
+        others.append(year)
+    return others[0] if others else None
 
 
 def opening_run(words: list[str], title_words: list[str]) -> int | None:
@@ -885,7 +941,8 @@ def match(
 
     ``film_year``, when given, refuses a listing whose title puts another year straight
     after the film's (Batch X1): "Halloween (2018)" is not the 1978 film. ±1, because a
-    disc's year is often the UK release rather than the premiere.
+    disc's year is often the UK release rather than the premiere. Since AV1 a year further on
+    counts too (:func:`_other_film_year`), except for a series.
 
     ``is_series`` turns the television rule off (Batch X6): for the catalogue's TV titles,
     "Blue Planet II … Complete Series" is the thing itself.
@@ -975,6 +1032,15 @@ def match(
         return MatchVerdict(ok=False, reason="the title names no disc format")
     if format_code and found_format != format_code:
         return MatchVerdict(ok=False, reason=f"is {found_format}, not {format_code}")
+    # A series' box carries the year of its last season, so this is for films alone.
+    if film_year is not None and not is_series:
+        other_year = _other_film_year(
+            listing_tokens, starts[0] + len(wanted), film_year=film_year, format_code=found_format
+        )
+        if other_year is not None:
+            return MatchVerdict(
+                ok=False, reason=f"{film_title!r} ({other_year}) is not the {film_year} film"
+            )
     # A 4K disc plays anywhere; a Blu-ray or DVD locked to Region A or 1 does not play here.
     locked = _region_locked_out(listing_tokens) if found_format != "4k_uhd" else None
     if locked:

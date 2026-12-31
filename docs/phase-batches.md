@@ -7843,3 +7843,35 @@ The owner asked for it in chat after using the one shared list. Two releases, in
 - "Copy to a new date" lists the films that can come, all ticked, with "Select none" and "Select all".
 - Only the ticked films are on the new night.
 - The full gate and the end-to-end job pass.
+
+## Group AV — the delta review's fixes, approved 31 Dec (#478)
+
+The owner's go, in chat, on the delta review of 31 Dec ([PR 255](https://github.com/CraigR973/mcu-app/pull/255),
+findings D63-01 to D63-06). Three releases, in this order, each closed out before the next is merged.
+
+### AV1 — a year anywhere in a listing's title (D63-01) · Opus 5.6 `xhigh`
+
+- A listing whose title names another film's year anywhere after the film's name is refused, by the deal
+  scan, the usual price, the used prices, the valuations and a person's own price target.
+- A year beside a word about the edition or the disc's release is still not read, and a series is exempt.
+- Measured on real listing titles before it ships; every right disc it refuses is named.
+- The full gate passes.
+
+### AV2 — movie night's loose ends (D63-02, -04, -05, -06) · Opus 5.6 `high`
+
+- Copying a night leaves out the film it settled on, and anyone on the night can take off a copied film
+  that has no upvotes.
+- A night from before 30 Dec shows the films people put forward, and they can be copied.
+- Between midnight and six a night still running is not filed as past: a film's page can add to it. A
+  night started in those hours says when it closes.
+- Anyone can leave a watchlist. If its maker goes, whoever has been on it longest takes over. Being added
+  is a line on Home, no push. The Privacy page says who sees a watchlist.
+- No migration. Phone screens at 390 × 844, light and dark, read before close-out; the full gate and the
+  end-to-end job pass.
+
+### AV3 — the names guard and ordinary words (D63-03) · Sonnet 5.6 `medium`
+
+- The guard can be given every member's name without failing on ordinary code, including a name that is
+  also an ordinary word; that name written as a name still fails it.
+- Proved with invented names in its tests, and by hand over everything since 24 Dec with the real ones.
+- `OWNER-ACTIONS.md` gives the instruction that works.

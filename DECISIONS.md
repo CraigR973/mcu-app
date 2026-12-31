@@ -11417,3 +11417,19 @@ contemporaneous.
      film that can come is listed ticked, with "Select none" and "Select all", so bringing them all
      stays one press. `GET /movie-night/{id}/copy` names them, so one watched since is never offered.
      No migration.
+
+478. **A listing's year is read wherever it stands (31 Dec, AV1). Amends #258.** On 30 Dec the 2005 *Mr.
+     & Mrs. Smith* was pushed as the 1941 film: its year came after the rating and two actors, and #258
+     reads a year only straight after the title.
+     - **Any year after the title counts now,** and the listing is refused when none is within a year of
+       the film's. A year beside an edition or release word is still the disc's ("Steelbook 2018"),
+       unless that format was not sold yet, when it can only be a film's. A series is exempt: its box
+       carries its last season's year.
+     - **What it costs.** Of the 234 captured listings the old rules accepted (148 *Blade Runner 2049*, 86
+       *Jaws*), it refuses two: a *Jaws 3-D* they had wrongly passed, and one right disc, "Jaws Blu-ray
+       Roy Scheider (2014)", which is written exactly as the wrong one was. A stated failure rather than
+       another film's price, as the matcher always trades.
+     - **The review's own figure was wrong.** It said the rule was tried on 1,080 stored finds. An
+       expired find keeps the film's title, not the listing's (#258), so 12 of those could test it.
+     - **A person's price target passes the film's year too;** it never had. The bid trial still does not.
+     - **Not measured on a live search:** the used prices and valuations keep no titles.
