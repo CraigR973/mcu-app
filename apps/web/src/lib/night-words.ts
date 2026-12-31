@@ -47,7 +47,7 @@ export function nightTitle(night: MovieNightSession, you: string | undefined, no
   return withWhom(night, othersIn(night, you).filter((person) => !person.cantMakeIt).map((person) => person.displayName), now)
 }
 
-function filmCount(count: number): string {
+export function filmCount(count: number): string {
   return `${String(count)} film${count === 1 ? '' : 's'}`
 }
 

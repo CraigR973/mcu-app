@@ -2,7 +2,8 @@ import type { AssignedReview, NeedsYou, NeedsYouItem } from '@mcu/shared'
 
 import { othersTripCopy, tripNeedsYouCopy } from './cinema-trips'
 import type { ShownInvite } from './night-invites'
-import { inviteWords, turnedDownWords } from './night-words'
+import { filmCount, inviteWords, turnedDownWords } from './night-words'
+import { listNames } from './people'
 import { formatDayMonth } from './utils'
 
 function days(count: number): string {
@@ -67,7 +68,7 @@ export interface NeedsYouRowData {
   key: string
   /** AF1 (#372): `app` is a problem the daily check found, `note` a line sent to Craig. AL3
    *  (#422): `night` is a movie night the reader was asked to. */
-  kind: 'night' | 'trip' | 'loan' | 'review' | 'app' | 'note'
+  kind: 'night' | 'trip' | 'loan' | 'review' | 'watchlist' | 'app' | 'note'
   title: string
   detail: string
   /** Where the row opens; null for an App row with nowhere to open, and for a line to Craig. */
@@ -101,9 +102,11 @@ type Reader = { id: string; displayName?: string; role?: string }
  *
  * AL3 (#422): a movie night somebody is waiting on them for is first. It is only ever their own.
  * AL4: one they have just turned down keeps its place, with the way to take that back.
+ *
+ * AV2 (#479): a watchlist they were put on is the last of their own, until they open it.
  */
 export function needsYouRows(
-  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[] },
+  data: { items?: NeedsYouItem[]; trips?: NeedsYou['trips']; reviews?: Review[]; nightInvites?: ShownInvite[]; watchlistsAdded?: NeedsYou['watchlistsAdded'] },
   reader: Reader | null | undefined,
   app: NeedsYouRowData[] = [],
 ): NeedsYouRowData[] {
@@ -150,6 +153,11 @@ export function needsYouRows(
         ownerId: review.assignedTo ?? reader?.id ?? null,
       }
     }),
+    ...(data.watchlistsAdded ?? []).map((added) => ({
+      key: `watchlist:${added.watchlistId}`, kind: 'watchlist' as const, title: `You were added to ${added.name}`,
+      detail: `A watchlist${added.withNames.length > 0 ? ` with ${listNames(added.withNames)}` : ''} · ${filmCount(added.films)}`,
+      to: `/movie-night/watchlists/${added.watchlistId}`, poster: null, film: '', label: 'You', own: true, ownerId: reader?.id ?? null,
+    })),
   ]
   return [...rows.filter((row) => row.own), ...app, ...rows.filter((row) => !row.own)]
 }

@@ -311,6 +311,8 @@ def test_application_route_surface_is_exactly_as_intended() -> None:
         "/api/v1/movie-night/{session_id}/copy",
         "/api/v1/watchlists",
         "/api/v1/watchlists/{watchlist_id}",
+        # AV2 (#479): anybody can leave one.
+        "/api/v1/watchlists/{watchlist_id}/leave",
         "/api/v1/movie-night",
         "/api/v1/movie-night/join/{invite_token}",
         "/api/v1/movie-night/{session_id}",

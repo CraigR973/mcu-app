@@ -53,7 +53,7 @@ from src.schemas.movie_night import (
     SettleRequest,
 )
 from src.schemas.told import Told
-from src.services.movie_list import OnList, copy_list, films_on
+from src.services.movie_list import copy_list, films_to_bring
 from src.services.movie_night.closing import close_due
 from src.services.movie_night.deciding import (
     cant_make_it,
@@ -462,9 +462,9 @@ async def create_session(
 
 @router.get("/movie-night/{session_id}/copy", response_model=CopyFilmList)
 async def films_to_copy(session_id: uuid.UUID, user: SignedInUser, db: Database) -> CopyFilmList:
-    """The films a copy of this night can bring, by title (#477)."""
+    """The films a copy of this night can bring, by title (#477): not the one it came to (#479)."""
     old = await _session_for(db, session_id, user)
-    films = (await films_on(db, OnList(night_id=old.id))).values()
+    films = await films_to_bring(db, old)
     return CopyFilmList(
         items=[
             CopyFilm(id=film.id, title=film.title, year=film.year, posterPath=film.poster_path)
@@ -514,7 +514,7 @@ async def copy_session(
     )
     await db.flush()
     only = None if payload.films is None else set(payload.films)
-    await copy_list(db, from_night=old.id, to_night=session.id, only=only)
+    await copy_list(db, from_night=old, to_night=session.id, only=only)
     if recipients:
         await _send_to(db, session, user, recipients)
     else:

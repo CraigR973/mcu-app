@@ -3,6 +3,7 @@ import type { MovieNightSession } from '@mcu/shared/movie-night'
 import { askedFor, wasCalledOff } from './night-stage'
 import { filmOf, nightDay, nightTitle, othersIn } from './night-words'
 import { listNames } from './people'
+import { closesAt } from './planned-time'
 import { notToldLine } from './told'
 import { formatDayMonth, formatLondonClock, formatShortDate, londonDate } from './utils'
 
@@ -25,23 +26,23 @@ export function nightTime(night: MovieNightSession): number {
   return Date.parse(night.plannedStart ?? night.createdAt)
 }
 
-/** Ended, or planned for a day already gone (AC4). An open night with no planned day, or planned
- *  for today or later, is still to come. */
-export function isPast(night: MovieNightSession, today: string): boolean {
-  return night.status === 'ended' || (night.plannedStart !== null && londonDate(Date.parse(night.plannedStart)) < today)
+/** Ended, or planned and past six the morning after, when it closes by itself: at half past
+ *  midnight last evening's night is still on (AV2, #479). An open night with no planned day is
+ *  still to come: the API closes those as it reads them. */
+export function isPast(night: MovieNightSession, now = Date.now()): boolean {
+  return night.status === 'ended' || (night.plannedStart !== null && closesAt(night) <= now)
 }
 
 /** Open nights: tonight's first, then the soonest planned, then any left open from before. */
 export function comingUp(nights: MovieNightSession[], now = Date.now()): MovieNightSession[] {
-  const today = londonDate(now)
   const place = (night: MovieNightSession) => (nightDay(night, now) === 'Tonight' ? 0 : night.plannedStart ? 1 : 2)
-  return nights.filter((night) => !isPast(night, today)).sort((a, b) =>
+  return nights.filter((night) => !isPast(night, now)).sort((a, b) =>
     place(a) - place(b) || (place(a) === 2 ? nightTime(b) - nightTime(a) : nightTime(a) - nightTime(b)))
 }
 
 /** Past nights, the latest first: those that came to a film, then those that did not. */
 export function pastNights(nights: MovieNightSession[], now = Date.now()): { withFilm: MovieNightSession[]; without: MovieNightSession[] } {
-  const past = nights.filter((night) => isPast(night, londonDate(now))).sort((a, b) => nightTime(b) - nightTime(a))
+  const past = nights.filter((night) => isPast(night, now)).sort((a, b) => nightTime(b) - nightTime(a))
   return { withFilm: past.filter((night) => filmOf(night) !== null), without: past.filter((night) => filmOf(night) === null) }
 }
 

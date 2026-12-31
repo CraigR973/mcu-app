@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MovieNightSession } from '@mcu/shared/movie-night'
 
-import { openRow, pastNights, pastRow } from './night-rows'
+import { comingUp, openRow, pastNights, pastRow } from './night-rows'
 
 const now = Date.parse('2026-12-19T20:30:00Z')
 const NOT_TOLD = { told: { state: 'notTold', at: null, why: 'noPhone' } }
@@ -69,5 +69,26 @@ describe('a past night’s row (AL5, #422)', () => {
     expect([withFilm.map((one) => one.id), without.map((one) => one.id)]).toEqual([['n'], ['none']])
     expect(pastRow(without[0], 'craig', now)).toMatchObject({ film: null, title: 'Sun 11 Oct with Mark', line: 'No film settled on' })
     expect(pastRow(night({ ...none, ...SATURDAY }), 'craig', now).line).toBe('Called off')
+  })
+})
+
+describe('when a night is past (AV2, #479)', () => {
+  const ids = (list: MovieNightSession[]) => list.map((one) => one.id)
+  const planned = night({ plannedStart: '2026-12-19T20:00:00Z' })
+  const at = (time: string) => {
+    const when = Date.parse(time)
+    return { coming: ids(comingUp([planned], when)), past: ids(pastNights([planned], when).without) }
+  }
+
+  it('is still on at half past midnight, and gone at six in the morning', () => {
+    expect(at('2026-12-19T23:59:00Z')).toEqual({ coming: ['n'], past: [] })
+    expect(at('2026-12-20T00:30:00Z')).toEqual({ coming: ['n'], past: [] })
+    expect(at('2026-12-20T05:59:00Z')).toEqual({ coming: ['n'], past: [] })
+    expect(at('2026-12-20T06:00:00Z')).toEqual({ coming: [], past: ['n'] })
+  })
+
+  it('is past once it has ended, whatever the time', () => {
+    const over = night({ status: 'ended', endedAt: '2026-12-19T20:10:00Z' })
+    expect(ids(comingUp([over], now))).toEqual([])
   })
 })

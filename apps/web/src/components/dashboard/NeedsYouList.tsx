@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, MessageSquareText } from 'lucide-react'
+import { AlertTriangle, ListPlus, MessageSquareText } from 'lucide-react'
 import { Link } from 'react-router'
 
 import { NightInviteRow } from '@/components/dashboard/NightInviteRow'
@@ -34,8 +34,8 @@ function ClearNote({ noteId, title }: { noteId: string; title: string }) {
 
 /** What leads a row: the film's poster, or for the app's own rows a sign of what they are. */
 function Face({ row }: { row: NeedsYouRowData }) {
-  if (row.kind === 'app' || row.kind === 'note') {
-    const Icon = row.kind === 'app' ? AlertTriangle : MessageSquareText
+  if (row.kind === 'app' || row.kind === 'note' || row.kind === 'watchlist') {
+    const Icon = row.kind === 'app' ? AlertTriangle : row.kind === 'note' ? MessageSquareText : ListPlus
     return (
       <span aria-hidden className={cn('flex h-12 w-8 shrink-0 items-center justify-center rounded-sm border', row.kind === 'app' ? 'border-warning/60 bg-warning/10 text-warning' : 'border-border bg-muted text-muted-foreground')}>
         <Icon className="size-4" />

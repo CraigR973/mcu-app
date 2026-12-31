@@ -5,7 +5,7 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from src.auth import CurrentUser, SignedInUser
 from src.clock import utcnow
@@ -21,7 +21,15 @@ from src.schemas.movie_list import (
 )
 from src.schemas.movie_night import PersonResponse
 from src.services.movie_list import OnList, standing_votes
-from src.services.watchlists import watchlist_of, watchlists_of
+from src.services.watchlists import (
+    add_people,
+    leave,
+    opened,
+    people_on,
+    take_off,
+    watchlist_of,
+    watchlists_of,
+)
 
 router = APIRouter(prefix="/api/v1", tags=["watchlists"])
 
@@ -62,18 +70,20 @@ def _name(name: str) -> str:
     return name.strip()
 
 
-async def _mine(db: Database, watchlist_id: uuid.UUID, user: Profile) -> Watchlist:
-    watchlist = await watchlist_of(db, watchlist_id, user.id)
+async def _mine(
+    db: Database, watchlist_id: uuid.UUID, user: Profile, *, hold: bool = False
+) -> Watchlist:
+    watchlist = await watchlist_of(db, watchlist_id, user.id, hold=hold)
     if watchlist is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Watchlist not found")
     return watchlist
 
 
 async def _managed(db: Database, watchlist_id: uuid.UUID, user: Profile) -> Watchlist:
-    watchlist = await _mine(db, watchlist_id, user)
+    watchlist = await _mine(db, watchlist_id, user, hold=True)
     if watchlist.created_by != user.id:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, detail="Only whoever made the watchlist can do that"
+            status.HTTP_403_FORBIDDEN, detail="Only whoever looks after the watchlist can do that"
         )
     return watchlist
 
@@ -103,8 +113,8 @@ async def create_watchlist(
     watchlist = Watchlist(id=uuid.uuid4(), name=_name(payload.name), created_by=user.id)
     db.add(watchlist)
     await db.flush()
-    for person_id in (user.id, *others):
-        db.add(WatchlistMember(id=uuid.uuid4(), watchlist_id=watchlist.id, user_id=person_id))
+    db.add(WatchlistMember(id=uuid.uuid4(), watchlist_id=watchlist.id, user_id=user.id))
+    await add_people(db, watchlist, others)
     await db.commit()
     await db.refresh(watchlist)
     return await _response(db, watchlist, user)
@@ -114,7 +124,11 @@ async def create_watchlist(
 async def read_watchlist(
     watchlist_id: uuid.UUID, user: CurrentUser, db: Database
 ) -> WatchlistResponse:
-    return await _response(db, await _mine(db, watchlist_id, user), user)
+    """One watchlist. Opening it takes "You were added" off the reader's Home (AV2, #479)."""
+    watchlist = await _mine(db, watchlist_id, user)
+    await opened(db, watchlist, user.id)
+    await db.commit()
+    return await _response(db, watchlist, user)
 
 
 @router.patch("/watchlists/{watchlist_id}", response_model=WatchlistResponse)
@@ -126,11 +140,10 @@ async def update_watchlist(
         watchlist.name = _name(payload.name)
     if payload.userIds is not None:
         others = await _others(db, user, payload.userIds)
-        await db.execute(
-            delete(WatchlistMember).where(WatchlistMember.watchlist_id == watchlist.id)
-        )
-        for person_id in (user.id, *others):
-            db.add(WatchlistMember(id=uuid.uuid4(), watchlist_id=watchlist.id, user_id=person_id))
+        # Only the differences: whoever stays has been on it since they joined.
+        before = await people_on(db, watchlist.id) - {user.id}
+        await take_off(db, watchlist, before - others)
+        await add_people(db, watchlist, others - before)
     await db.commit()
     await db.refresh(watchlist)
     return await _response(db, watchlist, user)
@@ -140,4 +153,12 @@ async def update_watchlist(
 async def delete_watchlist(watchlist_id: uuid.UUID, user: SignedInUser, db: Database) -> None:
     watchlist = await _managed(db, watchlist_id, user)
     watchlist.deleted_at = utcnow()
+    await db.commit()
+
+
+@router.post("/watchlists/{watchlist_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
+async def leave_watchlist(watchlist_id: uuid.UUID, user: SignedInUser, db: Database) -> None:
+    """Anybody, whenever they like. If it was its maker, whoever has been on it longest takes over;
+    if nobody is left, it goes (AV2, #479)."""
+    await leave(db, await _mine(db, watchlist_id, user, hold=True), user.id)
     await db.commit()

@@ -35,7 +35,7 @@ class Watchlist(Base, UUIDPrimaryKeyMixin):
     __tablename__ = "watchlists"
 
     name: Mapped[str] = mapped_column(String(80), nullable=False)
-    #: Chooses who is on it.
+    #: Chooses who is on it. Whoever made it, until they go (`services/watchlists.hand_over`).
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
     )

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 
 import { Input } from '@/components/ui/input'
-import { fieldTime, stillToCome, tomorrowAtEight } from '@/lib/planned-time'
+import { fieldTime, smallHours, stillToCome, tomorrowAtEight } from '@/lib/planned-time'
 import { cn } from '@/lib/utils'
 
 const CHOICE = 'touch-target min-h-11 rounded-md px-3 text-sm font-semibold transition-colors'
@@ -44,6 +44,8 @@ export function WhenPicker({ planned, onChange, disabled }: {
       </div>
       {planned !== null ? (
         <Input type="datetime-local" aria-label="Date and time" value={planned} min={fieldTime(Date.now())} onChange={(event) => pickDate(event.target.value)} disabled={disabled} />
+      ) : smallHours() ? (
+        <p className="text-sm text-muted-foreground">A night started now closes at six this morning. For this evening, pick a date.</p>
       ) : null}
       {badTime && planned ? <p role="status" className="text-sm text-muted-foreground">That time has gone. Pick one that’s still to come.</p> : null}
     </div>

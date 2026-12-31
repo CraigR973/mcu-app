@@ -153,4 +153,17 @@ describe('MovieList — watchlists (AU2, #475)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove for everyone' }))
     await waitFor(() => expect(mocks.removeListFilm).toHaveBeenCalledWith('rented'))
   })
+
+  it('takes a copied film nobody has upvoted off a night, and no other (AV2, #479)', async () => {
+    mocks.fetchMovieList.mockResolvedValue(list([HEAT, { ...RENTED, upvotes: [] }]))
+    mocks.removeListFilm.mockResolvedValue(list([HEAT]))
+    renderList()
+    const [heat, rented] = await rows()
+    expect(within(heat).queryByRole('button', { name: /Remove/ })).toBeNull()
+    fireEvent.click(within(rented).getByRole('button', { name: 'Remove Rooftop Opera' }))
+    expect(mocks.removeListFilm).not.toHaveBeenCalled()
+    fireEvent.click(within(rented).getByRole('button', { name: 'Remove for everyone' }))
+    await waitFor(() => expect(mocks.removeListFilm).toHaveBeenCalledWith('rented'))
+    await waitFor(() => expect(screen.queryByText('Rooftop Opera')).toBeNull())
+  })
 })

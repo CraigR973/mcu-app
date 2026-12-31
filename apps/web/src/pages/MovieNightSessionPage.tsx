@@ -18,6 +18,7 @@ import { putNight } from '@/lib/movie-nights'
 import { useNight } from '@/lib/night-live'
 import { askedFor, nightStage, wasCalledOff, whenWords } from '@/lib/night-stage'
 import { filmOf, nightTitle } from '@/lib/night-words'
+import { closesThisMorning } from '@/lib/planned-time'
 import { queryErrorMessage } from '@/lib/query-state'
 import { untold } from '@/lib/told'
 
@@ -178,7 +179,7 @@ function Night({ id, you }: { id: string; you: string | undefined }) {
           {title(askedFor(night, you) ?? nightTitle(night, you))}
           <PlannedLine night={night} onMove={onMove} className="mt-0.5" />
           {people}
-          <p className="mt-2 text-sm text-muted-foreground">Tap “Watch this” on the film you’ll put on.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Tap “Watch this” on the film you’ll put on.{closesThisMorning(night) ? ' This night closes at six this morning.' : ''}</p>
           {outOfTouch ? <p role="status" className="mt-2 text-sm text-warning">Live updates have dropped. The list still saves.</p> : null}
         </header>
         <MovieList
