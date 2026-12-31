@@ -133,7 +133,7 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
   it('offers to plan a night and to make a watchlist with somebody (AU2, #475)', async () => {
     mocks.createWatchlist.mockResolvedValue({ id: 'w' })
     renderPage()
-    expect(screen.getByRole('button', { name: 'Plan a night' }).getAttribute('aria-expanded')).toBe('false')
+    expect((await screen.findByRole('button', { name: 'Plan a night' })).getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(await screen.findByRole('button', { name: 'New watchlist' }))
     fireEvent.change(await screen.findByLabelText('Name'), { target: { value: ' Horrors ' } })
     expect((screen.getByRole('button', { name: 'Choose who’s on it' }) as HTMLButtonElement).disabled).toBe(true)
@@ -207,6 +207,44 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
     expect(await screen.findByRole('button', { name: 'New watchlist' })).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await waitFor(() => expect(screen.queryByText('Your movie nights could not be loaded')).toBeNull())
+  })
+
+  // #481: a part drawn before what is above it moves as that arrives, and a tap then misses it.
+  it('draws nothing under the nights until they are in, then nothing under the watchlists until they are', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-05T12:00:00Z'))
+    let nights!: (list: unknown) => void
+    let lists!: (list: unknown) => void
+    mocks.fetchMovieNights.mockReturnValue(new Promise((resolve) => { nights = resolve }))
+    mocks.fetchWatchlists.mockReturnValue(new Promise((resolve) => { lists = resolve }))
+    renderPage()
+    expect(await screen.findByText('Getting your movie nights')).not.toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    // Both are asked for at once: the second does not wait for the first.
+    expect(mocks.fetchWatchlists).toHaveBeenCalledTimes(1)
+
+    nights({ items: [night(5, { plannedStart: '2026-11-05T20:00:00Z' }), over(1, 'The Exorcist', '2026-10-11')], total: 2, people: [MARK] })
+    expect(await screen.findByRole('button', { name: 'Plan a night' })).not.toBeNull()
+    expect(screen.getByRole('list', { name: 'Coming up' })).not.toBeNull()
+    expect(screen.getByText('Getting your watchlists')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: 'New watchlist' })).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Past nights' })).toBeNull()
+
+    lists({ items: [], total: 0, people: [MARK] })
+    expect(await screen.findByRole('button', { name: 'New watchlist' })).not.toBeNull()
+    expect(screen.getByRole('list', { name: 'Past nights' })).not.toBeNull()
+    expect(screen.queryByText(/^Getting your/)).toBeNull()
+    expect(mocks.fetchWatchlists).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps a form that is open while the nights are read again after a failure', async () => {
+    mocks.fetchMovieNights.mockRejectedValueOnce(new Error('Nights are down')).mockReturnValueOnce(new Promise(() => undefined))
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'New watchlist' }))
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Horrors' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Try again' }) as HTMLButtonElement).disabled).toBe(true))
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Horrors')
+    expect(screen.getByText('Your movie nights could not be loaded')).not.toBeNull()
   })
 
   it('is two views, At home and At the cinema, with the one open marked', async () => {

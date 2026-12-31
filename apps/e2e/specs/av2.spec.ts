@@ -85,7 +85,6 @@ test('AV2 at half past midnight the evening’s night is still coming up', async
   await phoneShots(signedIn, 'Craig', 'av2-small-hours', '/movie-night', {
     prepare: atHalfPast,
     ready: async (shot) => {
-      // The nights arrive after the page and push the button down: a tap aimed before then misses.
       await expect(shot.getByRole('list', { name: 'Coming up' })).toBeVisible()
       await shot.getByRole('button', { name: 'Plan a night' }).click()
       await expect(shot.getByText('A night started now closes at six this morning. For this evening, pick a date.')).toBeVisible()
