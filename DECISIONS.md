@@ -11433,3 +11433,24 @@ contemporaneous.
        expired find keeps the film's title, not the listing's (#258), so 12 of those could test it.
      - **A person's price target passes the film's year too;** it never had. The bid trial still does not.
      - **Not measured on a live search:** the used prices and valuations keep no titles.
+
+479. **Movie night's loose ends: what a copy brings, when a night is past, and leaving a watchlist
+     (31 Dec, AV2).** The 31 Dec delta review's four findings, on the owner's go. No migration.
+     - **A copy leaves out the film the night came to,** the one settled on or, on an older night, the
+       one everybody agreed on. The diary rule (#476) missed it whenever nobody had logged it yet. A
+       night that was called off never had its film, so that one comes.
+     - **A copied film nobody has upvoted can be taken off, by anybody on the night.** Any other film
+       still goes with its last upvote, so nobody removes what somebody else wants.
+     - **A night from before nights had lists (#475) is read from its old cards:** what people put
+       forward, each as that person's upvote, as migration 095 read them. What the app dealt is
+       nobody's and is left out. Read, never written back.
+     - **A planned night is past at six the morning after, on the phone as on the server** (#475). The
+       phone filed nights by the calendar day, so a night still running was "past" from midnight and a
+       film's page could not add to it. Before six, "Pick a date" begins at that same evening.
+     - **Anybody can leave a watchlist,** and what they added stays. If its maker leaves or is erased,
+       whoever has been on it longest takes over, people who are paused last; the last one out deletes it.
+     - **Being added is a line on Home, never a push,** and not in the morning's summary, until the
+       watchlist is opened. It is kept as one row in the person's own notifications, written as "shown on
+       Home" and never queued. That row's date is also how long they have been on it: whoever has none
+       was there from the start. *Rejected:* a joined date and a seen date on `watchlist_members`, which
+       is tidier and needs a migration the owner had been told this batch would not have.

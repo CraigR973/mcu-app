@@ -142,13 +142,14 @@ export function NeedsYouRow() {
   const items = query.data?.items ?? []
   const trips = query.data?.trips ?? []
   const reviews = query.data?.reviews ?? []
+  const watchlistsAdded = query.data?.watchlistsAdded ?? []
   const screening = query.data?.nextScreening ?? null
   const nextTrip = query.data?.nextTrip ?? null
   // AR1 (#449): a trip further off is a line in Home's "At the cinema", not a card here.
   const topTrip = tripOnTop(nextTrip, screening, now) ? nextTrip : null
   const { invites: nightInvites, answered } = useNightInvites(query.data?.nightInvites)
   const inProgress = query.data?.nightInProgress ?? null
-  const nothing = [items, trips, reviews, nightInvites].every((list) => list.length === 0) && [screening, topTrip, inProgress].every((next) => next === null)
+  const nothing = [items, trips, reviews, nightInvites, watchlistsAdded].every((list) => list.length === 0) && [screening, topTrip, inProgress].every((next) => next === null)
   const state = listState(query, nothing)
   if (!profile || state === 'loading') return null
   if (state === 'empty' && byWhose(app).yours.length === 0) return null
@@ -168,7 +169,7 @@ export function NeedsYouRow() {
     return mine.length > 0 ? <div className="space-y-3">{panel}<NeedsYouCard rows={mine} onNightAnswered={answered} /></div> : panel
   }
   // AQ2 (#445): Home is what is on you; everyone's items are on the Needs you page.
-  const rows = byWhose(needsYouRows({ items, trips, reviews, nightInvites }, profile, app)).yours
+  const rows = byWhose(needsYouRows({ items, trips, reviews, nightInvites, watchlistsAdded }, profile, app)).yours
   return (
     <div className="space-y-3">
       {rows.length > 0 ? <NeedsYouCard rows={rows} onNightAnswered={answered} /> : null}

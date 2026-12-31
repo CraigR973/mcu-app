@@ -42,7 +42,8 @@ function where(film: MovieListFilm): string {
 /**
  * A night's list or a watchlist — AU2 (#475). Any film can be added; adding one that is there
  * upvotes it. On a night it is ordered by who is coming, each film can be chosen, and the
- * reader's watchlists are there to add from. A night that has ended is read only.
+ * reader's watchlists are there to add from. A copied film nobody has upvoted can be taken off.
+ * A night that has ended is read only.
  */
 export function MovieList({ on, choose, readOnly = false }: {
   on: ListOn
@@ -181,7 +182,9 @@ export function MovieList({ on, choose, readOnly = false }: {
                       {choose.label}
                     </Button>
                   ) : null}
-                  {!onNight && !readOnly ? (
+                  {/* On a night only a film that came with a copy has no upvotes; any other goes with
+                      its last one (AV2, #479). */}
+                  {!readOnly && (!onNight || film.upvotes.length === 0) ? (
                     <div className="mt-1 flex justify-end gap-2">
                       {removing === film.id ? (
                         <>

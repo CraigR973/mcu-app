@@ -146,6 +146,16 @@ class NightInProgress(BaseModel):
     others: int = Field(default=0, ge=0)
 
 
+class WatchlistAdded(BaseModel):
+    """A watchlist somebody put the reader on, until they open it (AV2, #479)."""
+
+    watchlistId: uuid.UUID
+    name: str
+    #: Everyone else on it, by name.
+    withNames: list[str]
+    films: int = Field(ge=0)
+
+
 class NeedsYouResponse(BaseModel):
     #: AE8 (#355): for the people who keep the shelves, every keeper's open reviews, the
     #: reader's own first; only the assignee can answer (``canAnswer``).
@@ -164,3 +174,6 @@ class NeedsYouResponse(BaseModel):
     #: then the soonest planned.
     nightInvites: list[NightInvite] = Field(default_factory=list)
     nightInProgress: NightInProgress | None = None
+    #: AV2 (#479): the watchlists the reader was put on and has not opened, the newest first. On
+    #: Home only: no push, and not in the morning's summary.
+    watchlistsAdded: list[WatchlistAdded] = Field(default_factory=list)

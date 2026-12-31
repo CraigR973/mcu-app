@@ -1873,6 +1873,7 @@ export function notificationStateLabel(notification: NotificationRecord): string
       return `Not sent — it would have arrived ${/^\/movie-night\/(?!trips)/.test(notification.url ?? '') ? 'the morning after' : 'after the showing'}`
     }
     // AL4: held, and no longer so by the time it could go.
+    if (notification.suppressedReason?.endsWith('on_home')) return 'Shown on Home'
     if (notification.suppressedReason === 'withdrawn') return 'Not sent — it had changed by then'
     if (notification.suppressedReason === 'cinema_digest_coalesced') return 'Included in a later cinema summary'
     if (notification.suppressedReason === 'cinema_digest_expired') return 'Not sent — no remaining cinema showings'

@@ -90,6 +90,10 @@ SUPPRESSED_DEAL_ENDED = "deal_ended"
 #: AL4 (#422): a movie night's push still waiting (quiet hours) when what it said stopped being
 #: so: another film is being chosen, or somebody can make it after all.
 SUPPRESSED_WITHDRAWN = "withdrawn"
+#: AV2 (#479): never meant for a phone: a line on the person's Home until they open what it is
+#: about, and then one they have seen.
+SUPPRESSED_ON_HOME = "on_home"
+SUPPRESSED_SEEN_ON_HOME = "seen_on_home"
 
 #: AG6 (#383): quiet hours every new person starts with, in their own time. Both people agreed
 #: to 22:00–07:00 on 24 Nov; either may change or clear them in Settings.

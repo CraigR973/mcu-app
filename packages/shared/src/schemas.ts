@@ -2604,6 +2604,15 @@ export const nightInProgressSchema = z.object({
   others: z.number().int().nonnegative().default(0),
 })
 
+/** AV2 (#479): a watchlist the reader was put on and has not opened. */
+export const watchlistAddedSchema = z.object({
+  watchlistId: z.string().uuid(),
+  name: z.string().min(1),
+  /** Everyone else on it. */
+  withNames: z.array(z.string().min(1)),
+  films: z.number().int().nonnegative(),
+})
+
 export const needsYouSchema = z.object({
   reviews: assignedReviewListSchema.default([]),
   /** Most pressing first; empty when there is nothing to do. */
@@ -2619,6 +2628,8 @@ export const needsYouSchema = z.object({
   /** AL3 (#422): nights the reader was asked to, until they open them; then one in progress. */
   nightInvites: z.array(nightInviteSchema).default([]),
   nightInProgress: nightInProgressSchema.nullable().default(null),
+  /** AV2 (#479). Defaulted, so this build still reads an API from before it. */
+  watchlistsAdded: z.array(watchlistAddedSchema).default([]),
 })
 
 export type NeedsYouItem = z.infer<typeof needsYouItemSchema>
@@ -2630,6 +2641,7 @@ export type NextTrip = z.infer<typeof nextTripSchema>
 export type WhyNotTold = z.infer<typeof whyNotToldSchema>
 export type Told = z.infer<typeof toldSchema>
 export type NightInvite = z.infer<typeof nightInviteSchema>
+export type WatchlistAdded = z.infer<typeof watchlistAddedSchema>
 export type NightInProgress = z.infer<typeof nightInProgressSchema>
 export type TripShowingFlag = z.infer<typeof tripShowingFlagSchema>
 

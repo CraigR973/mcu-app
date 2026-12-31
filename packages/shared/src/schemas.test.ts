@@ -2807,6 +2807,8 @@ describe('needsYouSchema — AC1 (#335)', () => {
 
   it('carries the next screening, and reads an API from before AC2 as none', () => {
     expect(needsYouSchema.parse({ items: [] }).nextScreening).toBeNull()
+    // AV2 (#479): nor one that says which watchlists they were put on.
+    expect(needsYouSchema.parse({ items: [] }).watchlistsAdded).toEqual([])
     const next = needsYouSchema.parse({
       items: [],
       nextScreening: { sessionId: UUID_A, plannedStart: '2026-11-07T20:00:00Z', withNames: ['Craig'] },

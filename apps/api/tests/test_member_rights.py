@@ -128,6 +128,8 @@ SIGNED_IN_WRITES = frozenset(
         ("POST", "/api/v1/watchlists"),
         ("PATCH", "/api/v1/watchlists/{watchlist_id}"),
         ("DELETE", "/api/v1/watchlists/{watchlist_id}"),
+        # AV2 (#479): anybody can leave one.
+        ("POST", "/api/v1/watchlists/{watchlist_id}/leave"),
         ("POST", "/api/v1/movie-night"),
         ("POST", "/api/v1/movie-night/join/{invite_token}"),
         ("POST", "/api/v1/movie-night/{session_id}/end"),
@@ -221,7 +223,8 @@ def test_the_member_gates_are_exactly_the_pinned_ones() -> None:
     # trip's 2 ticket calls. AT1 (#474) removed "Did you watch it?", a night's and a trip's.
     # AT2: a night's picking, adding and finishing became the list's adding and upvoting.
     # AU2: a film off a watchlist, a night copied, and a watchlist made, changed and deleted.
-    assert (len(full), len(signed_in)) == (28, 52)
+    # AV2 (#479): and left.
+    assert (len(full), len(signed_in)) == (28, 53)
 
 
 async def test_mark_keeps_every_write_he_had() -> None:

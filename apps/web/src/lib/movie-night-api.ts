@@ -127,7 +127,7 @@ export async function upvoteListFilm(id: string, upvoted: boolean): Promise<Movi
   )
 }
 
-/** Off a watchlist, whoever wants it. */
+/** Off a watchlist, whoever wants it; off a night, a copied film nobody has upvoted. */
 export async function removeListFilm(id: string): Promise<MovieList> {
   return parseOrThrowApiError(await authFetch(`/movie-list/${id}`, { method: 'DELETE' }), movieListSchema)
 }
@@ -174,6 +174,12 @@ export async function updateWatchlist(id: string, change: { name?: string; userI
 export async function deleteWatchlist(id: string): Promise<void> {
   const response = await authFetch(`/watchlists/${id}`, { method: 'DELETE' })
   if (!response.ok) throw new Error('The watchlist could not be deleted.')
+}
+
+/** Anybody can, whenever they like. Its maker is followed by whoever has been on it longest. */
+export async function leaveWatchlist(id: string): Promise<void> {
+  const response = await authFetch(`/watchlists/${id}/leave`, { method: 'POST' })
+  if (!response.ok) throw new Error('You are still on the watchlist. Try again.')
 }
 
 /** Something happened on the night. None names a film or says who: each phone reads the night

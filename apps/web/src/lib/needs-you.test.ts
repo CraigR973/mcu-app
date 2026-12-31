@@ -51,3 +51,26 @@ describe('needsYouRows: a movie night you were asked to (AL3, #422)', () => {
     ])
   })
 })
+
+describe('needsYouRows: a watchlist you were put on (AV2, #479)', () => {
+  const added = { watchlistId: 'w1', name: 'Friday horrors', withNames: ['Craig', 'Sam'], films: 1 }
+
+  it('is the last of the reader’s own, says who is on it, and opens it', () => {
+    const rows = needsYouRows(
+      {
+        reviews: [
+          { id: 'mine', title: 'A question', question: 'Which?', status: 'open', assignedTo: 'mark', assigneeName: 'Mark' },
+          { id: 'theirs', title: 'Another', question: 'Which?', status: 'open', assignedTo: 'craig', assigneeName: 'Craig' },
+        ],
+        watchlistsAdded: [added, { ...added, watchlistId: 'w2', withNames: [], films: 0 }],
+      },
+      { id: 'mark', role: 'viewer' },
+    )
+
+    expect(rows.map((row) => row.key)).toEqual(['review:mine', 'watchlist:w1', 'watchlist:w2', 'review:theirs'])
+    expect(rows[1]).toMatchObject({
+      title: 'You were added to Friday horrors', detail: 'A watchlist with Craig and Sam · 1 film', to: '/movie-night/watchlists/w1', own: true, ownerId: 'mark',
+    })
+    expect(rows[2].detail).toBe('A watchlist · 0 films')
+  })
+})

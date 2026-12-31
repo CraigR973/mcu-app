@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -10,7 +10,7 @@ import { watchlistLine } from '@/components/watchlists/Watchlists'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
-import { deleteWatchlist, fetchWatchlist, fetchWatchlists, updateWatchlist } from '@/lib/movie-night-api'
+import { deleteWatchlist, fetchWatchlist, fetchWatchlists, leaveWatchlist, updateWatchlist } from '@/lib/movie-night-api'
 import { queryErrorMessage } from '@/lib/query-state'
 
 /** One watchlist: who is on it and its films — AU2 (#475). */
@@ -18,6 +18,12 @@ export default function MovieNightWatchlistPage() {
   const { id = '' } = useParams()
   const you = useAuth().profile?.id
   const watchlist = useQuery({ queryKey: ['watchlist', id], queryFn: () => fetchWatchlist(id), refetchOnMount: 'always' })
+  // Opening it took "You were added" off Home.
+  const queryClient = useQueryClient()
+  const { isSuccess } = watchlist
+  useEffect(() => {
+    if (isSuccess) void queryClient.invalidateQueries({ queryKey: ['needs-you'] })
+  }, [isSuccess, id, queryClient])
 
   return (
     <div className="mx-auto flex max-w-md flex-col space-y-4 px-4 pb-4 pt-4 sm:px-6 lg:pt-6">
@@ -31,7 +37,10 @@ export default function MovieNightWatchlistPage() {
             <p className="mt-0.5 text-sm text-muted-foreground">Watchlist · {watchlistLine(watchlist.data, you)}</p>
           </header>
           <MovieList on={{ watchlistId: id }} />
-          {watchlist.data.canManage ? <Manage watchlist={watchlist.data} you={you} /> : null}
+          <div className="space-y-2 border-t border-border pt-3">
+            {watchlist.data.canManage ? <Manage watchlist={watchlist.data} you={you} /> : null}
+            <Leave watchlist={watchlist.data} />
+          </div>
         </>
       ) : watchlist.isError ? (
         <StatePanel
@@ -45,7 +54,7 @@ export default function MovieNightWatchlistPage() {
   )
 }
 
-/** For whoever made it: its name, who is on it, and deleting it. */
+/** For whoever looks after it: its name, who is on it, and deleting it. */
 function Manage({ watchlist, you }: { watchlist: Watchlist; you: string | undefined }) {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -67,7 +76,7 @@ function Manage({ watchlist, you }: { watchlist: Watchlist; you: string | undefi
     },
   })
   return (
-    <div className="space-y-2 border-t border-border pt-3">
+    <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant="outline" className="min-h-11" aria-expanded={open === 'change'} onClick={() => setOpen(open === 'change' ? null : 'change')}>Name and people</Button>
         <Button type="button" variant="outline" className="min-h-11 text-destructive" aria-expanded={open === 'delete'} onClick={() => setOpen(open === 'delete' ? null : 'delete')}>Delete</Button>
@@ -92,5 +101,36 @@ function Manage({ watchlist, you }: { watchlist: Watchlist; you: string | undefi
         </div>
       ) : null}
     </div>
+  )
+}
+
+/** For anybody on it — AV2 (#479). */
+function Leave({ watchlist }: { watchlist: Watchlist }) {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const leave = useMutation({
+    mutationFn: () => leaveWatchlist(watchlist.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['watchlists'] })
+      navigate('/movie-night', { replace: true })
+    },
+  })
+  const alone = watchlist.people.length === 1
+  return (
+    <>
+      <Button type="button" variant="ghost" className="min-h-11 w-full" aria-expanded={open} onClick={() => setOpen(!open)}>Leave this watchlist</Button>
+      {open ? (
+        <div className="archive-panel space-y-2 p-4">
+          <p className="text-sm">
+            {alone
+              ? 'You’re the only one on it, so it’s deleted.'
+              : `Films you added stay on it for the others.${watchlist.canManage ? ' Whoever has been on it longest looks after it next.' : ''}`}
+          </p>
+          <Button type="button" variant="destructive" className="h-auto min-h-11 w-full whitespace-normal" disabled={leave.isPending} onClick={() => leave.mutate()}>Leave {watchlist.name}</Button>
+          {leave.isError ? <p role="alert" className="text-sm text-destructive">{queryErrorMessage(leave.error, 'You are still on it. Try again.')}</p> : null}
+        </div>
+      ) : null}
+    </>
   )
 }

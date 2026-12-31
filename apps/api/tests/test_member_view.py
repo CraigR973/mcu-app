@@ -372,7 +372,8 @@ def test_no_answer_to_a_members_write_names_money() -> None:
     # 2 ticket calls on a cinema trip.
     # AT2 (#474) swapped a night's three picking writes for the list's two. AU2 (#475): removing
     # from a watchlist, copying a night, and a watchlist's three.
-    assert checked == 58
+    # AV2 (#479): leaving one.
+    assert checked == 59
 
 
 def test_a_hidden_field_keeps_the_shape_the_web_parses() -> None:

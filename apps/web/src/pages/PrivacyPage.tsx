@@ -47,7 +47,8 @@ export default function PrivacyPage() {
           <li>
             Your watch history (each film, the day, your rating, whether it was a rewatch) and the
             diary questions about it; your Letterboxd username, if you gave one; the movie nights
-            and cinema trips you join.
+            and cinema trips you join, the watchlists you are on, and the films you add and upvote
+            on them.
           </li>
           <li>
             Your photo, if you add one; the notifications sent to you and the phones you turned
@@ -65,6 +66,11 @@ export default function PrivacyPage() {
           <li>
             Everyone using the app sees your watch history, as above. The people invited to a
             night or a trip see your replies to it.
+          </li>
+          <li>
+            Only the people on a watchlist see it, its films and who upvoted them; the same goes
+            for a movie night&rsquo;s list. You can leave a watchlist whenever you like: what you
+            added stays for the others.
           </li>
           <li>Only you see your assistant conversations, your notifications and your phones.</li>
           <li>

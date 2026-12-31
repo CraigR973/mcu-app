@@ -51,10 +51,12 @@ from src.schemas.needs_you import (
     NeedsYouResponse,
     NeedsYouTripItem,
     NextScreening,
+    WatchlistAdded,
 )
 from src.services.assigned_reviews import list_reviews
 from src.services.audiences import keeps_the_shelves, shelf_keepers
 from src.services.cinema_trips import trips
+from src.services.movie_list import OnList, films_on
 from src.services.movie_night.home import (
     night_in_progress,
     night_invites,
@@ -64,6 +66,7 @@ from src.services.movie_night.home import (
     others_on,
 )
 from src.services.needs_you import needs_you_items, owner
+from src.services.watchlists import not_opened as watchlists_not_opened
 
 router = APIRouter(prefix="/api/v1", tags=["needs-you"])
 
@@ -131,4 +134,13 @@ async def needs_you(user: CurrentUser, db: Database) -> NeedsYouResponse:
         nextTrip=await trips.next_trip(db, user, now),
         nightInvites=await night_invites(db, user, now),
         nightInProgress=await night_in_progress(db, user, now),
+        watchlistsAdded=[
+            WatchlistAdded(
+                watchlistId=added.watchlist.id,
+                name=added.watchlist.name,
+                withNames=added.with_names,
+                films=len(await films_on(db, OnList(watchlist_id=added.watchlist.id))),
+            )
+            for added in await watchlists_not_opened(db, user)
+        ],
     )

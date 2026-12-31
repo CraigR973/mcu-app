@@ -10988,6 +10988,13 @@
       },
       "title": "Trips",
       "type": "array"
+     },
+     "watchlistsAdded": {
+      "items": {
+       "$ref": "#/components/schemas/WatchlistAdded"
+      },
+      "title": "Watchlistsadded",
+      "type": "array"
      }
     },
     "required": [
@@ -20388,6 +20395,40 @@
     "title": "WatchedFilm",
     "type": "object"
    },
+   "WatchlistAdded": {
+    "description": "A watchlist somebody put the reader on, until they open it (AV2, #479).",
+    "properties": {
+     "films": {
+      "minimum": 0.0,
+      "title": "Films",
+      "type": "integer"
+     },
+     "name": {
+      "title": "Name",
+      "type": "string"
+     },
+     "watchlistId": {
+      "format": "uuid",
+      "title": "Watchlistid",
+      "type": "string"
+     },
+     "withNames": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Withnames",
+      "type": "array"
+     }
+    },
+    "required": [
+     "watchlistId",
+     "name",
+     "withNames",
+     "films"
+    ],
+    "title": "WatchlistAdded",
+    "type": "object"
+   },
    "WatchlistCreateRequest": {
     "properties": {
      "name": {
@@ -27166,7 +27207,7 @@
   },
   "/api/v1/movie-list/{film_id}": {
    "delete": {
-    "description": "Off a watchlist. A night's list changes by upvotes alone.",
+    "description": "Off a watchlist; or off a night, a film that came with a copy and nobody has upvoted\n(AV2, #479). Any other film on a night goes with its last upvote.",
     "operationId": "remove_api_v1_movie_list__film_id__delete",
     "parameters": [
      {
@@ -27501,7 +27542,7 @@
   },
   "/api/v1/movie-night/{session_id}/copy": {
    "get": {
-    "description": "The films a copy of this night can bring, by title (#477).",
+    "description": "The films a copy of this night can bring, by title (#477): not the one it came to (#479).",
     "operationId": "films_to_copy_api_v1_movie_night__session_id__copy_get",
     "parameters": [
      {
@@ -32465,6 +32506,7 @@
     ]
    },
    "get": {
+    "description": "One watchlist. Opening it takes \"You were added\" off the reader's Home (AV2, #479).",
     "operationId": "read_watchlist_api_v1_watchlists__watchlist_id__get",
     "parameters": [
      {
@@ -32562,6 +32604,48 @@
      }
     ],
     "summary": "Update Watchlist",
+    "tags": [
+     "watchlists"
+    ]
+   }
+  },
+  "/api/v1/watchlists/{watchlist_id}/leave": {
+   "post": {
+    "description": "Anybody, whenever they like. If it was its maker, whoever has been on it longest takes over;\nif nobody is left, it goes (AV2, #479).",
+    "operationId": "leave_watchlist_api_v1_watchlists__watchlist_id__leave_post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "watchlist_id",
+      "required": true,
+      "schema": {
+       "format": "uuid",
+       "title": "Watchlist Id",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "summary": "Leave Watchlist",
     "tags": [
      "watchlists"
     ]

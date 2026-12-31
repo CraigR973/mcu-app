@@ -27,8 +27,10 @@ from src.schemas.movie_night import CopyPlaceResponse, PersonResponse
 from src.services.movie_list import (
     ListRefused,
     OnList,
+    PutForward,
     add_film,
     films_on,
+    put_forward,
     remove_film,
     set_upvote,
     standing_votes,
@@ -83,17 +85,23 @@ async def _list(db: Database, reader: Profile, on: OnList) -> MovieListResponse:
                 )
             )
         )
-    films: dict[uuid.UUID, MovieListFilm] = {}
+    films: dict[uuid.UUID, MovieListFilm | PutForward] = {}
     voters: dict[uuid.UUID, list[tuple[uuid.UUID, str]]] = {}
     latest: dict[uuid.UUID, float] = {}
-    for film, voter, name, voted_at in await standing_votes(db, on, spent_too=ended):
-        films[film.id] = film
-        voters.setdefault(film.id, []).append((voter, name))
-        latest[film.id] = max(latest.get(film.id, 0), voted_at.timestamp())
-    for film in await unvoted(db, on):
-        films[film.id] = film
-        voters[film.id] = []
-        latest[film.id] = film.created_at_utc.timestamp()
+    for voted, voter, name, voted_at in await standing_votes(db, on, spent_too=ended):
+        films[voted.id] = voted
+        voters.setdefault(voted.id, []).append((voter, name))
+        latest[voted.id] = max(latest.get(voted.id, 0), voted_at.timestamp())
+    for carried in await unvoted(db, on):
+        films[carried.id] = carried
+        voters[carried.id] = []
+        latest[carried.id] = carried.created_at_utc.timestamp()
+    if ended and on.night_id is not None:
+        # A night from before nights had lists: what people put forward on it (AV2, #479).
+        for old in await put_forward(db, on.night_id):
+            films[old.id] = old
+            voters[old.id] = old.people
+            latest[old.id] = old.created_at_utc.timestamp()
     movie_ids = [film.movie_id for film in films.values() if film.movie_id]
     movies = {
         movie.id: movie for movie in await db.scalars(select(Movie).where(Movie.id.in_(movie_ids)))
@@ -212,11 +220,14 @@ async def upvote(
 
 @router.delete("/movie-list/{film_id}", response_model=MovieListResponse)
 async def remove(film_id: uuid.UUID, user: SignedInUser, db: Database) -> MovieListResponse:
-    """Off a watchlist. A night's list changes by upvotes alone."""
+    """Off a watchlist; or off a night, a film that came with a copy and nobody has upvoted
+    (AV2, #479). Any other film on a night goes with its last upvote."""
     film, on = await _film(db, user, film_id)
-    if on.watchlist_id is None:
-        raise HTTPException(422, detail="Take your upvote back instead")
-    await remove_film(db, film=film)
+    try:
+        await remove_film(db, film=film)
+    except ListRefused as exc:
+        raise _refused(exc) from exc
+    await _say_changed(db, on)
     await db.commit()
     return await _list(db, user, on)
 

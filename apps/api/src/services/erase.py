@@ -55,6 +55,7 @@ from src.models.health import HealthCheck
 from src.models.loan import LOANS_TABLE, Loan, loan_state
 from src.models.profile import Profile, UserRole
 from src.services.setup_links import display_name_key
+from src.services.watchlists import hand_over_all
 
 Effect = Literal["deleted", "reassigned", "renamed", "unlinked"]
 
@@ -455,6 +456,8 @@ async def erase(
     await db.execute(
         update(AssignedReview).where(AssignedReview.assigned_to == pid).values(assigned_to=admin.id)
     )
+    # Their watchlists go on, looked after by whoever has been on each longest (AV2, #479).
+    await hand_over_all(db, pid)
     await db.flush()
     # The database does the rest: every CASCADE key deletes, every SET NULL key lets go.
     await db.execute(delete(Profile).where(Profile.id == pid))

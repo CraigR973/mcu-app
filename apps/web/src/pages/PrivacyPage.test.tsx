@@ -51,4 +51,14 @@ describe('The privacy page eBay links to — Batch T8b', () => {
     expect(screen.getByText(/Backup copies age out/)).not.toBeNull()
     expect(screen.getByText(/90 days at the latest/)).not.toBeNull()
   })
+
+  it('says who sees a watchlist, and that you can leave one (AV2, #479)', () => {
+    render(
+      <MemoryRouter>
+        <PrivacyPage />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByText(/^Only the people on a watchlist see it, its films and who upvoted them/).textContent).toContain('You can leave a watchlist whenever you like')
+  })
 })
