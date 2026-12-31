@@ -8,6 +8,9 @@ public too.
 
     MEMBER_NAMES="Name, Name" python3 scripts/names-guard.py [base]
 
+A name that is an everyday word too (EVERYDAY, below) counts only where it is written as a name:
+with its capital, and not as part of a longer word or an identifier (AV3, `DECISIONS.md` #480).
+
 `base` is the commit the change began at. Without one, or with one this clone does not hold (a
 new branch's push, a run by hand), it is where this branch left origin/main. Run by hand it
 reads tracked and staged work too, before any of it is pushed.
@@ -33,6 +36,28 @@ ALLOW_LIST = Path(__file__).with_name("names-guard-allow.txt")
 #: Written by tools. A name in one is chance, three letters of a checksum.
 GENERATED = {"pnpm-lock.yaml", "requirements.lock", "requirements-dev.lock"}
 
+#: First names that are everyday words in English or in code. **A list of the language, not of
+#: anybody here:** it is public, so it is never added to because of who has joined, unless with
+#: several others.
+# fmt: off
+EVERYDAY = frozenset([
+    "amber", "angel", "art", "ash", "aurora", "autumn", "basil", "bill", "blaze", "bob",
+    "brook", "buck", "buddy", "carol", "chance", "chase", "chip", "christian", "chuck",
+    "clay", "cliff", "cole", "coral", "crystal", "daisy", "dale", "dash", "dawn", "dean",
+    "delta", "destiny", "dick", "don", "dot", "drew", "duke", "earl", "eve", "faith",
+    "fern", "finn", "flora", "ford", "forest", "frank", "gene", "ginger", "glen", "grace",
+    "grant", "harmony", "harry", "hazel", "heath", "heather", "herb", "holly", "homer",
+    "hope", "hunter", "iris", "ivy", "jack", "jade", "jasmine", "jasper", "jay", "jean",
+    "jewel", "josh", "joy", "june", "lance", "lane", "lily", "lux", "mark", "marina",
+    "mason", "max", "may", "mercy", "miles", "min", "misty", "nick", "norm", "olive",
+    "opal", "page", "parker", "pat", "patience", "pearl", "penny", "piper", "poppy", "port",
+    "prince", "queen", "ray", "red", "reed", "rich", "river", "rob", "robin", "rocky",
+    "rose", "ruby", "rusty", "sage", "sandy", "scarlet", "scout", "serve", "sky", "skip",
+    "sonny", "stew", "storm", "sue", "summer", "sunny", "terry", "tom", "trace", "trinity",
+    "victor", "viola", "violet", "wade", "ward", "will", "willow", "win", "winter",
+])
+# fmt: on
+
 _HUNK = re.compile(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
 
@@ -43,7 +68,9 @@ class CouldNotCheck(Exception):
 def names_in(secret: str) -> list[str]:
     """Every word of two letters or more, however the list is parted: "Ann, Bo Lee" is three."""
     words = (word.strip("\"'.") for word in re.split(r"[\s,;]+", secret))
-    return sorted({word.casefold() for word in words if sum(map(str.isalpha, word)) > 1})
+    return sorted(
+        {word.casefold() for word in words if sum(map(str.isalpha, word)) > 1}
+    )
 
 
 def phrases_in(allow_list: str) -> list[str]:
@@ -76,12 +103,23 @@ def _allowed(line: str, start: int, end: int, phrases: list[str]) -> bool:
     return False
 
 
+def _found(line: str, names: list[str]) -> Iterator[tuple[int, int]]:
+    """Where a name stands in a line. An everyday word is one only as "Will": never "will",
+    "WILL", "isWill", "will_run" or "Willing"."""
+    for name in names:
+        if name in EVERYDAY:
+            for match in re.finditer(
+                rf"(?<!\w){re.escape(name.capitalize())}(?!\w)", line
+            ):
+                yield match.span()
+            continue
+        for match in re.finditer(re.escape(name), line, re.IGNORECASE):
+            if _whole(line, *match.span()):
+                yield match.span()
+
+
 def names_a_member(line: str, names: list[str], phrases: list[str]) -> bool:
-    return any(
-        _whole(line, *match.span()) and not _allowed(line, *match.span(), phrases)
-        for name in names
-        for match in re.finditer(re.escape(name), line, re.IGNORECASE)
-    )
+    return any(not _allowed(line, *span, phrases) for span in _found(line, names))
 
 
 def added_lines(diff: str) -> Iterator[tuple[str, int, str]]:
@@ -137,9 +175,10 @@ def _say(kind: str, message: str, path: str = "", number: int = 0) -> None:
 
 
 def _masked(path: str, names: list[str]) -> str:
-    """The path as it may be printed: on one line, with no name in it."""
-    for name in names:
-        path = re.sub(re.escape(name), "…", path, flags=re.IGNORECASE)
+    """The path as it may be printed: on one line, with no name in it. Only a whole name is taken
+    out: "wrench.py" printed as "…ch.py" would tell the name it was hiding."""
+    for start, end in sorted(_found(path, names), reverse=True):
+        path = path[:start] + "…" + path[end:]
     return "".join(letter if letter.isprintable() else "?" for letter in path)
 
 
@@ -159,8 +198,18 @@ def main(base: str) -> int:
 
     start = where_it_began(base)
     options = ("--find-renames", "--no-color", "--no-ext-diff", "--no-textconv")
-    diff = _git("diff", *options, "--unified=0", "--src-prefix=a/", "--dst-prefix=b/", start, "--")
-    new_paths = _git("diff", *options, "--name-only", "-z", "--diff-filter=ACR", start, "--")
+    diff = _git(
+        "diff",
+        *options,
+        "--unified=0",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        start,
+        "--",
+    )
+    new_paths = _git(
+        "diff", *options, "--name-only", "-z", "--diff-filter=ACR", start, "--"
+    )
 
     found = lines = 0
     read: set[str] = set()
@@ -177,9 +226,13 @@ def main(base: str) -> int:
         if names_a_member(text, names, phrases):
             found += 1
             shown = _masked(path, names)
-            _say("error", f"{shown}:{number} adds a member's first name.", shown, number)
+            _say(
+                "error", f"{shown}:{number} adds a member's first name.", shown, number
+            )
 
-    looked = f"{len(names)} names looked for in {lines:,} added lines of {len(read):,} files"
+    looked = (
+        f"{len(names)} names looked for in {lines:,} added lines of {len(read):,} files"
+    )
     if not found:
         print(f"Names guard: none found ({looked}).")
         return 0

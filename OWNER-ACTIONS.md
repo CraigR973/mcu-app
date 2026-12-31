@@ -36,16 +36,18 @@ open items below.
       at your word in AS9).
 - [x] **8. CT60-01's first step:** read 5 films' TMDB records inside Railway's environment (reads
       only, AS8).
-- [ ] **The members' first names as a repository secret** (AS7, #468): one command from you. The
-      guard is in CI since 29 Dec, and until this is set it says on every run that it checked
-      nothing. Run this, then paste the six members' first names on one line with commas between
-      them (members only, not yours or Mark's: those are in most files):
+- [ ] **The members' first names as a repository secret** (AS7, #468; AV3, #480): one command from you.
+      The guard is in CI since 29 Dec, and until this is set it says on every run that it checked
+      nothing. Run this, then paste **every** member's first name on one line with commas between
+      them, seven on 31 Dec (members only, not yours or Mark's: those are in most files). Before
+      AV3 one of them had to be left out, as it is an ordinary word too; now none is:
 
       ```bash
       gh secret set MEMBER_NAMES --repo CraigR973/mcu-app
       ```
 
-      The next run's first job then says "6 names looked for". Add a name when a member joins.
+      The next run's first job then says "7 names looked for". When a member joins, run it again
+      with the whole list: a secret is replaced, never added to.
 - [x] **9. The go for Group AS**, sitting 1 first (AS1 → AS2 → AS7). Each batch closes out after a
       green gate, which deploys.
 - [ ] **Whether to raise the sale check's 5-page limit (#438; said since AS2, #454):** Arrow's two
