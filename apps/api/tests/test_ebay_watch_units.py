@@ -512,6 +512,35 @@ async def test_a_saved_search_finds_the_cheapest_matching_uk_copy() -> None:
     )
 
 
+async def test_a_saved_search_knows_its_films_year() -> None:
+    """AV1: another film of the same name, however cheap, does not meet the target."""
+    summary = next(
+        entry
+        for entry in NEWEST["itemSummaries"]
+        if entry["title"].startswith("Tinker Tailor Soldier Spy Blu-ray 2011")
+    )
+    page = {**NEWEST, "itemSummaries": [summary]}
+    for year, met in ((2011, True), (1979, False)):
+        movie = Movie(
+            id=uuid.uuid4(),
+            tmdb_id=1,
+            title="Tinker Tailor Soldier Spy",
+            year=year,
+            is_tv=False,
+            media_type="film",
+        )
+        target = _target(
+            kind="search",
+            legacy_item_id=None,
+            movie_id=movie.id,
+            format_code="blu_ray",
+            target_price=Decimal("500.00"),
+            title=movie.title,
+        )
+        alert = await check_search(FakeEbay(pages=[page]), target, movie, now=NOW)
+        assert (alert is not None) is met, year
+
+
 # ---------------------------------------------------------------------------
 # Reading the newest listings
 # ---------------------------------------------------------------------------

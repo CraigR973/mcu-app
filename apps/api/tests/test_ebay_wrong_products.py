@@ -103,6 +103,19 @@ REFUSED = [
         "subtitle, past 3D",
     ),
     ("Night of the Living Dead", 1968, "Night of the Living Dead 3D: Re-Animation Blu-ray", "3D"),
+    # AV1 (D63-01): 30 Dec's push, the 2005 film filed under Hitchcock's at 66% under. The rating
+    # and two actors stood between the title and the year, so the year was never read.
+    (
+        "Mr. & Mrs. Smith",
+        1941,
+        "20th Century Fox Mr. & Mrs. Smith Blu-ray (15) Pitt Jolie 2005 Region B",
+        "year, past the cast",
+    ),
+    ("Halloween", 1978, "Halloween 4K UHD Jamie Lee Curtis Blumhouse 2018", "year, at the end"),
+    # Jaws 3-D, sold as "Jaws 3D": the year is the only word that says so.
+    ("Jaws", 1975, "Jaws 3D - HD Blu Ray - SteelBook - NEW & SEALED - (1983)", "year, at the end"),
+    # Beside an edition word, but no Blu-ray was sold in 1998: it can only be the film's.
+    ("Psycho", 1960, "Psycho Blu-ray Special Edition 1998", "year before the format"),
 ]
 
 
@@ -139,6 +152,14 @@ def test_a_blu_ray_that_names_4k_is_not_a_4k(film_title: str, year: int, title: 
         ),
         # A year past an edition word is not read: it may be when the steelbook came out.
         ("Halloween", 1978, "Halloween 4K UHD Steelbook 2018", "4k_uhd"),
+        # AV1: a later year beside a word about the disc's own release is still not read, a run's
+        # size is not a year, and the film's own year anywhere settles it.
+        ("Jaws", 1975, "Jaws 40th Anniversary 2015 Blu-ray", "blu_ray"),
+        ("Jaws", 1975, "JAWS STEELBOOK BLU RAY WITH J CARD 2012 RELEASE", "blu_ray"),
+        ("Jaws", 1975, "Jaws 4K UHD Roy Scheider limited to 2000 copies", "4k_uhd"),
+        ("Jaws", 1975, "Jaws Blu-ray Steven Spielberg 1975 film 2012 disc", "blu_ray"),
+        ("Blade Runner 2049", 2017, "Blade Runner 2049 Blu-ray Gosling Ford 15 2017", "blu_ray"),
+        ("Wonder Woman 1984", 2020, "Wonder Woman 1984 4K UHD Gal Gadot", "4k_uhd"),
         # Region B plays in the UK, and so does a disc for every region.
         ("Suspiria", 1977, "Suspiria Blu-ray German import Region B", "blu_ray"),
         ("The Monster Squad", 1987, "The Monster Squad Blu-ray Region A B C", "blu_ray"),
@@ -181,6 +202,13 @@ def test_the_year_rule_applies_only_when_a_year_is_known() -> None:
     listing = _listing("Halloween (2018) 4K UHD")
     assert match(listing, film_title="Halloween").ok
     assert not match(listing, film_title="Halloween", film_year=1978).ok
+
+
+def test_a_late_year_is_not_read_for_a_series() -> None:
+    """A series runs for years, and its box says when the last one was (AV1)."""
+    listing = _listing("Blue Planet II Blu-ray David Attenborough 2020")
+    assert match(listing, film_title="Blue Planet II", film_year=2017, is_series=True).ok
+    assert not match(listing, film_title="Blue Planet II", film_year=2017).ok
 
 
 # ---------------------------------------------------------------------------

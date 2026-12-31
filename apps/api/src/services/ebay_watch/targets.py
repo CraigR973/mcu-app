@@ -266,7 +266,15 @@ async def check_search(
         found = scan_listing(summary)
         if found is None or not found.buy_now:
             continue
-        verdict = match(found.listing, film_title=title, format_code=format_code, country="GB")
+        # The film's year since AV1: a wrong film's price must not meet somebody's target.
+        verdict = match(
+            found.listing,
+            film_title=title,
+            format_code=format_code,
+            country="GB",
+            film_year=movie.year,
+            is_series=movie.is_tv,
+        )
         if not verdict.ok:
             continue
         if cheapest is None or found.total < cheapest.total:
