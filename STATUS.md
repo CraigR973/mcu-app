@@ -2,11 +2,19 @@
 
 ## Now
 
+**31 Dec: the names guard can be given every member's name (#480; AV3, PR 258 `8c76ba0`), live.** An everyday
+word counts only where it is written as a name. **Read on live, 31 Dec, 13:39 UTC:** API and web at `8c76ba0`, database ok, every key configured. **It still checks nothing until the owner sets
+`MEMBER_NAMES`** (`OWNER-ACTIONS.md`). Group AV is built. **Next:** nothing is queued to build; the delta
+review's report (PR 255) waits for the owner's word to merge.
+**On the way:** `main`'s browser job went red once, on AV2's close-out (`2b6b6fd`): a Firefox case tapped "Plan a
+night" as the nights arrived and pushed it down the page. The case now waits (PR 259, `400bf59`). **The page still
+moves:** a quick tap there can miss, or open a night; older than AV2, not changed. **Firefox does not start on this
+Mac** (seen 31 Dec: Playwright's launch times out), so CI is its only check.
+
 **31 Dec: movie night's loose ends (#479; AV2, PR 257 `f330597`), live.** A copied night leaves out the film
 the last one came to, and a copied film nobody has upvoted can be taken off. Nights from before 30 Dec show
 the films people put forward, and copy. A planned night is past at six, not midnight. Anybody can leave a
 watchlist, and being put on one is a line on Home. No migration. **Read on live, 31 Dec, 11:36 UTC:** API and web at `f330597`, database ok, every key configured. **Unverified:** a real phone.
-**Next:** AV3 (Group AV, `docs/phase-batches.md`).
 
 **31 Dec: a listing's year is read wherever it stands (#478; AV1, PR 256 `5715f8f`), live.** The 2005 *Mr. &
 Mrs. Smith* had been pushed as the 1941 film. Of 234 captured listings the old rules accepted, this refuses
@@ -995,6 +1003,8 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **31 Dec — The names guard counts an everyday word only as a name (#480): AV3 (PR 258, `8c76ba0`). `MEMBER_NAMES` is the owner's to set.**
+- **31 Dec — AV2's browser cases wait for the page before they tap (PR 259, `400bf59`), after one Firefox failure on `main`.**
 - **31 Dec — Movie night's loose ends (#479): AV2 (PR 257, `f330597`), what a copy brings, old nights, six o'clock, leaving a watchlist. Unverified on a real phone.**
 - **31 Dec — A listing's year is read wherever it stands (#478): AV1 (PR 256, `5715f8f`).**
 - **30 Dec — Copying a past night, the films are chosen (#477): AU4 (PR 254, `b8446f9`).**

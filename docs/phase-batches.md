@@ -7869,7 +7869,7 @@ findings D63-01 to D63-06). Three releases, in this order, each closed out befor
 - No migration. Phone screens at 390 × 844, light and dark, read before close-out; the full gate and the
   end-to-end job pass.
 
-### AV3 — the names guard and ordinary words (D63-03) · Sonnet 5.6 `medium`
+### ~~AV3 — the names guard and ordinary words (D63-03) · Sonnet 5.6 `medium`~~ **shipped 31 Dec (`8c76ba0`, [#258](https://github.com/CraigR973/mcu-app/pull/258))**
 
 - The guard can be given every member's name without failing on ordinary code, including a name that is
   also an ordinary word; that name written as a name still fails it.
