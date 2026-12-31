@@ -37,7 +37,9 @@ a query or script), proved (the real function or API driven), implemented (read 
   computed — by the app's own order it is the seventh card, the first after the backed percentages.
   proved — the app's own matcher accepts the listing for the 1941 film, and refuses the same
   listing when the year comes straight after the title.
-  computed — of all 1,080 eBay finds stored since 26 Sep, 1 names only another film's year.
+  computed — of the 12 eBay finds that still hold the seller's own title, 1 names only another film's
+  year. **Corrected on 31 Dec:** this first said 1 of 1,080. An expired find keeps the film's title, not
+  the seller's, so the other 1,068 could not have shown it.
 - **Why:** the matcher reads a year only when nothing but format words stand between it and the
   title. Here the age rating and two actors' surnames do. Wave 3's MK61-03 was the same harm by
   another route (a subtitle after "3D"); that fix holds.
@@ -45,8 +47,8 @@ a query or script), proved (the real function or API driven), implemented (read 
   show no percentage, only "under the few asks seen" (AG6's rule, which holds), and the card does
   carry the listing's own title. Somebody who taps from the push could still buy the wrong film.
 - **Fix and cost:** when a listing names a year anywhere outside the film's own title, and none is
-  within a year of the film's, refuse it. Over the 1,080 stored finds that refuses this one and no
-  other. The same matcher feeds used prices and valuations, so the batch dry-runs those too. Small:
+  within a year of the film's, refuse it. **Corrected:** on 234 captured listings the matcher accepts, it
+  also refuses one right disc and one more wrong film. The same matcher feeds used prices and valuations, so the batch dry-runs those too. Small:
   one rule and its wrong-product tests.
 
 ### D63-02 — Medium — A copied night brings back the film you just watched, and nobody can take it off
