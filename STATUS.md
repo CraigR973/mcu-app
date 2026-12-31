@@ -2,13 +2,19 @@
 
 ## Now
 
+**31 Dec: "Plan a night" stays put as the movie night tab loads (#481; PR 260 `9d2751a`), live.** The nights used to
+arrive above it, 147 px on a phone. Each part of the tab is now drawn once what is above it has answered; a browser
+case keeps every place the buttons are drawn at. **Read on live, 31 Dec, 17:10 UTC:** API and web at `9d2751a`,
+database ok, every key configured. **Unverified:** a real phone. **Still moves:** the cinema view, where "Your trips"
+arrives above the programme; read in the code, not measured. The delta review's report is merged (PR 255, `82488a2`).
+**Next:** nothing is queued to build.
+
 **31 Dec: the names guard can be given every member's name (#480; AV3, PR 258 `8c76ba0`), live.** An everyday
 word counts only where it is written as a name. **Read on live, 31 Dec, 13:39 UTC:** API and web at `8c76ba0`, database ok, every key configured. **It still checks nothing until the owner sets
-`MEMBER_NAMES`** (`OWNER-ACTIONS.md`). Group AV is built. **Next:** nothing is queued to build; the delta
-review's report (PR 255) waits for the owner's word to merge.
+`MEMBER_NAMES`** (`OWNER-ACTIONS.md`). Group AV is built.
 **On the way:** `main`'s browser job went red once, on AV2's close-out (`2b6b6fd`): a Firefox case tapped "Plan a
-night" as the nights arrived and pushed it down the page. The case now waits (PR 259, `400bf59`). **The page still
-moves:** a quick tap there can miss, or open a night; older than AV2, not changed. **Firefox does not start on this
+night" as the nights arrived and pushed it down the page. The case now waits (PR 259, `400bf59`), and the
+page no longer moves (above). **Firefox does not start on this
 Mac** (seen 31 Dec: Playwright's launch times out), so CI is its only check.
 
 **31 Dec: movie night's loose ends (#479; AV2, PR 257 `f330597`), live.** A copied night leaves out the film
@@ -1003,6 +1009,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **31 Dec — "Plan a night" stays put as the tab loads (#481, PR 260, `9d2751a`); the delta review's report merged (PR 255, `82488a2`).**
 - **31 Dec — The names guard counts an everyday word only as a name (#480): AV3 (PR 258, `8c76ba0`). `MEMBER_NAMES` is the owner's to set.**
 - **31 Dec — AV2's browser cases wait for the page before they tap (PR 259, `400bf59`), after one Firefox failure on `main`.**
 - **31 Dec — Movie night's loose ends (#479): AV2 (PR 257, `f330597`), what a copy brings, old nights, six o'clock, leaving a watchlist. Unverified on a real phone.**
