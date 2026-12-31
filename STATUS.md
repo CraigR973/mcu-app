@@ -2,11 +2,16 @@
 
 ## Now
 
+**31 Dec: movie night's loose ends (#479; AV2, PR 257 `f330597`), live.** A copied night leaves out the film
+the last one came to, and a copied film nobody has upvoted can be taken off. Nights from before 30 Dec show
+the films people put forward, and copy. A planned night is past at six, not midnight. Anybody can leave a
+watchlist, and being put on one is a line on Home. No migration. **Read on live, 31 Dec, 11:36 UTC:** API and web at `f330597`, database ok, every key configured. **Unverified:** a real phone.
+**Next:** AV3 (Group AV, `docs/phase-batches.md`).
+
 **31 Dec: a listing's year is read wherever it stands (#478; AV1, PR 256 `5715f8f`), live.** The 2005 *Mr. &
 Mrs. Smith* had been pushed as the 1941 film. Of 234 captured listings the old rules accepted, this refuses
 two: a *Jaws 3-D* they had wrongly passed, and one right disc. **Read on live, 31 Dec, 11:02 UTC:** API and web at `5715f8f`, database ok, every key configured. **Not measured:** a live search, used
-prices or valuations. The wrong card itself stays until it is dismissed or ends on 2 Jan. **Next:** AV2, then
-AV3 (Group AV, `docs/phase-batches.md`).
+prices or valuations. The wrong card itself stays until it is dismissed or ends on 2 Jan.
 
 **30 Dec: every movie night has its own list, and there are watchlists (#475; AU1 PR 251 `96ab75b`, AU2 PR 252
 `052a6b9`), both live.** A night ends at six the morning after its date. Films are added to one night's list or
@@ -990,6 +995,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **31 Dec — Movie night's loose ends (#479): AV2 (PR 257, `f330597`), what a copy brings, old nights, six o'clock, leaving a watchlist. Unverified on a real phone.**
 - **31 Dec — A listing's year is read wherever it stands (#478): AV1 (PR 256, `5715f8f`).**
 - **30 Dec — Copying a past night, the films are chosen (#477): AU4 (PR 254, `b8446f9`).**
 - **30 Dec — A copied night starts with no upvotes (#476): AU3 (PR 253, `1bfad4c`, migration 097).**

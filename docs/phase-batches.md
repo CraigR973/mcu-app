@@ -7857,7 +7857,7 @@ findings D63-01 to D63-06). Three releases, in this order, each closed out befor
 - Measured on real listing titles before it ships; every right disc it refuses is named.
 - The full gate passes.
 
-### AV2 — movie night's loose ends (D63-02, -04, -05, -06) · Opus 5.6 `high`
+### ~~AV2 — movie night's loose ends (D63-02, -04, -05, -06) · Opus 5.6 `high`~~ **shipped 31 Dec (`f330597`, [#257](https://github.com/CraigR973/mcu-app/pull/257))**
 
 - Copying a night leaves out the film it settled on, and anyone on the night can take off a copied film
   that has no upvotes.
