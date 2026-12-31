@@ -11454,3 +11454,20 @@ contemporaneous.
        Home" and never queued. That row's date is also how long they have been on it: whoever has none
        was there from the start. *Rejected:* a joined date and a seen date on `watchlist_members`, which
        is tidier and needs a migration the owner had been told this batch would not have.
+
+480. **The names guard counts an everyday word only where it is written as a name (31 Dec, AV3). Amends
+     #468.** One member's first name is also an ordinary word, on hundreds of lines of code. Given it, the
+     guard would have failed nearly every change, so it could not be given every name.
+     - **The guard holds a list of about 130 first names that are everyday words** ("Will", "Grace",
+       "Rose"). One of those counts only with its capital and standing alone: "asked Will" fails; "will",
+       "WILL", "willRun" and "Will_run" pass. Every other name is found as before, in any letters.
+     - **The list is of the language, not of the members,** as the file is public: it says nothing about
+       who is here. *Rejected:* marking the name in the secret, which one wrong paste undoes, and an
+       allow-list entry, which would point at the person.
+     - **What it misses:** that name in small letters, or inside an identifier. **What still fails
+       wrongly:** the word with its capital, at the start of a sentence or in a film's title; its whole
+       phrase then goes in the allow-list.
+     - A path is printed whole unless it really holds a name: taking letters out of a longer word told the
+       name it was hiding.
+     - **Tried by hand with every member's real name** over all 32,161 lines added since 24 Dec: none
+       found, where the old rule stopped on 49.

@@ -20,7 +20,7 @@ GUARD = REPO_ROOT / "scripts" / "names-guard.py"
 ALLOW_LIST = REPO_ROOT / "scripts" / "names-guard-allow.txt"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 
-#: Two invented members. "Will" is an everyday word as well, which is what the allow-list is for.
+#: Two invented members. "Will" is an everyday word as well, so it counts only as "Will" (AV3).
 NAMES = "Wren, Will"
 
 
@@ -147,6 +147,66 @@ def test_an_allowed_phrase_excuses_only_itself(repo: Repo, line: str) -> None:
     repo.commit()
 
     assert repo.guard().returncode == 1
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "const most = Math.max(first, second) + will",
+        "WILL_RUN = willRun or will_run  # WILL",
+        "Field(max_length=80, will=True)",
+        "isWill, theWillOf, Willing, Willow, Will_run, goodwill",
+    ],
+)
+def test_a_name_that_is_an_everyday_word_is_no_match_in_ordinary_code(
+    repo: Repo, line: str
+) -> None:
+    """AV3: with nothing in the allow-list for it. The guard could not be given one name here,
+    as it is a word on hundreds of lines of code."""
+    repo.write("scripts/names-guard-allow.txt", "# Allowed\n")
+    repo.commit()
+    repo.write("src/code.ts", f"{line}\n")
+    repo.commit()
+
+    assert repo.guard().returncode == 0
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "asked Will about it",
+        "Will has no phone",
+        "Will's phone, not Will’s",
+        "(Will)",
+        "name: 'Will',",
+        "person-Will-notifications",
+    ],
+)
+def test_an_everyday_word_written_as_a_name_still_fails(repo: Repo, line: str) -> None:
+    repo.write("docs/notes.md", f"{line}\n")
+    repo.commit()
+
+    assert repo.guard().returncode == 1
+
+
+def test_a_path_that_only_holds_a_names_letters_is_told_whole(repo: Repo) -> None:
+    """Printed as "docs/…ch.md" it would have told the name."""
+    repo.write("docs/goodwill.md", "asked Will about it\n")
+    repo.commit()
+
+    env = {**os.environ, "MEMBER_NAMES": NAMES}
+    env.pop("GITHUB_ACTIONS", None)
+    done = subprocess.run(
+        [sys.executable, "scripts/names-guard.py", repo.base],
+        capture_output=True,
+        text=True,
+        check=False,
+        cwd=repo.root,
+        env=env,
+        timeout=60,
+    )
+
+    assert "docs/goodwill.md:1 adds a member's first name." in done.stdout
 
 
 def test_a_name_alone_in_the_allow_list_allows_nothing(repo: Repo) -> None:
