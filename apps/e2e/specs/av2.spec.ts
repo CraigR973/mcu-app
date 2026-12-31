@@ -37,6 +37,7 @@ test('AV2 a copy leaves out the film that was watched, and one nobody wants is t
   const { page } = await signedIn('Craig')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(`/movie-night/${night.id}`)
+  await expect(page.getByRole('list', { name: 'The list' }).getByRole('listitem')).toHaveCount(3)
   await page.getByRole('button', { name: 'Copy to a new date' }).click()
   await expect(page.getByText('Films to bring: 2 of 2')).toBeVisible()
   await page.getByRole('button', { name: 'Copy and ask Mark' }).click()
@@ -84,6 +85,8 @@ test('AV2 at half past midnight the evening’s night is still coming up', async
   await phoneShots(signedIn, 'Craig', 'av2-small-hours', '/movie-night', {
     prepare: atHalfPast,
     ready: async (shot) => {
+      // The nights arrive after the page and push the button down: a tap aimed before then misses.
+      await expect(shot.getByRole('list', { name: 'Coming up' })).toBeVisible()
       await shot.getByRole('button', { name: 'Plan a night' }).click()
       await expect(shot.getByText('A night started now closes at six this morning. For this evening, pick a date.')).toBeVisible()
     },
@@ -137,6 +140,7 @@ test('AV2 a watchlist says so on Home, and anybody can leave it', async ({ signe
 
   await phoneShots(signedIn, 'Craig', 'av2-leave', address, {
     ready: async (shot) => {
+      await expect(shot.getByText('Nothing on the list yet')).toBeVisible()
       await shot.getByRole('button', { name: 'Leave this watchlist' }).click()
       const leave = shot.getByRole('button', { name: `Leave ${WATCHLIST}` })
       await expect(leave).toBeVisible()
@@ -145,6 +149,7 @@ test('AV2 a watchlist says so on Home, and anybody can leave it', async ({ signe
   }, testInfo)
   const { page } = await signedIn('Craig')
   await page.goto(address)
+  await expect(page.getByText('Nothing on the list yet')).toBeVisible()
   await page.getByRole('button', { name: 'Leave this watchlist' }).click()
   await page.getByRole('button', { name: `Leave ${WATCHLIST}` }).click()
   await expect(page).toHaveURL(/\/movie-night$/)
