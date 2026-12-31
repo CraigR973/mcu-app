@@ -17,9 +17,9 @@ import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { ApiError } from '@/lib/api'
 import { CINEMA_VIEW_PATH } from '@/lib/cinemas'
-import { fetchMovieNights, joinMovieNight } from '@/lib/movie-night-api'
+import { fetchMovieNights, fetchWatchlists, joinMovieNight } from '@/lib/movie-night-api'
 import { comingUp, openRow, pastNights, pastRow } from '@/lib/night-rows'
-import { listState, queryErrorMessage } from '@/lib/query-state'
+import { queryErrorMessage, useAnswered } from '@/lib/query-state'
 import { cn } from '@/lib/utils'
 
 const VIEW_LINK = 'touch-target inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors'
@@ -85,26 +85,34 @@ function CinemaView() {
 /** Past nights shown before "Show all". */
 const PAST_SHOWN = 5
 
-/** Nights coming up, a way to plan one, the reader's watchlists and past nights (AU2, #475). */
+/**
+ * Nights coming up, a way to plan one, the reader's watchlists and past nights (AU2, #475).
+ *
+ * #481: from the top down, each part is drawn once what is above it has answered. "Plan a night" was
+ * drawn at once, and the nights then arrived above it: a tap in that instant missed, or opened a night.
+ */
 function AtHome() {
   const { profile } = useAuth()
   const navigate = useNavigate()
   const you = profile?.id
   const [planning, setPlanning] = useState(false)
   const sessions = useQuery({ queryKey: ['movie-nights'], queryFn: fetchMovieNights, refetchOnMount: 'always' })
+  const watchlists = useQuery({ queryKey: ['watchlists'], queryFn: fetchWatchlists, refetchOnMount: 'always' })
+  const nightsIn = useAnswered(sessions)
+  const listsIn = useAnswered(watchlists)
 
-  const state = listState(sessions, false)
+  if (!nightsIn) return <StatePanel compact tone="loading" title="Getting your movie nights" />
   const nights = sessions.data?.items ?? []
   const upcoming = comingUp(nights)
   return (
     <>
-      {state === 'error' && !sessions.data ? (
+      {!sessions.data ? (
         <StatePanel
           compact
           tone="error"
           title="Your movie nights could not be loaded"
           description={queryErrorMessage(sessions.error, 'Try again in a moment.')}
-          action={<Button type="button" size="sm" variant="outline" onClick={() => void sessions.refetch()}>Try again</Button>}
+          action={<Button type="button" size="sm" variant="outline" disabled={sessions.isFetching} onClick={() => void sessions.refetch()}>Try again</Button>}
         />
       ) : null}
       {upcoming.length > 0 ? (
@@ -123,9 +131,12 @@ function AtHome() {
         {planning ? <div className="archive-panel p-4"><StartNight people={sessions.data?.people} onStarted={(night) => navigate(`/movie-night/${night.id}`)} /></div> : null}
       </div>
 
-      <Watchlists />
-
-      <PastNights nights={nights} you={you} />
+      {listsIn ? (
+        <>
+          <Watchlists watchlists={watchlists} />
+          <PastNights nights={nights} you={you} />
+        </>
+      ) : <StatePanel compact tone="loading" title="Getting your watchlists" />}
     </>
   )
 }

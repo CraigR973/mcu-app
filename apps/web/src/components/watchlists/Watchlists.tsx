@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, type UseQueryResult } from '@tanstack/react-query'
 import { ChevronRight, ListPlus, Loader2 } from 'lucide-react'
 import { Link, useNavigate } from 'react-router'
-import type { Watchlist } from '@mcu/shared/movie-night'
+import type { Watchlist, WatchlistList } from '@mcu/shared/movie-night'
 
 import { WatchlistForm } from '@/components/watchlists/WatchlistForm'
 import { Button } from '@/components/ui/button'
 import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
-import { createWatchlist, fetchWatchlists } from '@/lib/movie-night-api'
+import { createWatchlist } from '@/lib/movie-night-api'
 import { listNames } from '@/lib/people'
 import { queryErrorMessage } from '@/lib/query-state'
 
@@ -18,13 +18,13 @@ export function watchlistLine(watchlist: Watchlist, you: string | undefined): st
   return `${listNames(names)} · ${String(watchlist.films)} film${watchlist.films === 1 ? '' : 's'}`
 }
 
-/** The reader's watchlists on the movie night tab, and a way to make one (AU2, #475). */
-export function Watchlists() {
+/** The reader's watchlists on the movie night tab, and a way to make one (AU2, #475). The tab reads
+ *  them, as it draws this only once they have answered (#481). */
+export function Watchlists({ watchlists }: { watchlists: UseQueryResult<WatchlistList> }) {
   const you = useAuth().profile?.id
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [making, setMaking] = useState(false)
-  const watchlists = useQuery({ queryKey: ['watchlists'], queryFn: fetchWatchlists, refetchOnMount: 'always' })
   const create = useMutation({
     mutationFn: ({ name, userIds }: { name: string; userIds: string[] }) => createWatchlist(name, userIds),
     onSuccess: (made) => {

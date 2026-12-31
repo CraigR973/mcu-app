@@ -11471,3 +11471,17 @@ contemporaneous.
        name it was hiding.
      - **Tried by hand with every member's real name** over all 32,161 lines added since 24 Dec: none
        found, where the old rule stopped on 49.
+
+481. **The movie night tab is drawn from the top down, each part once what is above it has answered
+     (31 Dec).** The owner's word: stop "Plan a night" moving as the page loads. It was drawn at once,
+     and the nights then arrived above it: 147 px on a phone, where a tap in that instant missed it or
+     opened a night (it failed a Firefox case on `main`, gotcha 39's kind).
+     - **The nights first, then "Plan a night", then watchlists and past nights** when the watchlists
+       are in. Both are asked for at once, and a slow watchlists read never holds up planning a night. A
+       read that fails counts as answered. This is Home's rule (#338).
+     - **What it costs:** "Plan a night" is not there until the nights are, where it used to be tappable
+       at once. Its form needed that same read to say who can be asked.
+     - *Rejected:* the button above the nights, which never waits, because what is coming up leads (#422);
+       and an empty space held for a night, which is wrong for none or for two.
+     - **Still moves:** a night somebody else plans while the tab is open, and the cinema view, where
+       "Your trips" arrives above the programme.

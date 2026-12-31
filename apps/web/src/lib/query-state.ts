@@ -1,4 +1,5 @@
 import { describeError } from './describe-error'
+import { useState } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 /**
@@ -29,6 +30,18 @@ export function listState<T>(query: UseQueryResult<T>, isEmpty: boolean): ListSt
   // "empty" is the whole point of this function.
   if (query.data === undefined) return 'error'
   return isEmpty ? 'empty' : 'ready'
+}
+
+/**
+ * True once a read has answered or failed, and from then on. What sits under a list waits for it, so
+ * the list's arrival moves nothing a finger is already over (#481). It never goes back: reading again
+ * after a failure is pending once more, and would otherwise take away a form somebody is filling in.
+ */
+export function useAnswered<T>(query: UseQueryResult<T>): boolean {
+  const now = listState(query, false) !== 'loading'
+  const [answered, setAnswered] = useState(now)
+  if (now && !answered) setAnswered(true)
+  return answered || now
 }
 
 /** What a failed query or mutation says — see `describe-error.ts` (Batch X8). */
