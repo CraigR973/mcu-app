@@ -7849,7 +7849,7 @@ The owner asked for it in chat after using the one shared list. Two releases, in
 The owner's go, in chat, on the delta review of 31 Dec ([PR 255](https://github.com/CraigR973/mcu-app/pull/255),
 findings D63-01 to D63-06). Three releases, in this order, each closed out before the next is merged.
 
-### AV1 — a year anywhere in a listing's title (D63-01) · Opus 5.6 `xhigh`
+### ~~AV1 — a year anywhere in a listing's title (D63-01) · Opus 5.6 `xhigh`~~ **shipped 31 Dec (`5715f8f`, [#256](https://github.com/CraigR973/mcu-app/pull/256))**
 
 - A listing whose title names another film's year anywhere after the film's name is refused, by the deal
   scan, the usual price, the used prices, the valuations and a person's own price target.
