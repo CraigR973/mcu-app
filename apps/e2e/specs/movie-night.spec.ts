@@ -218,11 +218,18 @@ test('Home deals unwatched films without repeats and choosing does not log a wat
   expect(allSeen.film).toBeTruthy() // The remaining Archive is still available.
 })
 
-test('a poster failure on Home cannot move the deal during a click', async ({ signedIn }) => {
+test('a poster failure on Home cannot move the deal during a click', async ({ signedIn, db }) => {
   const { page } = await signedIn('Craig')
   await page.setViewportSize({ width: 375, height: 812 })
   // Every other poster is drawn, so nothing has fetched the placeholder before the dealt film needs it.
   await posters(page)
+  // The deal is random, and a film with no poster asks for none: the case then waited for good (1 Jan, on `main`).
+  const posterless = JSON.parse(db.scalar("SELECT coalesce(json_agg(id), '[]')::text FROM movies WHERE poster_path IS NULL")) as string[]
+  await page.route('**/api/v1/feeling-lucky', async (route) => {
+    const asked = route.request().postDataJSON() as { excludedIds: string[] } | null
+    if (!asked) return route.continue()
+    await route.continue({ postData: JSON.stringify({ ...asked, excludedIds: [...asked.excludedIds, ...posterless] }) })
+  })
   let dealing = false
   let failPoster!: () => void
   let loadFallback!: () => void
