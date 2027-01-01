@@ -2,12 +2,16 @@
 
 ## Now
 
+**1 Jan: the cinema view stays put as it loads too (#482; PR 261 `eb9c74f`), live.** "Your trips" pushed the
+programme down 197 px on a phone, and the programme pushed "Past trips" about 1,000 px. It is drawn from the top down,
+as the home view is; a browser case keeps every place both are drawn at. **Read on live, 1 Jan, 12:41 UTC:** API and
+web at `eb9c74f`, database ok, every key configured. **Unverified:** a real phone. **Next:** nothing is queued to build.
+
 **31 Dec: "Plan a night" stays put as the movie night tab loads (#481; PR 260 `9d2751a`), live.** The nights used to
 arrive above it, 147 px on a phone. Each part of the tab is now drawn once what is above it has answered; a browser
 case keeps every place the buttons are drawn at. **Read on live, 31 Dec, 17:10 UTC:** API and web at `9d2751a`,
-database ok, every key configured. **Unverified:** a real phone. **Still moves:** the cinema view, where "Your trips"
-arrives above the programme; read in the code, not measured. The delta review's report is merged (PR 255, `82488a2`).
-**Next:** nothing is queued to build.
+database ok, every key configured. **Unverified:** a real phone. The delta review's
+report is merged (PR 255, `82488a2`).
 
 **31 Dec: the names guard can be given every member's name (#480; AV3, PR 258 `8c76ba0`), live.** An everyday
 word counts only where it is written as a name. **Read on live, 31 Dec, 13:39 UTC:** API and web at `8c76ba0`, database ok, every key configured. **It still checks nothing until the owner sets
@@ -1009,6 +1013,7 @@ it renders — and report what was observed rather than what passed.
 
 ## Log
 
+- **1 Jan — The cinema view stays put as it loads (#482, PR 261, `eb9c74f`). Unverified on a real phone.**
 - **31 Dec — "Plan a night" stays put as the tab loads (#481, PR 260, `9d2751a`); the delta review's report merged (PR 255, `82488a2`).**
 - **31 Dec — The names guard counts an everyday word only as a name (#480): AV3 (PR 258, `8c76ba0`). `MEMBER_NAMES` is the owner's to set.**
 - **31 Dec — AV2's browser cases wait for the page before they tap (PR 259, `400bf59`), after one Firefox failure on `main`.**
