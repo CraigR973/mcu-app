@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test'
 import { phoneShots } from '../support/phone.ts'
+import { hold, placesDrawn, watchPlaces } from '../support/places.ts'
 import { expect, test } from '../support/test.ts'
 
 // #481: "Plan a night" was drawn at once and the nights then arrived above it, so a tap in that
@@ -13,30 +13,6 @@ const WATCHLISTS = '/api/v1/watchlists'
 test.beforeEach(({ db }) => { db.sql(CLEAR) })
 test.afterEach(({ db }) => { db.sql(CLEAR) })
 
-/** Holds one read until it is let go. */
-async function hold(page: Page, path: string): Promise<() => void> {
-  let release!: () => void
-  const held = new Promise<void>((resolve) => { release = resolve })
-  await page.route((url) => url.pathname === path, async (route) => { await held; await route.continue() })
-  return release
-}
-
-async function watchPlaces(page: Page) {
-  await page.addInitScript((names) => {
-    const places: Record<string, number[]> = Object.fromEntries(names.map((name) => [name, []]))
-    ;(window as unknown as { __places: typeof places }).__places = places
-    const look = () => {
-      for (const button of Array.from(document.querySelectorAll('main button'))) {
-        const seen = places[button.textContent?.trim() ?? '']
-        const top = Math.round(button.getBoundingClientRect().top)
-        if (seen && seen.at(-1) !== top) seen.push(top)
-      }
-      requestAnimationFrame(look)
-    }
-    requestAnimationFrame(look)
-  }, BUTTONS)
-}
-
 for (const last of [NIGHTS, WATCHLISTS]) {
   test(`the movie night buttons are drawn where they stay when ${last} answers last`, async ({ signedIn, api }) => {
     const craig = await api('Craig')
@@ -46,7 +22,7 @@ for (const last of [NIGHTS, WATCHLISTS]) {
 
     const { page } = await signedIn('Craig')
     await page.setViewportSize({ width: 390, height: 844 })
-    await watchPlaces(page)
+    await watchPlaces(page, BUTTONS)
     const release = await hold(page, last)
     const other = page.waitForResponse((response) => new URL(response.url()).pathname === (last === NIGHTS ? WATCHLISTS : NIGHTS))
     await page.goto('/movie-night')
@@ -59,9 +35,7 @@ for (const last of [NIGHTS, WATCHLISTS]) {
     await expect(page.getByRole('list', { name: 'Coming up' })).toBeVisible()
     await expect(page.getByRole('link', { name: /Sunday matinees/ })).toBeVisible()
     await expect(waiting).toHaveCount(0)
-    await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)) }))
-
-    const places = await page.evaluate(() => (window as unknown as { __places: Record<string, number[]> }).__places)
+    const places = await placesDrawn(page)
     for (const name of BUTTONS) expect(places[name], `${name} was drawn at ${JSON.stringify(places[name])}`).toHaveLength(1)
   })
 }

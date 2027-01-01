@@ -11,7 +11,13 @@ const state = vi.hoisted(() => ({ id: 'craig', role: 'admin', online: true, fetc
 vi.mock('@/context/auth', () => ({ useAuth: () => ({ profile: { id: state.id, role: state.role } }) }))
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => state.online }))
 vi.mock('@/lib/api', () => ({ fetchCinemaFilms: state.fetch, posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg' }))
+import { useCinemaFilmsQuery } from '@/lib/release-queries'
 import { AtTheCinema } from './AtTheCinema'
+
+/** The view reads the programme and hands it in (#482). */
+function View() {
+  return <AtTheCinema programme={useCinemaFilmsQuery()} />
+}
 
 function Where() {
   const { pathname, search } = useLocation()
@@ -20,7 +26,7 @@ function Where() {
 
 function setup(path = '/movie-night/cinema') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const tree = () => <QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><AtTheCinema /><Where /></MemoryRouter></QueryClientProvider>
+  const tree = () => <QueryClientProvider client={client}><MemoryRouter initialEntries={[path]}><View /><Where /></MemoryRouter></QueryClientProvider>
   return { ...render(tree()), tree }
 }
 

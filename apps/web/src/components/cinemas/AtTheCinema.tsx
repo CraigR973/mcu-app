@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import type { UseQueryResult } from '@tanstack/react-query'
 import { ChevronDown, Clapperboard, Eye, Info, RefreshCw, Theater } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -12,7 +12,6 @@ import { StatePanel } from '@/components/ui/state-panel'
 import { useAuth } from '@/context/auth'
 import { useOnlineStatus } from '@/hooks/useOnlineStatus'
 import { useProgrammeClock } from '@/hooks/useProgrammeClock'
-import { fetchCinemaFilms } from '@/lib/api'
 import {
   addressDay,
   cinemaFilmPath,
@@ -277,14 +276,15 @@ function NewThisWeek({ data, filters, now, venues, today }: { data: CinemaFilms;
  * a film opens its page of every showing. Listings not matched to a film yet, and events, follow
  * as their cinemas list them. The run, day and cinemas filter one saved read, so a filter answers
  * at once and still works offline.
+ *
+ * The view reads the programme and hands it in, so the read starts while this waits for what is
+ * above it (#482).
  */
-export function AtTheCinema() {
+export function AtTheCinema({ programme: query }: { programme: UseQueryResult<CinemaFilms> }) {
   const { profile } = useAuth()
   const online = useOnlineStatus()
   const [now, tick] = useProgrammeClock()
   const [params, setParams] = useSearchParams()
-  // The person is in the key, so another person's watch marks are never drawn (AB7).
-  const query = useQuery({ queryKey: ['cinema-films', profile?.id], queryFn: fetchCinemaFilms, enabled: Boolean(profile) })
   const data = query.data
   const newOnly = params.get('view') === 'new-this-week'
   const today = londonDate(now)
