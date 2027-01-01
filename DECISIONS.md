@@ -11485,3 +11485,14 @@ contemporaneous.
        and an empty space held for a night, which is wrong for none or for two.
      - **Still moves:** a night somebody else plans while the tab is open, and the cinema view, where
        "Your trips" arrives above the programme.
+
+482. **The cinema view is drawn from the top down too (1 Jan).** The owner's word: fix it as the home
+     view was (#481). "Your trips" arrived above the programme and pushed it down 197 px on a phone;
+     "Past trips", at the foot, moved about 1,000 px as the programme arrived. Both in Chromium and WebKit.
+     - **The trips, then the programme, then the past trips.** Both reads start at once, so the view hands
+       the programme in to the part that draws it. A read that fails counts as answered, and the trips'
+       error now stays on the page while they are read again.
+     - **What it costs:** a slow trips read holds the programme back, where it used to be drawn first.
+     - *Rejected:* "Your trips" under the programme, which never waits, because they lead the view (#449).
+     - **Still moves:** a trip somebody else proposes while the view is open; and, after the programme
+       could not be read at all, coming back to the app reads it again and redraws that part.
