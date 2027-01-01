@@ -20,6 +20,7 @@ import { CINEMA_VIEW_PATH } from '@/lib/cinemas'
 import { fetchMovieNights, fetchWatchlists, joinMovieNight } from '@/lib/movie-night-api'
 import { comingUp, openRow, pastNights, pastRow } from '@/lib/night-rows'
 import { queryErrorMessage, useAnswered } from '@/lib/query-state'
+import { useCinemaFilmsQuery } from '@/lib/release-queries'
 import { cn } from '@/lib/utils'
 
 const VIEW_LINK = 'touch-target inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors'
@@ -59,9 +60,17 @@ export default function MovieNightPage({ view = 'home' }: { view?: 'home' | 'cin
 /**
  * AR1 (#449): the cinema view opens on the reader's trips and ends with the past ones; "At home"
  * is movie nights only. Each is drawn only when it has a trip, and a failed read says so.
+ *
+ * #482: from the top down, as "At home" is (#481). The programme was drawn at once, and the trips
+ * then arrived above it; the past trips moved as the programme did.
  */
 function CinemaView() {
   const trips = useCinemaTrips()
+  const programme = useCinemaFilmsQuery()
+  const tripsIn = useAnswered(trips)
+  const programmeIn = useAnswered(programme)
+
+  if (!tripsIn) return <StatePanel compact tone="loading" title="Getting your cinema trips" />
   const upcoming = trips.data?.upcoming ?? []
   return (
     <>
@@ -73,11 +82,11 @@ function CinemaView() {
           </ul>
         </section>
       ) : null}
-      {trips.isError && !trips.data
+      {!trips.data
         ? <StatePanel compact tone="error" title="Cinema trips unavailable" description={queryErrorMessage(trips.error, 'Could not load your cinema trips.')} />
         : null}
-      <AtTheCinema />
-      <PastTrips trips={trips.data?.past ?? []} />
+      <AtTheCinema programme={programme} />
+      {programmeIn ? <PastTrips trips={trips.data?.past ?? []} /> : null}
     </>
   )
 }

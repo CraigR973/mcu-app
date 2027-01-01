@@ -13,8 +13,9 @@ export function useCalendarMonthQuery(month: string, calendar: ReleaseCalendar) 
   })
 }
 
-export function useCinemaFilmsQuery(enabled: boolean) {
+export function useCinemaFilmsQuery(enabled = true) {
   const { profile } = useAuth()
+  // The person is in the key, so another person's watch marks are never drawn (AB7).
   return useQuery({
     queryKey: ['cinema-films', profile?.id],
     queryFn: fetchCinemaFilms,

@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   createWatchlist: vi.fn(),
   // AC5: the reader's trips, which open the cinema view and fold away at its foot since AR1 (#449).
   fetchCinemaTrips: vi.fn(),
+  fetchCinemaFilms: vi.fn(),
   posterUrl: (path: string | null) => path ?? '/placeholder-poster.svg',
 }))
 
@@ -67,6 +68,7 @@ const opened = (list: HTMLElement) => within(list).getAllByRole('link').map((lin
 beforeEach(() => {
   mocks.fetchMovieNights.mockResolvedValue({ items: [], total: 0, people: [MARK, SAM] })
   mocks.fetchCinemaTrips.mockResolvedValue({ upcoming: [], past: [] })
+  mocks.fetchCinemaFilms.mockResolvedValue({})
   mocks.createMovieNight.mockResolvedValue({ id: NEW_NIGHT })
   mocks.fetchWatchlists.mockResolvedValue({ items: [], total: 0, people: [MARK, SAM] })
 })
@@ -182,7 +184,7 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
     expect(within(yours).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/movie-night/trips/00000000-0000-4000-8000-000000000700'])
     expect(within(yours).getByText('Tue 3 Nov · 21:00 · ODEON Kilmarnock')).toBeTruthy()
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['Your trips', 'This week'])
-    const past = screen.getByText('Past trips (1)').closest('details')!
+    const past = (await screen.findByText('Past trips (1)')).closest('details')!
     expect(past.hasAttribute('open')).toBe(false)
     // In page order: the trips, the programme, the fold.
     const programme = screen.getByRole('region', { name: 'At the cinema' })
@@ -197,6 +199,39 @@ describe('MovieNightPage — what is coming up leads (AL5, #422)', () => {
     expect(await screen.findByRole('region', { name: 'At the cinema' })).not.toBeNull()
     await waitFor(() => expect(mocks.fetchCinemaTrips).toHaveBeenCalled())
     expect(screen.queryByText(/Your trips|Past trips/)).toBeNull()
+  })
+
+  // #482: #481's rule on this view.
+  it('draws no programme until the trips are in, then no past trips until the programme is', async () => {
+    const { tripFixture } = await import('./cinema-trip-fixture')
+    let trips!: (list: unknown) => void
+    let programme!: (films: unknown) => void
+    mocks.fetchCinemaTrips.mockReturnValue(new Promise((resolve) => { trips = resolve }))
+    mocks.fetchCinemaFilms.mockReturnValue(new Promise((resolve) => { programme = resolve }))
+    renderPage('/movie-night/cinema')
+    expect(await screen.findByText('Getting your cinema trips')).not.toBeNull()
+    expect(screen.queryByRole('region', { name: 'At the cinema' })).toBeNull()
+    // Both are asked for at once: the second does not wait for the first.
+    expect(mocks.fetchCinemaFilms).toHaveBeenCalledTimes(1)
+
+    trips({ upcoming: [tripFixture()], past: [tripFixture({ id: '00000000-0000-4000-8000-000000000777', status: 'past' })] })
+    expect(await screen.findByRole('list', { name: 'Your trips' })).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'At the cinema' })).not.toBeNull()
+    expect(screen.queryByText('Getting your cinema trips')).toBeNull()
+    expect(screen.queryByText('Past trips (1)')).toBeNull()
+
+    programme({})
+    expect(await screen.findByText('Past trips (1)')).not.toBeNull()
+    expect(mocks.fetchCinemaFilms).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the past trips when the programme could not be read', async () => {
+    const { tripFixture } = await import('./cinema-trip-fixture')
+    mocks.fetchCinemaTrips.mockResolvedValue({ upcoming: [], past: [tripFixture({ status: 'past' })] })
+    mocks.fetchCinemaFilms.mockRejectedValue(new Error('The programme is down'))
+    renderPage('/movie-night/cinema')
+    expect(await screen.findByText('Past trips (1)')).not.toBeNull()
+    expect(screen.getByRole('region', { name: 'At the cinema' })).not.toBeNull()
   })
 
   it('says when the nights could not be read, and tries again', async () => {
